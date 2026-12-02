@@ -35,6 +35,10 @@ export function FuegoHome() {
       const query = studio && /^[a-z-]{1,32}$/.test(studio) ? `?studio=${encodeURIComponent(studio)}` : ''
       router.replace('/aria/aria' + query)
     }
+    if (!authLoading && user && searchParams.get('next') === '/joziel/lumenfall') {
+      setShowAuthModal(null)
+      router.replace('/joziel/lumenfall' + (searchParams.get('preview') === 'door-i' ? '?preview=door-i' : ''))
+    }
     const requestId = searchParams.get('requestId') || ''
     if (!authLoading && user && searchParams.get('next') === '/aria/session' && /^[A-Za-z0-9-]{16,80}$/.test(requestId)) {
       setShowAuthModal(null)
@@ -51,7 +55,7 @@ export function FuegoHome() {
 
   useEffect(() => {
     if (!authLoading && searchParams.get('login') === 'true' && !user) {
-      setShowAuthModal('login')
+      setShowAuthModal(searchParams.get('register') === '1' ? 'register' : 'login')
 
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href)
@@ -63,7 +67,7 @@ export function FuegoHome() {
 
   useEffect(() => {
     if (!user || typeof window === 'undefined') return
-    if (searchParams.get('next') === '/aria/aria' || searchParams.get('next') === '/aria/session') return
+    if (['/aria/aria', '/aria/session', '/joziel/lumenfall'].includes(searchParams.get('next') || '')) return
 
     const pendingRedirect = localStorage.getItem('pendingEditorRedirect')
     if (!pendingRedirect) return
