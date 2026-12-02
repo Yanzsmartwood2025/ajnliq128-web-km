@@ -7,7 +7,8 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
-  GoogleAuthProvider
+  GoogleAuthProvider,
+  sendPasswordResetEmail
 } from 'firebase/auth'
 import { getClientAuth } from '@/lib/firebase'
 import { useAuth } from '@/lib/auth-context'
@@ -18,6 +19,7 @@ import { useRouter } from 'next/navigation'
 export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'register', onClose?: () => void, onSwitchMode?: (mode: 'login' | 'register') => void }) {
   const isRegister = mode === 'register'
   const [error, setError] = useState('')
+  const [emailValue, setEmailValue] = useState('')
   const [loading, setLoading] = useState(false)
   const toast = useToastManager()
   const { user } = useAuth()
@@ -73,6 +75,20 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
     }
   }
 
+  async function handlePasswordReset() {
+    const email = emailValue.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('Escribe tu correo para recuperar la contraseña.'); return }
+    setLoading(true); setError('')
+    try {
+      await sendPasswordResetEmail(getClientAuth(), email)
+      toast.add({ title: 'Recuperar contraseña', description: 'Si la cuenta existe, recibirás un correo con las instrucciones.', type: 'success' })
+    } catch (err) {
+      if (err instanceof FirebaseError && err.code === 'auth/user-not-found') {
+        toast.add({ title: 'Recuperar contraseña', description: 'Si la cuenta existe, recibirás un correo con las instrucciones.', type: 'success' })
+      } else { setError('No se pudo solicitar la recuperación. Intenta nuevamente.') }
+    } finally { setLoading(false) }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -83,7 +99,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
     setError('')
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Ingresá un email válido.')
-    if (password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.')
+    if (isRegister && password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.')
     if (isRegister && password !== confirmation) return setError('Las contraseñas no coinciden.')
 
     setLoading(true)
@@ -161,7 +177,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
         <div className="auth-divider" aria-hidden="true"><span>o</span></div>
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           {isRegister && <label>Nombre<input name="name" type="text" autoComplete="name" placeholder="Tu nombre" required disabled={loading} /></label>}
-          <label>Email<input name="email" type="email" autoComplete="email" placeholder="tu.correo@ejemplo.com" required disabled={loading} /></label>
+          <label>Email<input name="email" type="email" value={emailValue} onChange={event => setEmailValue(event.target.value)} autoComplete="email" placeholder="tu.correo@ejemplo.com" required disabled={loading} /></label>
           <label>Contraseña<input name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder="••••••••" required disabled={loading} /></label>
           {isRegister && <label>Confirmar contraseña<input name="confirmation" type="password" autoComplete="new-password" placeholder="••••••••" required disabled={loading} /></label>}
           {error && <p className="auth-error" role="alert">{error}</p>}
@@ -169,17 +185,11 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
         </form>
         {!isRegister ? (
           <div className="auth-links">
-            {onSwitchMode ? (
-              <button type="button" onClick={() => {
-                toast.add({ title: 'Recuperar contraseña', description: 'Función no implementada en la demo todavía.', type: 'info' })
-              }} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>¿Olvidaste tu contraseña?</button>
-            ) : (
-              <Link href="/login?forgot=1">¿Olvidaste tu contraseña?</Link>
-            )}
+            <button type="button" disabled={loading} onClick={() => void handlePasswordReset()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>¿Olvidaste tu contraseña?</button>
             {onSwitchMode ? (
               <button type="button" onClick={() => onSwitchMode('register')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>Crear cuenta</button>
             ) : (
-              <Link href="/registro">Crear cuenta</Link>
+              <Link href="/?login=true&register=1&skipIntro=1">Crear cuenta</Link>
             )}
           </div>
         ) : (
@@ -188,7 +198,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
             {onSwitchMode ? (
               <button type="button" onClick={() => onSwitchMode('login')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>Iniciar sesión</button>
             ) : (
-              <Link href="/login">Iniciar sesión</Link>
+              <Link href="/?login=true&skipIntro=1">Iniciar sesión</Link>
             )}
           </p>
         )}
@@ -292,7 +302,7 @@ export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
   }
 
   return (
-    <Link href="/login" className="login-button" aria-label="Iniciar sesión" title="Iniciar sesión">
+    <Link href="/?login=true&skipIntro=1" className="login-button" aria-label="Iniciar sesión" title="Iniciar sesión">
       <svg className="login-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="12" cy="8" r="3.25" />
         <path d="M5.5 20c.65-3.15 2.85-5 6.5-5s5.85 1.85 6.5 5" />

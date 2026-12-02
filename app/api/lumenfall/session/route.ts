@@ -6,10 +6,12 @@ import { supabaseAdminRest } from '@/lib/supabase-admin';
 const LUMENFALL_ORIGIN = (
   process.env.NEXT_PUBLIC_LUMENFALL_URL || 'https://lumen-fall-official.vercel.app/'
 ).replace(/\/$/, '');
+const PREVIEW_ORIGIN = 'https://lumenfall-puerta-i-pruebas.pages.dev';
+const ALLOWED_ORIGINS = new Set([new URL(LUMENFALL_ORIGIN).origin, PREVIEW_ORIGIN]);
 
 function corsHeaders(request: Request) {
   const origin = request.headers.get('origin') || '';
-  const allowOrigin = origin === LUMENFALL_ORIGIN ? origin : LUMENFALL_ORIGIN;
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : new URL(LUMENFALL_ORIGIN).origin;
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
@@ -26,7 +28,7 @@ async function authenticate(request: Request) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) throw new Error('UNAUTHORIZED');
   const token = authHeader.slice('Bearer '.length);
-  return adminAuth.verifyIdToken(token);
+  try { return await adminAuth.verifyIdToken(token); } catch { throw new Error('UNAUTHORIZED'); }
 }
 
 function enc(value: string) {
@@ -130,6 +132,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  if (request.headers.get('origin') === PREVIEW_ORIGIN) return json(request, { error: 'Preview: progress writes disabled' }, 403);
   try {
     const decoded = await authenticate(request);
     const uid = decoded.uid;
