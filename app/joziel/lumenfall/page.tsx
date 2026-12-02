@@ -116,7 +116,7 @@ export default function LumenfallBridgePage() {
             Inicia sesión en AJNLIQ128 para entrar con la misma identidad y progreso.
           </p>
           <Link
-            href={`/?login=true&next=${encodeURIComponent('/joziel/lumenfall' + (typeof window !== 'undefined' && selectedModuleUrl() === DOOR_I_PREVIEW_URL ? '?preview=door-i' : ''))}`}
+            href={`/?login=true&skipIntro=1&next=%2Fjoziel%2Flumenfall${typeof window !== 'undefined' && selectedModuleUrl() === DOOR_I_PREVIEW_URL ? '&preview=door-i' : ''}`}
             className="inline-flex rounded-full border border-white/30 px-5 py-3 hover:bg-white hover:text-black transition"
           >
             Iniciar sesión
