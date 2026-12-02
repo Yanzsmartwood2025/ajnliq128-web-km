@@ -94,3 +94,11 @@ test('AJN central Home retains installed PWA SSO redirect after signing in',asyn
  })
  assert.equal(flow.redirects[0],'/aria/session?requestId='+nonce+'&flow=redirect')
 });
+
+
+test('central Home resumes Lumenfall after Google or email login', async () => {
+  const result = await mount('components/fuego-home.tsx', { user: {}, query: 'next=%2Fjoziel%2Flumenfall' })
+  assert.equal(result.redirects[0], '/joziel/lumenfall')
+  const preview = await mount('components/fuego-home.tsx', { user: {}, query: 'next=%2Fjoziel%2Flumenfall&preview=door-i' })
+  assert.equal(preview.redirects[0], '/joziel/lumenfall?preview=door-i')
+})
