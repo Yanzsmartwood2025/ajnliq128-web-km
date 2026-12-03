@@ -62,7 +62,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
   const anchorY = height * (cloud ? .7 : .735) + camera.lift
-  const artFloor = cloud ? .66 : studio ? .70 : .615
+  const artFloor = cloud ? .66 : studio ? .755 : .615
   const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
     (height - anchorY) / (artHeight * (1-artFloor)))
@@ -131,6 +131,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         const y=p.y-25-Math.floor(j/5)*30-closing*(60+j*5)
         ctx.fillText(String(j%2),x,y)
       }
+      ctx.restore()
+    }else if(studio){
+      ctx.save()
+      ctx.translate(p.x,p.y)
+      ctx.scale(1.16,1.16)
+      ctx.translate(-p.x,-p.y)
+      drawFighter(ctx,p,i,true)
       ctx.restore()
     }else drawFighter(ctx,p,i,match.flatArena)
   }
