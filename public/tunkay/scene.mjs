@@ -86,36 +86,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
   }
-  if (cloud && effects !== 'off') {
-    drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,0)
-    drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,1)
-    drawCloudLights(ctx,width,height,camera.x,elapsed)
-    drawBinary(ctx,width,height,elapsed,0)
-  }
-  if (studio && hasBackdrop && effects !== 'off') drawStudioAtmosphere(ctx,artX,artY,w,h,elapsed)
-  if (!match.flatArena && effects && effects !== 'off') {
-    if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
-    drawWeather(ctx, width, height, anchorY, elapsed)
-    const flash=elapsed%12
-    if (flash>10.6 && flash<10.73) {
-      ctx.fillStyle='rgba(150,188,255,.22)'
-      ctx.fillRect(0,0,width,height)
-    }
-    for(let i=0;i<4;i++){
-      const bat=batFrames[Math.floor(elapsed*11+i*2)%batFrames.length]
-      if(!bat.complete || !bat.naturalWidth)continue
-      const direction=i%2 ? -1 : 1
-      const x=((elapsed*(31+i*5)+i*117)%(width+140)-70)
-      const y=height*(.25+i*.055)+Math.sin(elapsed*2+i)*10
-      const size=38+i*5
-      ctx.save()
-      ctx.translate(direction>0?x:width-x,y)
-      ctx.scale(direction,1)
-      ctx.globalAlpha=.75
-      ctx.drawImage(bat,-size/2,-size*.4,size,size*.8)
-      ctx.restore()
-    }
-  }
+  const layers=arenaLayers[match.arena]??arenaLayers.bridge
+  const frame={width,height,anchorY,cameraX:camera.x,elapsed,effects,closing,
+    backdrop,hasBackdrop,artX,artY,w,h}
+  drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
   ctx.translate(width/2,anchorY)
   ctx.scale(ratio*camera.zoom,ratio*camera.zoom)
@@ -162,23 +136,81 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   ctx.restore()
-  if (!match.flatArena && hasBackdrop) {
+  drawArenaLayers(ctx,layers.front,frame)
+}
+
+const arenaLayers = {
+  bridge: {behind:[drawBridgeWeather],front:[drawBridgeRope]},
+  cloud: {
+    behind:[
+      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,0),
+      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,1),
+      (ctx,f)=>f.effects!=='off'&&drawCloudLights(ctx,f.width,f.height,f.cameraX,f.elapsed),
+      (ctx,f)=>f.effects!=='off'&&drawBinary(ctx,f.width,f.height,f.elapsed,0)
+    ],
+    front:[(ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,2),drawCloudClosing]
+  },
+  studio: {behind:[drawStudioSmokeLayer,drawStudioLightLayer],front:[]}
+}
+
+function drawArenaLayers(ctx,layers,frame) {
+  for(const layer of layers)layer(ctx,frame)
+}
+
+function drawCloudClosing(ctx,{width,height,elapsed,closing}) {
+  if(closing>0)drawBinary(ctx,width,height,elapsed,closing)
+}
+
+function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,effects,hasBackdrop,artX,artY,w,h}) {
+  if(!effects||effects==='off')return
+
+  if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
+  drawWeather(ctx, width, height, anchorY, elapsed)
+  const flash=elapsed%12
+  if (flash>10.6 && flash<10.73) {
+    ctx.fillStyle='rgba(150,188,255,.22)'
+    ctx.fillRect(0,0,width,height)
+  }
+  for(let i=0;i<4;i++){
+    const bat=batFrames[Math.floor(elapsed*11+i*2)%batFrames.length]
+    if(!bat.complete || !bat.naturalWidth)continue
+    const direction=i%2 ? -1 : 1
+    const x=((elapsed*(31+i*5)+i*117)%(width+140)-70)
+    const y=height*(.25+i*.055)+Math.sin(elapsed*2+i)*10
+    const size=38+i*5
     ctx.save()
-    ctx.translate(artX, artY)
-    ctx.scale(w / 1160, h / 653)
-    ctx.clip(foregroundRope)
-    if (effects === 'night') ctx.filter = 'brightness(.68)'
-    ctx.drawImage(backdrop, 0, 0, 1160, 653)
-    const flash = elapsed % 12
-    if (effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
-      ctx.filter = 'none'
-      ctx.fillStyle = 'rgba(150,188,255,.22)'
-      ctx.fillRect(0, 0, 1160, 653)
-    }
+    ctx.translate(direction>0?x:width-x,y)
+    ctx.scale(direction,1)
+    ctx.globalAlpha=.75
+    ctx.drawImage(bat,-size/2,-size*.4,size,size*.8)
     ctx.restore()
   }
-  if(cloud&&effects!=='off')drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,2)
-  if(cloud&&closing>0)drawBinary(ctx,width,height,elapsed,closing)
+}
+
+function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,backdrop}) {
+  if(!hasBackdrop)return
+
+  ctx.save()
+  ctx.translate(artX, artY)
+  ctx.scale(w / 1160, h / 653)
+  ctx.clip(foregroundRope)
+  if (effects === 'night') ctx.filter = 'brightness(.68)'
+  ctx.drawImage(backdrop, 0, 0, 1160, 653)
+  const flash = elapsed % 12
+  if (effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
+    ctx.filter = 'none'
+    ctx.fillStyle = 'rgba(150,188,255,.22)'
+    ctx.fillRect(0, 0, 1160, 653)
+  }
+  ctx.restore()
+}
+
+function drawStudioSmokeLayer(ctx,f) {
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'smoke')
+}
+
+function drawStudioLightLayer(ctx,f) {
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights')
 }
 
 function drawFighter(ctx,p,isBlack,flatArena) {
@@ -333,7 +365,7 @@ function drawBinary(ctx,width,height,time,closing){
   ctx.restore()
 }
 
-function drawStudioAtmosphere(ctx,x,y,width,height,time) {
+function drawStudioAtmosphere(ctx,x,y,width,height,time,layer) {
   ctx.save()
   ctx.translate(x,y)
   ctx.scale(width/1440,height/810)
@@ -342,7 +374,7 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
   ctx.clip()
   ctx.globalCompositeOperation='screen'
 
-  for(let i=0;i<4;i++){
+  if(layer==='smoke') for(let i=0;i<4;i++){
     const drift=(time*(15+i*3)+i*430)%1800-180
     const baseY=220+i*48+Math.sin(time*.27+i)*25
     for(let j=0;j<3;j++){
@@ -362,7 +394,7 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
     }
   }
 
-  for(const [i,source] of [226,710,1214].entries()){
+  if(layer==='lights') for(const [i,source] of [226,710,1214].entries()){
     const target=[435,735,1050][i]+Math.sin(time*.48+i*2.2)*190
     const beam=ctx.createLinearGradient(source,0,target,570)
     beam.addColorStop(0,['#b4d8fc85','#f6d7a66d','#ead5f377'][i])
