@@ -8,6 +8,26 @@ const keys=new Set(), pressed=new Set()
 const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
 let match=createMatch(), paused=true, last=0, elapsed=0
 let opponent=createOpponent(), audio, cues={}
+let countdown=0, displayed=''
+const counter=document.createElement('div')
+counter.setAttribute('role','status')
+counter.style.cssText='position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#edf7ff;font:700 clamp(54px,14vmin,110px) Georgia;text-shadow:0 3px 24px #398bd5'
+canvas.after(counter)
+const ambienceRoot=new URL('../../ambience/',soundRoot)
+const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
+rain.loop=true
+rain.volume=.30
+const thunder=new Audio(new URL('../sfx/thunder_distant.mp3',ambienceRoot))
+thunder.volume=.38
+let stormBeat=-1
+function syncAmbience(){
+  if(paused || document.hidden || $('effects').value==='off'){
+    rain.pause()
+    thunder.pause()
+  } else if(rain.paused) void rain.play().catch(()=>{})
+}
+document.addEventListener('visibilitychange',syncAmbience)
+$('effects').addEventListener('change',syncAmbience)
 const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
 const effects = Object.fromEntries(Object.entries({
   attack:'attack_voice.mp3', hit:'melee_impact.ogg', jump:'jump.mp3',
@@ -40,7 +60,9 @@ async function announce(first, second) {
 function startRound() {
   opponent=createOpponent()
   clear()
-  void announce(['one','two','three'][match.round-1] || 'round','fight')
+  countdown=3.65
+  displayed=''
+  syncAmbience()
 }
 $('full').onclick=fullscreen
 $('play').onclick=()=>{
@@ -95,8 +117,8 @@ for(const button of document.querySelectorAll('[data-action]')){
   button.onlostpointercapture=button.onpointerup=button.onpointercancel=()=>input(action,false)
   button.onclick=e=>{if(e.detail===0){pressed.add(action)}}
 }
-$('settings').onclick=()=>{paused=true;clear();$('options').showModal()}
-$('options').onclose=()=>{paused=false;clear()}
+$('settings').onclick=()=>{paused=true;clear();syncAmbience();$('options').showModal()}
+$('options').onclose=()=>{paused=false;clear();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
@@ -107,6 +129,27 @@ function loop(now){
   }
   if(!paused&&!document.hidden){
     elapsed+=dt
+    const beat=Math.floor((elapsed+1.15)/12)
+    if(beat>stormBeat&&elapsed>10&&$('effects').value!=='off'){
+      thunder.currentTime=0
+      void thunder.play().catch(()=>{})
+    }
+    stormBeat=beat
+    if(countdown>0){
+      countdown=Math.max(0,countdown-dt)
+      const label=countdown>.65?String(Math.ceil(countdown-.65)):countdown>0?'GO':''
+      if(label!==displayed){
+        displayed=label
+        counter.textContent=label
+        if(label==='GO'){
+          if(window.speechSynthesis && window.SpeechSynthesisUtterance){
+            const go=new SpeechSynthesisUtterance('Go')
+            go.lang='en-US'
+            speechSynthesis.speak(go)
+          }else void announce('fight')
+        }else if(label) void announce({'3':'three','2':'two','1':'one'}[label])
+      }
+    }else{
     const [p,rival]=match.players
     const wasActive=match.result===null
     const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length
@@ -117,12 +160,13 @@ function loop(now){
     if(wasActive){
       if(p.state==='charge' && oldState!=='charge')sound('startCharge',.5)
       if(oldState==='charge' && p.state!=='charge'){effects.startCharge.pause();sound('release',.4)}
-      if(p.state==='jump' && oldState!=='jump')sound('jump')
+      if((p.state==='jump' || p.state==='double-jump') && oldState!==p.state)sound('jump')
       if(match.shots.length>shots)sound('fire')
-      else if(p.state==='melee' && oldState!=='melee')sound('attack')
+      else if((p.state==='melee' || p.state==='slide') && oldState!==p.state)sound('attack')
       if(p.hp+rival.hp<hp)sound('hit',.5)
       if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
     }
+  }
   }
   pressed.clear()
   for(const [i,p] of match.players.entries()){
