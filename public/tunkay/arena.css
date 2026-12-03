@@ -23,3 +23,5 @@ html,body{overscroll-behavior:none;overflow:hidden}
 #arena{touch-action:none}
 
 .fight-buttons .needs-charge img{opacity:.54}
+
+.result{inset:auto;left:50%;top:34%;transform:translateX(-50%);padding:18px 24px;max-width:90%;width:max-content;border:1px solid #6c839a;border-radius:10px;z-index:2}.result strong{font-size:clamp(18px,5vmin,30px)}
