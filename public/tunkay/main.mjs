@@ -40,6 +40,18 @@ function sound(name, volume=.45) {
   clip.currentTime=0
   void clip.play().catch(()=>{})
 }
+let restoreFullscreen = false
+let fullscreenWasActive = false
+document.addEventListener('fullscreenchange',()=>{
+  const active=Boolean(document.fullscreenElement)
+  if(!active&&fullscreenWasActive)restoreFullscreen=true
+  fullscreenWasActive=active
+})
+document.addEventListener('pointerup',event=>{
+  if(!restoreFullscreen||paused||!event.target.closest('#arena,#joystick,[data-action]'))return
+  restoreFullscreen=false
+  void fullscreen()
+})
 async function fullscreen() {
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
