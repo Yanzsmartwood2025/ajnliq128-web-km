@@ -53,3 +53,14 @@ html,body{overscroll-behavior:none;overflow:hidden}
 [data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:36%}
 #options{max-height:90dvh;overflow:auto}
 #pad-status:empty{display:none}
+
+.intro{background:linear-gradient(90deg,#05091345,#050913aa),url('./arena.webp') center 52%/cover no-repeat;justify-items:center;text-align:left}
+.menu-board{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;width:min(74vw,660px);max-width:85%;border:1px solid #7690aaad;border-radius:14px;overflow:hidden;background:#071322e8;box-shadow:0 18px 75px #03050ad9}
+.menu-art{display:flex;align-items:center;justify-content:center;min-height:clamp(125px,41vmin,250px);padding:10px;background:radial-gradient(ellipse at center,#4477a553,transparent 70%)}
+.menu-art img{width:47%;max-height:39vmin;object-fit:contain;filter:drop-shadow(0 0 12px #74b5f077)}
+.menu-art .black-portrait{filter:saturate(.55) hue-rotate(55deg) brightness(.75) drop-shadow(0 0 12px #8256bc99)}
+.menu-actions{display:grid;gap:clamp(7px,2.25vmin,16px);padding:clamp(12px,4vmin,34px)}
+.intro .menu-actions button{width:100%;min-width:0;background:#0b2036;border-color:#86a4be85;font-size:clamp(14px,4vmin,22px)}
+.intro .menu-actions #play{background:#d7e8f5;color:#0a2136;border-color:#eef6ff;font-weight:700}
+.menu-actions .rotate-tip{font-size:12px;padding:0}
+@media(orientation:portrait){.menu-board{width:min(74dvh,660px)}}
