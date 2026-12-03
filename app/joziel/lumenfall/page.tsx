@@ -37,6 +37,7 @@ export default function LumenfallBridgePage() {
   const [module, setModule] = useState<{ url: string; uid: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const lastHapticRef = useRef(-Infinity)
   const ready = useMemo(() => !loading && Boolean(user), [loading, user])
 
   useEffect(() => {
@@ -83,6 +84,26 @@ export default function LumenfallBridgePage() {
 
     const handleMessage = async (event: MessageEvent) => {
       if (event.origin !== lumenfallOrigin || event.source !== iframeRef.current?.contentWindow) return
+
+      if (event.data?.type === 'AJN_LUMENFALL_VIBRATE') {
+        const reply = event.ports[0]
+        const duration = event.data.duration
+        const now = performance.now()
+        let delivered = false
+        if (module?.uid === user.uid && document.visibilityState === 'visible'
+          && Number.isInteger(duration) && duration >= 0 && duration <= 250
+          && (duration === 0 || now - lastHapticRef.current >= 35)) {
+          try {
+            delivered = navigator.vibrate?.(duration) === true
+            if (delivered && duration > 0) lastHapticRef.current = now
+          } catch {
+            // Some devices expose the API while disallowing vibration.
+          }
+        }
+        reply?.postMessage(delivered)
+        reply?.close()
+        return
+      }
 
       if (event.data?.type === 'AJN_LUMENFALL_TOKEN_REQUEST') {
         try {
