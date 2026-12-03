@@ -8,7 +8,7 @@ function fighter(x, facing) {
 }
 
 export function createMatch(seconds = ROUND_SECONDS) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, shots: [] }
 }
 
 export function nextRound(match) {
@@ -33,6 +33,12 @@ export function tick(match, commands, dt) {
     let state = 'idle'
     if (p.hurt) state = 'hurt'
     else if (p.swing) state = 'melee'
+    else if (c.fire && p.energy >= 25) {
+      p.energy -= 25
+      p.swing = .33
+      state = 'melee'
+      match.shots.push({ x:p.x + 28*p.facing, y:p.y-45, direction:p.facing, owner:i })
+    }
     else if (c.attack) {
       p.swing = .39
       state = 'melee'
@@ -60,6 +66,15 @@ export function tick(match, commands, dt) {
     a.x = mid - 26*a.facing
     b.x = mid + 26*a.facing
   }
+  match.shots = match.shots.filter(shot => {
+    shot.x += shot.direction * 610 * dt
+    const target = match.players[1-shot.owner]
+    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y-45)) < 45) {
+      hits.push({ target, damage: 13, direction: shot.direction })
+      return false
+    }
+    return shot.x > 66 && shot.x < WORLD_WIDTH-66
+  })
   for (const {target, damage, direction} of hits) {
     target.hp = Math.max(0,target.hp-damage)
     target.swing = 0
