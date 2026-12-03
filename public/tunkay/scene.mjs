@@ -28,12 +28,7 @@ function picture(url) {
   img.src = url
   return img
 }
-const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
-const batFrames = Array.from({length:6},(_,i) =>
-  picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
-const chargeAuraSprite=picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Cast_Aura_Cylinder_Loop.png')
-const bridgeBackdrop = picture('./arena.webp')
-let cloudBackdrop, studioBackdrop
+let ray,batFrames,chargeAuraSprite,bridgeBackdrop,cloudBackdrop,studioBackdrop
 // Foreground rope and timber uprights, aligned to the 1160 × 653 bridge photo.
 const foregroundRope = new Path2D(
   'M198 312 Q234 325 274 337 L271 332 L280 333 L284 340 Q354 351 424 356 L425 351 L434 352 L437 358 Q491 362 538 364 L538 356 L548 356 L551 364 Q618 364 701 360 L703 352 L713 351 L717 360 Q764 357 808 351 L809 345 L820 345 L824 349 Q877 341 914 328 L917 320 L926 319 L929 324 Q968 310 1007 284 L1012 291 Q977 314 925 334 L923 378 L915 379 L914 338 Q868 350 823 358 L820 401 L811 405 L810 359 Q761 366 714 368 L711 407 L702 407 L702 369 Q628 373 549 374 L550 408 L539 409 L538 373 Q483 372 434 367 L430 402 L423 403 L424 365 Q346 360 280 347 L279 382 L272 384 L271 346 Q232 337 195 320 Z'
@@ -42,19 +37,31 @@ foregroundRope.addPath(new Path2D(
   'M161 189 L172 185 L189 187 L204 193 L203 221 L210 225 L216 247 L222 264 L217 279 L211 282 L204 269 L201 302 L209 313 L207 331 L201 337 L201 363 L199 383 L204 407 L203 443 L197 447 L193 434 L193 397 L185 379 L177 388 L168 385 L164 350 L158 349 L156 333 L150 328 L149 307 L152 298 L153 271 L149 254 L152 240 L152 226 L161 218 Z ' +
   'M1006 210 L1017 204 L1031 202 L1047 208 L1051 218 L1050 237 L1056 244 L1055 263 L1050 273 L1054 291 L1053 318 L1050 337 L1053 352 L1050 368 L1046 388 L1043 404 L1045 428 L1041 443 L1035 447 L1032 430 L1034 402 L1030 386 L1028 364 L1023 355 L1013 367 L1007 394 L1003 398 L1001 385 L1005 354 L1004 337 L1008 325 L1003 300 L1004 270 L997 263 L999 248 L1006 233 Z'
 ))
-const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track => track.stem))].flatMap(stem => ['left','right'].map(side => [
-  stem+'-'+side, picture('./sprites/joziel-'+stem+'-'+side+'.webp')
-])))
+const sprites=new Map()
+const darkFrames=new Map()
+function fighterSprite(stem,side){
+  const key=stem+'-'+side
+  if(!sprites.has(key))sprites.set(key,picture('./sprites/joziel-'+key+'.webp'))
+  return sprites.get(key)
+}
+export function warmBattleArt(arena){
+  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','melee'])fighterSprite(stem,side)
+  ray ??= picture('./vfx/projectile.webp')
+  chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
+  if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
+  else if(arena==='studio')studioBackdrop ??=picture('./nayla-studio.webp')
+  else bridgeBackdrop ??=picture('./arena.webp')
+}
 
 export function makeCamera() {
   return { x: WORLD_WIDTH/2, zoom: 1, lift: 0 }
 }
 
-export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0) {
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false) {
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
-    studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : bridgeBackdrop
+    studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : (bridgeBackdrop ??= picture('./arena.webp'))
   const [a,b] = match.players
   const ratio = Math.min(width/510,height/560)
   const viewWidth = width/ratio
@@ -89,7 +96,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   const layers=arenaLayers[match.arena]??arenaLayers.bridge
   const frame={width,height,anchorY,cameraX:camera.x,elapsed,effects,closing,
-    backdrop,hasBackdrop,artX,artY,w,h}
+    backdrop,hasBackdrop,artX,artY,w,h,compact}
   drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
   ctx.translate(width/2,anchorY)
@@ -117,6 +124,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
   }
   for (const shot of match.shots) {
+    ray ??= picture('./vfx/projectile.webp')
     drawProjectileSmoke(ctx,shot,elapsed)
     if (ray.complete && ray.naturalWidth) {
       ctx.save()
@@ -174,6 +182,7 @@ function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,effects,hasBackdrop
     ctx.fillStyle='rgba(150,188,255,.22)'
     ctx.fillRect(0,0,width,height)
   }
+  batFrames ??= Array.from({length:6},(_,i)=>picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
   for(let i=0;i<4;i++){
     const bat=batFrames[Math.floor(elapsed*11+i*2)%batFrames.length]
     if(!bat.complete || !bat.naturalWidth)continue
@@ -209,11 +218,11 @@ function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,backdrop}
 }
 
 function drawStudioSmokeLayer(ctx,f) {
-  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'smoke')
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'smoke',f.compact)
 }
 
 function drawStudioLightLayer(ctx,f) {
-  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights')
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights',f.compact)
 }
 
 function drawFighter(ctx,p,isBlack,flatArena) {
@@ -223,7 +232,9 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   const feetY = p.y + offset
   const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
   const side=p.facing<0?'left':'right'
-  const img=sprites[track.stem+'-'+side]
+  const atlas=fighterSprite(track.stem,side)
+  const ready=atlas.complete&&atlas.naturalWidth
+  const img=ready?atlas:fighterSprite('idle',side)
   const step=Math.floor(p.frame*13)
   const frame=p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
@@ -262,10 +273,10 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   }
   if (!img.complete || !img.naturalWidth) return
   const w=192,h=192, cols=img.width/w
-  ctx.save()
-  if(isBlack) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
-  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-92,feetY-178,184,178)
-  ctx.restore()
+  const cell=ready?frame:0
+  const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
+  if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
+  else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
   if(aura>0){
     drawChargeAura(ctx,p.x,feetY,p.frame,aura,true)
     drawChargeSparks(ctx,p.x,feetY,p.frame,aura)
@@ -370,7 +381,7 @@ function drawBinary(ctx,width,height,time,closing){
   ctx.restore()
 }
 
-function drawStudioAtmosphere(ctx,x,y,width,height,time,layer) {
+function drawStudioAtmosphere(ctx,x,y,width,height,time,layer,compact) {
   ctx.save()
   ctx.translate(x,y)
   ctx.scale(width/1440,height/810)
@@ -406,7 +417,7 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time,layer) {
     beam.addColorStop(.43,['#a7caff4b','#f2c79144','#e1c5ed48'][i])
     beam.addColorStop(1,'#b5cdf100')
     ctx.save()
-    ctx.filter='blur(9px)'
+    if(!compact)ctx.filter='blur(9px)'
     ctx.fillStyle=beam
     ctx.beginPath()
     ctx.moveTo(source-5,9)
@@ -509,6 +520,7 @@ function drawChargeAura(ctx,x,feet,time,strength,front) {
     ctx.fillStyle=glow
     ctx.fillRect(x-93,y-93,186,186)
   }
+  if(front)chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(front&&chargeAuraSprite.complete&&chargeAuraSprite.naturalWidth){
     const f=Math.floor(time*12)%12
     const w=chargeAuraSprite.naturalWidth/6, h=chargeAuraSprite.naturalHeight/2
@@ -564,13 +576,37 @@ function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
   }
 }
 
+function darkFrame(img,cell,sx,sy){
+  const key=img.src+':'+cell
+  let frame=darkFrames.get(key)
+  if(frame)return frame
+  frame=document.createElement('canvas')
+  frame.width=frame.height=192
+  const brush=frame.getContext('2d')
+  brush.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
+  brush.drawImage(img,sx,sy,192,192,0,0,192,192)
+  if(darkFrames.size>=24)darkFrames.delete(darkFrames.keys().next().value)
+  darkFrames.set(key,frame)
+  return frame
+}
+
+let smokeStamp
 function smokePuff(ctx,x,y,radius,alpha) {
-  const shade=ctx.createRadialGradient(x,y,radius*.09,x,y,radius)
-  shade.addColorStop(0,'rgba(6,8,15,'+alpha+')')
-  shade.addColorStop(.46,'rgba(11,16,25,'+(alpha*.62)+')')
-  shade.addColorStop(1,'rgba(11,16,25,0)')
-  ctx.fillStyle=shade
-  ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
+  if(!smokeStamp){
+    smokeStamp=document.createElement('canvas')
+    smokeStamp.width=smokeStamp.height=64
+    const brush=smokeStamp.getContext('2d')
+    const shade=brush.createRadialGradient(32,32,3,32,32,32)
+    shade.addColorStop(0,'#06080f')
+    shade.addColorStop(.46,'#0b10199e')
+    shade.addColorStop(1,'#0b101900')
+    brush.fillStyle=shade
+    brush.fillRect(0,0,64,64)
+  }
+  const originalAlpha=ctx.globalAlpha
+  ctx.globalAlpha=originalAlpha*alpha
+  ctx.drawImage(smokeStamp,x-radius,y-radius,radius*2,radius*2)
+  ctx.globalAlpha=originalAlpha
 }
 
 function drawChargeSmoke(ctx,x,feet,time,strength) {

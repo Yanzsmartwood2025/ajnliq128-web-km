@@ -3,7 +3,7 @@ import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { makeCamera, renderFrame } from './scene.mjs'
+import { makeCamera, renderFrame, warmBattleArt } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
@@ -20,6 +20,7 @@ for (const group of document.querySelectorAll('.option-choices')) {
 }
 const selectedArena=$('arena-choice')
 let match=createMatch(), paused=true, last=0, elapsed=0
+let endIdle=0
 let opponent=createOpponent(), audio, cues={}
 const roundVoice=new Audio(countdownAudio)
 roundVoice.preload='auto'
@@ -65,7 +66,7 @@ function pollGamepad(){
   const sample=readGamepad(pad,padHeld)
   gamepadCommand=sample.command
   padHeld={...sample.held,confirm:Boolean(pad.buttons[0]?.pressed)}
-  if(sample.pause&&$('intro').hidden){
+  if(sample.pause&&$('intro').hidden&&versusMenu.hidden){
     if($('options').open)$('options').close()
     else $('settings').click()
   }else if(sample.confirm&&$('intro').hidden&&!$('options').open&&!$('result').hidden)$('next').click()
@@ -101,7 +102,7 @@ batCall.volume=.24
 let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
-  if(paused || document.hidden || match.flatArena || $('effects').value==='off'){
+  if(!shouldRun() || match.flatArena || $('effects').value==='off'){
     rain.pause()
     thunder.pause()
     batCall.pause()
@@ -110,11 +111,17 @@ function syncAmbience(){
 document.addEventListener('visibilitychange',syncAmbience)
 $('effects').addEventListener('change',syncAmbience)
 const fighterAudio=Array.from({length:2},()=>{
+  const makeClip=name=>{
+    const clip=new Audio()
+    clip.preload='none'
+    clip.src=soundRoot+name
+    return clip
+  }
   const bank=Object.fromEntries(Object.entries({
     attack:'attack_voice.mp3',hit:'melee_impact.ogg',hurt:'hurt.mp3',jump:'jump.mp3',
     steps:'pasos-joziel.mp3',charge:'charge.mp3',impact:'fireball_impact.mp3',
     fire:'fireball_cast.mp3',startCharge:'charge-voice-held.ogg',release:'charge-voice-release.ogg'
-  }).map(([key,name])=>[key,new Audio(soundRoot+name)]))
+  }).map(([key,name])=>[key,makeClip(name)]))
   bank.charge.loop=true
   return bank
 })
@@ -252,6 +259,8 @@ function startRound() {
   liveOpponent=createOpponent()
   liveRematch=0
   endEffect=0
+  endIdle=0
+  warmBattleArt(match.arena)
   document.querySelector('main').dataset.arena=match.arena
   clear()
   countdown=GO_TIME
@@ -260,7 +269,7 @@ function startRound() {
   roundVoice.currentTime=0
   counter.textContent='1'
   syncRoundVoice()
-  syncAmbience()
+  syncActivity()
 }
 $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
@@ -344,15 +353,14 @@ function showOptions(){
   const inMenu=!$('intro').hidden
   paused=true
   clear()
-  syncRoundVoice()
-  syncAmbience()
+  syncActivity()
   $('close-options').textContent=inMenu?'Volver':'Reanudar'
   $('restart').hidden=inMenu
   $('options').showModal()
 }
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
-$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncRoundVoice();syncAmbience()}
+$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncActivity()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=prepareFight();startRound();$('options').close()}
 controlMode.onchange=()=>{
@@ -362,6 +370,7 @@ controlMode.onchange=()=>{
   padHeld={}
   gamepadCommand=null
   updateControlDisplay()
+  syncActivity()
 }
 updateControlDisplay()
 selectedArena.addEventListener('change',()=>{
@@ -371,11 +380,10 @@ selectedArena.addEventListener('change',()=>{
 })
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
 function loop(now){
+  frameRequest=0
+  if(!shouldRun())return
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
-  if(canvas.width!==canvas.clientWidth||canvas.height!==canvas.clientHeight){
-    canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight
-  }
   if(!paused&&!document.hidden){
     elapsed+=dt
     const beat=Math.floor((elapsed+1.15)/12)
@@ -421,7 +429,10 @@ function loop(now){
       if(p.hp<before[0].hp)vibrate(.62,.34,120)
       if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
     }
-    if(match.arena==='cloud'&&match.result!==null&&match.players.some(p=>p.wins>=2))endEffect=Math.min(1,endEffect+dt/1.2)
+    if(isMatchFinished()){
+      endIdle+=dt
+      if(match.arena==='cloud')endEffect=Math.min(1,endEffect+dt/1.2)
+    }
     if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
@@ -432,23 +443,88 @@ function loop(now){
   }
   pressed.clear()
   for(const [i,p] of match.players.entries()){
-    $('hp'+i).value=p.hp
-    $('energy'+i).value=p.energy
-    $('wins'+i).textContent='●'.repeat(p.wins)+'○'.repeat(2-p.wins)
+    const hp=$('hp'+i),energy=$('energy'+i)
+    if(hp.value!==p.hp)hp.value=p.hp
+    if(energy.value!==p.energy)energy.value=p.energy
+    setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(2-p.wins))
   }
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const readiness=projectileReady?'Lanzar proyectil':'Lanzar proyectil: mantén Recargar para recuperar energía'
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
-  fireButton.classList.toggle('needs-charge',!projectileReady)
-  $('clock').textContent=Math.ceil(match.time)
-  $('round').textContent='Ronda '+match.round
-  const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
-  $('result').hidden=!finished || match.arena==='cloud' && endEffect<1
+  if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
+  setLabel($('clock'),String(Math.ceil(match.time)))
+  setLabel($('round'),'Ronda '+match.round)
+  const finished=isMatchFinished()
+  const hideResult=!finished || match.arena==='cloud' && endEffect<1
+  if($('result').hidden!==hideResult)$('result').hidden=hideResult
   if(finished){
-    $('verdict').textContent=match.result==='draw'?'Empate':fighterNames[(match.fighters??['joziel','black'])[match.result]]+' gana'
-    $('next').textContent='Otra pelea'
+    setLabel($('verdict'),match.result==='draw'?'Empate':fighterNames[(match.fighters??['joziel','black'])[match.result]]+' gana')
+    setLabel($('next'),'Otra pelea')
   }
-  if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value,endEffect)
-  requestAnimationFrame(loop)
+  if(now>=nextDraw || !shouldRun()){
+    resizeCanvas()
+    if(canvas.width&&canvas.height){
+      const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact)
+    }
+    lastDraw=now
+    nextDraw=compact?Math.max(now,nextDraw+1000/30)-1:now
+  }
+  if(shouldRun()){
+    if(!frameRequest)frameRequest=requestAnimationFrame(loop)
+  }else syncActivity()
 }
-requestAnimationFrame(loop)
+
+function setLabel(element,value){
+  if(element.textContent!==value)element.textContent=value
+}
+const compact=matchMedia('(pointer:coarse)').matches
+const flame=document.querySelector('.timer-flame')
+let frameRequest=0
+let gamepadTimer=0
+let lastDraw=0
+let nextDraw=0
+let resizeNeeded=true
+function isMatchFinished(){
+  return match.result!==null && match.players.some(p=>p.wins>=2)
+}
+function shouldRun(){
+  return !paused && !document.hidden && (controlMode.value==='live' || !isMatchFinished() || endIdle<1.6)
+}
+function resizeCanvas(){
+  if(!resizeNeeded)return
+  resizeNeeded=false
+  const width=canvas.clientWidth,height=canvas.clientHeight
+  const density=compact?Math.min(.86,1100/Math.max(width,1),640/Math.max(height,1)):1
+  const bufferWidth=Math.max(1,Math.round(width*density))
+  const bufferHeight=Math.max(1,Math.round(height*density))
+  if(canvas.width!==bufferWidth)canvas.width=bufferWidth
+  if(canvas.height!==bufferHeight)canvas.height=bufferHeight
+}
+function syncActivity(){
+  const running=shouldRun()
+  if(running && !frameRequest){
+    last=0
+    lastDraw=0
+    nextDraw=0
+    resizeNeeded=true
+    frameRequest=requestAnimationFrame(loop)
+  }else if(!running){
+    if(frameRequest)cancelAnimationFrame(frameRequest)
+    frameRequest=0
+    stopCharge()
+    for(const bank of fighterAudio)for(const clip of Object.values(bank))if(!clip.paused)clip.pause()
+  }
+  const watchPad=!running&&!document.hidden&&controlMode.value==='gamepad'&&$('intro').hidden&&versusMenu.hidden
+  if(watchPad&&!gamepadTimer)gamepadTimer=setInterval(pollGamepad,125)
+  if(!watchPad&&gamepadTimer){clearInterval(gamepadTimer);gamepadTimer=0}
+  const playFlame=running&&!compact&&!matchMedia('(prefers-reduced-motion:reduce)').matches
+  controlHost.dataset.flame=playFlame?'motion':'still'
+  if(playFlame)void flame.play().catch(()=>{controlHost.dataset.flame='still'})
+  else flame.pause()
+  syncRoundVoice()
+  syncAmbience()
+}
+new ResizeObserver(()=>{resizeNeeded=true}).observe(canvas)
+document.addEventListener('visibilitychange',syncActivity)
+syncActivity()

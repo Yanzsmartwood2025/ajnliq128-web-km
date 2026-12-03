@@ -95,3 +95,6 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .hud .rival .fighter-portrait{transform:scaleX(-1)}
 .rival .fighter-stats .joziel-wordmark{grid-column:2;grid-row:2}
 @media(orientation:portrait){.versus-menu{inset:auto;left:50%;top:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}}
+
+main:not([data-flame="motion"]) .timer-flame{display:none}
+main:not([data-flame="motion"]) .timer-flame-still{display:block}
