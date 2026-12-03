@@ -9,14 +9,22 @@ const LUMENFALL_URL =
 
 const DOOR_I_PREVIEW_URL = 'https://lumenfall-puerta-i-pruebas.pages.dev/'
 
+function liveMode() {
+  return typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'live'
+}
+
 function selectedModuleUrl() {
-  return new URLSearchParams(window.location.search).get('preview') === 'door-i' ? DOOR_I_PREVIEW_URL : LUMENFALL_URL
+  return !liveMode() && new URLSearchParams(window.location.search).get('preview') === 'door-i' ? DOOR_I_PREVIEW_URL : LUMENFALL_URL
 }
 
 function buildLumenfallUrl(moduleBase: string) {
   const target = new URL(moduleBase)
   const params = new URLSearchParams()
   params.set('source', 'ajnliq128')
+  if (liveMode()) {
+    if (target.pathname === '/') target.pathname = '/Lumenfall-juego/'
+    params.set('mode', 'live')
+  }
   params.set('returnTo', `${window.location.origin}/joziel`)
   params.set('loginUrl', `${window.location.origin}/?login=true`)
   target.search = params.toString()
@@ -26,7 +34,7 @@ function buildLumenfallUrl(moduleBase: string) {
 
 export default function LumenfallBridgePage() {
   const { user, loading, signOut } = useAuth()
-  const [moduleUrl, setModuleUrl] = useState<string | null>(null)
+  const [module, setModule] = useState<{ url: string; uid: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const ready = useMemo(() => !loading && Boolean(user), [loading, user])
@@ -38,6 +46,15 @@ export default function LumenfallBridgePage() {
 
     async function openModule() {
       try {
+        if (liveMode()) {
+          const liveToken = await currentUser.getIdToken(true)
+          const access = await fetch('/api/lumenfall/session?mode=live', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${liveToken}` },
+          })
+          if (access.status === 403) throw new Error('El en vivo está reservado para la cuenta de prueba del concierto.')
+          if (!access.ok || (await access.json()).mode !== 'live') throw new Error('No se pudo verificar el acceso al en vivo.')
+        }
         const currentToken = await currentUser.getIdToken()
         const response = await fetch('/api/auth/token', {
           method: 'POST',
@@ -45,7 +62,10 @@ export default function LumenfallBridgePage() {
         })
         if (!response.ok) throw new Error('No se pudo preparar la sesión central de Lumenfall.')
         await currentUser.getIdToken(true)
-        if (!cancelled) setModuleUrl(buildLumenfallUrl(selectedModuleUrl()))
+        if (!cancelled) {
+          setError(null)
+          setModule({ url: buildLumenfallUrl(selectedModuleUrl()), uid: currentUser.uid })
+        }
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'No se pudo abrir Lumenfall.')
@@ -67,6 +87,7 @@ export default function LumenfallBridgePage() {
       if (event.data?.type === 'AJN_LUMENFALL_TOKEN_REQUEST') {
         try {
           const requestId = event.data?.requestId
+          if (module?.uid !== user.uid) return
           if (typeof requestId !== 'string' || requestId.length > 128) return
           const token = await user.getIdToken(Boolean(event.data?.forceRefresh))
           iframeRef.current?.contentWindow?.postMessage(
@@ -97,7 +118,7 @@ export default function LumenfallBridgePage() {
 
     window.addEventListener('message', handleMessage)
     return () => window.removeEventListener('message', handleMessage)
-  }, [user, signOut])
+  }, [user, signOut, module])
 
   if (loading) {
     return (
@@ -116,7 +137,7 @@ export default function LumenfallBridgePage() {
             Inicia sesión en AJNLIQ128 para entrar con la misma identidad y progreso.
           </p>
           <Link
-            href={`/?login=true&skipIntro=1&next=%2Fjoziel%2Flumenfall${typeof window !== 'undefined' && selectedModuleUrl() === DOOR_I_PREVIEW_URL ? '&preview=door-i' : ''}`}
+            href={`/?login=true&skipIntro=1&next=%2Fjoziel%2Flumenfall${liveMode() ? '&mode=live' : typeof window !== 'undefined' && selectedModuleUrl() === DOOR_I_PREVIEW_URL ? '&preview=door-i' : ''}`}
             className="inline-flex rounded-full border border-white/30 px-5 py-3 hover:bg-white hover:text-black transition"
           >
             Iniciar sesión
@@ -140,11 +161,11 @@ export default function LumenfallBridgePage() {
             </button>
           </div>
         </div>
-      ) : moduleUrl ? (
+      ) : module && module.uid === user.uid ? (
         <iframe
           ref={iframeRef}
-          title="Lumenfall"
-          src={moduleUrl}
+          title={liveMode() ? "Lumenfall en vivo" : "Lumenfall"}
+          src={module.url}
           className="h-full w-full border-0 bg-black"
           allow="fullscreen; gamepad; autoplay"
           referrerPolicy="strict-origin-when-cross-origin"

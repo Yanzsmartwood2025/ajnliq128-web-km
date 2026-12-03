@@ -37,7 +37,10 @@ export function FuegoHome() {
     }
     if (!authLoading && user && searchParams.get('next') === '/joziel/lumenfall') {
       setShowAuthModal(null)
-      router.replace('/joziel/lumenfall' + (searchParams.get('preview') === 'door-i' ? '?preview=door-i' : ''))
+      const moduleQuery = searchParams.get('mode') === 'live'
+        ? '?mode=live'
+        : searchParams.get('preview') === 'door-i' ? '?preview=door-i' : ''
+      router.replace('/joziel/lumenfall' + moduleQuery)
     }
     const requestId = searchParams.get('requestId') || ''
     if (!authLoading && user && searchParams.get('next') === '/aria/session' && /^[A-Za-z0-9-]{16,80}$/.test(requestId)) {
