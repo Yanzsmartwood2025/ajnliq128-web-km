@@ -5,7 +5,7 @@
 .rotate-tip{display:none;margin:0;color:#c5d6e8}@media(orientation:portrait){.rotate-tip{display:block;padding:0 18px}}
 
 .fight-controls{align-items:end}.fight-controls button{touch-action:none;-webkit-touch-callout:none}
-#joystick{width:clamp(70px,18vmin,126px);aspect-ratio:1;border-radius:50%;border:2px solid #67839b8f;background:#122234a0;display:grid;place-items:center;padding:0}
+#joystick{width:clamp(86px,23vmin,152px);aspect-ratio:1;border-radius:50%;border:2px solid #67839b8f;background:#122234a0;display:grid;place-items:center;padding:0}
 #joystick span{width:51%;aspect-ratio:1;border-radius:50%;background:#a0bed2a8;border:1px solid #d6eeffa0;pointer-events:none;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
 nav .fight-buttons{display:grid;grid-template-columns:repeat(2,clamp(44px,12vmin,75px));gap:6px}
 .fight-buttons button{width:100%;aspect-ratio:1;border-radius:50%;padding:4px;border-color:#7899b088;background:#091524ac}
