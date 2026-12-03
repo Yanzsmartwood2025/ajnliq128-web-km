@@ -8,7 +8,7 @@ export function createOpponent(random = Math.random) {
     const gap = human.x - rival.x
     const direction = Math.sign(gap)
     const distance = Math.abs(gap)
-    const reach = rival.energy >= 30 ? 137 : 86
+    const reach = 74
     command = { move: 0 }
     if (human.swing > .22 && distance < 145 && random() < .55) {
       command = { move: -direction, jump: random() < .3 }
