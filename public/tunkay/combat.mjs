@@ -1,10 +1,11 @@
 export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
+export const PROJECTILE_COST = 25
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 
 function fighter(x, facing) {
-  return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
+  return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
 export function createMatch(seconds = ROUND_SECONDS) {
@@ -39,6 +40,7 @@ export function tick(match, commands, dt) {
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
+    p.fireBuffer = c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
       return
@@ -61,24 +63,25 @@ export function tick(match, commands, dt) {
       p.x = clamp(p.x + p.facing * 365 * dt, 110, WORLD_WIDTH-110)
       state = 'slide'
     }
-    else if (back && threatened && p.y === FLOOR) state = c.down ? 'guard-low' : 'guard-high'
-    else if (c.fire && p.energy >= 25) {
-      p.energy -= 25
+    else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST) {
+      p.fireBuffer = 0
+      p.energy -= PROJECTILE_COST
       p.swing = .48
       state = 'shoot'
       match.shots.push({ x:p.x + 28*p.facing, y:p.y-45, direction:p.facing, owner:i })
     }
+    else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.attack) {
       const sliding = c.down && c.move*p.facing > .18 && p.y === FLOOR
       if (sliding) p.slide = .68
       p.swing = sliding ? 0 : .39
       state = sliding ? 'slide' : 'melee'
-      const powered = !sliding && p.energy >= 30
+      const powered = !sliding && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
       if (Math.abs(p.x-other.x) < (powered ? 151 : 94) && Math.abs(p.y-other.y) < 64) {
         hits.push({ target: other, damage: sliding ? 6 : powered ? 18 : 9, launch: powered, direction: p.facing })
       }
-    } else if (c.charge && p.y === FLOOR && !c.move) {
+    } else if (c.charge && p.y === FLOOR) {
       p.energy = Math.min(100, p.energy + 36 * dt)
       state = 'charge'
     } else if (c.down && p.y === FLOOR) {
