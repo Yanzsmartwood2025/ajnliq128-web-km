@@ -12,7 +12,7 @@ function fighter(x, facing) {
 }
 
 export function createMatch(seconds = ROUND_SECONDS) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, impacts: 0, shots: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, intermission: 0, impacts: 0, shots: [] }
 }
 
 export function nextRound(match) {
@@ -24,7 +24,15 @@ export function nextRound(match) {
 }
 
 export function tick(match, commands, dt) {
-  if (match.result !== null) return
+  if (match.result !== null) {
+    if (match.players.some(p => p.wins >= 2)) return
+    match.intermission += dt
+    for (const p of match.players) {
+      if (p.downed && match.intermission >= .43) advanceFall(p, dt, true)
+      else if (!p.downed && !p.state.endsWith('-down')) setPose(p,'idle',dt)
+    }
+    return
+  }
   if (match.ending > 0) {
     match.ending += dt
     match.players.forEach(p => {
@@ -61,11 +69,25 @@ export function tick(match, commands, dt) {
     let state = 'idle'
     if (p.hurt) state = 'hurt'
     else if (p.block) state = p.state
-    else if (p.swing) state = p.state
+    else if (p.swing) {
+      state = p.state
+      if (p.strike && p.swing <= .23) {
+        const {powered, target, direction} = p.strike
+        p.strike = null
+        if ((target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < (powered ? 104 : 80) &&
+          Math.abs(p.y-target.y) < 49) {
+          hits.push({target, damage:powered ? 18 : 9, launch:powered, direction})
+        }
+      }
+    }
     else if (p.slide > 0 && p.y === FLOOR) {
       p.slide -= dt
       p.x = clamp(p.x + p.facing * 365 * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       state = 'slide'
+      if (!p.slideHit && Math.abs(p.x-other.x) < 77 && Math.abs(p.y-other.y) < 45) {
+        p.slideHit = true
+        hits.push({target:other,damage:6,direction:p.facing})
+      }
     }
     else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST) {
       p.fireBuffer = 0
@@ -85,9 +107,8 @@ export function tick(match, commands, dt) {
       state = sliding ? 'slide' : 'melee'
       const powered = !sliding && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
-      if (Math.abs(p.x-other.x) < (powered ? 151 : 94) && Math.abs(p.y-other.y) < 64) {
-        hits.push({ target: other, damage: sliding ? 6 : powered ? 18 : 9, launch: powered, direction: p.facing })
-      }
+      if (!sliding) p.strike = {powered,target:other,direction:p.facing}
+      else p.slideHit = false
     } else if (c.charge && p.y === FLOOR) {
       p.energy = Math.min(100, p.energy + 36 * dt)
       state = 'charge'
@@ -141,6 +162,7 @@ export function tick(match, commands, dt) {
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0
+    target.strike = null
     target.block = 0
     target.facing = -direction
     if (launch || target.y < FLOOR || target.hp === 0) {
@@ -156,7 +178,7 @@ export function tick(match, commands, dt) {
       target.recovery = 0
       setPose(target, target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
-      target.hurt = .19
+      target.hurt = .32
       target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       setPose(target, 'hurt')
       target.frame = 0
@@ -173,7 +195,7 @@ function setPose(p, state, dt = 0) {
   p.state = state
 }
 
-function advanceFall(p, dt) {
+function advanceFall(p, dt, betweenRounds = false) {
   if (p.y < FLOOR || p.vy < 0) {
     p.x = clamp(p.x + p.knockback * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
     p.vy += 1350 * dt
@@ -184,8 +206,8 @@ function advanceFall(p, dt) {
   }
   p.recovery += dt
   if (p.fall === 'front' && p.recovery < .29) setPose(p, 'front-fall', dt)
-  else if (p.hp === 0 || p.recovery < .24) setPose(p, p.fall + '-down', dt)
-  else if (p.recovery < .54) setPose(p, p.fall + '-rise', dt)
+  else if (p.hp === 0 && !betweenRounds || p.recovery < .24) setPose(p, p.fall + '-down', dt)
+  else if (betweenRounds ? p.state.endsWith('-down') || p.state.endsWith('-rise') && p.frame < .34 : p.recovery < .54) setPose(p, p.fall + '-rise', dt)
   else {
     p.downed = false
     p.hurt = 0
