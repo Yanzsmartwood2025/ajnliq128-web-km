@@ -13,6 +13,7 @@ const counter=document.createElement('div')
 counter.setAttribute('role','status')
 counter.style.cssText='position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#edf7ff;font:700 clamp(54px,14vmin,110px) Georgia;text-shadow:0 3px 24px #398bd5'
 canvas.after(counter)
+const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
 const ambienceRoot=new URL('../../ambience/',soundRoot)
 const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
 rain.loop=true
@@ -28,7 +29,6 @@ function syncAmbience(){
 }
 document.addEventListener('visibilitychange',syncAmbience)
 $('effects').addEventListener('change',syncAmbience)
-const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
 const effects = Object.fromEntries(Object.entries({
   attack:'attack_voice.mp3', hit:'melee_impact.ogg', jump:'jump.mp3',
   fire:'fireball_cast.mp3', startCharge:'charge-voice-held.ogg', release:'charge-voice-release.ogg',
