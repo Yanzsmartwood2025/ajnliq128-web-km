@@ -11,12 +11,12 @@ function fighter(x, facing) {
   return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
-export function createMatch(seconds = ROUND_SECONDS) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
+export function createMatch(seconds = ROUND_SECONDS, flatArena = false) {
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
 }
 
 export function nextRound(match) {
-  const fresh = createMatch(match.seconds)
+  const fresh = createMatch(match.seconds,match.flatArena)
   if (match.players.some(p => p.wins === 2)) return fresh
   fresh.round = match.round + 1
   fresh.players.forEach((p, i) => {
@@ -80,6 +80,7 @@ export function tick(match, commands, dt) {
   match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
   const hits = []
+  const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
@@ -97,7 +98,7 @@ export function tick(match, commands, dt) {
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
       match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
-        Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+deckOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
+        Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
     if (p.hurt) state = 'hurt'
     else if (p.block) state = p.state
@@ -126,7 +127,7 @@ export function tick(match, commands, dt) {
       p.energy -= PROJECTILE_COST
       p.swing = .48
       state = 'shoot'
-      match.shots.push({ x:p.x + 33*p.facing, y:p.y+deckOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
+      match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.attack || p.slideBuffer > 0 && p.y === FLOOR) {
@@ -180,7 +181,7 @@ export function tick(match, commands, dt) {
   match.shots = match.shots.filter(shot => {
     shot.x += shot.direction * 610 * dt
     const target = match.players[1-shot.owner]
-    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y+deckOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
+    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       hits.push({ target, damage: 13, direction: shot.direction })
       return false

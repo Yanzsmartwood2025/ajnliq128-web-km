@@ -8,16 +8,33 @@ const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
 const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
+for (const group of document.querySelectorAll('.option-choices')) {
+  group.value=group.querySelector('[aria-pressed="true"]').dataset.value
+  group.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-value]')
+    if(!button||button.dataset.value===group.value)return
+    group.value=button.dataset.value
+    for(const option of group.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button))
+    group.dispatchEvent(new Event('change',{bubbles:true}))
+  })
+}
+const selectedArena=$('arena-choice')
 let match=createMatch(), paused=true, last=0, elapsed=0
 let opponent=createOpponent(), audio, cues={}
 const roundVoice=new Audio(countdownAudio)
 roundVoice.preload='auto'
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
-let liveRematch=0
+let liveRematch=0, endEffect=0
 const controlMode=$('control-mode')
 const controlHost=document.querySelector('main')
 const rumbleOption=$('rumble')
+rumbleOption.checked=true
+rumbleOption.onclick=()=>{
+  rumbleOption.checked=!rumbleOption.checked
+  rumbleOption.setAttribute('aria-pressed',String(rumbleOption.checked))
+  rumbleOption.textContent=rumbleOption.checked?'Vibración activada':'Vibración desactivada'
+}
 function updateControlDisplay(){
   const mode=controlMode.value
   const active=mode==='gamepad'&&!pad?'touch':mode
@@ -84,7 +101,7 @@ batCall.volume=.24
 let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
-  if(paused || document.hidden || $('effects').value==='off'){
+  if(paused || document.hidden || match.flatArena || $('effects').value==='off'){
     rain.pause()
     thunder.pause()
     batCall.pause()
@@ -137,6 +154,8 @@ function startRound() {
   opponent=createOpponent()
   liveOpponent=createOpponent()
   liveRematch=0
+  endEffect=0
+  document.querySelector('main').dataset.arena=match.flatArena?'cloud':'bridge'
   clear()
   countdown=GO_TIME
   displayGo=0
@@ -155,7 +174,7 @@ $('play').onclick=()=>{
     cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
       fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
-  match=createMatch(Number($('duration').value))
+  match=createMatch(Number($('duration').value),selectedArena.value==='cloud')
   $('intro').hidden=true
   paused=false
   startRound()
@@ -228,7 +247,7 @@ $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
 $('options').onclose=()=>{paused=!$('intro').hidden;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
-$('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
+$('restart').onclick=()=>{match=createMatch(Number($('duration').value),selectedArena.value==='cloud');startRound();$('options').close()}
 controlMode.onchange=()=>{
   clear()
   pad=null
@@ -238,6 +257,11 @@ controlMode.onchange=()=>{
   updateControlDisplay()
 }
 updateControlDisplay()
+selectedArena.addEventListener('change',()=>{
+  if(!$('intro').hidden)return
+  match=createMatch(Number($('duration').value),selectedArena.value==='cloud')
+  startRound()
+})
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
 function loop(now){
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
@@ -248,13 +272,13 @@ function loop(now){
   if(!paused&&!document.hidden){
     elapsed+=dt
     const beat=Math.floor((elapsed+1.15)/12)
-    if(beat>stormBeat&&elapsed>10&&$('effects').value!=='off'){
+    if(beat>stormBeat&&elapsed>10&&!match.flatArena&&$('effects').value!=='off'){
       thunder.currentTime=0
       void thunder.play().catch(()=>{})
     }
     stormBeat=beat
     const currentBatBeat=Math.floor((elapsed+4)/17)
-    if(currentBatBeat>batBeat&&$('effects').value!=='off'){
+    if(currentBatBeat>batBeat&&!match.flatArena&&$('effects').value!=='off'){
       batCall.currentTime=0
       void batCall.play().catch(()=>{})
     }
@@ -299,6 +323,7 @@ function loop(now){
       }
       if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
     }
+    if(match.flatArena&&match.result!==null&&match.players.some(p=>p.wins>=2))endEffect=Math.min(1,endEffect+dt/1.2)
     if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
@@ -320,12 +345,12 @@ function loop(now){
   $('clock').textContent=Math.ceil(match.time)
   $('round').textContent='Ronda '+match.round
   const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
-  $('result').hidden=!finished
+  $('result').hidden=!finished || match.flatArena && endEffect<1
   if(finished){
     $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Black')+' gana'
     $('next').textContent='Otra pelea'
   }
-  if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value)
+  if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value,endEffect)
   requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

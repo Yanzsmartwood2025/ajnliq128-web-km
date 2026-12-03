@@ -31,7 +31,8 @@ function picture(url) {
 const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
 const batFrames = Array.from({length:6},(_,i) =>
   picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
-const backdrop = picture('./arena.webp')
+const bridgeBackdrop = picture('./arena.webp')
+let cloudBackdrop
 // Foreground rope and timber uprights, aligned to the 1160 × 653 bridge photo.
 const foregroundRope = new Path2D(
   'M198 312 Q234 325 274 337 L271 332 L280 333 L284 340 Q354 351 424 356 L425 351 L434 352 L437 358 Q491 362 538 364 L538 356 L548 356 L551 364 Q618 364 701 360 L703 352 L713 351 L717 360 Q764 357 808 351 L809 345 L820 345 L824 349 Q877 341 914 328 L917 320 L926 319 L929 324 Q968 310 1007 284 L1012 291 Q977 314 925 334 L923 378 L915 379 L914 338 Q868 350 823 358 L820 401 L811 405 L810 359 Q761 366 714 368 L711 407 L702 407 L702 369 Q628 373 549 374 L550 408 L539 409 L538 373 Q483 372 434 367 L430 402 L423 403 L424 365 Q346 360 280 347 L279 382 L272 384 L271 346 Q232 337 195 320 Z'
@@ -48,7 +49,9 @@ export function makeCamera() {
   return { x: WORLD_WIDTH/2, zoom: 1, lift: 0 }
 }
 
-export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects) {
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0) {
+  const cloud=match.flatArena
+  const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) : bridgeBackdrop
   const [a,b] = match.players
   const ratio = Math.min(width/510,height/560)
   const viewWidth = width/ratio
@@ -56,14 +59,15 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const follow = 1 - Math.exp(-7 * dt)
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
-  const anchorY = height * .735 + camera.lift
-  const artHeight = ratio * 1500 * (653 / 1160)
-  const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * .615),
-    (height - anchorY) / (artHeight * .385))
+  const anchorY = height * (cloud ? .7 : .735) + camera.lift
+  const artFloor = cloud ? .66 : .615
+  const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
+  const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
+    (height - anchorY) / (artHeight * (1-artFloor)))
   const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .45)))
   camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
   camera.x += ((a.x+b.x)/2-camera.x)*follow
-  ctx.fillStyle='#050b16'
+  ctx.fillStyle=cloud?'#cedbeb':'#050b16'
   ctx.fillRect(0,0,width,height)
   const scale = ratio * camera.zoom
   const halfView = width / (2 * scale)
@@ -72,13 +76,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const w = scale * 1500
   const h = hasBackdrop ? w * backdrop.height / backdrop.width : 0
   const artX = width / 2 - (camera.x + 150) * scale
-  const artY = anchorY - h * .615
+  const artY = anchorY - h * artFloor
   if (hasBackdrop) {
-    ctx.filter = effects === 'night' ? 'brightness(.68)' : 'none'
+    ctx.filter = !cloud && effects === 'night' ? 'brightness(.68)' : 'none'
     ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
   }
-  if (effects && effects !== 'off') {
+  if (cloud) drawBinary(ctx,width,height,elapsed,0)
+  if (!cloud && effects && effects !== 'off') {
     if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
     drawWeather(ctx, width, height, anchorY, elapsed)
     const flash=elapsed%12
@@ -105,7 +110,27 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.translate(width/2,anchorY)
   ctx.scale(ratio*camera.zoom,ratio*camera.zoom)
   ctx.translate(-camera.x,-FLOOR)
-  for(const [i,p] of match.players.entries()) drawFighter(ctx,p,i)
+  for(const [i,p] of match.players.entries()){
+    if(cloud&&closing>0){
+      ctx.save()
+      ctx.globalAlpha=1-closing
+      drawFighter(ctx,p,i,cloud)
+      ctx.restore()
+      ctx.save()
+      ctx.font='bold 14px monospace'
+      ctx.fillStyle='#f1f9ff'
+      ctx.shadowColor='#416486'
+      ctx.shadowBlur=4
+      ctx.globalAlpha=Math.sin(closing*Math.PI)
+      for(let j=0;j<15;j++){
+        const spread=(j%5-2)*12
+        const x=p.x+spread*(1+closing)+(.5*WORLD_WIDTH-p.x)*closing*.6
+        const y=p.y-25-Math.floor(j/5)*30-closing*(60+j*5)
+        ctx.fillText(String(j%2),x,y)
+      }
+      ctx.restore()
+    }else drawFighter(ctx,p,i,cloud)
+  }
   for (const shot of match.shots) {
     if (ray.complete && ray.naturalWidth) {
       ctx.save()
@@ -127,7 +152,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   ctx.restore()
-  if (hasBackdrop) {
+  if (!cloud && hasBackdrop) {
     ctx.save()
     ctx.translate(artX, artY)
     ctx.scale(w / 1160, h / 653)
@@ -142,12 +167,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     }
     ctx.restore()
   }
+  if(cloud&&closing>0)drawBinary(ctx,width,height,elapsed,closing)
 }
 
-function drawFighter(ctx,p,index) {
+function drawFighter(ctx,p,index,cloud) {
   const track=tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
-  const offset = deckOffset(p.x)
+  const offset = cloud ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
@@ -269,6 +295,29 @@ function drawWeather(ctx,width,height,anchor,time) {
     ctx.fillStyle=mist
     ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
     ctx.restore()
+  }
+  ctx.restore()
+}
+
+function drawBinary(ctx,width,height,time,closing){
+  ctx.save()
+  const size=Math.max(12,Math.floor(width/70))
+  ctx.font='600 '+size+'px monospace'
+  ctx.textAlign='center'
+  if(closing){
+    ctx.fillStyle='rgba(230,241,251,'+Math.min(.95,closing*.95)+')'
+    ctx.fillRect(0,0,width,height)
+  }
+  const columns=Math.ceil(width/(size*(closing?1.1:2.3)))
+  for(let col=0;col<columns;col++){
+    const y=(time*(25+col%7*11)+col*83)%(height+170)-100
+    const origin=(col+.5)*width/columns
+    const x=closing?origin+(width*.5-origin)*closing*.83:origin+Math.sin(time*.35+col)*14
+    for(let row=0;row<(closing?10:5);row++){
+      const digit=(Math.floor(time*4)+col*7+row*3)%2
+      ctx.fillStyle=closing?'rgba(45,92,135,'+((1-row*.07)*.68)+')':'rgba(255,255,255,'+(.32-row*.045)+')'
+      ctx.fillText(String(digit),x,y-row*(size+6))
+    }
   }
   ctx.restore()
 }

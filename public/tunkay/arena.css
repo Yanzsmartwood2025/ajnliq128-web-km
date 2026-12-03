@@ -64,3 +64,9 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .intro .menu-actions #play{background:#d7e8f5;color:#0a2136;border-color:#eef6ff;font-weight:700}
 .menu-actions .rotate-tip{font-size:12px;padding:0}
 @media(orientation:portrait){.menu-board{width:min(74dvh,660px)}}
+
+.option-choices{margin:8px 0 13px;border:1px solid #536d85;border-radius:9px;padding:5px 8px 8px;display:flex;flex-wrap:wrap;gap:5px}
+.option-choices legend{color:#ddeaf7;padding:0 6px}
+.option-choices button{min-height:37px}
+.option-choices button[aria-pressed="true"]{background:#cfe7f8;color:#12293e;border-color:white;font-weight:700}
+[data-arena="cloud"] .hud{padding:4px 9px;background:#1b314178;border-radius:12px}
