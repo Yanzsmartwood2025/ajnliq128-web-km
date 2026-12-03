@@ -38,3 +38,18 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .timer-flame,.timer-flame-still{position:absolute;top:42%;left:50%;width:clamp(83px,22vmin,159px);aspect-ratio:1;transform:translate(-50%,-50%);object-fit:contain;mix-blend-mode:screen;filter:grayscale(1) contrast(1.4);opacity:.44;pointer-events:none}
 .timer-flame-still{display:none}
 @media(prefers-reduced-motion:reduce){.timer-flame{display:none}.timer-flame-still{display:block}}
+
+.fighter-brand{align-items:start}
+.fighter-stats{min-width:0;flex:1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 8px}
+.fighter-stats progress{grid-column:1/-1;grid-row:1;margin-top:clamp(4px,1.6vmin,12px)}
+.fighter-stats small{font-size:clamp(10px,2.5vmin,16px)}
+.rival .fighter-stats{grid-template-columns:1fr auto}
+.rival .fighter-stats .black-wordmark{grid-column:2;grid-row:2}
+.rival .fighter-stats small{grid-column:1;grid-row:2}
+.meters{bottom:15%;left:21%;right:21%;pointer-events:none}
+.meters progress{width:31%}
+[data-control="gamepad"] .fight-controls,[data-control="live"] .fight-controls{display:none}
+[data-control="gamepad"] .meters,[data-control="live"] .meters{bottom:max(8%,env(safe-area-inset-bottom));left:18%;right:18%}
+[data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:36%}
+#options{max-height:90dvh;overflow:auto}
+#pad-status:empty{display:none}
