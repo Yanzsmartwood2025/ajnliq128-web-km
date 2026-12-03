@@ -2,13 +2,14 @@ export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
+const COMBO_WINDOW = .85
 const WALK_EDGE = 46
 const PROJECTILE_HEIGHT = 73
 export const deckOffset = x => -47 * ((x-600)/490)**2
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 
 function fighter(x, facing) {
-  return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
+  return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
 export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge') {
@@ -32,6 +33,7 @@ export function nextRound(match) {
 }
 
 export function tick(match, commands, dt) {
+  for(const p of match.players)p.combo.age+=dt
   if (match.result !== null) {
     if (match.players.some(p => p.wins >= 2)) return
     match.intermission += dt
@@ -191,17 +193,26 @@ export function tick(match, commands, dt) {
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
   for (const {target, damage, direction, launch} of hits) {
+    const attacker=match.players.find(p=>p!==target)
     if (target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const guarding = target.y === FLOOR && !target.hurt && !target.swing &&
       target.state !== 'charge' && target.state !== 'slide' && input.move * direction > .18
     if (guarding) {
+      attacker.combo.age=Math.max(COMBO_WINDOW,attacker.combo.age)
       target.facing = -direction
       target.block = .2
       setPose(target, input.down ? 'guard-low' : 'guard-high')
       continue
     }
-    target.hp = Math.max(0, target.hp - damage)
+    const dealt=Math.min(target.hp,damage)
+    const combo=attacker.combo
+    const linked=combo.age<COMBO_WINDOW
+    combo.hits=(linked?combo.hits:0)+1
+    combo.damage=(linked?combo.damage:0)+dealt
+    combo.age=0
+    target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
+    target.hp -= dealt
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0

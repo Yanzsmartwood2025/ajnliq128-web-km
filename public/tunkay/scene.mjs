@@ -31,6 +31,7 @@ function picture(url) {
 const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
 const batFrames = Array.from({length:6},(_,i) =>
   picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
+const chargeAuraSprite=picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Cast_Aura_Cylinder_Loop.png')
 const bridgeBackdrop = picture('./arena.webp')
 let cloudBackdrop, studioBackdrop
 // Foreground rope and timber uprights, aligned to the 1160 × 653 bridge photo.
@@ -137,6 +138,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   ctx.restore()
   drawArenaLayers(ctx,layers.front,frame)
+  if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
 }
 
 const arenaLayers = {
@@ -218,6 +220,7 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
+  const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
   const step=Math.floor(p.frame*13)
@@ -226,13 +229,7 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
-  if (p.state==='charge') {
-    const glow=ctx.createRadialGradient(p.x,feetY-28,1,p.x,feetY-28,64)
-    glow.addColorStop(0,'#6fb5ff99')
-    glow.addColorStop(1,'#406eff00')
-    ctx.fillStyle=glow
-    ctx.fillRect(p.x-64,feetY-92,128,128)
-  }
+  if(aura>0)drawChargeAura(ctx,p.x,feetY,p.frame,aura,false)
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
     const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
@@ -265,6 +262,7 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   if(isBlack) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
   ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-92,feetY-178,184,178)
   ctx.restore()
+  if(aura>0)drawChargeAura(ctx,p.x,feetY,p.frame,aura,true)
   if (p.state==='hurt' && p.frame<.14) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
@@ -487,4 +485,74 @@ function drawCloudLights(ctx,width,height,cameraX,time) {
     ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
   }
   ctx.restore()
+}
+
+function drawChargeAura(ctx,x,feet,time,strength,front) {
+  const y=feet-78
+  const pulse=1+Math.sin(time*10)*.045
+  const rx=62*pulse, ry=85*pulse
+  ctx.save()
+  ctx.globalAlpha*=strength
+  ctx.globalCompositeOperation='lighter'
+  if(!front){
+    const glow=ctx.createRadialGradient(x,y,19,x,y,93)
+    glow.addColorStop(0,'#3d9af234')
+    glow.addColorStop(.64,'#2d88f795')
+    glow.addColorStop(1,'#4eb9ff00')
+    ctx.fillStyle=glow
+    ctx.fillRect(x-93,y-93,186,186)
+  }
+  if(front&&chargeAuraSprite.complete&&chargeAuraSprite.naturalWidth){
+    const f=Math.floor(time*12)%12
+    const w=chargeAuraSprite.naturalWidth/6, h=chargeAuraSprite.naturalHeight/2
+    ctx.save()
+    ctx.globalAlpha*=.72
+    ctx.drawImage(chargeAuraSprite,f%6*w,Math.floor(f/6)*h,w,h,x-72,y-92,144,179)
+    ctx.restore()
+  }
+  ctx.strokeStyle=front?'#7acfffbb':'#5fafff66'
+  ctx.lineWidth=front?2.2:1.5
+  ctx.shadowColor='#499eff'
+  ctx.shadowBlur=front?12:6
+  ctx.beginPath()
+  ctx.ellipse(x,y,rx,ry,0,front?-.74:-Math.PI,front?2.38:0)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(x,y+53,rx*.88,16,0,front?0:Math.PI,front?Math.PI:Math.PI*2)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
+  const size=Math.max(18,Math.min(41,height*.085,width*.072))
+  for(const [index,p] of match.players.entries()){
+    const {hits,damage,age}=p.combo
+    if(hits<2 || age>=1.55)continue
+    const other=match.players[1-index]
+    const side=p.x<=other.x?-1:1
+    const playerX=width/2+(p.x-cameraX)*scale
+    const x=Math.max(size*2.7,Math.min(width-size*2.7,playerX+side*Math.max(size*1.55,76*scale)))
+    const feet=floor+(p.y+(match.flatArena?0:deckOffset(p.x))-FLOOR)*scale
+    const y=Math.max(height*.23,feet-119*scale-Math.min(1,age)*14)
+    const bounce=1+.32*Math.exp(-age*15)*Math.cos(age*18)
+    const color=(match.fighters??['joziel','black'])[index]==='black'?'#dbc2ff':'#a9e9ff'
+    ctx.save()
+    ctx.globalAlpha=Math.min(1,(1.55-age)/.38)
+    ctx.translate(x,y)
+    ctx.scale(bounce,bounce)
+    ctx.textAlign='center'
+    ctx.lineJoin='round'
+    ctx.strokeStyle='#091424'
+    ctx.lineWidth=4
+    ctx.fillStyle=color
+    ctx.font='italic 900 '+size+'px system-ui,sans-serif'
+    const label=hits+' GOLPES'
+    ctx.strokeText(label,0,0)
+    ctx.fillText(label,0,0)
+    ctx.font='700 '+Math.max(12,Math.round(size*.47))+'px system-ui,sans-serif'
+    ctx.fillStyle='#f1f6ff'
+    ctx.strokeText(damage+' DE DAÑO',0,size*.62)
+    ctx.fillText(damage+' DE DAÑO',0,size*.62)
+    ctx.restore()
+  }
 }
