@@ -75,9 +75,11 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const halfView = width / (2 * scale)
   camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
   const hasBackdrop = backdrop.complete && backdrop.naturalWidth
-  const w = scale * 1500
+  const w = scale * 1500 * (studio ? 1.13 : 1)
   const h = hasBackdrop ? w * backdrop.height / backdrop.width : 0
-  const artX = width / 2 - (camera.x + 150) * scale
+  const artX = studio
+    ? Math.min(0,Math.max(width-w,(width-w)/2-(camera.x-WORLD_WIDTH/2)*scale*.46))
+    : width / 2 - (camera.x + 150) * scale
   const artY = anchorY - h * artFloor
   if (hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
@@ -342,7 +344,7 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
 
   for(let i=0;i<4;i++){
     const drift=(time*(15+i*3)+i*430)%1800-180
-    const baseY=248+i*43+Math.sin(time*.27+i)*25
+    const baseY=220+i*48+Math.sin(time*.27+i)*25
     for(let j=0;j<3;j++){
       const centerX=drift+(j-1)*69+Math.sin(time*.42+j*1.7+i)*19
       const centerY=baseY+Math.sin(time*.57+j*1.3+i)*32
@@ -351,8 +353,8 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
       ctx.translate(centerX,centerY)
       ctx.scale(1,.30+Math.sin(j+i)*.09)
       const fog=ctx.createRadialGradient(0,0,0,0,0,radius)
-      fog.addColorStop(0,'#a0c2dc24')
-      fog.addColorStop(.45,'#83a9c012')
+      fog.addColorStop(0,'#b6cfdf38')
+      fog.addColorStop(.45,'#9ab9ce20')
       fog.addColorStop(1,'#83a9c000')
       ctx.fillStyle=fog
       ctx.fillRect(-radius,-radius,radius*2,radius*2)
@@ -360,11 +362,11 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
     }
   }
 
-  for(const [i,source] of [125,1285].entries()){
-    const target=(i===0?455:985)+Math.sin(time*.39+i*2.2)*190
+  for(const [i,source] of [226,710,1214].entries()){
+    const target=[435,735,1050][i]+Math.sin(time*.48+i*2.2)*190
     const beam=ctx.createLinearGradient(source,0,target,570)
-    beam.addColorStop(0,i===0?'#b4d8fc42':'#ead5f339')
-    beam.addColorStop(.43,i===0?'#a7caff24':'#e1c5ed20')
+    beam.addColorStop(0,['#b4d8fc85','#f6d7a66d','#ead5f377'][i])
+    beam.addColorStop(.43,['#a7caff4b','#f2c79144','#e1c5ed48'][i])
     beam.addColorStop(1,'#b5cdf100')
     ctx.save()
     ctx.filter='blur(9px)'
@@ -376,6 +378,15 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
     ctx.lineTo(target-105,572)
     ctx.closePath()
     ctx.fill()
+    ctx.restore()
+    ctx.save()
+    ctx.translate(target,540)
+    ctx.scale(1,.23)
+    const spill=ctx.createRadialGradient(0,0,0,0,0,125)
+    spill.addColorStop(0,['#a8d5ff45','#ffd9a33f','#e2bdff45'][i])
+    spill.addColorStop(1,'#a6bdff00')
+    ctx.fillStyle=spill
+    ctx.fillRect(-125,-125,250,250)
     ctx.restore()
   }
   ctx.restore()

@@ -370,8 +370,8 @@ function loop(now){
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
     }
-    const selected=controlMode.value==='live'?liveOpponent(rival,p,dt):gamepadCommand??human
-    tick(match,[selected,opponent(p,rival,dt)],dt)
+    const selected=controlMode.value==='live'?liveOpponent(rival,p,dt,match.shots,0):gamepadCommand??human
+    tick(match,[selected,opponent(p,rival,dt,match.shots,1)],dt)
     if(wasActive){
       if(p.block>0&&p.state.startsWith('guard-')&&p.state!==oldState)vibrate(.14,.24,65)
       if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
