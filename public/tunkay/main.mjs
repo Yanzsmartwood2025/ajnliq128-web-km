@@ -1,5 +1,5 @@
 import { announcerClips } from './announcer.mjs'
-import { createMatch, nextRound, tick } from './combat.mjs'
+import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
 import { makeCamera, renderFrame } from './scene.mjs'
 const $ = id => document.getElementById(id)
@@ -89,6 +89,7 @@ $('play').onclick=()=>{
   paused=false
   startRound()
 }
+const fireButton=document.querySelector('[data-action="fire"]')
 const joystick=$('joystick')
 let stickPointer=null, stickX=0, stickUp=false, stickDown=false
 function resetStick(){
@@ -186,6 +187,10 @@ function loop(now){
     $('energy'+i).value=p.energy
     $('wins'+i).textContent='●'.repeat(p.wins)+'○'.repeat(2-p.wins)
   }
+  const projectileReady=match.players[0].energy>=PROJECTILE_COST
+  const readiness=projectileReady?'Lanzar proyectil':'Lanzar proyectil: mantén Recargar para recuperar energía'
+  if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
+  fireButton.classList.toggle('needs-charge',!projectileReady)
   $('clock').textContent=Math.ceil(match.time)
   $('round').textContent='Ronda '+match.round
   $('result').hidden=match.result===null
