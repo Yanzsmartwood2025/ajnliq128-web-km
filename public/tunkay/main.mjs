@@ -221,7 +221,7 @@ function loop(now){
       }
       if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
     }
-    if(match.result!==null&&match.intermission>=1.05){
+    if(match.roundReady){
       match=nextRound(match)
       startRound()
     }
