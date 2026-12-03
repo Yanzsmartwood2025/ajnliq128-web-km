@@ -12,14 +12,20 @@ function fighter(x, facing) {
 }
 
 export function createMatch(seconds = ROUND_SECONDS) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, intermission: 0, impacts: 0, shots: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
 }
 
 export function nextRound(match) {
   const fresh = createMatch(match.seconds)
   if (match.players.some(p => p.wins === 2)) return fresh
   fresh.round = match.round + 1
-  fresh.players.forEach((p, i) => { p.wins = match.players[i].wins })
+  fresh.players.forEach((p, i) => {
+    p.wins = match.players[i].wins
+    if (match.resetPositions) {
+      p.x = match.resetPositions[i]
+      p.facing = p.x < WORLD_WIDTH / 2 ? 1 : -1
+    }
+  })
   return fresh
 }
 
@@ -29,8 +35,26 @@ export function tick(match, commands, dt) {
     match.intermission += dt
     for (const p of match.players) {
       if (p.downed && match.intermission >= .43) advanceFall(p, dt, true)
-      else if (!p.downed && !p.state.endsWith('-down')) setPose(p,'idle',dt)
     }
+    if (match.intermission < .55 || match.players.some(p => p.downed)) return
+    if (!match.resetPositions) {
+      const [a, b] = match.players
+      match.resetPositions = a.x <= b.x ? [420, 780] : [780, 420]
+    }
+    match.players.forEach((p, i) => {
+      const destination = match.resetPositions[i]
+      const distance = destination - p.x
+      if (Math.abs(distance) <= 215 * dt) {
+        p.x = destination
+        p.facing = p.x < WORLD_WIDTH / 2 ? 1 : -1
+        setPose(p, 'idle', dt)
+      } else {
+        p.facing = Math.sign(distance)
+        p.x += p.facing * 215 * dt
+        setPose(p, 'run', dt)
+      }
+    })
+    match.roundReady = match.players.every((p, i) => p.x === match.resetPositions[i])
     return
   }
   if (match.ending > 0) {
