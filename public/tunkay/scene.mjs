@@ -29,6 +29,10 @@ function picture(url) {
 }
 const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
 const backdrop = picture('./arena.webp')
+// Silhouette of the near handrail, in the original 1160 × 653 bridge photo.
+const foregroundRope = new Path2D(
+  'M198 312 Q234 325 274 337 L271 332 L280 333 L284 340 Q354 351 424 356 L425 351 L434 352 L437 358 Q491 362 538 364 L538 356 L548 356 L551 364 Q618 364 701 360 L703 352 L713 351 L717 360 Q764 357 808 351 L809 345 L820 345 L824 349 Q877 341 914 328 L917 320 L926 319 L929 324 Q968 310 1007 284 L1012 291 Q977 314 925 334 L923 378 L915 379 L914 338 Q868 350 823 358 L820 401 L811 405 L810 359 Q761 366 714 368 L711 407 L702 407 L702 369 Q628 373 549 374 L550 408 L539 409 L538 373 Q483 372 434 367 L430 402 L423 403 L424 365 Q346 360 280 347 L279 382 L272 384 L271 346 Q232 337 195 320 Z'
+)
 const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track => track.stem))].flatMap(stem => ['left','right'].map(side => [
   stem+'-'+side, picture('./sprites/joziel-'+stem+'-'+side+'.webp')
 ])))
@@ -57,12 +61,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const scale = ratio * camera.zoom
   const halfView = width / (2 * scale)
   camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
-  if (backdrop.complete && backdrop.naturalWidth) {
-    // The playable span maps to the middle 760 pixels of the painted deck.
-    const w = scale * 1500
-    const h = w * backdrop.height / backdrop.width
+  const hasBackdrop = backdrop.complete && backdrop.naturalWidth
+  const w = scale * 1500
+  const h = hasBackdrop ? w * backdrop.height / backdrop.width : 0
+  const artX = width / 2 - (camera.x + 150) * scale
+  const artY = anchorY - h * .615
+  if (hasBackdrop) {
     ctx.filter = effects === 'night' ? 'brightness(.68)' : 'none'
-    ctx.drawImage(backdrop, width / 2 - (camera.x + 150) * scale, anchorY - h * .615, w, h)
+    ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
   }
   if (effects && effects !== 'off') {
@@ -110,6 +116,21 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   ctx.restore()
+  if (hasBackdrop) {
+    ctx.save()
+    ctx.translate(artX, artY)
+    ctx.scale(w / 1160, h / 653)
+    ctx.clip(foregroundRope)
+    if (effects === 'night') ctx.filter = 'brightness(.68)'
+    ctx.drawImage(backdrop, 0, 0, 1160, 653)
+    const flash = elapsed % 12
+    if (effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
+      ctx.filter = 'none'
+      ctx.fillStyle = 'rgba(150,188,255,.22)'
+      ctx.fillRect(0, 0, 1160, 653)
+    }
+    ctx.restore()
+  }
 }
 
 const deckOffset = x => -47 * ((x-600)/490)**2
