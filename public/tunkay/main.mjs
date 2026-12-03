@@ -97,7 +97,7 @@ const effects = Object.fromEntries(Object.entries({
   steps:'pasos-joziel.mp3', charge:'charge.mp3', impact:'fireball_impact.mp3',
   fire:'fireball_cast.mp3', startCharge:'charge-voice-held.ogg', release:'charge-voice-release.ogg',
 }).map(([key,name])=>[key,new Audio(soundRoot+name)]))
-effects.startCharge.loop=true
+effects.charge.loop=true
 function sound(name, volume=.45) {
   const clip=effects[name]
   clip.volume=volume
@@ -155,6 +155,7 @@ $('play').onclick=()=>{
     cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
       fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
+  match=createMatch(Number($('duration').value))
   $('intro').hidden=true
   paused=false
   startRound()
@@ -189,7 +190,8 @@ joystick.onpointermove=steer
 joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=event=>{
   if(event.pointerId===stickPointer)resetStick()
 }
-function clear(){keys.clear();pressed.clear();resetStick();effects.startCharge.pause()}
+function stopCharge(){effects.startCharge.pause();effects.charge.pause()}
+function clear(){keys.clear();pressed.clear();resetStick();stopCharge()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
 addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
 addEventListener('keyup',e=>input(actions[e.code],false))
@@ -208,12 +210,23 @@ for(const button of document.querySelectorAll('[data-action]')){
     if(e.pointerId!==activePointer)return
     activePointer=null
     input(action,false)
-    if(action==='charge')effects.startCharge.pause()
+    if(action==='charge')stopCharge()
   }
   button.onclick=e=>{if(e.detail===0){pressed.add(action)}}
 }
-$('settings').onclick=()=>{paused=true;clear();syncRoundVoice();syncAmbience();$('options').showModal()}
-$('options').onclose=()=>{paused=false;clear();syncRoundVoice();syncAmbience()}
+function showOptions(){
+  const inMenu=!$('intro').hidden
+  paused=true
+  clear()
+  syncRoundVoice()
+  syncAmbience()
+  $('close-options').textContent=inMenu?'Volver':'Reanudar'
+  $('restart').hidden=inMenu
+  $('options').showModal()
+}
+$('menu-options').onclick=showOptions
+$('settings').onclick=showOptions
+$('options').onclose=()=>{paused=!$('intro').hidden;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
 controlMode.onchange=()=>{
@@ -259,17 +272,21 @@ function loop(now){
     const [p,rival]=match.players
     const wasActive=match.result===null
     const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length, impacts=match.impacts
-    const oldStep=Math.floor(p.frame*5)
+    const oldStep=Math.floor(p.frame*5), oldChargeTime=p.frame
     const human={
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
-      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge')||pressed.has('charge'),fire:pressed.has('fire')
+      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
     }
     const selected=controlMode.value==='live'?liveOpponent(rival,p,dt):gamepadCommand??human
     tick(match,[selected,opponent(p,rival,dt)],dt)
     if(wasActive){
       if(p.block>0&&p.state.startsWith('guard-')&&p.state!==oldState)vibrate(.14,.24,65)
       if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
-      if(oldState==='charge' && p.state!=='charge'){effects.startCharge.pause();sound('release',.4)}
+      if(p.state==='charge' && effects.startCharge.currentTime>=2.0106875)effects.startCharge.currentTime=1.56
+      if(oldState==='charge' && p.state!=='charge'){
+        stopCharge()
+        if(p.state==='charge-release'&&oldChargeTime>=.22)sound('release',.4)
+      }
       if((p.state==='jump' || p.state==='double-jump') && oldState!==p.state)sound('jump')
       if(match.shots.length>shots){sound('fire');if(p.state==='shoot'&&oldState!=='shoot')vibrate(.21,.38,85)}
       else if((p.state==='melee' || p.state==='slide') && oldState!==p.state)sound('attack')
@@ -280,7 +297,7 @@ function loop(now){
         vibrate(.62,.34,120)
         if(match.impacts===impacts)sound('hit',.5)
       }
-      if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
+      if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
     }
     if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
