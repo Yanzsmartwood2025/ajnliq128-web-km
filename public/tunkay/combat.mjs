@@ -48,36 +48,56 @@ export function tick(match, commands, dt) {
     const back = c.move * p.facing < -.18
     p.hurt = Math.max(0, p.hurt - dt)
     p.swing = Math.max(0, p.swing - dt)
+    const threatened = (other.swing > 0 || commands[1-i].attack) &&
+      Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
+      match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
+        Math.abs(p.x-shot.x) < 145 && Math.abs(p.y-45-shot.y) < 45)
     let state = 'idle'
     if (p.hurt) state = 'hurt'
     else if (p.block) state = p.state
-    else if (p.swing) state = 'melee'
+    else if (p.swing) state = p.state
+    else if (p.slide > 0 && p.y === FLOOR) {
+      p.slide -= dt
+      p.x = clamp(p.x + p.facing * 365 * dt, 110, WORLD_WIDTH-110)
+      state = 'slide'
+    }
+    else if (back && threatened && p.y === FLOOR) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.fire && p.energy >= 25) {
       p.energy -= 25
-      p.swing = .33
-      state = 'melee'
+      p.swing = .48
+      state = 'shoot'
       match.shots.push({ x:p.x + 28*p.facing, y:p.y-45, direction:p.facing, owner:i })
     }
     else if (c.attack) {
-      p.swing = .39
-      state = 'melee'
-      const powered = p.energy >= 30
+      const sliding = c.down && c.move*p.facing > .18 && p.y === FLOOR
+      if (sliding) p.slide = .68
+      p.swing = sliding ? 0 : .39
+      state = sliding ? 'slide' : 'melee'
+      const powered = !sliding && p.energy >= 30
       if (powered) p.energy -= 30
       if (Math.abs(p.x-other.x) < (powered ? 151 : 94) && Math.abs(p.y-other.y) < 64) {
-        hits.push({ target: other, damage: powered ? 18 : 9, launch: powered, direction: p.facing })
+        hits.push({ target: other, damage: sliding ? 6 : powered ? 18 : 9, launch: powered, direction: p.facing })
       }
     } else if (c.charge && p.y === FLOOR && !c.move) {
       p.energy = Math.min(100, p.energy + 36 * dt)
       state = 'charge'
-    } else if (c.down && p.y === FLOOR) state = back ? 'guard-low' : 'crouch'
+    } else if (c.down && p.y === FLOOR) {
+      if (!back) p.x = clamp(p.x + c.move * 94 * dt,110,WORLD_WIDTH-110)
+      state = back ? 'guard-low' : c.move ? 'crawl' : 'crouch'
+    }
     else {
       p.x = clamp(p.x + c.move * 245 * dt, 110, WORLD_WIDTH-110)
       if (c.jump && p.y === FLOOR) p.vy = -475
-      state = p.y < FLOOR || p.vy < 0 ? 'jump' : c.move ? 'run' : 'idle'
+      else if (c.jump && !p.doubleJump) {
+        p.doubleJump = true
+        p.vy = -420
+      }
+      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? 'run' : 'idle'
+      if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < .67 || p.state === 'idle' && p.frame >= 4)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
-    if (p.y === FLOOR) p.vy = 0
+    if (p.y === FLOOR) { p.vy = 0; p.doubleJump = false }
     p.frame = state === p.state ? p.frame + dt : 0
     p.state = state
   })
@@ -99,7 +119,7 @@ export function tick(match, commands, dt) {
     if (target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const guarding = target.y === FLOOR && !target.hurt && !target.swing &&
-      target.state !== 'charge' && input.move * direction > .18
+      target.state !== 'charge' && target.state !== 'slide' && input.move * direction > .18
     if (guarding) {
       target.facing = -direction
       target.block = .2
@@ -107,6 +127,7 @@ export function tick(match, commands, dt) {
       continue
     }
     target.hp = Math.max(0, target.hp - damage)
+    target.slide = 0
     target.swing = 0
     target.block = 0
     target.facing = -direction
