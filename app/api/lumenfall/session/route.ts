@@ -21,14 +21,24 @@ function corsHeaders(request: Request) {
 }
 
 function json(request: Request, body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: corsHeaders(request) });
+  return NextResponse.json(body, {
+    status, headers: { ...corsHeaders(request), 'Cache-Control': 'no-store' },
+  });
+}
+
+function isLiveSession(request: Request) {
+  return new URL(request.url).searchParams.get('mode') === 'live';
 }
 
 async function authenticate(request: Request) {
   const authHeader = request.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) throw new Error('UNAUTHORIZED');
   const token = authHeader.slice('Bearer '.length);
-  try { return await adminAuth.verifyIdToken(token); } catch { throw new Error('UNAUTHORIZED'); }
+  try {
+    return await adminAuth.verifyIdToken(token, isLiveSession(request));
+  } catch {
+    throw new Error('UNAUTHORIZED');
+  }
 }
 
 function enc(value: string) {
@@ -61,6 +71,21 @@ export async function POST(request: Request) {
   try {
     const decoded = await authenticate(request);
     const uid = decoded.uid;
+    if (isLiveSession(request)) {
+      const allowedEmail = process.env.LUMENFALL_LIVE_EMAIL?.trim().toLowerCase();
+      if (!allowedEmail || decoded.email_verified !== true || decoded.email?.toLowerCase() !== allowedEmail) {
+        return json(request, { error: 'Live access denied' }, 403);
+      }
+
+      return json(request, {
+        ok: true,
+        mode: 'live',
+        user: { uid, displayName: 'Joziel', photoURL: null },
+        profile: { gameCode: null, progress: {}, settings: {} },
+        storage: null,
+      });
+    }
+
     let profile = await getProfile(uid);
 
     const now = new Date().toISOString();
@@ -132,6 +157,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  if (isLiveSession(request)) return json(request, { error: 'Live progress writes disabled' }, 403);
   if (request.headers.get('origin') === PREVIEW_ORIGIN) return json(request, { error: 'Preview: progress writes disabled' }, 403);
   try {
     const decoded = await authenticate(request);
