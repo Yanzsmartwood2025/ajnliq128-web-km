@@ -20,17 +20,22 @@ rain.loop=true
 rain.volume=.30
 const thunder=new Audio(new URL('../sfx/thunder_distant.mp3',ambienceRoot))
 thunder.volume=.38
+const batCall=new Audio(new URL('door-i-bat.mp3',ambienceRoot))
+batCall.volume=.24
+let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
   if(paused || document.hidden || $('effects').value==='off'){
     rain.pause()
     thunder.pause()
+    batCall.pause()
   } else if(rain.paused) void rain.play().catch(()=>{})
 }
 document.addEventListener('visibilitychange',syncAmbience)
 $('effects').addEventListener('change',syncAmbience)
 const effects = Object.fromEntries(Object.entries({
-  attack:'attack_voice.mp3', hit:'melee_impact.ogg', jump:'jump.mp3',
+  attack:'attack_voice.mp3', hit:'melee_impact.ogg', hurt:'hurt.mp3', jump:'jump.mp3',
+  steps:'pasos-joziel.mp3', charge:'charge.mp3', impact:'fireball_impact.mp3',
   fire:'fireball_cast.mp3', startCharge:'charge-voice-held.ogg', release:'charge-voice-release.ogg',
 }).map(([key,name])=>[key,new Audio(soundRoot+name)]))
 effects.startCharge.loop=true
@@ -107,7 +112,7 @@ function steer(event){
   stickX=Math.abs(dx)>.18?dx:0
   if(dy<-.55&&!stickUp)pressed.add('jump')
   stickUp=dy<-.55
-  stickDown=dy>.44
+  stickDown=dy>(stickDown?.27:.36)
   joystick.style.setProperty('--stick-x',dx*radius+'px')
   joystick.style.setProperty('--stick-y',dy*radius+'px')
 }
@@ -148,6 +153,12 @@ function loop(now){
       void thunder.play().catch(()=>{})
     }
     stormBeat=beat
+    const currentBatBeat=Math.floor((elapsed+4)/17)
+    if(currentBatBeat>batBeat&&$('effects').value!=='off'){
+      batCall.currentTime=0
+      void batCall.play().catch(()=>{})
+    }
+    batBeat=currentBatBeat
     if(countdown>0){
       countdown=Math.max(0,countdown-dt)
       const label=countdown>.65?String(Math.ceil(countdown-.65)):countdown>0?'GO':''
@@ -165,18 +176,24 @@ function loop(now){
     }else{
     const [p,rival]=match.players
     const wasActive=match.result===null
-    const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length
+    const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length, impacts=match.impacts
+    const oldStep=Math.floor(p.frame*5)
     tick(match,[{
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
     },opponent(p,rival,dt)],dt)
     if(wasActive){
-      if(p.state==='charge' && oldState!=='charge')sound('startCharge',.5)
+      if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
       if(oldState==='charge' && p.state!=='charge'){effects.startCharge.pause();sound('release',.4)}
       if((p.state==='jump' || p.state==='double-jump') && oldState!==p.state)sound('jump')
       if(match.shots.length>shots)sound('fire')
       else if((p.state==='melee' || p.state==='slide') && oldState!==p.state)sound('attack')
-      if(p.hp+rival.hp<hp)sound('hit',.5)
+      if(p.state==='run' && Math.floor(p.frame*5)!==oldStep)sound('steps',.22)
+      if(match.impacts>impacts)sound('impact',.5)
+      if(p.hp+rival.hp<hp){
+        sound('hurt',.54)
+        if(match.impacts===impacts)sound('hit',.5)
+      }
       if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
     }
   }
