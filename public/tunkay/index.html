@@ -1,7 +1,19 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Puente de Joziel</title><link rel="stylesheet" href="./arena.css"></head>
 <body><main>
-<div id="intro" class="intro"><h1>Tunkay</h1><button id="play">Jugar</button><p class="rotate-tip">Gira el teléfono para jugar en horizontal.</p></div>
+<div id="intro" class="intro">
+  <div class="menu-board">
+    <div class="menu-art" aria-hidden="true">
+      <img src="./brand/joziel-portrait.webp" alt="">
+      <img class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
+    </div>
+    <div class="menu-actions">
+      <button id="play" type="button" autofocus>Jugar</button>
+      <button id="menu-options" type="button" aria-haspopup="dialog">Opciones</button>
+      <p class="rotate-tip">Gira el teléfono para jugar en horizontal.</p>
+    </div>
+  </div>
+</div>
 <canvas id="arena" aria-label="Arena del puente nocturno"></canvas>
 <header class="hud">
 <section><div class="fighter-brand"><img class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><small id="wins0"></small></div></div></section>
@@ -18,5 +30,5 @@
 </div>
 </nav>
 <div id="result" class="result" hidden><strong id="verdict"></strong><button id="next">Siguiente ronda</button></div>
-<dialog id="options"><h2>Opciones</h2><label>Control <select id="control-mode"><option value="touch">Táctil y teclado</option><option value="gamepad">Mando Bluetooth o USB</option><option value="live">En vivo · IA contra IA</option></select></label><label id="rumble-setting"><input id="rumble" type="checkbox" checked> Vibración del mando</label><p id="pad-status" role="status"></p><label>Tiempo <select id="duration"><option>99</option><option>60</option><option>45</option></select></label><label>Ambiente <select id="effects"><option value="storm">Tormenta clara</option><option value="night">Noche oscura</option><option value="off">Sin efectos animados</option></select></label><p>Teclado · ← → mover · ↑ saltar · X golpear · C recargar · Z lanzar fuego</p><form method="dialog"><button id="full" type="button">Pantalla completa</button><button>Reanudar</button><button id="restart" type="button">Reiniciar pelea</button></form></dialog>
+<dialog id="options"><h2>Opciones</h2><label>Control <select id="control-mode"><option value="touch">Táctil y teclado</option><option value="gamepad">Mando Bluetooth o USB</option><option value="live">En vivo · IA contra IA</option></select></label><label id="rumble-setting"><input id="rumble" type="checkbox" checked> Vibración del mando</label><p id="pad-status" role="status"></p><label>Tiempo <select id="duration"><option>99</option><option>60</option><option>45</option></select></label><label>Ambiente <select id="effects"><option value="storm">Tormenta clara</option><option value="night">Noche oscura</option><option value="off">Sin efectos animados</option></select></label><p>Teclado · ← → mover · ↑ saltar · X golpear · C recargar · Z lanzar fuego</p><form method="dialog"><button id="full" type="button">Pantalla completa</button><button id="close-options">Reanudar</button><button id="restart" type="button">Reiniciar pelea</button></form></dialog>
 </main><script type="module" src="./main.mjs"></script></body></html>
