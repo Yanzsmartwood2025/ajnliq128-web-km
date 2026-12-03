@@ -33,13 +33,17 @@ export default function Tunkay3DPage() {
   const host = useRef<HTMLDivElement>(null)
   const load = useRef<(file: File) => void>(() => {})
   const select = useRef<(clip: number) => void>(() => {})
+  const [fight, setFight] = useState(true)
   const [names, setNames] = useState(clipNames)
   const [status, setStatus] = useState("Modelo de prueba")
   const [selected, setSelected] = useState(0)
 
   useEffect(() => {
     const element = host.current
-    if (!element) return
+    if (!element || fight) return
+    setNames(clipNames)
+    setSelected(0)
+    setStatus("Modelo de prueba")
     let renderer: THREE.WebGLRenderer
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
@@ -173,14 +177,23 @@ export default function Tunkay3DPage() {
       renderer.dispose()
       renderer.domElement.remove()
     }
-  }, [])
+  }, [fight])
+
+  if (fight) return (
+    <main className="fixed inset-0 bg-black">
+      <iframe title="Tunkay · Combate de prueba" src="/tunkay/index.html"
+        allow="fullscreen" className="h-full w-full border-0" />
+      <button type="button" className="absolute right-3 top-[38%] rounded border border-slate-500 bg-black/80 px-3 py-2 text-white"
+        onClick={() => setFight(false)}>Probar GLB</button>
+    </main>
+  )
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-[#050b16] text-white">
       <div className="absolute inset-0 bg-no-repeat" style={{ backgroundImage: "url('/tunkay/arena.webp')" }} />
       <div ref={host} className="absolute inset-0" />
       <div className="absolute inset-x-0 top-0 flex flex-wrap items-center gap-3 bg-black/75 p-3">
-        <a className="underline" href="/juegos/tunkay">Volver a Tunkay</a>
+        <button className="underline" type="button" onClick={() => setFight(true)}>Volver al combate</button>
         <label className="cursor-pointer rounded border border-slate-400 px-3 py-1">
           Abrir GLB
           <input className="sr-only" type="file" accept=".glb" onChange={event => {
