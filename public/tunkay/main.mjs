@@ -1,3 +1,4 @@
+import { readGamepad, rumble } from './gamepad.mjs'
 import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
@@ -11,6 +12,50 @@ let match=createMatch(), paused=true, last=0, elapsed=0
 let opponent=createOpponent(), audio, cues={}
 const roundVoice=new Audio(countdownAudio)
 roundVoice.preload='auto'
+let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
+let liveOpponent=createOpponent()
+let liveRematch=0
+const controlMode=$('control-mode')
+const controlHost=document.querySelector('main')
+const rumbleOption=$('rumble')
+function updateControlDisplay(){
+  const mode=controlMode.value
+  const active=mode==='gamepad'&&!pad?'touch':mode
+  if(controlHost.dataset.control!==active)controlHost.dataset.control=active
+  const status=mode==='gamepad'
+    ? pad?'Mando conectado · A/✕ saltar · X/□ golpear · Y/△ recargar · B/○ rayo · Start/Options pausa'
+      :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
+    : mode==='live'?'Joziel y Black se enfrentan con IA.':''
+  if($('pad-status').textContent!==status)$('pad-status').textContent=status
+  $('rumble-setting').hidden=mode!=='gamepad'
+}
+function pollGamepad(){
+  if(controlMode.value!=='gamepad')return
+  let detected
+  try {
+    const pads=Array.from(navigator.getGamepads?.()??[])
+    detected=pads.find(g=>g?.connected&&g.index===padIndex)??pads.find(g=>g?.connected&&g.mapping==='standard')??pads.find(g=>g?.connected)
+  } catch { /* Touch remains available if gamepads are blocked. */ }
+  const nextIndex=detected?.index??null
+  if(nextIndex!==padIndex){
+    clear()
+    padHeld={}
+  }
+  pad=detected??null
+  padIndex=nextIndex
+  updateControlDisplay()
+  if(!pad||document.hidden){gamepadCommand=null;return}
+  const sample=readGamepad(pad,padHeld)
+  gamepadCommand=sample.command
+  padHeld={...sample.held,confirm:Boolean(pad.buttons[0]?.pressed)}
+  if(sample.pause&&$('intro').hidden){
+    if($('options').open)$('options').close()
+    else $('settings').click()
+  }else if(sample.confirm&&$('intro').hidden&&!$('options').open&&!$('result').hidden)$('next').click()
+}
+function vibrate(strong,weak,duration){
+  if(controlMode.value==='gamepad'&&rumbleOption.checked)rumble(pad,strong,weak,duration)
+}
 let countdown=0
 let displayGo=0
 let voicePlaying=false
@@ -90,6 +135,8 @@ async function announce(first, second) {
 }
 function startRound() {
   opponent=createOpponent()
+  liveOpponent=createOpponent()
+  liveRematch=0
   clear()
   countdown=GO_TIME
   displayGo=0
@@ -169,9 +216,19 @@ $('settings').onclick=()=>{paused=true;clear();syncRoundVoice();syncAmbience();$
 $('options').onclose=()=>{paused=false;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
+controlMode.onchange=()=>{
+  clear()
+  pad=null
+  padIndex=null
+  padHeld={}
+  gamepadCommand=null
+  updateControlDisplay()
+}
+updateControlDisplay()
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
 function loop(now){
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
+  pollGamepad()
   if(canvas.width!==canvas.clientWidth||canvas.height!==canvas.clientHeight){
     canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight
   }
@@ -203,25 +260,31 @@ function loop(now){
     const wasActive=match.result===null
     const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length, impacts=match.impacts
     const oldStep=Math.floor(p.frame*5)
-    tick(match,[{
+    const human={
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge')||pressed.has('charge'),fire:pressed.has('fire')
-    },opponent(p,rival,dt)],dt)
+    }
+    const selected=controlMode.value==='live'?liveOpponent(rival,p,dt):gamepadCommand??human
+    tick(match,[selected,opponent(p,rival,dt)],dt)
     if(wasActive){
+      if(p.block>0&&p.state.startsWith('guard-')&&p.state!==oldState)vibrate(.14,.24,65)
       if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
       if(oldState==='charge' && p.state!=='charge'){effects.startCharge.pause();sound('release',.4)}
       if((p.state==='jump' || p.state==='double-jump') && oldState!==p.state)sound('jump')
-      if(match.shots.length>shots)sound('fire')
+      if(match.shots.length>shots){sound('fire');if(p.state==='shoot'&&oldState!=='shoot')vibrate(.21,.38,85)}
       else if((p.state==='melee' || p.state==='slide') && oldState!==p.state)sound('attack')
       if(p.state==='run' && Math.floor(p.frame*5)!==oldStep)sound('steps',.22)
       if(match.impacts>impacts)sound('impact',.5)
       if(p.hp+rival.hp<hp){
         sound('hurt',.54)
+        vibrate(.62,.34,120)
         if(match.impacts===impacts)sound('hit',.5)
       }
       if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
     }
-    if(match.roundReady){
+    if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
+    else liveRematch=0
+    if(match.roundReady||liveRematch>=3.2){
       match=nextRound(match)
       startRound()
     }
