@@ -1,3 +1,4 @@
+import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
@@ -8,7 +9,20 @@ const keys=new Set(), pressed=new Set()
 const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
 let match=createMatch(), paused=true, last=0, elapsed=0
 let opponent=createOpponent(), audio, cues={}
-let countdown=0, displayed=''
+const roundVoice=new Audio(countdownAudio)
+roundVoice.preload='auto'
+let countdown=0
+let displayGo=0
+let voicePlaying=false
+const GO_TIME=2.982
+function syncRoundVoice(){
+  if(paused||document.hidden||countdown<=0&&displayGo<=0){
+    roundVoice.pause()
+    return
+  }
+  void roundVoice.play().then(()=>{voicePlaying=true}).catch(()=>{voicePlaying=false})
+}
+document.addEventListener('visibilitychange',syncRoundVoice)
 const counter=document.createElement('div')
 counter.setAttribute('role','status')
 counter.style.cssText='position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#edf7ff;font:700 clamp(54px,14vmin,110px) Georgia;text-shadow:0 3px 24px #398bd5'
@@ -77,8 +91,12 @@ async function announce(first, second) {
 function startRound() {
   opponent=createOpponent()
   clear()
-  countdown=3.65
-  displayed=''
+  countdown=GO_TIME
+  displayGo=0
+  voicePlaying=false
+  roundVoice.currentTime=0
+  counter.textContent='1'
+  syncRoundVoice()
   syncAmbience()
 }
 $('full').onclick=fullscreen
@@ -131,12 +149,24 @@ addEventListener('keyup',e=>input(actions[e.code],false))
 addEventListener('blur',clear)
 for(const button of document.querySelectorAll('[data-action]')){
   const action=button.dataset.action
-  button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);input(action,true)}
-  button.onlostpointercapture=button.onpointerup=button.onpointercancel=()=>input(action,false)
+  let activePointer=null
+  button.onpointerdown=e=>{
+    if(activePointer!==null && button.hasPointerCapture(activePointer))return
+    e.preventDefault()
+    button.setPointerCapture(e.pointerId)
+    activePointer=e.pointerId
+    input(action,true)
+  }
+  button.onlostpointercapture=button.onpointerup=button.onpointercancel=e=>{
+    if(e.pointerId!==activePointer)return
+    activePointer=null
+    input(action,false)
+    if(action==='charge')effects.startCharge.pause()
+  }
   button.onclick=e=>{if(e.detail===0){pressed.add(action)}}
 }
-$('settings').onclick=()=>{paused=true;clear();syncAmbience();$('options').showModal()}
-$('options').onclose=()=>{paused=false;clear();syncAmbience()}
+$('settings').onclick=()=>{paused=true;clear();syncRoundVoice();syncAmbience();$('options').showModal()}
+$('options').onclose=()=>{paused=false;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
@@ -160,27 +190,22 @@ function loop(now){
     }
     batBeat=currentBatBeat
     if(countdown>0){
-      countdown=Math.max(0,countdown-dt)
-      const label=countdown>.65?String(Math.ceil(countdown-.65)):countdown>0?'GO':''
-      if(label!==displayed){
-        displayed=label
-        counter.textContent=label
-        if(label==='GO'){
-          if(window.speechSynthesis && window.SpeechSynthesisUtterance){
-            const go=new SpeechSynthesisUtterance('Go')
-            go.lang='en-US'
-            speechSynthesis.speak(go)
-          }else void announce('fight')
-        }else if(label) void announce({'3':'three','2':'two','1':'one'}[label])
-      }
+      const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : GO_TIME-countdown+dt
+      countdown=Math.max(0,GO_TIME-position)
+      counter.textContent=position>=GO_TIME?'GO':position>=1.90?'3':position>=1.10?'2':'1'
+      if(countdown===0)displayGo=.65
     }else{
+    if(displayGo>0){
+      displayGo=Math.max(0,displayGo-dt)
+      if(displayGo===0)counter.textContent=''
+    }
     const [p,rival]=match.players
     const wasActive=match.result===null
     const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length, impacts=match.impacts
     const oldStep=Math.floor(p.frame*5)
     tick(match,[{
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
-      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
+      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge')||pressed.has('charge'),fire:pressed.has('fire')
     },opponent(p,rival,dt)],dt)
     if(wasActive){
       if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
@@ -196,6 +221,10 @@ function loop(now){
       }
       if(match.result!==null){effects.startCharge.pause();void announce(match.time===0?'time':'ko')}
     }
+    if(match.result!==null&&match.intermission>=1.05){
+      match=nextRound(match)
+      startRound()
+    }
   }
   }
   pressed.clear()
@@ -210,10 +239,11 @@ function loop(now){
   fireButton.classList.toggle('needs-charge',!projectileReady)
   $('clock').textContent=Math.ceil(match.time)
   $('round').textContent='Ronda '+match.round
-  $('result').hidden=match.result===null
-  if(match.result!==null){
+  const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
+  $('result').hidden=!finished
+  if(finished){
     $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Sombra de Joziel')+' gana'
-    $('next').textContent=match.players.some(p=>p.wins===2)?'Nueva pelea':'Siguiente ronda'
+    $('next').textContent='Otra pelea'
   }
   if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value)
   requestAnimationFrame(loop)
