@@ -21,8 +21,11 @@ function buildLumenfallUrl(moduleBase: string) {
   const target = new URL(moduleBase)
   const params = new URLSearchParams()
   params.set('source', 'ajnliq128')
+  if (target.origin === new URL(LUMENFALL_URL).origin && target.pathname === '/') {
+    target.pathname = '/Lumenfall-juego/'
+  }
+  params.set('v', 'cinematic-menu')
   if (liveMode()) {
-    if (target.pathname === '/') target.pathname = '/Lumenfall-juego/'
     params.set('mode', 'live')
   }
   params.set('returnTo', `${window.location.origin}/joziel`)
