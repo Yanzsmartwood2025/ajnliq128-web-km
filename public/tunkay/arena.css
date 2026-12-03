@@ -25,3 +25,16 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .fight-buttons .needs-charge img{opacity:.54}
 
 .result{inset:auto;left:50%;top:34%;transform:translateX(-50%);padding:18px 24px;max-width:90%;width:max-content;border:1px solid #6c839a;border-radius:10px;z-index:2}.result strong{font-size:clamp(18px,5vmin,30px)}
+
+.fighter-brand{display:flex;align-items:center;gap:clamp(5px,1.2vw,14px);margin-bottom:3px}
+.rival .fighter-brand{flex-direction:row-reverse}
+.fighter-portrait{width:clamp(28px,9vmin,64px);height:auto;aspect-ratio:1;object-fit:contain}
+.black-portrait{filter:saturate(.55) hue-rotate(55deg) brightness(.75)}
+.joziel-wordmark{width:clamp(50px,12vmin,103px);height:clamp(31px,8vmin,60px);object-fit:cover;object-position:center 47%;mix-blend-mode:screen;filter:contrast(1.16)}
+.black-wordmark{font:italic 700 clamp(20px,6vmin,43px)/1 Georgia,serif;letter-spacing:-.05em;color:#eadcf3;text-shadow:0 2px 4px #100818,0 0 10px #9468af99}
+.clock{position:relative}
+.clock button,.clock small{position:relative}
+.clock strong{-webkit-text-stroke:1px #162130;paint-order:stroke fill;text-shadow:0 2px 5px #05090f,0 0 5px #05090f}
+.timer-flame,.timer-flame-still{position:absolute;top:42%;left:50%;width:clamp(83px,22vmin,159px);aspect-ratio:1;transform:translate(-50%,-50%);object-fit:contain;mix-blend-mode:screen;filter:grayscale(1) contrast(1.4);opacity:.44;pointer-events:none}
+.timer-flame-still{display:none}
+@media(prefers-reduced-motion:reduce){.timer-flame{display:none}.timer-flame-still{display:block}}

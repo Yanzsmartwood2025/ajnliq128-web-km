@@ -4,11 +4,11 @@
 <div id="intro" class="intro"><h1>Tunkay</h1><button id="play">Jugar</button><p class="rotate-tip">Gira el teléfono para jugar en horizontal.</p></div>
 <canvas id="arena" aria-label="Arena del puente nocturno"></canvas>
 <header class="hud">
-<section><strong>Joziel</strong><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><small id="wins0"></small></section>
-<div class="clock"><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">99</strong></button><small id="round">Ronda 1</small></div>
-<section class="rival"><strong>Sombra de Joziel</strong><progress id="hp1" max="100" aria-label="Vida de la sombra"></progress><small id="wins1"></small></section>
+<section><div class="fighter-brand"><img class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><img class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"></div><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><small id="wins0"></small></section>
+<div class="clock"><video class="timer-flame" src="./flame-mark.mp4" autoplay muted loop playsinline disablepictureinpicture aria-hidden="true"></video><img class="timer-flame-still" src="./brand/flame.webp" alt=""><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">99</strong></button><small id="round">Ronda 1</small></div>
+<section class="rival"><div class="fighter-brand"><img class="fighter-portrait black-portrait" src="./brand/joziel-portrait.webp" alt=""><strong class="black-wordmark">Black</strong></div><progress id="hp1" max="100" aria-label="Vida de Black"></progress><small id="wins1"></small></section>
 </header>
-<div class="meters"><progress id="energy0" max="100" aria-label="Energía de Joziel"></progress><progress id="energy1" max="100" aria-label="Energía de la sombra"></progress></div>
+<div class="meters"><progress id="energy0" max="100" aria-label="Energía de Joziel"></progress><progress id="energy1" max="100" aria-label="Energía de Black"></progress></div>
 <nav class="fight-controls" aria-label="Controles">
 <button type="button" id="joystick" aria-label="Joystick: izquierda y derecha para moverte, arriba para saltar"><span></span></button>
 <div class="fight-buttons">

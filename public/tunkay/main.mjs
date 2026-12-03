@@ -242,7 +242,7 @@ function loop(now){
   const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
   $('result').hidden=!finished
   if(finished){
-    $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Sombra de Joziel')+' gana'
+    $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Black')+' gana'
     $('next').textContent='Otra pelea'
   }
   if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value)
