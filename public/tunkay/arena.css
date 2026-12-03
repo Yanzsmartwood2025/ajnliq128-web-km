@@ -21,3 +21,5 @@ nav .fight-buttons{display:grid;grid-template-columns:repeat(2,clamp(44px,12vmin
 
 html,body{overscroll-behavior:none;overflow:hidden}
 #arena{touch-action:none}
+
+.fight-buttons .needs-charge img{opacity:.54}
