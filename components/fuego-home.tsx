@@ -362,6 +362,12 @@ export function FuegoHome() {
           {!selectedModule && <PhysicsBubbles onSelectModule={handleModuleSelect} />}
         </div>
       </section>
+      {!selectedModule && !splash && (
+        <a href="/juegos/tunkay" aria-label="Abrir Tunkay" className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center rounded-full border border-white/30 bg-black/80 px-3 py-1 text-xs text-white">
+          <video className="h-9 w-9 rounded-full object-cover" src="/tunkay/flame-mark.mp4" muted loop autoPlay playsInline aria-hidden="true" />
+          <span aria-hidden="true">● ● ●</span><span>Tunkay</span>
+        </a>
+      )}
     </main>
   )
 }

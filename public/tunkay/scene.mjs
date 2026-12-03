@@ -1,0 +1,154 @@
+import { FLOOR, WORLD_WIDTH } from './combat.mjs'
+
+const tracks = {
+  idle: { stem:'idle', cols:8, rows:1, frames:[0] },
+  run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
+  melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
+  charge: { stem:'charge', cols:8, rows:1, frames:[5,6] },
+  hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3] },
+  'front-fall': { stem:'hurt-front', frames:[1,2,3,4], once:true },
+  'front-down': { stem:'hurt-front', frames:[5] },
+  'front-rise': { stem:'hurt-front', frames:[6,7,8], once:true },
+  'back-air': { stem:'hurt-back', frames:[1,2,3,4], once:true },
+  'back-down': { stem:'hurt-back', frames:[5] },
+  'back-rise': { stem:'hurt-back', frames:[6,7,8,9], once:true },
+  crouch: { stem:'crouch', frames:[4] },
+  'guard-low': { stem:'crouch', frames:[4] },
+  'guard-high': { stem:'idle', frames:[0] },
+  'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,6,7], once:true },
+  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
+  crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
+  slide: { stem:'slide', frames:[4,5,6,7,8,9,10,11,12,13], once:true },
+  shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
+  jump: { stem:'jump', cols:8, rows:1, frames:[2] }
+}
+function picture(url) {
+  const img = new Image()
+  img.src = url
+  return img
+}
+const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
+const backdrop = picture('./arena.webp')
+const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track => track.stem))].flatMap(stem => ['left','right'].map(side => [
+  stem+'-'+side, picture('./sprites/joziel-'+stem+'-'+side+'.webp')
+])))
+
+export function makeCamera() {
+  return { x: WORLD_WIDTH/2, zoom: 1, lift: 0 }
+}
+
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects) {
+  const [a,b] = match.players
+  const ratio = Math.min(width/510,height/560)
+  const viewWidth = width/ratio
+  const jumpHeight = Math.max(0, FLOOR - Math.min(a.y, b.y))
+  const follow = 1 - Math.exp(-7 * dt)
+  const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
+  camera.lift += (targetLift - camera.lift) * follow
+  const anchorY = height * .66 + camera.lift
+  const artHeight = ratio * 1500 * (653 / 1160)
+  const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * .615),
+    (height - anchorY) / (artHeight * .385))
+  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .45)))
+  camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
+  camera.x += ((a.x+b.x)/2-camera.x)*follow
+  ctx.fillStyle='#050b16'
+  ctx.fillRect(0,0,width,height)
+  const scale = ratio * camera.zoom
+  const halfView = width / (2 * scale)
+  camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
+  if (backdrop.complete && backdrop.naturalWidth) {
+    // The playable span maps to the middle 760 pixels of the painted deck.
+    const w = scale * 1500
+    const h = w * backdrop.height / backdrop.width
+    ctx.filter = effects === 'night' ? 'brightness(.68)' : 'none'
+    ctx.drawImage(backdrop, width / 2 - (camera.x + 150) * scale, anchorY - h * .615, w, h)
+    ctx.filter = 'none'
+  }
+  if (effects && effects !== 'off') {
+    const flash=elapsed%12
+    if (flash>10.6 && flash<10.73) {
+      ctx.fillStyle='rgba(150,188,255,.22)'
+      ctx.fillRect(0,0,width,height)
+    }
+    ctx.fillStyle='#04070d'
+    for(let i=0;i<4;i++){
+      const x=(elapsed*(31+i*5)+i*117)%(width+80)-40
+      const y=height*(.25+i*.055)+Math.sin(elapsed*2+i)*10
+      const flap=Math.sin(elapsed*13+i)*7
+      ctx.beginPath()
+      ctx.moveTo(x-14,y+flap)
+      ctx.quadraticCurveTo(x-7,y-8,x,y)
+      ctx.quadraticCurveTo(x+7,y-8,x+14,y+flap)
+      ctx.lineTo(x,y+5)
+      ctx.fill()
+    }
+  }
+  ctx.save()
+  ctx.translate(width/2,anchorY)
+  ctx.scale(ratio*camera.zoom,ratio*camera.zoom)
+  ctx.translate(-camera.x,-FLOOR)
+  for(const [i,p] of match.players.entries()) drawFighter(ctx,p,i)
+  for (const shot of match.shots) {
+    if (ray.complete && ray.naturalWidth) {
+      ctx.save()
+      ctx.translate(shot.x,shot.y + deckOffset(shot.x))
+      ctx.scale(shot.direction,1)
+      const frame=Math.floor(elapsed*24)%12
+      const w=ray.naturalWidth/6,h=ray.naturalHeight/2
+      ctx.globalCompositeOperation='lighter'
+      ctx.drawImage(ray,frame%6*w,Math.floor(frame/6)*h,w,h,-31,-39,62,78)
+      ctx.restore()
+      continue
+    }
+    ctx.fillStyle='#9bdcff'
+    ctx.shadowColor='#469aff'
+    ctx.shadowBlur=15
+    ctx.beginPath()
+    ctx.ellipse(shot.x, shot.y + deckOffset(shot.x), 13, 5, 0, 0, Math.PI*2)
+    ctx.fill()
+    ctx.shadowBlur=0
+  }
+  ctx.restore()
+}
+
+const deckOffset = x => -47 * ((x-600)/490)**2
+
+function drawFighter(ctx,p,index) {
+  const track=tracks[p.state]
+  const frames=p.facing > 0 && track.rightFrames || track.frames
+  const offset = deckOffset(p.x)
+  const feetY = p.y + offset
+  const side=p.facing<0?'left':'right'
+  const img=sprites[track.stem+'-'+side]
+  const step=Math.floor(p.frame*13)
+  const frame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  ctx.fillStyle='rgba(0,0,0,.35)'
+  ctx.beginPath()
+  ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
+  ctx.fill()
+  if (p.state==='charge') {
+    const glow=ctx.createRadialGradient(p.x,feetY-28,1,p.x,feetY-28,64)
+    glow.addColorStop(0,'#6fb5ff99')
+    glow.addColorStop(1,'#406eff00')
+    ctx.fillStyle=glow
+    ctx.fillRect(p.x-64,feetY-92,128,128)
+  }
+  if (!img.complete || !img.naturalWidth) return
+  const w=192,h=192, cols=img.width/w
+  ctx.save()
+  if(index===1) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
+  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-85,feetY-165,170,165)
+  ctx.restore()
+  if (p.state.startsWith('guard-')) {
+    ctx.save()
+    ctx.globalAlpha=Math.max(.35,Math.min(1,p.block*8))
+    ctx.strokeStyle='#a4e1ff'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    const angle=p.facing > 0 ? 0 : Math.PI
+    ctx.arc(p.x,feetY-(p.state==='guard-low'?36:65),41,angle-.7,angle+.7)
+    ctx.stroke()
+    ctx.restore()
+  }
+}

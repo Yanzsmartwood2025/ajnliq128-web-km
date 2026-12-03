@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Puente de Joziel</title><link rel="stylesheet" href="./arena.css"></head>
+<body><main>
+<div id="intro" class="intro"><h1>Tunkay</h1><button id="play">Jugar</button><p class="rotate-tip">Gira el teléfono para jugar en horizontal.</p></div>
+<canvas id="arena" aria-label="Arena del puente nocturno"></canvas>
+<header class="hud">
+<section><strong>Joziel</strong><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><small id="wins0"></small></section>
+<div class="clock"><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">99</strong></button><small id="round">Ronda 1</small></div>
+<section class="rival"><strong>Sombra de Joziel</strong><progress id="hp1" max="100" aria-label="Vida de la sombra"></progress><small id="wins1"></small></section>
+</header>
+<div class="meters"><progress id="energy0" max="100" aria-label="Energía de Joziel"></progress><progress id="energy1" max="100" aria-label="Energía de la sombra"></progress></div>
+<nav class="fight-controls" aria-label="Controles">
+<button type="button" id="joystick" aria-label="Joystick: izquierda y derecha para moverte, arriba para saltar"><span></span></button>
+<div class="fight-buttons">
+<button type="button" data-action="attack" aria-label="Golpear"><img src="https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/ui/icons/joziel-melee.webp" alt=""></button>
+<button type="button" data-action="charge" aria-label="Recargar"><img src="https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/ui/icons/carga-de-botones-transparente.png" alt=""></button>
+<button type="button" data-action="fire" aria-label="Lanzar fuego"><img src="https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/ui/icons/fuego-de-botones-1.png" alt=""></button>
+</div>
+</nav>
+<div id="result" class="result" hidden><strong id="verdict"></strong><button id="next">Siguiente ronda</button></div>
+<dialog id="options"><h2>Opciones</h2><label>Tiempo <select id="duration"><option>99</option><option>60</option><option>45</option></select></label><label>Ambiente <select id="effects"><option value="storm">Tormenta clara</option><option value="night">Noche oscura</option><option value="off">Sin efectos animados</option></select></label><p>Teclado · ← → mover · ↑ saltar · X golpear · C recargar · Z lanzar fuego</p><form method="dialog"><button id="full" type="button">Pantalla completa</button><button>Reanudar</button><button id="restart" type="button">Reiniciar pelea</button></form></dialog>
+</main><script type="module" src="./main.mjs"></script></body></html>
