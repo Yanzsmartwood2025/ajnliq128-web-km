@@ -85,7 +85,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.filter = 'none'
   }
   if (cloud) drawBinary(ctx,width,height,elapsed,0)
-  if (studio && effects !== 'off') drawStudioHaze(ctx,width,anchorY,elapsed)
+  if (studio && hasBackdrop && effects !== 'off') drawStudioAtmosphere(ctx,artX,artY,w,h,elapsed)
   if (!match.flatArena && effects && effects !== 'off') {
     if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
     drawWeather(ctx, width, height, anchorY, elapsed)
@@ -332,21 +332,51 @@ function drawBinary(ctx,width,height,time,closing){
   ctx.restore()
 }
 
-function drawStudioHaze(ctx,width,floor,time) {
+function drawStudioAtmosphere(ctx,x,y,width,height,time) {
   ctx.save()
-  const span=width*.47
+  ctx.translate(x,y)
+  ctx.scale(width/1440,height/810)
+  ctx.beginPath()
+  ctx.rect(0,0,1440,581)
+  ctx.clip()
+  ctx.globalCompositeOperation='screen'
+
   for(let i=0;i<4;i++){
-    const x=(time*(8+i*2)+i*width*.47)%(width+span*2)-span
-    const y=floor*(.50+i*.08)+Math.sin(time*.45+i)*floor*.045
+    const drift=(time*(15+i*3)+i*430)%1800-180
+    const baseY=248+i*43+Math.sin(time*.27+i)*25
+    for(let j=0;j<3;j++){
+      const centerX=drift+(j-1)*69+Math.sin(time*.42+j*1.7+i)*19
+      const centerY=baseY+Math.sin(time*.57+j*1.3+i)*32
+      const radius=118+j*15
+      ctx.save()
+      ctx.translate(centerX,centerY)
+      ctx.scale(1,.30+Math.sin(j+i)*.09)
+      const fog=ctx.createRadialGradient(0,0,0,0,0,radius)
+      fog.addColorStop(0,'#a0c2dc24')
+      fog.addColorStop(.45,'#83a9c012')
+      fog.addColorStop(1,'#83a9c000')
+      ctx.fillStyle=fog
+      ctx.fillRect(-radius,-radius,radius*2,radius*2)
+      ctx.restore()
+    }
+  }
+
+  for(const [i,source] of [125,1285].entries()){
+    const target=(i===0?455:985)+Math.sin(time*.39+i*2.2)*190
+    const beam=ctx.createLinearGradient(source,0,target,570)
+    beam.addColorStop(0,i===0?'#b4d8fc42':'#ead5f339')
+    beam.addColorStop(.43,i===0?'#a7caff24':'#e1c5ed20')
+    beam.addColorStop(1,'#b5cdf100')
     ctx.save()
-    ctx.translate(x,y)
-    ctx.scale(1,.25)
-    const fog=ctx.createRadialGradient(0,0,0,0,0,span)
-    fog.addColorStop(0,'#a7c5d82e')
-    fog.addColorStop(.55,'#94b3c619')
-    fog.addColorStop(1,'#94b3c600')
-    ctx.fillStyle=fog
-    ctx.fillRect(-span,-span,span*2,span*2)
+    ctx.filter='blur(9px)'
+    ctx.fillStyle=beam
+    ctx.beginPath()
+    ctx.moveTo(source-5,9)
+    ctx.lineTo(source+5,9)
+    ctx.lineTo(target+105,572)
+    ctx.lineTo(target-105,572)
+    ctx.closePath()
+    ctx.fill()
     ctx.restore()
   }
   ctx.restore()
