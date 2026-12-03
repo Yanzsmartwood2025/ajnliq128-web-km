@@ -2,14 +2,17 @@ export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
+const WALK_EDGE = 46
+const PROJECTILE_HEIGHT = 73
+export const deckOffset = x => -47 * ((x-600)/490)**2
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 
 function fighter(x, facing) {
-  return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
+  return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
 export function createMatch(seconds = ROUND_SECONDS) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, shots: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, time: seconds, round: 1, result: null, ending: 0, impacts: 0, shots: [] }
 }
 
 export function nextRound(match) {
@@ -41,11 +44,12 @@ export function tick(match, commands, dt) {
     const other = match.players[1-i]
     const c = commands[i]
     p.fireBuffer = c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    p.slideBuffer = c.attack && c.down ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
       return
     }
-    if (!p.hurt && !p.block) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
+    if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
     p.hurt = Math.max(0, p.hurt - dt)
@@ -53,14 +57,14 @@ export function tick(match, commands, dt) {
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
       match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
-        Math.abs(p.x-shot.x) < 145 && Math.abs(p.y-45-shot.y) < 45)
+        Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+deckOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
     if (p.hurt) state = 'hurt'
     else if (p.block) state = p.state
     else if (p.swing) state = p.state
     else if (p.slide > 0 && p.y === FLOOR) {
       p.slide -= dt
-      p.x = clamp(p.x + p.facing * 365 * dt, 110, WORLD_WIDTH-110)
+      p.x = clamp(p.x + p.facing * 365 * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       state = 'slide'
     }
     else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST) {
@@ -68,12 +72,15 @@ export function tick(match, commands, dt) {
       p.energy -= PROJECTILE_COST
       p.swing = .48
       state = 'shoot'
-      match.shots.push({ x:p.x + 28*p.facing, y:p.y-45, direction:p.facing, owner:i })
+      match.shots.push({ x:p.x + 33*p.facing, y:p.y+deckOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
-    else if (c.attack) {
-      const sliding = c.down && c.move*p.facing > .18 && p.y === FLOOR
-      if (sliding) p.slide = .68
+    else if (c.attack || p.slideBuffer > 0 && p.y === FLOOR) {
+      const sliding = p.slideBuffer > 0 && p.y === FLOOR
+      if (sliding) {
+        p.slideBuffer = 0
+        p.slide = .76
+      }
       p.swing = sliding ? 0 : .39
       state = sliding ? 'slide' : 'melee'
       const powered = !sliding && c.charge && p.energy >= 30
@@ -85,11 +92,11 @@ export function tick(match, commands, dt) {
       p.energy = Math.min(100, p.energy + 36 * dt)
       state = 'charge'
     } else if (c.down && p.y === FLOOR) {
-      if (!back) p.x = clamp(p.x + c.move * 94 * dt,110,WORLD_WIDTH-110)
+      if (!back) p.x = clamp(p.x + c.move * 94 * dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       state = back ? 'guard-low' : c.move ? 'crawl' : 'crouch'
     }
     else {
-      p.x = clamp(p.x + c.move * 245 * dt, 110, WORLD_WIDTH-110)
+      p.x = clamp(p.x + c.move * 245 * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       if (c.jump && p.y === FLOOR) p.vy = -475
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
@@ -105,18 +112,19 @@ export function tick(match, commands, dt) {
     p.state = state
   })
   if (Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
-    const mid = clamp((a.x+b.x)/2,136,WORLD_WIDTH-136)
+    const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
     a.x = mid - 26*a.facing
     b.x = mid + 26*a.facing
   }
   match.shots = match.shots.filter(shot => {
     shot.x += shot.direction * 610 * dt
     const target = match.players[1-shot.owner]
-    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y-45)) < 45) {
+    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y+deckOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
+      match.impacts++
       hits.push({ target, damage: 13, direction: shot.direction })
       return false
     }
-    return shot.x > 66 && shot.x < WORLD_WIDTH-66
+    return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
   for (const {target, damage, direction, launch} of hits) {
     if (target.hp === 0 || (target.downed && target.y === FLOOR)) continue
@@ -131,6 +139,7 @@ export function tick(match, commands, dt) {
     }
     target.hp = Math.max(0, target.hp - damage)
     target.slide = 0
+    target.slideBuffer = 0
     target.swing = 0
     target.block = 0
     target.facing = -direction
@@ -142,13 +151,13 @@ export function tick(match, commands, dt) {
       if (!alreadyFalling && target.fall === 'back') target.vy = Math.min(target.vy, -305)
       if (!alreadyFalling && target.fall === 'front') {
         target.knockback = 0
-        target.x = clamp(target.x + direction * 18, 110, WORLD_WIDTH - 110)
+        target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       }
       target.recovery = 0
       setPose(target, target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = .19
-      target.x = clamp(target.x + direction * 18, 110, WORLD_WIDTH - 110)
+      target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       setPose(target, 'hurt')
       target.frame = 0
     }
@@ -166,7 +175,7 @@ function setPose(p, state, dt = 0) {
 
 function advanceFall(p, dt) {
   if (p.y < FLOOR || p.vy < 0) {
-    p.x = clamp(p.x + p.knockback * dt, 110, WORLD_WIDTH - 110)
+    p.x = clamp(p.x + p.knockback * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     p.vy = p.y === FLOOR ? 0 : p.vy
