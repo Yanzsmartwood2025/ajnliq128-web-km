@@ -15,6 +15,11 @@ const tracks = {
   crouch: { stem:'crouch', frames:[4] },
   'guard-low': { stem:'crouch', frames:[4] },
   'guard-high': { stem:'idle', frames:[0] },
+  'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,6,7], once:true },
+  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
+  crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
+  slide: { stem:'slide', frames:[4,5,6,7,8,9,10,11,12,13], once:true },
+  shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
   jump: { stem:'jump', cols:8, rows:1, frames:[2] }
 }
 function picture(url) {
@@ -22,6 +27,7 @@ function picture(url) {
   img.src = url
   return img
 }
+const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
 const backdrop = picture('./arena.webp')
 const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track => track.stem))].flatMap(stem => ['left','right'].map(side => [
   stem+'-'+side, picture('./sprites/joziel-'+stem+'-'+side+'.webp')
@@ -79,6 +85,17 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.translate(-camera.x,-FLOOR)
   for(const [i,p] of match.players.entries()) drawFighter(ctx,p,i)
   for (const shot of match.shots) {
+    if (ray.complete && ray.naturalWidth) {
+      ctx.save()
+      ctx.translate(shot.x,shot.y + deckOffset(shot.x))
+      ctx.scale(shot.direction,1)
+      const frame=Math.floor(elapsed*24)%12
+      const w=ray.naturalWidth/6,h=ray.naturalHeight/2
+      ctx.globalCompositeOperation='lighter'
+      ctx.drawImage(ray,frame%6*w,Math.floor(frame/6)*h,w,h,-31,-39,62,78)
+      ctx.restore()
+      continue
+    }
     ctx.fillStyle='#9bdcff'
     ctx.shadowColor='#469aff'
     ctx.shadowBlur=15
@@ -94,12 +111,13 @@ const deckOffset = x => -47 * ((x-600)/490)**2
 
 function drawFighter(ctx,p,index) {
   const track=tracks[p.state]
+  const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = deckOffset(p.x)
   const feetY = p.y + offset
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
   const step=Math.floor(p.frame*13)
-  const frame=track.frames[track.once ? Math.min(step,track.frames.length-1) : step%track.frames.length]
+  const frame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
@@ -117,9 +135,9 @@ function drawFighter(ctx,p,index) {
   if(index===1) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
   ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-85,feetY-165,170,165)
   ctx.restore()
-  if (p.block > 0) {
+  if (p.state.startsWith('guard-')) {
     ctx.save()
-    ctx.globalAlpha=Math.min(1,p.block*8)
+    ctx.globalAlpha=Math.max(.35,Math.min(1,p.block*8))
     ctx.strokeStyle='#a4e1ff'
     ctx.lineWidth=2
     ctx.beginPath()
