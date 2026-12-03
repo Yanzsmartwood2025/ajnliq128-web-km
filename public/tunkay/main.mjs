@@ -5,7 +5,7 @@ import { makeCamera, renderFrame } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
-const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
+const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
 let match=createMatch(), paused=true, last=0, elapsed=0
 let opponent=createOpponent(), audio, cues={}
 const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
@@ -56,9 +56,9 @@ $('play').onclick=()=>{
   startRound()
 }
 const joystick=$('joystick')
-let stickPointer=null, stickX=0, stickUp=false
+let stickPointer=null, stickX=0, stickUp=false, stickDown=false
 function resetStick(){
-  stickPointer=null;stickX=0;stickUp=false
+  stickPointer=null;stickX=0;stickUp=false;stickDown=false
   joystick.style.setProperty('--stick-x','0px')
   joystick.style.setProperty('--stick-y','0px')
 }
@@ -72,6 +72,7 @@ function steer(event){
   stickX=Math.abs(dx)>.18?dx:0
   if(dy<-.55&&!stickUp)pressed.add('jump')
   stickUp=dy<-.55
+  stickDown=dy>.44
   joystick.style.setProperty('--stick-x',dx*radius+'px')
   joystick.style.setProperty('--stick-y',dy*radius+'px')
 }
@@ -111,7 +112,7 @@ function loop(now){
     const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length
     tick(match,[{
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
-      jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
+      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
     },opponent(p,rival,dt)],dt)
     if(wasActive){
       if(p.state==='charge' && oldState!=='charge')sound('startCharge',.5)
