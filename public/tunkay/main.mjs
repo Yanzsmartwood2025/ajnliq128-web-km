@@ -1,10 +1,48 @@
+import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick } from './combat.mjs'
+import { createOpponent } from './opponent.mjs'
 import { makeCamera, renderFrame } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
 const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',KeyX:'attack',KeyC:'charge'}
-let match=createMatch(), paused=false, last=0, elapsed=0
+let match=createMatch(), paused=true, last=0, elapsed=0
+let opponent=createOpponent(), audio, cues={}
+async function fullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
+    await screen.orientation?.lock?.('landscape')
+  } catch { /* The layout still works when browser controls stay visible. */ }
+}
+async function announce(first, second) {
+  const a=await cues[first]?.catch(()=>null)
+  const b=second ? await cues[second]?.catch(()=>null) : null
+  if (!audio || !a) return
+  let when=audio.currentTime
+  for(const clip of [a,b].filter(Boolean)){
+    const source=audio.createBufferSource()
+    source.buffer=clip;source.connect(audio.destination);source.start(when)
+    when+=clip.duration+.14
+  }
+}
+function startRound() {
+  opponent=createOpponent()
+  clear()
+  void announce(['one','two','three'][match.round-1] || 'round','fight')
+}
+$('full').onclick=fullscreen
+$('play').onclick=()=>{
+  void fullscreen()
+  try {
+    audio=new (window.AudioContext || window.webkitAudioContext)()
+    void audio.resume().catch(()=>{})
+    cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
+      fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
+  } catch { /* Audio failure must not block play. */ }
+  $('intro').hidden=true
+  paused=false
+  startRound()
+}
 function clear(){keys.clear();pressed.clear()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
 addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
@@ -18,8 +56,8 @@ for(const button of document.querySelectorAll('[data-action]')){
 }
 $('settings').onclick=()=>{paused=true;clear();$('options').showModal()}
 $('options').onclose=()=>{paused=false;clear()}
-$('next').onclick=()=>{match=nextRound(match);clear()}
-$('restart').onclick=()=>{match=createMatch(Number($('duration').value));clear();$('options').close()}
+$('next').onclick=()=>{match=nextRound(match);startRound()}
+$('restart').onclick=()=>{match=createMatch(Number($('duration').value));startRound();$('options').close()}
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
 function loop(now){
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
@@ -29,16 +67,12 @@ function loop(now){
   if(!paused&&!document.hidden){
     elapsed+=dt
     const [p,rival]=match.players
-    const gap=p.x-rival.x
+    const wasActive=match.result===null
     tick(match,[{
       move:Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
       jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge')
-    },{
-      move:Math.abs(gap)>106?Math.sign(gap):0,
-      jump:Math.sin(elapsed*1.3)>.998&&Math.abs(gap)>140,
-      attack:Math.abs(gap)<115&&elapsed%1.45>.87,
-      charge:rival.energy<30&&Math.abs(gap)<=106&&elapsed%1.45<=.87,
-    }],dt)
+    },opponent(p,rival,dt)],dt)
+    if(wasActive && match.result!==null) void announce(match.time===0?'time':'ko')
   }
   pressed.clear()
   for(const [i,p] of match.players.entries()){
@@ -53,7 +87,7 @@ function loop(now){
     $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Sombra de Joziel')+' gana'
     $('next').textContent=match.players.some(p=>p.wins===2)?'Nueva pelea':'Siguiente ronda'
   }
-  if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').checked)
+  if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value)
   requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
