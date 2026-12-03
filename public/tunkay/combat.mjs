@@ -36,9 +36,17 @@ export function tick(match, commands, dt) {
   if (match.ending > 0) {
     match.ending += dt
     match.players.forEach(p => {
-      if (p.hp === 0) advanceFall(p, dt)
+      if (p.downed) advanceFall(p, dt)
+      else if (p.y < FLOOR) {
+        p.vy += 1350 * dt
+        p.y = Math.min(FLOOR, p.y + p.vy * dt)
+        if (p.y === FLOOR) {
+          p.vy = 0
+          setPose(p,'idle')
+        }
+      } else setPose(p,'idle',dt)
     })
-    if (match.ending >= .75 && match.players.every(p => p.hp > 0 || p.state.endsWith('-down'))) {
+    if (match.ending >= .75 && match.players.every(p => p.hp > 0 ? p.y === FLOOR : p.state.endsWith('-down'))) {
       const [a, b] = match.players
       match.result = a.hp === b.hp ? 'draw' : a.hp > b.hp ? 0 : 1
       if (match.result !== 'draw') match.players[match.result].wins++
