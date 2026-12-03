@@ -62,7 +62,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
   const anchorY = height * (cloud ? .7 : .735) + camera.lift
-  const artFloor = cloud ? .66 : studio ? .755 : .615
+  const artFloor = cloud ? .66 : studio ? .73 : .615
   const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
     (height - anchorY) / (artHeight * (1-artFloor)))
@@ -84,7 +84,12 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
   }
-  if (cloud) drawBinary(ctx,width,height,elapsed,0)
+  if (cloud && effects !== 'off') {
+    drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,0)
+    drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,1)
+    drawCloudLights(ctx,width,height,camera.x,elapsed)
+    drawBinary(ctx,width,height,elapsed,0)
+  }
   if (studio && hasBackdrop && effects !== 'off') drawStudioAtmosphere(ctx,artX,artY,w,h,elapsed)
   if (!match.flatArena && effects && effects !== 'off') {
     if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
@@ -132,14 +137,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    }else if(studio){
-      ctx.save()
-      ctx.translate(p.x,p.y)
-      ctx.scale(1.16,1.16)
-      ctx.translate(-p.x,-p.y)
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',true)
-      ctx.restore()
-    }else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
   }
   for (const shot of match.shots) {
     if (ray.complete && ray.naturalWidth) {
@@ -177,6 +175,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     }
     ctx.restore()
   }
+  if(cloud&&effects!=='off')drawCloudLayer(ctx,width,height,anchorY,camera.x,elapsed,2)
   if(cloud&&closing>0)drawBinary(ctx,width,height,elapsed,closing)
 }
 
@@ -378,6 +377,71 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time) {
     ctx.closePath()
     ctx.fill()
     ctx.restore()
+  }
+  ctx.restore()
+}
+
+const cloudDepths = [
+  {count:5, speed:8,  follow:.07, width:.40, altitude:-.30, alpha:.36, tone:'#c9deee'},
+  {count:5, speed:17, follow:.18, width:.48, altitude:-.12, alpha:.44, tone:'#e9f3fb'},
+  {count:4, speed:31, follow:.36, width:.58, altitude:.105, alpha:.63, tone:'#e4eef7'}
+]
+let cloudStamps
+
+function makeCloudStamp(seed,tone) {
+  const sprite=document.createElement('canvas')
+  sprite.width=440
+  sprite.height=150
+  const brush=sprite.getContext('2d')
+  for(let i=0;i<16;i++){
+    const x=30+i*25
+    const profile=Math.sin(i/15*Math.PI)
+    const y=91-profile*(29+(i*19+seed*17)%35)
+    const rx=34+(i*13+seed*7)%31
+    const ry=(17+(i*7+seed*11)%20)*(.61+.39*profile)
+    brush.save()
+    brush.translate(x,y)
+    brush.scale(rx,ry)
+    const fog=brush.createRadialGradient(0,-.14,.08,0,0,1)
+    fog.addColorStop(0,tone+'dc')
+    fog.addColorStop(.43,tone+'9e')
+    fog.addColorStop(.75,tone+'42')
+    fog.addColorStop(1,tone+'00')
+    brush.fillStyle=fog
+    brush.fillRect(-1,-1,2,2)
+    brush.restore()
+  }
+  return sprite
+}
+
+function drawCloudLayer(ctx,width,height,floor,cameraX,time,depth) {
+  cloudStamps ??= cloudDepths.map((layer,i)=>[0,1,2].map(seed=>makeCloudStamp(seed+i*3,layer.tone)))
+  const layer=cloudDepths[depth]
+  const size=width*layer.width
+  const span=width+size*2
+  ctx.save()
+  ctx.globalAlpha=layer.alpha
+  for(let i=0;i<layer.count;i++){
+    const motion=time*layer.speed*(1+i*.05)+(i+.21*depth)*span/layer.count-(cameraX-WORLD_WIDTH/2)*layer.follow
+    const x=(motion%span+span)%span-size
+    const y=floor+height*layer.altitude+Math.sin(i*1.8+time*.24)*height*.031
+    ctx.drawImage(cloudStamps[depth][i%3],x,y,size,size*.34)
+  }
+  ctx.restore()
+}
+
+function drawCloudLights(ctx,width,height,cameraX,time) {
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  for(let i=0;i<2;i++){
+    const x=width*(i===0?.27:.76)-(cameraX-WORLD_WIDTH/2)*.13+Math.sin(time*.43+i*2)*width*.085
+    const y=height*(.17+i*.12)+Math.cos(time*.31+i)*height*.062
+    const radius=width*(.18+i*.04)
+    const light=ctx.createRadialGradient(x,y,0,x,y,radius)
+    light.addColorStop(0,i===0?'#edf7ff64':'#c9e5ff55')
+    light.addColorStop(1,'#d8ecff00')
+    ctx.fillStyle=light
+    ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
   }
   ctx.restore()
 }
