@@ -4,7 +4,8 @@ const tracks = {
   idle: { stem:'idle', cols:8, rows:1, frames:[0] },
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
-  charge: { stem:'charge', cols:8, rows:1, frames:[5,6] },
+  charge: { stem:'charge', frames:[0] },
+  'charge-release': { stem:'charge', frames:[0] },
   hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3], once:true },
   'front-fall': { stem:'hurt-front', frames:[1,2,3,4], once:true },
   'front-down': { stem:'hurt-front', frames:[5] },
@@ -151,7 +152,7 @@ function drawFighter(ctx,p,index) {
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
   const step=Math.floor(p.frame*13)
-  const frame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  const frame=p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
