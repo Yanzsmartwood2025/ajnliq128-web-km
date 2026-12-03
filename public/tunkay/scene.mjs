@@ -26,14 +26,17 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const [a,b] = match.players
   const ratio = Math.min(width/510,height/560)
   const viewWidth = width/ratio
-  const targetZoom = Math.min(1.23, viewWidth/(Math.abs(a.x-b.x)+190))
+  const coverZoom = Math.max(viewWidth / 1500, height * .66 / (ratio * 1500 * (653 / 1160) * .615))
+  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth/(Math.abs(a.x-b.x)+190)))
   const follow = 1 - Math.exp(-6*dt)
-  camera.zoom += (targetZoom-camera.zoom)*follow
+  camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
   camera.x += ((a.x+b.x)/2-camera.x)*follow
   ctx.fillStyle='#050b16'
   ctx.fillRect(0,0,width,height)
   const scale = ratio * camera.zoom
   const anchorY = height * .66
+  const halfView = width / (2 * scale)
+  camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
   if (backdrop.complete && backdrop.naturalWidth) {
     // The playable span maps to the middle 760 pixels of the painted deck.
     const w = scale * 1500
@@ -66,19 +69,30 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.scale(ratio*camera.zoom,ratio*camera.zoom)
   ctx.translate(-camera.x,-FLOOR)
   for(const [i,p] of match.players.entries()) drawFighter(ctx,p,i)
+  for (const shot of match.shots) {
+    ctx.fillStyle='#9bdcff'
+    ctx.shadowColor='#469aff'
+    ctx.shadowBlur=15
+    ctx.beginPath()
+    ctx.ellipse(shot.x, shot.y + deckOffset(shot.x), 13, 5, 0, 0, Math.PI*2)
+    ctx.fill()
+    ctx.shadowBlur=0
+  }
   ctx.restore()
 }
 
+const deckOffset = x => -47 * ((x-600)/490)**2
+
 function drawFighter(ctx,p,index) {
   const track=tracks[p.state]
-  const deckOffset = -47 * ((p.x - 600) / 490) ** 2
-  const feetY = p.y + deckOffset
+  const offset = deckOffset(p.x)
+  const feetY = p.y + offset
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
   const frame=track.frames[Math.floor(p.frame*13)%track.frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
-  ctx.ellipse(p.x,FLOOR+deckOffset,26,5,0,0,Math.PI*2)
+  ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
   if (p.state==='charge') {
     const glow=ctx.createRadialGradient(p.x,feetY-28,1,p.x,feetY-28,64)
