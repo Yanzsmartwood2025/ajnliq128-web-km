@@ -55,7 +55,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const follow = 1 - Math.exp(-7 * dt)
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
-  const anchorY = height * .69 + camera.lift
+  const anchorY = height * .735 + camera.lift
   const artHeight = ratio * 1500 * (653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * .615),
     (height - anchorY) / (artHeight * .385))
