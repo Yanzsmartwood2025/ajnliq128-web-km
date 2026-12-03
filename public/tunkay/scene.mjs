@@ -58,6 +58,7 @@ export function makeCamera() {
 }
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false) {
+  if(compact)warmMobileChargeFrame()
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
@@ -106,7 +107,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena,compact)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -121,7 +122,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena,compact)
   }
   for (const shot of match.shots) {
     ray ??= picture('./vfx/projectile.webp')
@@ -225,7 +226,7 @@ function drawStudioLightLayer(ctx,f) {
   if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights',f.compact)
 }
 
-function drawFighter(ctx,p,isBlack,flatArena) {
+function drawFighter(ctx,p,isBlack,flatArena,compact) {
   const track=tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = flatArena ? 0 : deckOffset(p.x)
@@ -241,10 +242,7 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
-  if(aura>0){
-    drawChargeSmoke(ctx,p.x,feetY,p.frame,aura)
-    drawChargeAura(ctx,p.x,feetY,p.frame,aura,false)
-  }
+  if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
     const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
@@ -277,10 +275,7 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
   if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
   else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
-  if(aura>0){
-    drawChargeAura(ctx,p.x,feetY,p.frame,aura,true)
-    drawChargeSparks(ctx,p.x,feetY,p.frame,aura)
-  }
+  if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
   if (p.state==='hurt' && p.frame<.14) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
@@ -651,4 +646,45 @@ function drawProjectileSmoke(ctx,shot,time) {
     const sway=Math.sin(time*14+i*1.3)*(.8+i*1.15)
     smokePuff(ctx,shot.x-shot.direction*distance,shot.y+sway,8+i*2.9,.54-i*.044)
   }
+}
+
+const mobileChargeFrames=[]
+let mobileChargeHasAtlas=false
+
+function warmMobileChargeFrame() {
+  const hasAtlas=Boolean(chargeAuraSprite?.complete&&chargeAuraSprite.naturalWidth)
+  if(hasAtlas!==mobileChargeHasAtlas){
+    mobileChargeFrames.length=0
+    mobileChargeHasAtlas=hasAtlas
+  }
+  if(mobileChargeFrames.length>=12)return
+  const time=mobileChargeFrames.length/12
+  const paint=front=>{
+    const tile=document.createElement('canvas')
+    tile.width=204
+    tile.height=202
+    const brush=tile.getContext('2d')
+    if(!front)drawChargeSmoke(brush,102,182,time,1)
+    drawChargeAura(brush,102,182,time,1,front)
+    if(front)drawChargeSparks(brush,102,182,time,1)
+    return tile
+  }
+  mobileChargeFrames.push([paint(false),paint(true)])
+}
+
+function drawFighterCharge(ctx,x,feet,time,strength,front,compact) {
+  if(compact){
+    const count=mobileChargeFrames.length
+    if(!count)return
+    const tile=mobileChargeFrames[Math.floor(time*12)%count][front?1:0]
+    ctx.save()
+    ctx.globalAlpha*=strength
+    if(front)ctx.globalCompositeOperation='lighter'
+    ctx.drawImage(tile,x-102,feet-182)
+    ctx.restore()
+    return
+  }
+  if(!front)drawChargeSmoke(ctx,x,feet,time,strength)
+  drawChargeAura(ctx,x,feet,time,strength,front)
+  if(front)drawChargeSparks(ctx,x,feet,time,strength)
 }

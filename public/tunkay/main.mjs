@@ -126,6 +126,48 @@ const fighterAudio=Array.from({length:2},()=>{
   return bank
 })
 const chargePlaying=[false,false]
+const chargeSources=[null,null]
+const chargeTokens=[0,0]
+let chargeBuffers
+function loadChargeBuffers(){
+  if(!audio)return
+  chargeBuffers ??= Promise.all(['charge-voice-held.ogg','charge.mp3'].map(name=>
+    fetch(soundRoot+name).then(response=>{
+      if(!response.ok)throw Error('Charge audio unavailable')
+      return response.arrayBuffer()
+    }).then(bytes=>audio.decodeAudioData(bytes))
+  )).catch(()=>null)
+}
+function startCharge(index){
+  chargePlaying[index]=true
+  const token=++chargeTokens[index]
+  const load=chargeBuffers??Promise.resolve(null)
+  void load.then(buffers=>{
+    if(chargeTokens[index]!==token||!chargePlaying[index]||!shouldRun())return
+    if(!buffers || !audio || audio.state!=='running'){
+      fighterAudio[index].startCharge.loop=true
+      sound('startCharge',.5,index)
+      sound('charge',.25,index)
+      return
+    }
+    chargeSources[index]=buffers.map((buffer,i)=>{
+      const source=audio.createBufferSource()
+      const gain=audio.createGain()
+      source.buffer=buffer
+      source.loop=true
+      if(i===0&&buffer.duration>=2.0106875){
+        source.loopStart=1.56
+        source.loopEnd=2.0106875
+      }
+      gain.gain.value=i===0?.5:.25
+      source.connect(gain)
+      gain.connect(audio.destination)
+      source.onended=()=>{source.disconnect();gain.disconnect()}
+      source.start()
+      return source
+    })
+  })
+}
 function sound(name, volume=.45, index=0) {
   const clip=fighterAudio[index][name]
   clip.volume=volume
@@ -135,13 +177,7 @@ function sound(name, volume=.45, index=0) {
 function updateFighterSounds(fighter,before,index,projectileImpact){
   const changed=fighter.state!==before.state
   if(fighter.state==='charge'){
-    if(!chargePlaying[index]){
-      chargePlaying[index]=true
-      sound('startCharge',.5,index)
-      sound('charge',.25,index)
-    }
-    const voice=fighterAudio[index].startCharge
-    if(voice.currentTime>=2.0106875)voice.currentTime=1.56
+    if(!chargePlaying[index])startCharge(index)
   }else if(before.state==='charge'||chargePlaying[index]){
     stopCharge(index)
     if(fighter.state==='charge-release'&&before.frame>=.22)sound('release',.4,index)
@@ -277,7 +313,8 @@ $('confirm-versus').onclick=()=>{
   try {
     audio=new (window.AudioContext || window.webkitAudioContext)()
     void audio.resume().catch(()=>{})
-    cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
+    loadChargeBuffers()
+    cues=Object.fromEntries(['ko','time'].map(id=>[id,
       fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
   match=prepareFight()
@@ -322,6 +359,11 @@ function stopCharge(index){
     return
   }
   chargePlaying[index]=false
+  chargeTokens[index]++
+  if(chargeSources[index]){
+    for(const source of chargeSources[index])source.stop()
+    chargeSources[index]=null
+  }
   fighterAudio[index].startCharge.pause()
   fighterAudio[index].charge.pause()
 }
