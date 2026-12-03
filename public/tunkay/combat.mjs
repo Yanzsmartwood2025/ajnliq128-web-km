@@ -141,9 +141,17 @@ export function tick(match, commands, dt) {
       if (powered) p.energy -= 30
       if (!sliding) p.strike = {powered,target:other,direction:p.facing}
       else p.slideHit = false
-    } else if (c.charge && p.y === FLOOR) {
-      p.energy = Math.min(100, p.energy + 36 * dt)
+    } else if (c.charge && p.y === FLOOR && !c.move && !c.down && !c.jump) {
+      const time = p.state === 'charge' ? p.frame + dt : 0
+      p.chargePose = Math.min(6, Math.floor(time * 7 / .44))
+      p.energy = Math.min(100, p.energy + 10 * dt)
       state = 'charge'
+    } else if ((p.state === 'charge' || p.state === 'charge-release' && p.frame < .33) &&
+      p.y === FLOOR && !c.move && !c.down && !c.jump && !c.fire) {
+      if (p.state === 'charge') p.releasePose = p.chargePose
+      const time = p.state === 'charge-release' ? p.frame + dt : 0
+      p.chargePose = Math.max(0, p.releasePose - Math.floor(time * 7 / .33))
+      state = 'charge-release'
     } else if (c.down && p.y === FLOOR) {
       if (!back) p.x = clamp(p.x + c.move * 94 * dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       state = back ? 'guard-low' : c.move ? 'crawl' : 'crouch'
