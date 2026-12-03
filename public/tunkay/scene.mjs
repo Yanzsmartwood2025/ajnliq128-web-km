@@ -5,7 +5,7 @@ const tracks = {
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
   charge: { stem:'charge', cols:8, rows:1, frames:[5,6] },
-  hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3] },
+  hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3], once:true },
   'front-fall': { stem:'hurt-front', frames:[1,2,3,4], once:true },
   'front-down': { stem:'hurt-front', frames:[5] },
   'front-rise': { stem:'hurt-front', frames:[6,7,8], once:true },
@@ -51,7 +51,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const follow = 1 - Math.exp(-7 * dt)
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
-  const anchorY = height * .66 + camera.lift
+  const anchorY = height * .69 + camera.lift
   const artHeight = ratio * 1500 * (653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * .615),
     (height - anchorY) / (artHeight * .385))
@@ -74,6 +74,8 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.filter = 'none'
   }
   if (effects && effects !== 'off') {
+    if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
+    drawWeather(ctx, width, height, anchorY, elapsed)
     const flash=elapsed%12
     if (flash>10.6 && flash<10.73) {
       ctx.fillStyle='rgba(150,188,255,.22)'
@@ -187,8 +189,18 @@ function drawFighter(ctx,p,index) {
   const w=192,h=192, cols=img.width/w
   ctx.save()
   if(index===1) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
-  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-85,feetY-165,170,165)
+  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-92,feetY-178,184,178)
   ctx.restore()
+  if (p.state==='hurt' && p.frame<.14) {
+    ctx.save()
+    ctx.globalAlpha=(1-p.frame/.14)*.65
+    ctx.strokeStyle='#e0f3ff'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    ctx.arc(p.x-p.facing*26,feetY-82,12+p.frame*85,0,Math.PI*2)
+    ctx.stroke()
+    ctx.restore()
+  }
   if (p.state.startsWith('guard-')) {
     ctx.save()
     ctx.globalAlpha=Math.max(.35,Math.min(1,p.block*8))
@@ -200,4 +212,58 @@ function drawFighter(ctx,p,index) {
     ctx.stroke()
     ctx.restore()
   }
+}
+
+function drawFalls(ctx,x,y,w,h,time) {
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.scale(w/1160,h/653)
+  ctx.beginPath()
+  ctx.moveTo(548,252)
+  ctx.lineTo(575,252)
+  ctx.lineTo(586,363)
+  ctx.lineTo(552,363)
+  ctx.closePath()
+  ctx.moveTo(421,437)
+  ctx.lineTo(482,437)
+  ctx.lineTo(502,568)
+  ctx.lineTo(420,568)
+  ctx.closePath()
+  ctx.clip()
+  ctx.fillStyle='#9cd2f51d'
+  for(let i=0;i<26;i++){
+    const visibleY=(time*(55+i%5*7)+i*33)%335
+    ctx.fillRect(423+i*6.1,251+visibleY,1+i%3,13+i%5*5)
+  }
+  ctx.restore()
+}
+
+function drawWeather(ctx,width,height,anchor,time) {
+  ctx.save()
+  ctx.strokeStyle='#aaccf137'
+  ctx.beginPath()
+  const wind=33+Math.sin(time*.8)*19
+  for(let i=0;i<52;i++){
+    const x=(i*131+time*wind)%(width+40)-20
+    const y=(i*89+time*(260+i%7*25))%(height+28)-14
+    ctx.moveTo(x,y)
+    ctx.lineTo(x+3+i%4,y+10+i%9)
+  }
+  ctx.stroke()
+  for(let i=0;i<3;i++){
+    const x=((time*(12+i*4)+i*width*.43)%(width*1.5))-width*.25
+    const y=anchor+height*(.15+i*.066)
+    const radius=width*.34
+    const mist=ctx.createRadialGradient(x,y,0,x,y,radius)
+    mist.addColorStop(0,'#aacbea20')
+    mist.addColorStop(1,'#aacbea00')
+    ctx.save()
+    ctx.translate(0,y)
+    ctx.scale(1,.19)
+    ctx.translate(0,-y)
+    ctx.fillStyle=mist
+    ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
+    ctx.restore()
+  }
+  ctx.restore()
 }
