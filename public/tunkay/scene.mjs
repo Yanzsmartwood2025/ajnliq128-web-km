@@ -117,6 +117,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
   }
   for (const shot of match.shots) {
+    drawProjectileSmoke(ctx,shot,elapsed)
     if (ray.complete && ray.naturalWidth) {
       ctx.save()
       ctx.translate(shot.x,shot.y)
@@ -229,7 +230,10 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
-  if(aura>0)drawChargeAura(ctx,p.x,feetY,p.frame,aura,false)
+  if(aura>0){
+    drawChargeSmoke(ctx,p.x,feetY,p.frame,aura)
+    drawChargeAura(ctx,p.x,feetY,p.frame,aura,false)
+  }
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
     const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
@@ -262,7 +266,10 @@ function drawFighter(ctx,p,isBlack,flatArena) {
   if(isBlack) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
   ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-92,feetY-178,184,178)
   ctx.restore()
-  if(aura>0)drawChargeAura(ctx,p.x,feetY,p.frame,aura,true)
+  if(aura>0){
+    drawChargeAura(ctx,p.x,feetY,p.frame,aura,true)
+    drawChargeSparks(ctx,p.x,feetY,p.frame,aura)
+  }
   if (p.state==='hurt' && p.frame<.14) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
@@ -554,5 +561,58 @@ function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
     ctx.strokeText(damage+' DE DAÑO',0,size*.62)
     ctx.fillText(damage+' DE DAÑO',0,size*.62)
     ctx.restore()
+  }
+}
+
+function smokePuff(ctx,x,y,radius,alpha) {
+  const shade=ctx.createRadialGradient(x,y,radius*.09,x,y,radius)
+  shade.addColorStop(0,'rgba(6,8,15,'+alpha+')')
+  shade.addColorStop(.46,'rgba(11,16,25,'+(alpha*.62)+')')
+  shade.addColorStop(1,'rgba(11,16,25,0)')
+  ctx.fillStyle=shade
+  ctx.fillRect(x-radius,y-radius,radius*2,radius*2)
+}
+
+function drawChargeSmoke(ctx,x,feet,time,strength) {
+  for(let i=0;i<7;i++){
+    const phase=(time*.52+i/7)%1
+    const angle=time*1.8+i*2.399
+    const dx=Math.cos(angle)*(31+phase*31)
+    const dy=feet-30-phase*115+Math.sin(angle)*12
+    smokePuff(ctx,x+dx,dy,25+phase*15,Math.sin(Math.PI*phase)*strength*.58)
+  }
+}
+
+function drawChargeSparks(ctx,x,feet,time,strength) {
+  const pulse=Math.floor(time*17)
+  ctx.save()
+  ctx.globalAlpha*=strength*.75
+  ctx.globalCompositeOperation='lighter'
+  ctx.strokeStyle='#7ad2ff'
+  ctx.shadowColor='#379aff'
+  ctx.shadowBlur=9
+  ctx.lineWidth=1.4
+  for(let i=0;i<4;i++){
+    const angle=i*1.57+pulse*1.07
+    const px=x+Math.cos(angle)*61
+    const py=feet-78+Math.sin(angle)*75
+    const dx=Math.cos(angle+1.4)*15
+    const dy=Math.sin(angle+1.4)*15
+    ctx.beginPath()
+    ctx.moveTo(px-dx,py-dy)
+    ctx.lineTo(px+dy*.4,py-dx*.4)
+    ctx.lineTo(px-dy*.3+dx*.6,py+dx*.3+dy*.6)
+    ctx.lineTo(px+dx,py+dy)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function drawProjectileSmoke(ctx,shot,time) {
+  for(let i=5;i>=0;i--){
+    const phase=(time*5+i*.18)%1
+    const distance=10+i*10+phase*8
+    const sway=Math.sin(time*14+i*1.3)*(.8+i*1.15)
+    smokePuff(ctx,shot.x-shot.direction*distance,shot.y+sway,8+i*2.9,.54-i*.044)
   }
 }

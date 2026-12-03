@@ -109,17 +109,46 @@ function syncAmbience(){
 }
 document.addEventListener('visibilitychange',syncAmbience)
 $('effects').addEventListener('change',syncAmbience)
-const effects = Object.fromEntries(Object.entries({
-  attack:'attack_voice.mp3', hit:'melee_impact.ogg', hurt:'hurt.mp3', jump:'jump.mp3',
-  steps:'pasos-joziel.mp3', charge:'charge.mp3', impact:'fireball_impact.mp3',
-  fire:'fireball_cast.mp3', startCharge:'charge-voice-held.ogg', release:'charge-voice-release.ogg',
-}).map(([key,name])=>[key,new Audio(soundRoot+name)]))
-effects.charge.loop=true
-function sound(name, volume=.45) {
-  const clip=effects[name]
+const fighterAudio=Array.from({length:2},()=>{
+  const bank=Object.fromEntries(Object.entries({
+    attack:'attack_voice.mp3',hit:'melee_impact.ogg',hurt:'hurt.mp3',jump:'jump.mp3',
+    steps:'pasos-joziel.mp3',charge:'charge.mp3',impact:'fireball_impact.mp3',
+    fire:'fireball_cast.mp3',startCharge:'charge-voice-held.ogg',release:'charge-voice-release.ogg'
+  }).map(([key,name])=>[key,new Audio(soundRoot+name)]))
+  bank.charge.loop=true
+  return bank
+})
+const chargePlaying=[false,false]
+function sound(name, volume=.45, index=0) {
+  const clip=fighterAudio[index][name]
   clip.volume=volume
   clip.currentTime=0
   void clip.play().catch(()=>{})
+}
+function updateFighterSounds(fighter,before,index,projectileImpact){
+  const changed=fighter.state!==before.state
+  if(fighter.state==='charge'){
+    if(!chargePlaying[index]){
+      chargePlaying[index]=true
+      sound('startCharge',.5,index)
+      sound('charge',.25,index)
+    }
+    const voice=fighterAudio[index].startCharge
+    if(voice.currentTime>=2.0106875)voice.currentTime=1.56
+  }else if(before.state==='charge'||chargePlaying[index]){
+    stopCharge(index)
+    if(fighter.state==='charge-release'&&before.frame>=.22)sound('release',.4,index)
+  }
+  if(changed){
+    if(fighter.state==='jump'||fighter.state==='double-jump')sound('jump',.45,index)
+    if(fighter.state==='shoot')sound('fire',.45,index)
+    if(fighter.state==='melee'||fighter.state==='slide')sound('attack',.45,index)
+  }
+  if(fighter.state==='run'&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
+  if(fighter.hp<before.hp){
+    sound('hurt',.54,index)
+    if(!projectileImpact)sound('hit',.5,index)
+  }
 }
 let restoreFullscreen = false
 let fullscreenWasActive = false
@@ -278,7 +307,16 @@ joystick.onpointermove=steer
 joystick.onpointerup=joystick.onpointercancel=joystick.onlostpointercapture=event=>{
   if(event.pointerId===stickPointer)resetStick()
 }
-function stopCharge(){effects.startCharge.pause();effects.charge.pause()}
+function stopCharge(index){
+  if(index===undefined){
+    fighterAudio.forEach((_,i)=>stopCharge(i))
+    return
+  }
+  chargePlaying[index]=false
+  fighterAudio[index].startCharge.pause()
+  fighterAudio[index].charge.pause()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCharge()})
 function clear(){keys.clear();pressed.clear();resetStick();stopCharge()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
 addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
@@ -298,7 +336,7 @@ for(const button of document.querySelectorAll('[data-action]')){
     if(e.pointerId!==activePointer)return
     activePointer=null
     input(action,false)
-    if(action==='charge')stopCharge()
+    if(action==='charge')stopCharge(0)
   }
   button.onclick=e=>{if(e.detail===0){pressed.add(action)}}
 }
@@ -364,8 +402,8 @@ function loop(now){
     }
     const [p,rival]=match.players
     const wasActive=match.result===null
-    const oldState=p.state, hp=p.hp+rival.hp, shots=match.shots.length, impacts=match.impacts
-    const oldStep=Math.floor(p.frame*5), oldChargeTime=p.frame
+    const before=match.players.map(({state,frame,hp})=>({state,frame,hp}))
+    const impacts=match.impacts
     const human={
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
@@ -373,23 +411,14 @@ function loop(now){
     const selected=controlMode.value==='live'?liveOpponent(rival,p,dt,match.shots,0):gamepadCommand??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1)],dt)
     if(wasActive){
-      if(p.block>0&&p.state.startsWith('guard-')&&p.state!==oldState)vibrate(.14,.24,65)
-      if(p.state==='charge' && oldState!=='charge'){sound('startCharge',.5);sound('charge',.25)}
-      if(p.state==='charge' && effects.startCharge.currentTime>=2.0106875)effects.startCharge.currentTime=1.56
-      if(oldState==='charge' && p.state!=='charge'){
-        stopCharge()
-        if(p.state==='charge-release'&&oldChargeTime>=.22)sound('release',.4)
+      const projectileImpact=match.impacts>impacts
+      for(const [index,fighter] of match.players.entries()){
+        updateFighterSounds(fighter,before[index],index,projectileImpact)
       }
-      if((p.state==='jump' || p.state==='double-jump') && oldState!==p.state)sound('jump')
-      if(match.shots.length>shots){sound('fire');if(p.state==='shoot'&&oldState!=='shoot')vibrate(.21,.38,85)}
-      else if((p.state==='melee' || p.state==='slide') && oldState!==p.state)sound('attack')
-      if(p.state==='run' && Math.floor(p.frame*5)!==oldStep)sound('steps',.22)
-      if(match.impacts>impacts)sound('impact',.5)
-      if(p.hp+rival.hp<hp){
-        sound('hurt',.54)
-        vibrate(.62,.34,120)
-        if(match.impacts===impacts)sound('hit',.5)
-      }
+      if(projectileImpact)sound('impact',.5)
+      if(p.block>0&&p.state.startsWith('guard-')&&p.state!==before[0].state)vibrate(.14,.24,65)
+      if(p.state==='shoot'&&before[0].state!=='shoot')vibrate(.21,.38,85)
+      if(p.hp<before[0].hp)vibrate(.62,.34,120)
       if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
     }
     if(match.arena==='cloud'&&match.result!==null&&match.players.some(p=>p.wins>=2))endEffect=Math.min(1,endEffect+dt/1.2)
