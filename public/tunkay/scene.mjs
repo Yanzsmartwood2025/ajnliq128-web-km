@@ -1,4 +1,4 @@
-import { FLOOR, WORLD_WIDTH } from './combat.mjs'
+import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
 
 const tracks = {
   idle: { stem:'idle', cols:8, rows:1, frames:[0] },
@@ -18,7 +18,7 @@ const tracks = {
   'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,6,7], once:true },
   'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
   crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
-  slide: { stem:'slide', frames:[4,5,6,7,8,9,10,11,12,13], once:true },
+  slide: { stem:'slide', frames:[5,6,7,7,8,9,10,11,12,13], once:true },
   shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
   jump: { stem:'jump', cols:8, rows:1, frames:[2] }
 }
@@ -28,6 +28,8 @@ function picture(url) {
   return img
 }
 const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/sprites/VFX/VFX_Projectile_BluePlasma_Sheet.png')
+const batFrames = Array.from({length:6},(_,i) =>
+  picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
 const backdrop = picture('./arena.webp')
 // Silhouette of the near handrail, in the original 1160 × 653 bridge photo.
 const foregroundRope = new Path2D(
@@ -77,17 +79,19 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ctx.fillStyle='rgba(150,188,255,.22)'
       ctx.fillRect(0,0,width,height)
     }
-    ctx.fillStyle='#04070d'
     for(let i=0;i<4;i++){
-      const x=(elapsed*(31+i*5)+i*117)%(width+80)-40
+      const bat=batFrames[Math.floor(elapsed*11+i*2)%batFrames.length]
+      if(!bat.complete || !bat.naturalWidth)continue
+      const direction=i%2 ? -1 : 1
+      const x=((elapsed*(31+i*5)+i*117)%(width+140)-70)
       const y=height*(.25+i*.055)+Math.sin(elapsed*2+i)*10
-      const flap=Math.sin(elapsed*13+i)*7
-      ctx.beginPath()
-      ctx.moveTo(x-14,y+flap)
-      ctx.quadraticCurveTo(x-7,y-8,x,y)
-      ctx.quadraticCurveTo(x+7,y-8,x+14,y+flap)
-      ctx.lineTo(x,y+5)
-      ctx.fill()
+      const size=38+i*5
+      ctx.save()
+      ctx.translate(direction>0?x:width-x,y)
+      ctx.scale(direction,1)
+      ctx.globalAlpha=.75
+      ctx.drawImage(bat,-size/2,-size*.4,size,size*.8)
+      ctx.restore()
     }
   }
   ctx.save()
@@ -98,7 +102,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   for (const shot of match.shots) {
     if (ray.complete && ray.naturalWidth) {
       ctx.save()
-      ctx.translate(shot.x,shot.y + deckOffset(shot.x))
+      ctx.translate(shot.x,shot.y)
       ctx.scale(shot.direction,1)
       const frame=Math.floor(elapsed*24)%12
       const w=ray.naturalWidth/6,h=ray.naturalHeight/2
@@ -111,7 +115,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowColor='#469aff'
     ctx.shadowBlur=15
     ctx.beginPath()
-    ctx.ellipse(shot.x, shot.y + deckOffset(shot.x), 13, 5, 0, 0, Math.PI*2)
+    ctx.ellipse(shot.x, shot.y, 13, 5, 0, 0, Math.PI*2)
     ctx.fill()
     ctx.shadowBlur=0
   }
@@ -133,8 +137,6 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
 }
 
-const deckOffset = x => -47 * ((x-600)/490)**2
-
 function drawFighter(ctx,p,index) {
   const track=tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
@@ -154,6 +156,32 @@ function drawFighter(ctx,p,index) {
     glow.addColorStop(1,'#406eff00')
     ctx.fillStyle=glow
     ctx.fillRect(p.x-64,feetY-92,128,128)
+  }
+  if (p.state==='double-jump' && p.frame<.33) {
+    const t=p.frame/.33
+    const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
+    ctx.save()
+    ctx.globalAlpha=(1-t)*.9
+    ctx.strokeStyle='#a9eaff'
+    ctx.shadowColor='#45aaff'
+    ctx.shadowBlur=14
+    ctx.lineWidth=2+(1-t)*2
+    ctx.beginPath()
+    ctx.ellipse(p.x,kickY,12+t*33,4+t*8,0,0,Math.PI*2)
+    ctx.stroke()
+    ctx.restore()
+  }
+  if (p.state==='slide' && p.frame<.45) {
+    ctx.save()
+    ctx.globalAlpha=(1-p.frame/.45)*.75
+    ctx.strokeStyle='#dfefff'
+    ctx.shadowColor='#9cd4fa'
+    ctx.shadowBlur=8
+    ctx.beginPath()
+    ctx.moveTo(p.x+16*p.facing,feetY-4)
+    ctx.lineTo(p.x-53*p.facing,feetY-1)
+    ctx.stroke()
+    ctx.restore()
   }
   if (!img.complete || !img.naturalWidth) return
   const w=192,h=192, cols=img.width/w
