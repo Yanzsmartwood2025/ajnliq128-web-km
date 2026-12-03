@@ -34,22 +34,27 @@ const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track =
 ])))
 
 export function makeCamera() {
-  return { x: WORLD_WIDTH/2, zoom: 1 }
+  return { x: WORLD_WIDTH/2, zoom: 1, lift: 0 }
 }
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects) {
   const [a,b] = match.players
   const ratio = Math.min(width/510,height/560)
   const viewWidth = width/ratio
-  const coverZoom = Math.max(viewWidth / 1500, height * .66 / (ratio * 1500 * (653 / 1160) * .615))
-  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth/(Math.abs(a.x-b.x)+190)))
-  const follow = 1 - Math.exp(-6*dt)
+  const jumpHeight = Math.max(0, FLOOR - Math.min(a.y, b.y))
+  const follow = 1 - Math.exp(-7 * dt)
+  const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
+  camera.lift += (targetLift - camera.lift) * follow
+  const anchorY = height * .66 + camera.lift
+  const artHeight = ratio * 1500 * (653 / 1160)
+  const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * .615),
+    (height - anchorY) / (artHeight * .385))
+  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .45)))
   camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
   camera.x += ((a.x+b.x)/2-camera.x)*follow
   ctx.fillStyle='#050b16'
   ctx.fillRect(0,0,width,height)
   const scale = ratio * camera.zoom
-  const anchorY = height * .66
   const halfView = width / (2 * scale)
   camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
   if (backdrop.complete && backdrop.naturalWidth) {
