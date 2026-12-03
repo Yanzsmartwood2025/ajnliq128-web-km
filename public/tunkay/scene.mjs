@@ -6,6 +6,15 @@ const tracks = {
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
   charge: { stem:'charge', cols:8, rows:1, frames:[5,6] },
   hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3] },
+  'front-fall': { stem:'hurt-front', frames:[1,2,3,4], once:true },
+  'front-down': { stem:'hurt-front', frames:[5] },
+  'front-rise': { stem:'hurt-front', frames:[6,7,8], once:true },
+  'back-air': { stem:'hurt-back', frames:[1,2,3,4], once:true },
+  'back-down': { stem:'hurt-back', frames:[5] },
+  'back-rise': { stem:'hurt-back', frames:[6,7,8,9], once:true },
+  crouch: { stem:'crouch', frames:[4] },
+  'guard-low': { stem:'crouch', frames:[4] },
+  'guard-high': { stem:'idle', frames:[0] },
   jump: { stem:'jump', cols:8, rows:1, frames:[2] }
 }
 function picture(url) {
@@ -14,7 +23,7 @@ function picture(url) {
   return img
 }
 const backdrop = picture('./arena.webp')
-const sprites = Object.fromEntries(Object.values(tracks).flatMap(({stem}) => ['left','right'].map(side => [
+const sprites = Object.fromEntries([...new Set(Object.values(tracks).map(track => track.stem))].flatMap(stem => ['left','right'].map(side => [
   stem+'-'+side, picture('./sprites/joziel-'+stem+'-'+side+'.webp')
 ])))
 
@@ -89,7 +98,8 @@ function drawFighter(ctx,p,index) {
   const feetY = p.y + offset
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
-  const frame=track.frames[Math.floor(p.frame*13)%track.frames.length]
+  const step=Math.floor(p.frame*13)
+  const frame=track.frames[track.once ? Math.min(step,track.frames.length-1) : step%track.frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
@@ -105,6 +115,17 @@ function drawFighter(ctx,p,index) {
   const w=192,h=192, cols=img.width/w
   ctx.save()
   if(index===1) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
-  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-68,feetY-132,136,132)
+  ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-85,feetY-165,170,165)
   ctx.restore()
+  if (p.block > 0) {
+    ctx.save()
+    ctx.globalAlpha=Math.min(1,p.block*8)
+    ctx.strokeStyle='#a4e1ff'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    const angle=p.facing > 0 ? 0 : Math.PI
+    ctx.arc(p.x,feetY-(p.state==='guard-low'?36:65),41,angle-.7,angle+.7)
+    ctx.stroke()
+    ctx.restore()
+  }
 }
