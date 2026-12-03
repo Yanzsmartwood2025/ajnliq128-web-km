@@ -70,3 +70,28 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .option-choices button{min-height:37px}
 .option-choices button[aria-pressed="true"]{background:#cfe7f8;color:#12293e;border-color:white;font-weight:700}
 [data-arena="cloud"] .hud{padding:4px 9px;background:#1b314178;border-radius:12px}
+
+[hidden]{display:none!important}
+.versus-menu{position:absolute;inset:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(5px,1.8vmin,20px);padding:clamp(12px,4vmin,40px);background:linear-gradient(90deg,#080c18d0,#080d18a0 49%,#080a15d0),var(--versus-stage,url('./arena.webp')) center/cover}
+.versus-portrait{position:relative;height:min(62vmin,460px);overflow:hidden;align-self:center;text-align:center;display:grid;place-items:end center;text-shadow:0 3px 9px #02040b}
+.versus-portrait img{position:absolute;width:auto;height:155%;max-width:none;bottom:-45%;left:50%;translate:-50% 0;mask-image:linear-gradient(#000 65%,transparent 94%)}
+.versus-portrait.adversary img{transform:scaleX(-1)}
+.versus-portrait strong{position:relative;font:700 clamp(14px,5vmin,38px)/1.1 Georgia;color:#e7efff;padding-bottom:4px}
+.versus-center{text-align:center;min-width:0;display:grid;gap:clamp(7px,2vmin,16px);justify-items:center}
+.versus-center h1{font:700 clamp(17px,5.5vmin,42px)/1 Georgia;margin:0;text-shadow:0 3px 10px #090d16}
+.versus-center button{min-height:32px}
+.versus-menu[data-step="ready"] .versus-center h1{font-size:clamp(38px,14vmin,124px);font-style:italic;color:#e4effc;letter-spacing:-.07em}
+.fighter-grid,.stage-grid{display:grid;gap:clamp(4px,1vmin,9px);width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fighter-grid button,.stage-grid button{padding:0;overflow:hidden;background:#111a2bd9;transition:background .18s,box-shadow .18s}
+.fighter-grid button{aspect-ratio:1.2;position:relative}
+.fighter-grid button:hover,.fighter-grid button:focus-visible,.stage-grid button:hover,.stage-grid button:focus-visible{background:#263d58;box-shadow:inset 0 0 13px #8ec6ff69}
+.fighter-grid img{height:145%;width:100%;object-fit:contain;object-position:center top;position:absolute;inset:0}
+.empty-slot{isolation:isolate}
+.empty-slot:hover::after,.empty-slot:focus-visible::after{content:"";position:absolute;inset:8% 22% 0;background:radial-gradient(ellipse at 50% 25%,#020611 21%,transparent 24%),radial-gradient(ellipse at 50% 92%,#020611 44%,transparent 47%);opacity:.72}
+.stage-grid img{display:block;width:100%;height:clamp(26px,10vmin,84px);object-fit:cover}
+.stage-grid span{display:block;padding:4px;font-size:clamp(9px,2.4vmin,14px);line-height:1.1}
+#confirm-versus{background:#d7e8f5;color:#0a2136;font-weight:700}
+.hud .fighter-portrait{width:clamp(29px,12vmin,86px);height:clamp(28px,9vmin,65px);object-fit:cover;object-position:center 10%;mask-image:linear-gradient(#000 64%,transparent)}
+.hud .rival .fighter-portrait{transform:scaleX(-1)}
+.rival .fighter-stats .joziel-wordmark{grid-column:2;grid-row:2}
+@media(orientation:portrait){.versus-menu{inset:auto;left:50%;top:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}}

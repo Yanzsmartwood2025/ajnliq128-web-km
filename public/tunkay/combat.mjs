@@ -18,6 +18,7 @@ export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge') {
 
 export function nextRound(match) {
   const fresh = createMatch(match.seconds,match.arena)
+  fresh.fighters = match.fighters
   if (match.players.some(p => p.wins === 2)) return fresh
   fresh.round = match.round + 1
   fresh.players.forEach((p, i) => {

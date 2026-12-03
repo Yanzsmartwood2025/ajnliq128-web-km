@@ -14,11 +14,28 @@
     </div>
   </div>
 </div>
+<section id="versus-menu" class="versus-menu" data-step="fighters" aria-label="Selección de combate" hidden>
+  <div class="versus-portrait contender">
+    <img id="select-left-portrait" src="./brand/joziel-portrait.webp" alt="">
+    <strong id="select-left-name">Joziel</strong>
+  </div>
+  <div class="versus-center">
+    <h1 id="select-heading">Elige tu luchador</h1>
+    <div id="fighter-grid" class="fighter-grid" aria-label="Luchadores disponibles"><button type="button" data-fighter="joziel" aria-label="Joziel"><img class="" src="./brand/joziel-portrait.webp" alt=""></button><button type="button" data-fighter="black" aria-label="Black"><img class="black-portrait" src="./brand/joziel-portrait.webp" alt=""></button><button type="button" class="empty-slot" aria-label="Casilla 3 vacía" aria-disabled="true"></button><button type="button" class="empty-slot" aria-label="Casilla 4 vacía" aria-disabled="true"></button><button type="button" class="empty-slot" aria-label="Casilla 5 vacía" aria-disabled="true"></button><button type="button" class="empty-slot" aria-label="Casilla 6 vacía" aria-disabled="true"></button></div>
+    <div id="stage-grid" class="stage-grid" aria-label="Arenas disponibles" hidden><button type="button" data-stage="bridge" data-backdrop="./arena.webp"><img src="./arena.webp" alt=""><span>Puente de Joziel</span></button><button type="button" data-stage="cloud" data-backdrop="./aria-cloud.webp"><img src="./aria-cloud.webp" alt=""><span>Nube de Aria</span></button><button type="button" data-stage="studio" data-backdrop="./nayla-studio.webp"><img src="./nayla-studio.webp" alt=""><span>Estudio de Nayla</span></button></div>
+    <button id="confirm-versus" type="button" hidden>Pelear</button>
+    <button id="versus-back" type="button">Volver</button>
+  </div>
+  <div class="versus-portrait adversary">
+    <img id="select-right-portrait" class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
+    <strong id="select-right-name">Black</strong>
+  </div>
+</section>
 <canvas id="arena" aria-label="Arena del puente nocturno"></canvas>
 <header class="hud">
-<section><div class="fighter-brand"><img class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><small id="wins0"></small></div></div></section>
+<section><div class="fighter-brand"><img id="hud-left-portrait" class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img id="hud-left-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><strong id="hud-left-black" class="black-wordmark" hidden>Black</strong><small id="wins0"></small></div></div></section>
 <div class="clock"><video class="timer-flame" src="./flame-mark.mp4" autoplay muted loop playsinline disablepictureinpicture aria-hidden="true"></video><img class="timer-flame-still" src="./brand/flame.webp" alt=""><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">99</strong></button><small id="round">Ronda 1</small></div>
-<section class="rival"><div class="fighter-brand"><img class="fighter-portrait black-portrait" src="./brand/joziel-portrait.webp" alt=""><div class="fighter-stats"><progress id="hp1" max="100" aria-label="Vida de Black"></progress><strong class="black-wordmark">Black</strong><small id="wins1"></small></div></div></section>
+<section class="rival"><div class="fighter-brand"><img id="hud-right-portrait" class="fighter-portrait black-portrait" src="./brand/joziel-portrait.webp" alt=""><div class="fighter-stats"><progress id="hp1" max="100" aria-label="Vida de Black"></progress><strong id="hud-right-black" class="black-wordmark">Black</strong><img id="hud-right-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel" hidden><small id="wins1"></small></div></div></section>
 </header>
 <div class="meters"><progress id="energy0" max="100" aria-label="Energía de Joziel"></progress><progress id="energy1" max="100" aria-label="Energía de Black"></progress></div>
 <nav class="fight-controls" aria-label="Controles">

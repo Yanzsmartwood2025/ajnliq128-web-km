@@ -117,7 +117,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,i,match.flatArena)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -137,9 +137,9 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ctx.translate(p.x,p.y)
       ctx.scale(1.16,1.16)
       ctx.translate(-p.x,-p.y)
-      drawFighter(ctx,p,i,true)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',true)
       ctx.restore()
-    }else drawFighter(ctx,p,i,match.flatArena)
+    }else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena)
   }
   for (const shot of match.shots) {
     if (ray.complete && ray.naturalWidth) {
@@ -180,7 +180,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   if(cloud&&closing>0)drawBinary(ctx,width,height,elapsed,closing)
 }
 
-function drawFighter(ctx,p,index,flatArena) {
+function drawFighter(ctx,p,isBlack,flatArena) {
   const track=tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = flatArena ? 0 : deckOffset(p.x)
@@ -229,7 +229,7 @@ function drawFighter(ctx,p,index,flatArena) {
   if (!img.complete || !img.naturalWidth) return
   const w=192,h=192, cols=img.width/w
   ctx.save()
-  if(index===1) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
+  if(isBlack) ctx.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
   ctx.drawImage(img,frame%cols*w,Math.floor(frame/cols)*h,w,h,p.x-92,feetY-178,184,178)
   ctx.restore()
   if (p.state==='hurt' && p.frame<.14) {

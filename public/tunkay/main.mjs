@@ -150,7 +150,75 @@ async function announce(first, second) {
     when+=clip.duration+.14
   }
 }
+const fighterNames={joziel:'Joziel',black:'Black'}
+let selectedFighter='joziel'
+const rivalFighter=()=>selectedFighter==='joziel'?'black':'joziel'
+function prepareFight(){
+  const fight=createMatch(Number($('duration').value),selectedArena.value)
+  fight.fighters=[selectedFighter,rivalFighter()]
+  return fight
+}
+function updateFighterHud(){
+  for(const [i,side] of ['left','right'].entries()){
+    const id=(match.fighters??['joziel','black'])[i]
+    $('hud-'+side+'-portrait').classList.toggle('black-portrait',id==='black')
+    $('hud-'+side+'-logo').hidden=id!=='joziel'
+    $('hud-'+side+'-black').hidden=id!=='black'
+    $('hp'+i).setAttribute('aria-label','Vida de '+fighterNames[id])
+    $('energy'+i).setAttribute('aria-label','Energía de '+fighterNames[id])
+  }
+}
+const versusMenu=$('versus-menu')
+const stages=[...$('stage-grid').querySelectorAll('[data-stage]')]
+function showVersus(step){
+  const isFighter=step==='fighters'
+  const isStage=step==='stages'
+  versusMenu.dataset.step=step
+  $('fighter-grid').hidden=!isFighter
+  $('stage-grid').hidden=!isStage
+  $('confirm-versus').hidden=step!=='ready'
+  $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
+  $('select-left-name').textContent=fighterNames[selectedFighter]
+  $('select-right-name').textContent=fighterNames[rivalFighter()]
+  $('select-left-portrait').classList.toggle('black-portrait',selectedFighter==='black')
+  $('select-right-portrait').classList.toggle('black-portrait',rivalFighter()==='black')
+  const stage=stages.find(b=>b.dataset.stage===selectedArena.value)
+  if(stage)versusMenu.style.setProperty('--versus-stage','url("'+stage.dataset.backdrop+'")')
+  const active=isFighter?$('fighter-grid').querySelector('[data-fighter="'+selectedFighter+'"]'):
+    isStage?stage:$('confirm-versus')
+  active?.focus()
+}
+$('play').onclick=()=>{
+  void fullscreen()
+  $('intro').hidden=true
+  versusMenu.hidden=false
+  showVersus('fighters')
+}
+for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
+  button.onclick=()=>{
+    selectedFighter=button.dataset.fighter
+    showVersus('stages')
+  }
+}
+for(const button of stages){
+  button.onpointerenter=()=>versusMenu.style.setProperty('--versus-stage','url("'+button.dataset.backdrop+'")')
+  button.onfocus=button.onpointerenter
+  button.onclick=()=>{
+    selectedArena.querySelector('[data-value="'+button.dataset.stage+'"]').click()
+    showVersus('ready')
+  }
+}
+$('versus-back').onclick=()=>{
+  if(versusMenu.dataset.step==='ready')showVersus('stages')
+  else if(versusMenu.dataset.step==='stages')showVersus('fighters')
+  else {
+    versusMenu.hidden=true
+    $('intro').hidden=false
+    $('play').focus()
+  }
+}
 function startRound() {
+  updateFighterHud()
   opponent=createOpponent()
   liveOpponent=createOpponent()
   liveRematch=0
@@ -166,7 +234,7 @@ function startRound() {
   syncAmbience()
 }
 $('full').onclick=fullscreen
-$('play').onclick=()=>{
+$('confirm-versus').onclick=()=>{
   void fullscreen()
   try {
     audio=new (window.AudioContext || window.webkitAudioContext)()
@@ -174,8 +242,9 @@ $('play').onclick=()=>{
     cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
       fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
-  match=createMatch(Number($('duration').value),selectedArena.value)
+  match=prepareFight()
   $('intro').hidden=true
+  $('versus-menu').hidden=true
   paused=false
   startRound()
 }
@@ -245,9 +314,9 @@ function showOptions(){
 }
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
-$('options').onclose=()=>{paused=!$('intro').hidden;clear();syncRoundVoice();syncAmbience()}
+$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
-$('restart').onclick=()=>{match=createMatch(Number($('duration').value),selectedArena.value);startRound();$('options').close()}
+$('restart').onclick=()=>{match=prepareFight();startRound();$('options').close()}
 controlMode.onchange=()=>{
   clear()
   pad=null
@@ -258,8 +327,8 @@ controlMode.onchange=()=>{
 }
 updateControlDisplay()
 selectedArena.addEventListener('change',()=>{
-  if(!$('intro').hidden)return
-  match=createMatch(Number($('duration').value),selectedArena.value)
+  if(!$('intro').hidden||!versusMenu.hidden)return
+  match=prepareFight()
   startRound()
 })
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
@@ -347,7 +416,7 @@ function loop(now){
   const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
   $('result').hidden=!finished || match.arena==='cloud' && endEffect<1
   if(finished){
-    $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Black')+' gana'
+    $('verdict').textContent=match.result==='draw'?'Empate':fighterNames[(match.fighters??['joziel','black'])[match.result]]+' gana'
     $('next').textContent='Otra pelea'
   }
   if(canvas.width&&canvas.height) renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,dt,$('effects').value,endEffect)
