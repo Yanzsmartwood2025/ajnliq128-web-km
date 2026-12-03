@@ -32,7 +32,7 @@ const ray = picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/asse
 const batFrames = Array.from({length:6},(_,i) =>
   picture('https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/textures/door-i/bat-profile-'+i+'.webp'))
 const bridgeBackdrop = picture('./arena.webp')
-let cloudBackdrop
+let cloudBackdrop, studioBackdrop
 // Foreground rope and timber uprights, aligned to the 1160 × 653 bridge photo.
 const foregroundRope = new Path2D(
   'M198 312 Q234 325 274 337 L271 332 L280 333 L284 340 Q354 351 424 356 L425 351 L434 352 L437 358 Q491 362 538 364 L538 356 L548 356 L551 364 Q618 364 701 360 L703 352 L713 351 L717 360 Q764 357 808 351 L809 345 L820 345 L824 349 Q877 341 914 328 L917 320 L926 319 L929 324 Q968 310 1007 284 L1012 291 Q977 314 925 334 L923 378 L915 379 L914 338 Q868 350 823 358 L820 401 L811 405 L810 359 Q761 366 714 368 L711 407 L702 407 L702 369 Q628 373 549 374 L550 408 L539 409 L538 373 Q483 372 434 367 L430 402 L423 403 L424 365 Q346 360 280 347 L279 382 L272 384 L271 346 Q232 337 195 320 Z'
@@ -50,8 +50,10 @@ export function makeCamera() {
 }
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0) {
-  const cloud=match.flatArena
-  const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) : bridgeBackdrop
+  const cloud=match.arena==='cloud'
+  const studio=match.arena==='studio'
+  const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
+    studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : bridgeBackdrop
   const [a,b] = match.players
   const ratio = Math.min(width/510,height/560)
   const viewWidth = width/ratio
@@ -60,7 +62,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
   camera.lift += (targetLift - camera.lift) * follow
   const anchorY = height * (cloud ? .7 : .735) + camera.lift
-  const artFloor = cloud ? .66 : .615
+  const artFloor = cloud ? .66 : studio ? .70 : .615
   const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
     (height - anchorY) / (artHeight * (1-artFloor)))
@@ -78,12 +80,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const artX = width / 2 - (camera.x + 150) * scale
   const artY = anchorY - h * artFloor
   if (hasBackdrop) {
-    ctx.filter = !cloud && effects === 'night' ? 'brightness(.68)' : 'none'
+    ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
     ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
   }
   if (cloud) drawBinary(ctx,width,height,elapsed,0)
-  if (!cloud && effects && effects !== 'off') {
+  if (studio && effects !== 'off') drawStudioHaze(ctx,width,anchorY,elapsed)
+  if (!match.flatArena && effects && effects !== 'off') {
     if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
     drawWeather(ctx, width, height, anchorY, elapsed)
     const flash=elapsed%12
@@ -114,7 +117,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,i,cloud)
+      drawFighter(ctx,p,i,match.flatArena)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -129,7 +132,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    }else drawFighter(ctx,p,i,cloud)
+    }else drawFighter(ctx,p,i,match.flatArena)
   }
   for (const shot of match.shots) {
     if (ray.complete && ray.naturalWidth) {
@@ -152,7 +155,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   ctx.restore()
-  if (!cloud && hasBackdrop) {
+  if (!match.flatArena && hasBackdrop) {
     ctx.save()
     ctx.translate(artX, artY)
     ctx.scale(w / 1160, h / 653)
@@ -170,10 +173,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   if(cloud&&closing>0)drawBinary(ctx,width,height,elapsed,closing)
 }
 
-function drawFighter(ctx,p,index,cloud) {
+function drawFighter(ctx,p,index,flatArena) {
   const track=tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
-  const offset = cloud ? 0 : deckOffset(p.x)
+  const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
   const side=p.facing<0?'left':'right'
   const img=sprites[track.stem+'-'+side]
@@ -318,6 +321,26 @@ function drawBinary(ctx,width,height,time,closing){
       ctx.fillStyle=closing?'rgba(45,92,135,'+((1-row*.07)*.68)+')':'rgba(255,255,255,'+(.32-row*.045)+')'
       ctx.fillText(String(digit),x,y-row*(size+6))
     }
+  }
+  ctx.restore()
+}
+
+function drawStudioHaze(ctx,width,floor,time) {
+  ctx.save()
+  const span=width*.47
+  for(let i=0;i<4;i++){
+    const x=(time*(8+i*2)+i*width*.47)%(width+span*2)-span
+    const y=floor*(.50+i*.08)+Math.sin(time*.45+i)*floor*.045
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(1,.25)
+    const fog=ctx.createRadialGradient(0,0,0,0,0,span)
+    fog.addColorStop(0,'#a7c5d82e')
+    fog.addColorStop(.55,'#94b3c619')
+    fog.addColorStop(1,'#94b3c600')
+    ctx.fillStyle=fog
+    ctx.fillRect(-span,-span,span*2,span*2)
+    ctx.restore()
   }
   ctx.restore()
 }

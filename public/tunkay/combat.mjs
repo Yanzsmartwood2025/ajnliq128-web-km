@@ -11,12 +11,13 @@ function fighter(x, facing) {
   return { x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
-export function createMatch(seconds = ROUND_SECONDS, flatArena = false) {
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
+export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge') {
+  const flatArena = arena !== 'bridge'
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
 }
 
 export function nextRound(match) {
-  const fresh = createMatch(match.seconds,match.flatArena)
+  const fresh = createMatch(match.seconds,match.arena)
   if (match.players.some(p => p.wins === 2)) return fresh
   fresh.round = match.round + 1
   fresh.players.forEach((p, i) => {

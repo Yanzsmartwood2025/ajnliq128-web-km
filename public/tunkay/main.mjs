@@ -155,7 +155,7 @@ function startRound() {
   liveOpponent=createOpponent()
   liveRematch=0
   endEffect=0
-  document.querySelector('main').dataset.arena=match.flatArena?'cloud':'bridge'
+  document.querySelector('main').dataset.arena=match.arena
   clear()
   countdown=GO_TIME
   displayGo=0
@@ -174,7 +174,7 @@ $('play').onclick=()=>{
     cues=Object.fromEntries(['round','one','two','three','fight','ko','time'].map(id=>[id,
       fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
-  match=createMatch(Number($('duration').value),selectedArena.value==='cloud')
+  match=createMatch(Number($('duration').value),selectedArena.value)
   $('intro').hidden=true
   paused=false
   startRound()
@@ -247,7 +247,7 @@ $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
 $('options').onclose=()=>{paused=!$('intro').hidden;clear();syncRoundVoice();syncAmbience()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
-$('restart').onclick=()=>{match=createMatch(Number($('duration').value),selectedArena.value==='cloud');startRound();$('options').close()}
+$('restart').onclick=()=>{match=createMatch(Number($('duration').value),selectedArena.value);startRound();$('options').close()}
 controlMode.onchange=()=>{
   clear()
   pad=null
@@ -259,7 +259,7 @@ controlMode.onchange=()=>{
 updateControlDisplay()
 selectedArena.addEventListener('change',()=>{
   if(!$('intro').hidden)return
-  match=createMatch(Number($('duration').value),selectedArena.value==='cloud')
+  match=createMatch(Number($('duration').value),selectedArena.value)
   startRound()
 })
 $('duration').onchange=()=>{match.seconds=Number($('duration').value)}
@@ -323,7 +323,7 @@ function loop(now){
       }
       if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
     }
-    if(match.flatArena&&match.result!==null&&match.players.some(p=>p.wins>=2))endEffect=Math.min(1,endEffect+dt/1.2)
+    if(match.arena==='cloud'&&match.result!==null&&match.players.some(p=>p.wins>=2))endEffect=Math.min(1,endEffect+dt/1.2)
     if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
@@ -345,7 +345,7 @@ function loop(now){
   $('clock').textContent=Math.ceil(match.time)
   $('round').textContent='Ronda '+match.round
   const finished=match.result!==null&&match.players.some(p=>p.wins>=2)
-  $('result').hidden=!finished || match.flatArena && endEffect<1
+  $('result').hidden=!finished || match.arena==='cloud' && endEffect<1
   if(finished){
     $('verdict').textContent=match.result==='draw'?'Empate':(match.result===0?'Joziel':'Black')+' gana'
     $('next').textContent='Otra pelea'
