@@ -1,4 +1,4 @@
-import {drawStowedBaquetas,drawReturningBaqueta,loadFlyingBaqueta} from './nayla-baquetas.mjs'
+import {drawStowedBaquetas,drawReturningBaqueta,drawBaquetaFlourish,loadFlyingBaqueta} from './nayla-baquetas.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
@@ -434,7 +434,7 @@ async function playNaylaPreview(){
   const request=++naylaRequest
   cancelAnimationFrame(naylaFrame)
   const move=naylaMove.value
-  if(move==='drumstick-throw')void loadFlyingBaqueta().catch(()=>{})
+  if(move==='drumstick-throw'||move==='stick-trick')void loadFlyingBaqueta().catch(()=>{})
   if(!naylaImages.has(move)){
     const image=new Image()
     image.src='./sprites/nayla-preview/'+move+'.webp'
@@ -452,15 +452,17 @@ async function playNaylaPreview(){
   const start=performance.now()
   const frameMs=naylaFrameMs[move]??110
   const throwsBaqueta=move==='drumstick-throw'
-  const duration=throwsBaqueta?1100:frameMs*4
+  const flourishesBaqueta=move==='stick-trick'
+  const duration=throwsBaqueta?1100:flourishesBaqueta?1200:frameMs*4
   const draw=now=>{
     const elapsed=Math.max(0,now-start)
     const frame=throwsBaqueta
       ? elapsed<120?0:elapsed<240?1:elapsed<990?2:0
-      : Math.min(3,Math.floor(elapsed/frameMs))
+      : Math.min(3,Math.floor(elapsed/(flourishesBaqueta?255:frameMs)))
     naylaContext.clearRect(0,0,192,192)
     naylaContext.drawImage(image,frame*192,naylaLeft?192:0,192,192,0,0,192,192)
     if(throwsBaqueta)drawReturningBaqueta(naylaContext,elapsed,naylaLeft)
+    else if(flourishesBaqueta)drawBaquetaFlourish(naylaContext,elapsed,naylaLeft)
     else drawStowedBaquetas(naylaContext,move,frame,naylaLeft)
     if(elapsed<duration)naylaFrame=requestAnimationFrame(draw)
   }

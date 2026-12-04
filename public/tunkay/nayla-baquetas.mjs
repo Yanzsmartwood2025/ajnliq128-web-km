@@ -71,15 +71,27 @@ export function drawReturningBaqueta(ctx,milliseconds,left){
   const x=139+40*reach
   const y=53-13*reach
   const spin=(left?-1:1)*t*Math.PI*8
+  drawFlyingStick(ctx,left?192-x:x,y,spin,25)
+}
+
+function drawFlyingStick(ctx,x,y,angle,length){
   if(!flyingStick?.naturalWidth){
-    drawStick(ctx,left?192-x:x,y,spin,23)
+    drawStick(ctx,x,y,angle,length)
     return
   }
-  const length=25
-  const height=length*flyingStick.naturalHeight/flyingStick.naturalWidth
+  const height=Math.max(1,length*flyingStick.naturalHeight/flyingStick.naturalWidth)
   ctx.save()
-  ctx.translate(left?192-x:x,y)
-  ctx.rotate(spin)
+  ctx.translate(x,y)
+  ctx.rotate(angle)
   ctx.drawImage(flyingStick,-length/2,-height/2,length,height)
   ctx.restore()
+}
+
+export function drawBaquetaFlourish(ctx,elapsed,left){
+  if(elapsed<255||elapsed>=1075)return
+  const t=Math.min(1,(elapsed-255)/750)
+  const arc=Math.sin(Math.PI*t)
+  const reach=Math.max(0,(t-.58)/.42)
+  const x=left?70-37*reach:120+23*reach
+  drawFlyingStick(ctx,x,55+5*reach-21*arc,(left?-1:1)*(Math.PI*.25+t*Math.PI*6),24)
 }
