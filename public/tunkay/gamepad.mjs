@@ -6,8 +6,12 @@ export function readGamepad(pad, previous = {}) {
     jump: down(0) || down(12) || vertical < -.55,
     fire: down(1),
     attack: down(2),
+    heavyPunch: down(4),
+    lightKick: down(5),
+    heavyKick: down(7),
     pause: down(9)
   }
+  const strike=held.heavyPunch&&!previous.heavyPunch?'heavy-punch':held.lightKick&&!previous.lightKick?'light-kick':held.heavyKick&&!previous.heavyKick?'heavy-kick':undefined
   return {
     held,
     pause: held.pause && !previous.pause,
@@ -17,7 +21,8 @@ export function readGamepad(pad, previous = {}) {
       down: down(13) || vertical > .48,
       jump: held.jump && !previous.jump,
       fire: held.fire && !previous.fire,
-      attack: held.attack && !previous.attack,
+      attack: held.attack && !previous.attack || Boolean(strike),
+      strike,
       charge: down(3)
     }
   }

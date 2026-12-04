@@ -4,6 +4,12 @@ const tracks = {
   idle: { stem:'idle', cols:8, rows:1, frames:[0] },
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
+  'melee-jab': {stem:'jab',frames:[0,1,2],fps:8,once:true},
+  'melee-heavy-punch': {stem:'heavy-punch',frames:[0,1,2],fps:5,once:true},
+  'melee-light-kick': {stem:'light-kick',frames:[0,1,2],fps:6,once:true},
+  'melee-heavy-kick': {stem:'heavy-kick',frames:[0,1,2],fps:4.3,once:true},
+  'hurt-body': {stem:'hurt-body',frames:[0,1,2],fps:10,once:true},
+  'hurt-face': {stem:'hurt-face',frames:[0,1,2],fps:10,once:true},
   charge: { stem:'charge', frames:[0] },
   'charge-release': { stem:'charge', frames:[0] },
   hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3], once:true },
@@ -45,7 +51,7 @@ function fighterSprite(stem,side){
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
-  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','melee','guard-high','guard-low'])fighterSprite(stem,side)
+  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
@@ -236,7 +242,7 @@ function drawFighter(ctx,p,isBlack,flatArena,compact) {
   const atlas=fighterSprite(track.stem,side)
   const ready=atlas.complete&&atlas.naturalWidth
   const img=ready?atlas:fighterSprite('idle',side)
-  const step=Math.floor(p.frame*13)
+  const step=Math.floor(p.frame*(track.fps??13))
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   const frame=guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
@@ -278,7 +284,7 @@ function drawFighter(ctx,p,isBlack,flatArena,compact) {
   if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
   else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
   if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
-  if (p.state==='hurt' && p.frame<.14) {
+  if (p.state.startsWith('hurt') && p.frame<.14) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
     ctx.strokeStyle='#e0f3ff'

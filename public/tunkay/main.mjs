@@ -7,7 +7,7 @@ import { makeCamera, renderFrame, warmBattleArt } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
-const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyC:'charge',KeyZ:'fire'}
+const actions={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyV:'heavy-punch',KeyB:'light-kick',KeyN:'heavy-kick',KeyC:'charge',KeyZ:'fire'}
 for (const group of document.querySelectorAll('.option-choices')) {
   group.value=group.querySelector('[aria-pressed="true"]').dataset.value
   group.addEventListener('click',event=>{
@@ -41,7 +41,7 @@ function updateControlDisplay(){
   const active=mode==='gamepad'&&!pad?'touch':mode
   if(controlHost.dataset.control!==active)controlHost.dataset.control=active
   const status=mode==='gamepad'
-    ? pad?'Mando conectado · A/✕ saltar · X/□ golpear · Y/△ recargar · B/○ rayo · Start/Options pausa'
+    ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
     : mode==='live'?'Joziel y Black se enfrentan con IA.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
@@ -102,18 +102,34 @@ arenaMusic.preload='none'
 arenaMusic.loop=true
 arenaMusic.volume=.24
 let musicArena
+let musicFromBodega=false
+const musicRetry=$('music-retry')
 function syncArenaMusic(running){
   if(!running){
     arenaMusic.pause()
+    musicRetry.hidden=true
     return
   }
   if(musicArena!==match.arena){
     musicArena=match.arena
-    arenaMusic.src=musicOrigin+arenaMusicFiles[musicArena]
+    musicFromBodega=false
+    musicRetry.hidden=true
+    arenaMusic.src='./music/'+musicArena+'.mp3'
   }
-  if(arenaMusic.paused)void arenaMusic.play().catch(()=>{})
+  if(arenaMusic.paused)void arenaMusic.play().catch(error=>{
+    if(error.name!=='AbortError'&&shouldRun())musicRetry.hidden=false
+  })
 }
 
+arenaMusic.addEventListener('playing',()=>{musicRetry.hidden=true})
+arenaMusic.addEventListener('error',()=>{
+  if(!musicFromBodega&&musicArena&&shouldRun()){
+    musicFromBodega=true
+    arenaMusic.src=musicOrigin+arenaMusicFiles[musicArena]
+    syncArenaMusic(true)
+  }else if(shouldRun())musicRetry.hidden=false
+})
+musicRetry.onclick=()=>syncArenaMusic(shouldRun())
 const ambienceRoot=new URL('../../ambience/',soundRoot)
 const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
 rain.loop=true
@@ -208,7 +224,7 @@ function updateFighterSounds(fighter,before,index,projectileImpact){
   if(changed){
     if(fighter.state==='jump'||fighter.state==='double-jump')sound('jump',.45,index)
     if(fighter.state==='shoot')sound('fire',.45,index)
-    if(fighter.state==='melee'||fighter.state==='slide')sound('attack',.45,index)
+    if(fighter.state==='melee'||fighter.state.startsWith('melee-')||fighter.state==='slide')sound('attack',.45,index)
   }
   if(fighter.state==='run'&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
   if(fighter.hp<before.hp){
@@ -332,7 +348,6 @@ function startRound() {
 }
 $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
-  void fullscreen()
   try {
     audio=new (window.AudioContext || window.webkitAudioContext)()
     void audio.resume().catch(()=>{})
@@ -345,6 +360,7 @@ $('confirm-versus').onclick=()=>{
   $('versus-menu').hidden=true
   paused=false
   startRound()
+  void fullscreen()
 }
 const fireButton=document.querySelector('[data-action="fire"]')
 const joystick=$('joystick')
@@ -477,9 +493,10 @@ function loop(now){
     const wasActive=match.result===null
     const before=match.players.map(({state,frame,hp})=>({state,frame,hp}))
     const impacts=match.impacts
+    const specialStrike=['heavy-punch','light-kick','heavy-kick'].find(action=>pressed.has(action))
     const human={
       move:stickX || Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')),
-      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack'),charge:keys.has('charge'),fire:pressed.has('fire')
+      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
     }
     const selected=controlMode.value==='live'?liveOpponent(rival,p,dt,match.shots,0):gamepadCommand??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1)],dt)
