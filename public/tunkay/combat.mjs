@@ -170,13 +170,15 @@ export function tick(match, commands, dt) {
       state = back || !c.move ? 'guard-low' : 'crawl'
     }
     else {
-      p.x = clamp(p.x + c.move * (p.y===FLOOR&&back?165:245) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      const walking=match.fighters?.[i]==='aria' && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
+      const velocity=walking ? Math.sign(c.move)*110 : c.move*(p.y===FLOOR&&back?165:245)
+      p.x = clamp(p.x + velocity * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       if (c.jump && p.y === FLOOR) p.vy = -475
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
         p.vy = -420
       }
-      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? (back ? 'backstep' : 'run') : 'idle'
+      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt

@@ -1,0 +1,74 @@
+# Producción de sprites de Aria
+
+Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales del [rostro y la trenza](aria/rostro.webp) y del [vestuario y cuerpo completo](aria/vestuario.webp). Usa ambas imágenes como referencias de generación. Compara el resultado con ellas y con el sprite de reposo vigente.
+
+## Reglas de aceptación
+
+- Realismo fotográfico, máxima nitidez, rostro original, ojos azules naturales y anatomía humana. Conserva la ropa plateada y las botas originales. Evita estilos de muñeca, anime, caricatura o plástico.
+- Cabello largo y lacio, rubio platino con mechones rosas, azules y violetas. Una sola trenza con cuatro adornos turquesas, en la misma sien anatómica en cada fotograma. A la derecha queda visible cerca de la mejilla. A la izquierda queda en el lado lejano, con oclusión natural.
+- Una fila mirando a la derecha arriba y una fila mirando a la izquierda abajo. Dibuja las dos direcciones por separado. Prohibido espejar cuadros, duplicar o trasladar la trenza.
+- Cuerpo completo, escala y cámara constantes, separación suficiente. Cada secuencia debe tener poses y transiciones coherentes.
+- Entrega fuente PNG RGBA con fondo de alfa cero, sin velo ni restos entre figuras. Sin letras, números, suelo, sombras ni efectos. La energía y las partículas se dibujan en el juego.
+- Empaqueta los fotogramas en celdas de 192 × 192, por dirección, con pivote horizontal estable. Para todos los luchadores, calibra la bota de apoyo al borde inferior de la celda y verifica que toque el mismo suelo de colisión que usa el motor, incluyendo la altura del puente. Conserva la elevación de los cuadros que representan vuelo.
+- Revisa sobre fondos claro y oscuro, compara la altura de reposo con Joziel, comprueba ambas direcciones en el juego y actualiza el estado aquí. Para una animación provisional, indica qué gesto reutiliza.
+
+## Fase I · Movimientos básicos
+
+- [x] 01. Reposo con respiración natural (Idle).
+- [x] 02. Caminar con elegancia (Walk).
+- [ ] 03. Caminar hacia atrás (Walk Backward).
+- [x] 04. Correr con fuerza y velocidad (Run).
+- [ ] 05. Frenar después de correr (Run Stop).
+- [ ] 06. Retroceso rápido (Backdash).
+- [ ] 07. Agacharse y levantarse (Crouch).
+- [ ] 08. Salto normal (Jump).
+- [ ] 09. Salto corto de combate (Short Hop).
+- [ ] 10. Doble salto con voltereta (Double Jump).
+- [ ] 11. Aterrizaje (Landing).
+
+## Fase II · Ataques físicos
+
+- [ ] 12. Golpe de puño ligero (Light Punch).
+- [ ] 13. Golpe de puño fuerte (Heavy Punch).
+- [ ] 14. Patada ligera (Light Kick).
+- [ ] 15. Patada alta fuerte (Heavy Kick).
+- [ ] 16. Puñetazo estando agachada (Crouching Punch).
+- [ ] 17. Patada baja o barrida (Low Kick).
+- [ ] 18. Patada giratoria (Spinning Kick).
+- [ ] 19. Patada en el aire (Air Kick).
+- [ ] 20. Puñetazo en el aire (Air Punch).
+- [ ] 21. Patada deslizante con las botas (Slide Attack).
+- [ ] 22. Golpe ascendente de puño (Uppercut).
+- [ ] 23. Combo de dos puños y una patada alta (Melee Combo).
+
+## Fase III · Defensa y evasión
+
+- [x] 24. Defensa de pie (Standing Guard).
+- [x] 25. Defensa agachada (Crouching Guard).
+- [ ] 26. Rodar hacia adelante (Forward Roll).
+- [ ] 27. Rodar hacia atrás (Backward Roll).
+- [ ] 28. Esquivar inclinando el cuerpo (Dodge).
+- [ ] 29. Contraataque (Counterattack).
+- [ ] 30. Agarre y lanzamiento del enemigo (Throw).
+
+## Fase IV · Daño y recuperación
+
+- [ ] 31. Reacción de dolor por golpe ligero (Light Hit).
+- [ ] 32. Reacción de dolor por golpe fuerte (Heavy Hit).
+- [ ] 33. Reacción de daño mientras está en el aire (Air Hit).
+- [ ] 34. Caída boca abajo (Front Knockdown).
+- [ ] 35. Caída de espaldas (Back Knockdown).
+- [ ] 36. Levantarse después de caer boca abajo (Front Recovery).
+- [ ] 37. Levantarse después de caer de espaldas (Back Recovery).
+- [ ] 38. Derrota definitiva (KO).
+
+## Fase V · Personalidad y habilidades
+
+- [ ] 39. Gesto de pensamiento durante la inactividad (Thinking Idle).
+- [ ] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
+- [ ] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
+- [ ] 42. Entrada elegante al combate (Intro).
+- [ ] 43. Celebración de victoria (Victory).
+- [ ] 44. Recarga de energía con el cabello elevándose (Energy Charge).
+
+Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto y el reposo para las reacciones aún pendientes. El retroceso reutiliza la carrera en orden inverso hasta aprobar el movimiento 03. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
