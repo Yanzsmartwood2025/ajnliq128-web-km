@@ -338,6 +338,41 @@ function updateFighterHud(){
 }
 const versusMenu=$('versus-menu')
 const stages=[...$('stage-grid').querySelectorAll('[data-stage]')]
+const menuMusic=new Audio()
+menuMusic.preload='none'
+menuMusic.loop=true
+menuMusic.volume=.32
+let menuAudio
+function syncMenuMusic(){
+  if(versusMenu.hidden||document.hidden){
+    menuMusic.pause()
+    return
+  }
+  if(!menuMusic.getAttribute('src'))menuMusic.src='./music/cloud.mp3'
+  void menuMusic.play().catch(()=>{})
+}
+document.addEventListener('visibilitychange',syncMenuMusic)
+function menuTick(confirm=false){
+  try {
+    menuAudio??=new (window.AudioContext||window.webkitAudioContext)()
+    if(menuAudio.state==='suspended')void menuAudio.resume().catch(()=>{})
+    const now=menuAudio.currentTime
+    const oscillator=menuAudio.createOscillator()
+    const envelope=menuAudio.createGain()
+    oscillator.type='triangle'
+    oscillator.frequency.setValueAtTime(confirm?510:370,now)
+    oscillator.frequency.exponentialRampToValueAtTime(confirm?760:115,now+.055)
+    envelope.gain.setValueAtTime(.085,now)
+    envelope.gain.exponentialRampToValueAtTime(.001,now+.085)
+    oscillator.connect(envelope).connect(menuAudio.destination)
+    oscillator.start(now)
+    oscillator.stop(now+.09)
+  } catch { /* Selection remains available without audio. */ }
+}
+versusMenu.addEventListener('click',event=>{
+  const button=event.target.closest('button')
+  if(button&&!button.disabled)menuTick(button.matches('#choose-stage,#confirm-versus,[data-stage]'))
+},true)
 function showFighterPortrait(side,id){
   const portrait=$('select-'+side+'-portrait')
   const label=$('select-'+side+'-name')
@@ -380,11 +415,15 @@ function showVersus(step){
   versusMenu.dataset.step=step
   $('fighter-grid').hidden=!isFighter
   $('stage-grid').hidden=!isStage
-  $('costume-picker').hidden=isFighter
-  if(!isFighter)showCostumes()
+  $('costume-picker').hidden=false
+  $('choose-stage').hidden=!isFighter
+  showCostumes()
   $('confirm-versus').hidden=step!=='ready'
   $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
   $('roster-status').hidden=true
+  for(const card of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
+    card.setAttribute('aria-pressed',String(card.dataset.fighter===selectedFighter))
+  }
   showFighterPortrait('left',selectedFighter)
   showFighterPortrait('right',rivalFighter())
   const stage=stages.find(b=>b.dataset.stage===selectedArena.value)
@@ -398,18 +437,25 @@ $('play').onclick=()=>{
   $('intro').hidden=true
   versusMenu.hidden=false
   showVersus('fighters')
+  menuTick(true)
+  syncMenuMusic()
 }
+$('choose-stage').onclick=()=>showVersus('stages')
 for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
   button.onclick=()=>{
     selectedFighter=button.dataset.fighter
     if(selectedFighter==='aria')selectedArena.querySelector('[data-value="cloud"]').click()
-    showVersus('stages')
+    showVersus('fighters')
   }
 }
 for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')){
   button.onclick=()=>{
     const id=button.dataset.previewFighter
+    $('fighter-grid').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+    button.setAttribute('aria-pressed','true')
     showFighterPortrait('left',id)
+    $('costume-picker').hidden=true
+    $('choose-stage').hidden=true
     const status=$('roster-status')
     status.textContent=fighterNames[id]+' · En preparación'
     status.hidden=false
@@ -428,6 +474,7 @@ $('versus-back').onclick=()=>{
   else if(versusMenu.dataset.step==='stages')showVersus('fighters')
   else {
     versusMenu.hidden=true
+    syncMenuMusic()
     $('intro').hidden=false
     $('play').focus()
   }
@@ -453,7 +500,7 @@ function startRound() {
 $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
   try {
-    audio=new (window.AudioContext || window.webkitAudioContext)()
+    audio=menuAudio??new (window.AudioContext || window.webkitAudioContext)()
     mix=createFightMix(audio)
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
@@ -462,7 +509,9 @@ $('confirm-versus').onclick=()=>{
   } catch { /* Audio failure must not block play. */ }
   match=prepareFight()
   $('intro').hidden=true
-  $('versus-menu').hidden=true
+  versusMenu.hidden=true
+  syncMenuMusic()
+  menuMusic.currentTime=0
   paused=false
   startRound()
   void fullscreen()

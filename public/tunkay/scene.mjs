@@ -82,7 +82,7 @@ const darkFrames=new Map()
 const costumeFrames=new Map()
 const previewRequests=new WeakMap()
 export const fighterPalettes={
-  aria:[{name:'Plata',swatch:'#dbe4ee'},{name:'Negro',swatch:'#24232d',color:[22,22,32],light:.27},{name:'Violeta',swatch:'#9475cb',color:[104,61,158],light:.56}],
+  aria:[{name:'Plata',swatch:'#dbe4ee'},{name:'Negro',swatch:'#24232d',color:[38,41,52],light:.33},{name:'Violeta',swatch:'#9475cb',color:[104,61,158],light:.56}],
   joziel:[{name:'Negro',swatch:'#252631'},{name:'Azul noche',swatch:'#355781',color:[28,53,97],light:.75},{name:'Carmesí',swatch:'#8c3e59',color:[103,30,53],light:.76}],
   black:[{name:'Negro',swatch:'#272433'},{name:'Acero',swatch:'#8c9ead',color:[100,119,132],light:.9},{name:'Jade',swatch:'#4a997f',color:[36,101,80],light:.8}]
 }
@@ -113,7 +113,7 @@ function costumeFrame(img,cell,sx,sy,fighter,index){
     const value=(r+g+b)/3
     const spread=Math.max(r,g,b)-Math.min(r,g,b)
     const neutral=fighter==='aria'
-      ? spread<24 && value>62 && r-b<10
+      ? spread<43 && r-b<19 && Math.abs(r-b)<31
       : spread<27 && value<78
     if(!neutral)continue
     const edge=Math.min(1,(i/step-start)/7)
