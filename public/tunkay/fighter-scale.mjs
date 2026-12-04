@@ -16,7 +16,7 @@ const joziel = {
 
 const fighters = {
   joziel,
-  black: joziel,
+  black: {...joziel, cm: 170},
   aria: {
     cm: 170, standingPixels: 156, soleRow: 191, widthRatio: 218 / 178,
     referencePixels: {charge: 142}
