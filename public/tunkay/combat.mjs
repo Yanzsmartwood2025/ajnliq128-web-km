@@ -8,7 +8,7 @@ export const ARIA_SHOT_WINDUP = .23
 export const ARIA_SHOT_REACH = 59
 export const ARIA_SHOT_HEIGHT = 106
 const COMBO_WINDOW = .85
-const STRIKES={
+export const STRIKES={
   braid:{duration:.43,windup:.15,reach:166,damage:12,zone:'body'},
   uppercut:{duration:.42,windup:.17,reach:85,damage:15,zone:'face'},
   combo:{duration:.65,windup:.10,reach:118,damage:7,zone:'body',beats:[.10,.21,.42]},

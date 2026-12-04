@@ -1,8 +1,9 @@
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, LANDING_MOVING_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {STRIKES} from './combat.mjs'
 
 const ATLAS_COLUMNS = 4
-const AIR_CELL = 384
+const DETAIL_CELL = 384
 const scale = fighterSpriteScale('lore')
 
 const [
@@ -71,11 +72,14 @@ const tracks = {
 
 let atlas
 let movementAtlas
-const airAtlases = {}
-const airFiles = {
+const detailAtlases = {}
+const detailFiles = {
   jump: 'lore-08-salto',
   'short-hop': 'lore-09-salto-corto',
-  'double-jump': 'lore-10-doble-salto'
+  'double-jump': 'lore-10-doble-salto',
+  landing: 'lore-11-aterrizaje',
+  'melee-jab': 'lore-12-puno-ligero',
+  'melee-heavy-punch': 'lore-13-puno-fuerte'
 }
 export function loreAtlas() {
   if (!atlas) {
@@ -93,17 +97,17 @@ export function loreMovementAtlas() {
   return movementAtlas
 }
 
-function loreAirAtlas(state) {
-  if (!airAtlases[state]) {
+function loreDetailAtlas(state) {
+  if (!detailAtlases[state]) {
     const image = new Image()
-    image.src = './sprites/' + airFiles[state] + '.webp'
-    airAtlases[state] = image
+    image.src = './sprites/' + detailFiles[state] + '.webp'
+    detailAtlases[state] = image
   }
-  return airAtlases[state]
+  return detailAtlases[state]
 }
 
-export function warmLoreAir() {
-  for (const state of Object.keys(airFiles)) loreAirAtlas(state)
+export function warmLoreDetail() {
+  for (const state of Object.keys(detailFiles)) loreDetailAtlas(state)
 }
 
 const movementTracks = {
@@ -139,18 +143,18 @@ export function lorePose(player) {
 
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
   const {state,frame,vy,shortHop} = player
-  const airState = state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state
-  const air = Object.hasOwn(airFiles, airState) ? loreAirAtlas(airState) : null
-  const airborneArt = air?.complete && air.naturalWidth
+  const detailState = state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state
+  const detail = Object.hasOwn(detailFiles, detailState) ? loreDetailAtlas(detailState) : null
+  const detailReady = detail?.complete && detail.naturalWidth
   const cell=movementCell(player,round)
   const movement=cell===null?null:loreMovementAtlas()
-  const directional=airborneArt || (movement?.complete&&movement.naturalWidth)
-  const image=airborneArt?air:directional?movement:loreAtlas()
+  const directional=detailReady || (movement?.complete&&movement.naturalWidth)
+  const image=detailReady?detail:directional?movement:loreAtlas()
   if(!image.complete||!image.naturalWidth)return
   let pose=directional?cell:lorePose(player)
   let rotation=angle
   let lift=0
-  if(airborneArt){
+  if(detailReady){
     let column=0
     if(state==='double-jump'){
       if(frame>=.42){
@@ -161,12 +165,18 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
         column=aroundInversion ? 2 : 1
         if(aroundInversion)rotation-=Math.sign(angle)*Math.PI
       }
+    }else if(state==='landing'){
+      column=frame<LANDING_MOVING_TIME/2?0:frame<.095?1:frame<.15?2:3
+    }else if(state==='melee-jab'||state==='melee-heavy-punch'){
+      const {windup,duration}=STRIKES[state.slice('melee-'.length)]
+      const recovery=duration-windup
+      column=frame<windup?0:frame<windup+recovery*.24?1:frame<windup+recovery*.68?2:3
     }else if(state!=='jump-prep'){
       column=Math.max(1,jumpPhase(vy,state==='short-hop'))
     }
     pose=(jumpFacing(player)<0?ATLAS_COLUMNS:0)+column
   }
-  const sourceCell=airborneArt?AIR_CELL:SPRITE_CELL
+  const sourceCell=detailReady?DETAIL_CELL:SPRITE_CELL
   const sx=pose%ATLAS_COLUMNS*sourceCell
   const sy=Math.floor(pose/ATLAS_COLUMNS)*sourceCell
   const tile=filteredFrame(image,pose,sx,sy,tone,sourceCell)

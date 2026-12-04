@@ -3,7 +3,7 @@ import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_RE
 import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
-import {loreAtlas, loreMovementAtlas, warmLoreAir, drawLore} from './lore-fighter.mjs'
+import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -117,7 +117,7 @@ export function warmBattleArt(arena,fighters){
   if(fighters?.includes('lore')){
     loreAtlas()
     loreMovementAtlas()
-    warmLoreAir()
+    warmLoreDetail()
   }
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
