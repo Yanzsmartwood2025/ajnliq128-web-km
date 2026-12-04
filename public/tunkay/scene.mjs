@@ -1,7 +1,7 @@
 import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
 
 const tracks = {
-  idle: { stem:'idle', cols:8, rows:1, frames:[0] },
+  idle: { stem:'idle-gesture', frames:[0,1,2,3,2,1], fps:2.5 },
   backstep: {stem:'backstep',frames:[0,1,2,3],fps:9},
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
@@ -23,8 +23,8 @@ const tracks = {
   crouch: { stem:'crouch', frames:[4] },
   'guard-low': { stem:'guard-low', frames:[0,1,2,3] },
   'guard-high': { stem:'guard-high', frames:[0,1,2,3] },
-  'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,6,7], once:true },
-  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
+  'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
+  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
   crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
   slide: { stem:'slide', frames:[5,6,7,7,8,9,10,11,12,13], once:true },
   shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
@@ -52,7 +52,7 @@ function fighterSprite(stem,side){
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
-  for(const side of ['left','right'])for(const stem of ['idle','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
+  for(const side of ['left','right'])for(const stem of ['idle','idle-gesture','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')

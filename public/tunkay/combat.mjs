@@ -177,7 +177,7 @@ export function tick(match, commands, dt) {
         p.vy = -420
       }
       state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? (back ? 'backstep' : 'run') : 'idle'
-      if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < .67 || p.state === 'idle' && p.frame >= 4)) state = 'idle-gesture'
+      if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
