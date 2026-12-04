@@ -24,7 +24,7 @@ const tracks = {
   'guard-low': { stem:'guard-low', frames:[0,1,2,3] },
   'guard-high': { stem:'guard-high', frames:[0,1,2,3] },
   'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
-  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
+  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
   crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
   slide: { stem:'slide', frames:[5,6,7,7,8,9,10,11,12,13], once:true },
   shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
