@@ -69,12 +69,42 @@ const tracks = {
 }
 
 let atlas
+let movementAtlas
 export function loreAtlas() {
   if (!atlas) {
     atlas = new Image()
     atlas.src = './sprites/lore-poses.webp'
   }
   return atlas
+}
+
+export function loreMovementAtlas() {
+  if (!movementAtlas) {
+    movementAtlas = new Image()
+    movementAtlas.src = './sprites/lore-movimientos-01-07.webp'
+  }
+  return movementAtlas
+}
+
+const movementTracks = {
+  intro: {band:3,fps:9,loop:true},
+  walk: {band:3,fps:8,loop:true},
+  backstep: {band:4,fps:8,loop:true},
+  run: {band:5,fps:13,loop:true},
+  'run-stop': {band:6,fps:13},
+  backdash: {band:7,fps:14},
+  crouch: {band:8,fps:17,frames:[0,1,2]},
+  'crouch-rise': {band:8,fps:21,frames:[2,3,0]}
+}
+
+function movementCell(player,round) {
+  const track=player.state==='idle' ? {band:(round-1)%3,fps:4,loop:true} : movementTracks[player.state]
+  if(!track)return null
+  const frames=track.frames??[0,1,2,3]
+  const time=Math.floor(player.frame*track.fps)
+  const frame=frames[track.loop?time%frames.length:Math.min(frames.length-1,time)]
+  const row=2*track.band+(jumpFacing(player)<0?1:0)
+  return row*ATLAS_COLUMNS+frame
 }
 
 export function lorePose(player) {
@@ -87,10 +117,13 @@ export function lorePose(player) {
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
 }
 
-export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0){
-  const image=loreAtlas()
+export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
+  const cell=movementCell(player,round)
+  const movement=cell===null?null:loreMovementAtlas()
+  const directional=movement?.complete&&movement.naturalWidth
+  const image=directional?movement:loreAtlas()
   if(!image.complete||!image.naturalWidth)return
-  const pose=lorePose(player)
+  const pose=directional?cell:lorePose(player)
   const sx=pose%ATLAS_COLUMNS*SPRITE_CELL
   const sy=Math.floor(pose/ATLAS_COLUMNS)*SPRITE_CELL
   const tile=filteredFrame(image,pose,sx,sy,tone)
@@ -100,8 +133,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0){
   ctx.save()
   ctx.translate(player.x,feet-center)
   if(angle)ctx.rotate(angle)
-  ctx.scale(jumpFacing(player),1)
-  if(player.state==='idle')ctx.scale(1,1+Math.sin(player.frame*4)*.006)
+  if(!directional)ctx.scale(jumpFacing(player),1)
   ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,SPRITE_CELL,SPRITE_CELL,-width/2,-height/2,width,height)
   ctx.restore()
 }

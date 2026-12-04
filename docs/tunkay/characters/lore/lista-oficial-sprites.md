@@ -83,6 +83,6 @@ Referencia visual de cuerpo completo: [Lore](../../../../public/tunkay/brand/lor
 - No convertir al personaje en muñeca, caricatura, anime ni figura de plástico.
 - Cada movimiento debe tener una secuencia natural, coherente y fluida.
 
-## Revisión inicial
+## Bandas de los movimientos 01–07
 
-El primer movimiento tiene tres bandas de reposo para revisar. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda.
+El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.

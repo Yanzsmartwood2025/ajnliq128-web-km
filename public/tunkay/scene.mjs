@@ -3,7 +3,7 @@ import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_RE
 import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
-import {loreAtlas, drawLore} from './lore-fighter.mjs'
+import {loreAtlas, loreMovementAtlas, drawLore} from './lore-fighter.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -93,7 +93,7 @@ function costumeFrame(img,cell,sx,sy,tone){
 export async function previewCostume(canvas,fighter,tone){
   const request={}
   previewRequests.set(canvas,request)
-  const sprite=fighter==='nayla'?naylaSheet('idle'):fighter==='lore'?loreAtlas()
+  const sprite=fighter==='nayla'?naylaSheet('idle'):fighter==='lore'?loreMovementAtlas()
     :fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,canvas.width,canvas.height)
@@ -114,7 +114,10 @@ function fighterSprite(stem,side,fighter='joziel'){
 }
 export function warmBattleArt(arena,fighters){
   if(fighters?.includes('nayla'))warmNayla()
-  if(fighters?.includes('lore'))loreAtlas()
+  if(fighters?.includes('lore')){
+    loreAtlas()
+    loreMovementAtlas()
+  }
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
       'hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
@@ -166,7 +169,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i])
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -181,7 +184,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i])
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round)
   }
   for(const p of match.players){
     if(!p.eyeStun)continue
@@ -372,7 +375,7 @@ const ariaJump=[
   {stem:'jump',frames:[2]},
   {stem:'jump',frames:[3]}
 ]
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1) {
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
   const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
@@ -390,7 +393,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
     ctx.fill()
     if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
-    drawLore(ctx,p,feetY,costume,costumeFrame,rotation)
+    drawLore(ctx,p,feetY,costume,costumeFrame,rotation,round)
     if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
     return
   }
