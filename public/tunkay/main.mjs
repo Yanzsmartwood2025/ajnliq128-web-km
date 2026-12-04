@@ -411,7 +411,7 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  portrait.src=fighterPortrait(id)
+  portrait.src=id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id)
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
   portrait.style.removeProperty('filter')

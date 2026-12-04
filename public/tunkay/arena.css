@@ -132,6 +132,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .versus-center h1{font:650 clamp(15px,4.6vmin,34px)/1.05 system-ui,sans-serif;letter-spacing:.015em}
 .versus-portrait{height:min(76vmin,560px);grid-template-rows:minmax(0,1fr) clamp(22px,7vmin,50px) auto;gap:clamp(3px,.9vmin,8px);overflow:visible;place-items:center}
 .versus-portrait > img:first-child{position:relative;inset:auto;translate:none;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center bottom;mask-image:linear-gradient(#000 0%,#000 63%,transparent 100%)}
+.versus-portrait > img:first-child[data-fighter="lore"]{mask-image:none}
 .versus-portrait > strong,.versus-portrait .select-fighter-logo{grid-row:2;max-width:68%;padding:0;margin:0}
 .versus-portrait .select-fighter-logo{width:clamp(82px,23vmin,168px);height:100%;max-height:none}
 .fighter-grid button{background:linear-gradient(144deg,#b0d5ff29,#6396c611 60%,#15213952);border-color:#adcdf380;border-radius:9px}
