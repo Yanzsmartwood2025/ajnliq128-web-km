@@ -76,3 +76,10 @@ Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa 
 Aria hace un salto corto con abajo + salto o empujando el joystick en diagonal arriba. Abajo + ataque básico ejecuta un puñetazo agachado, abajo + patada ligera hace barrida y abajo + patada fuerte activa el giro. Abajo + avanzar + ataque básico activa el deslizamiento. En el aire, los botones de puño y patada usan sus ataques aéreos.
 
 Nuevos controles de Aria: abajo + puño fuerte ejecuta el ascendente. Carga + patada fuerte encadena el combo. Carga + puño fuerte ejecuta el agarre de cerca. Abajo + proyectil esquiva en el sitio o rueda si se mantiene una dirección. Ataque básico justo después de bloquear activa el contraataque.
+
+## Poderes de Aria
+
+- Proyectil: esfera de 0 y 1 que se forma en la mano antes de salir y se desintegra al tocar al rival.
+- Recarga: campo blanco con dígitos ascendentes y una esfera pequeña en la mano.
+- Carga + proyectil en el suelo: ataque de trenza, con más alcance que el puño.
+- Carga + proyectil en el aire: abre un portal alto y se balancea con la trenza hacia el otro lado del rival. Consume 20 de energía.

@@ -132,6 +132,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact)
   }
   for (const shot of match.shots) {
+    if(shot.binary){drawBinaryOrb(ctx,shot.x,shot.y,elapsed,1);continue}
     ray ??= picture('./vfx/projectile.webp')
     drawProjectileSmoke(ctx,shot,elapsed)
     if (ray.complete && ray.naturalWidth) {
@@ -153,6 +154,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.fill()
     ctx.shadowBlur=0
   }
+  for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   ctx.restore()
   drawArenaLayers(ctx,layers.front,frame)
   if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
@@ -238,6 +240,8 @@ const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
 const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
+  'melee-braid':{stem:'spin',frames:[0,1,0,3],fps:10,once:true},
+  'portal-swing':{stem:'airhit',frames:[0,3],fps:4,once:true},
   'air-hit':{stem:'airhit',frames:[1, 2, 3],fps:14,once:true},
   'front-fall':{stem:'frontfall',frames:[0, 1, 2, 3],fps:12,once:true},
   'front-down':{stem:'frontfall',frames:[3],fps:1,once:true},
@@ -310,7 +314,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
-  if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
+  if(aura>0&&!isAria)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
     const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
@@ -343,7 +347,16 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
   if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
   else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
-  if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
+  if(isAria){
+    const handX=p.x+38*p.facing,handY=feetY-73
+    if(aura>0){
+      drawBinaryField(ctx,p.x,feetY,p.frame,aura,compact)
+      drawBinaryOrb(ctx,handX,handY,p.frame,aura*.78)
+    }
+    if(p.state==='shoot'&&p.frame<.19)drawBinaryOrb(ctx,handX,handY,p.frame,Math.min(1,.18+p.frame*4.6))
+    if(p.state==='melee-braid')drawBraid(ctx,p.x,p.y+offset,p.facing,p.frame)
+    if(p.portal)drawBraid(ctx,p.x,feetY,p.facing,p.frame,p.portal)
+  }else if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
   if (p.state.startsWith('hurt') && p.frame<.14) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
@@ -755,4 +768,100 @@ function drawFighterCharge(ctx,x,feet,time,strength,front,compact) {
   if(!front)drawChargeSmoke(ctx,x,feet,time,strength)
   drawChargeAura(ctx,x,feet,time,strength,front)
   if(front)drawChargeSparks(ctx,x,feet,time,strength)
+}
+
+
+function drawBinaryOrb(ctx,x,y,time,growth){
+  const r=5+growth*13
+  ctx.save()
+  ctx.translate(x,y)
+  const glow=ctx.createRadialGradient(0,0,0,0,0,r*1.65)
+  glow.addColorStop(0,'#fff')
+  glow.addColorStop(.38,'#e5faff')
+  glow.addColorStop(.65,'#8deaff90')
+  glow.addColorStop(1,'#b9efff00')
+  ctx.fillStyle=glow
+  ctx.fillRect(-r*2,-r*2,r*4,r*4)
+  ctx.font='bold 9px monospace'
+  ctx.textAlign='center'
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5+time*7
+    ctx.fillStyle=i%2?'#fff':'#79dfff'
+    ctx.fillText(i%2,Math.cos(a)*r,Math.sin(a)*r+3)
+  }
+  ctx.restore()
+}
+
+function drawBinaryField(ctx,x,feet,time,aura,compact){
+  ctx.save()
+  ctx.translate(x,feet-72)
+  ctx.globalAlpha=aura*.76
+  const glow=ctx.createRadialGradient(0,0,8,0,0,80)
+  glow.addColorStop(0,'#ffffff4d')
+  glow.addColorStop(.79,'#ffffff38')
+  glow.addColorStop(1,'#eeffff00')
+  ctx.fillStyle=glow
+  ctx.fillRect(-80,-80,160,160)
+  ctx.strokeStyle='#ffffffcc'
+  ctx.beginPath()
+  ctx.ellipse(0,0,52,72,0,0,Math.PI*2)
+  ctx.stroke()
+  ctx.font='bold 10px monospace'
+  ctx.fillStyle='#fff'
+  for(let i=0;i<(compact?10:18);i++){
+    const y=((i*29-time*63)%126+126)%126-63
+    ctx.fillText(i%2,Math.sin(i*2.43)*46,y)
+  }
+  ctx.restore()
+}
+
+function drawBinaryBurst(ctx,burst){
+  const t=burst.age/.38
+  ctx.save()
+  ctx.globalAlpha=1-t
+  ctx.fillStyle='#e8fdff'
+  ctx.font='bold 10px monospace'
+  for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8
+    const distance=5+t*(30+(i%4)*9)
+    ctx.fillText(i%2,burst.x+Math.cos(angle)*distance,burst.y+Math.sin(angle)*distance+t*t*18)
+  }
+  ctx.restore()
+}
+
+function drawBraid(ctx,x,feet,dir,time,portal){
+  const d=-dir
+  const fromX=x+d*9, fromY=feet-132
+  const reach=Math.sin(Math.PI*Math.min(1,time/.43))*155
+  const toX=portal?portal.x:fromX+dir*reach
+  const toY=portal?portal.y:fromY+55+Math.sin(time*21)*10
+  ctx.save()
+  ctx.lineCap='round'
+  if(portal){
+    ctx.lineWidth=2
+    ctx.strokeStyle='#eaffff'
+    ctx.fillStyle='#8feafe50'
+    ctx.beginPath()
+    ctx.ellipse(toX,toY,23,8,0,0,Math.PI*2)
+    ctx.fill()
+    ctx.stroke()
+    ctx.font='bold 9px monospace'
+    ctx.fillStyle='#fff'
+    ctx.fillText('0101',toX-11,toY-10)
+  }
+  const bend=portal?(toX-fromX)*.38:d*32
+  ctx.lineWidth=6
+  ctx.strokeStyle='#b24a9e'
+  ctx.beginPath()
+  ctx.moveTo(fromX,fromY)
+  ctx.bezierCurveTo(fromX+bend,fromY-20,toX-dir*25,toY-12,toX,toY)
+  ctx.stroke()
+  ctx.lineWidth=2.4
+  ctx.strokeStyle='#ffd4f4'
+  ctx.stroke()
+  ctx.setLineDash([3,9])
+  ctx.lineWidth=3.1
+  ctx.strokeStyle='#72edec'
+  ctx.stroke()
+  ctx.restore()
 }

@@ -4,6 +4,7 @@ export const FLOOR = 380
 export const PROJECTILE_COST = 25
 const COMBO_WINDOW = .85
 const STRIKES={
+  braid:{duration:.43,windup:.15,reach:166,damage:12,zone:'body'},
   uppercut:{duration:.42,windup:.17,reach:85,damage:15,zone:'face'},
   combo:{duration:.65,windup:.10,reach:118,damage:7,zone:'body',beats:[.10,.21,.42]},
   counter:{duration:.36,windup:.14,reach:95,damage:14,zone:'body'},
@@ -29,7 +30,7 @@ function fighter(x, facing) {
 
 export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge') {
   const flatArena = arena !== 'bridge'
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [] }
 }
 
 export function nextRound(match) {
@@ -49,6 +50,7 @@ export function nextRound(match) {
 
 export function tick(match, commands, dt) {
   for(const p of match.players)p.combo.age+=dt
+  match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
   if (match.result !== null) {
     if (match.players.some(p => p.wins >= 2)) {
       match.players.forEach((p,i)=>{
@@ -112,10 +114,26 @@ export function tick(match, commands, dt) {
     const c = commands[i]
     const aria = match.fighters?.[i] === 'aria'
     const evade = aria && c.down && c.fire && p.y === FLOOR
-    p.fireBuffer = evade ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    const braidSpecial=aria && c.charge && c.fire && !c.down
+    p.fireBuffer = evade || braidSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     p.slideBuffer = c.attack && !c.strike && c.down && (match.fighters?.[i]!=='aria' || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
+      return
+    }
+    if(p.portal){
+      const portal=p.portal
+      portal.time=Math.min(.64,portal.time+dt)
+      const t=portal.time/.64
+      p.x=portal.fromX+(portal.toX-portal.fromX)*(t*t*(3-2*t))
+      p.y=portal.fromY+(FLOOR-portal.fromY)*t-Math.sin(Math.PI*t)*105
+      if(t>=1){
+        p.facing=other.x>=p.x?1:-1
+        p.portal=null
+        p.vy=0
+        p.doubleJump=false
+        setPose(p,'landing')
+      }else setPose(p,'portal-swing',dt)
       return
     }
     if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
@@ -144,6 +162,10 @@ export function tick(match, commands, dt) {
     else if (p.block) state = p.state
     else if (p.swing) {
       state = p.state
+      if (p.binaryShot && p.swing<=.29){
+        p.binaryShot=false
+        match.shots.push({x:p.x+38*p.facing,y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT,direction:p.facing,owner:i,binary:true})
+      }
       if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)) {
         const {powered, target, direction, stats} = p.strike
         const beat=p.strike.beat
@@ -174,12 +196,25 @@ export function tick(match, commands, dt) {
         hits.push({target:other,damage:6,zone:'low',direction:p.facing})
       }
     }
+    else if (braidSpecial && p.y < FLOOR && p.energy>=20) {
+      const dir=other.x>=p.x?1:-1
+      const toX=clamp(other.x+dir*72,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      p.energy-=20
+      p.portal={fromX:p.x,fromY:p.y,toX,x:(p.x+toX)/2,y:Math.min(p.y-152,FLOOR-276),time:0}
+      state='portal-swing'
+    }
+    else if (braidSpecial && p.y===FLOOR) {
+      p.swing=STRIKES.braid.duration
+      p.strike={target:other,direction:p.facing,stats:STRIKES.braid}
+      state='melee-braid'
+    }
     else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST) {
       p.fireBuffer = 0
       p.energy -= PROJECTILE_COST
       p.swing = .48
       state = 'shoot'
-      match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
+      if(aria)p.binaryShot=true
+      else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.attack || p.slideBuffer > 0 && p.y === FLOOR) {
@@ -260,7 +295,7 @@ export function tick(match, commands, dt) {
     p.frame = state === p.state ? p.frame + dt : 0
     p.state = state
   })
-  if (Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
+  if (!a.portal && !b.portal && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
     const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
     a.x = mid - 26*a.facing
     b.x = mid + 26*a.facing
@@ -270,6 +305,7 @@ export function tick(match, commands, dt) {
     const target = match.players[1-shot.owner]
     if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
+      if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
       hits.push({ target, damage: 13, direction: shot.direction })
       return false
     }
@@ -303,6 +339,8 @@ export function tick(match, commands, dt) {
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0
+    target.binaryShot=false
+    target.portal=null
     target.strike = null
     target.block = 0
     target.facing = -direction
