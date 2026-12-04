@@ -1,7 +1,5 @@
 # Producción de sprites de Aria
 
-La [lista oficial de producción](aria-lista-oficial-sprites.md) define los 44 movimientos y sus requisitos artísticos. Las casillas de esta guía registran su integración en Tunkay.
-
 Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales del [rostro y la trenza](aria/rostro.webp) y del [vestuario y cuerpo completo](aria/vestuario.webp). Usa ambas imágenes como referencias de generación. Compara el resultado con ellas y con el sprite de reposo vigente.
 
 ## Reglas de aceptación
@@ -66,7 +64,7 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 
 ## Fase V · Personalidad y habilidades
 
-- [ ] 39. Gesto de pensamiento durante la inactividad (Thinking Idle). El juego usa provisionalmente el gesto con teléfono plegable.
+- [x] 39. Gesto con teléfono plegable durante la inactividad (Phone Idle).
 - [x] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
 - [x] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
 - [x] 42. Entrada elegante al combate (Intro).

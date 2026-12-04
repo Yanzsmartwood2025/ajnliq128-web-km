@@ -1,4 +1,6 @@
-# LISTA OFICIAL DE PRODUCCIÓN DE SPRITES
+# Lista oficial de producción de sprites de Lore
+
+Referencia visual de cuerpo completo: [Lore](../../../../public/tunkay/brand/lore-full-body.webp).
 
 ## FASE I — MOVIMIENTOS BÁSICOS
 
@@ -63,12 +65,10 @@
 
 - Mantener el máximo realismo fotográfico.
 - Conservar exactamente el rostro original.
-- Mantener los ojos azules naturales.
+- Mantener los ojos y el maquillaje de la referencia original de Lore.
 - Respetar las proporciones humanas.
-- Conservar la vestimenta plateada original.
-- Mantener el cabello largo, lacio y rubio platinado, con mechones rosas, azules y violetas.
-- Respetar la única trenza frontal con sus cuatro adornos turquesas en ambas direcciones.
-- No duplicar, eliminar ni cambiar la trenza de lado.
+- Conservar la chaqueta blanca perlada entreabierta, la camiseta corta blanca opaca, la minifalda blanca plisada y los botines blancos hasta el tobillo.
+- Mantener el cabello rubio recogido en dos mechones altos y los mechones sueltos alrededor del rostro, como en la referencia de Lore.
 - Fila superior mirando hacia la derecha.
 - Fila inferior mirando hacia la izquierda.
 - No utilizar efecto espejo.
@@ -82,3 +82,7 @@
 - Los efectos de energía y partículas se implementarán mediante código.
 - No convertir al personaje en muñeca, caricatura, anime ni figura de plástico.
 - Cada movimiento debe tener una secuencia natural, coherente y fluida.
+
+## Revisión inicial
+
+El primer movimiento tiene tres bandas de reposo para revisar. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda.
