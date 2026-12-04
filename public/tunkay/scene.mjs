@@ -414,7 +414,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const bodyWidth=isAria?218:160
   const left=p.x-bodyWidth/2
   const recolored=costumeFrame(img,cell,sx,sy,fighter,costume)
-  if(recolored)ctx.drawImage(recolored,left,feetY-178,bodyWidth,178)
+  const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
+    ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
+    : null
+  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,feetY-178,bodyWidth,178)
   else ctx.drawImage(img,sx,sy,w,h,left,feetY-178,bodyWidth,178)
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
@@ -967,4 +970,43 @@ function drawIdleFlame(ctx,p,feet){
   ctx.ellipse(0,1,3,6,-sway*.13,0,Math.PI*2)
   ctx.fill()
   ctx.restore()
+}
+
+
+const chargeHairTiles=new Map()
+
+function animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p){
+  const time=p.state==='charge'?p.frame:(p.chargeHoldTime??0)+p.frame
+  const fade=p.state==='charge'?Math.min(1,Math.max(0,(time-.31)*5)):Math.max(0,1-p.frame/.17)
+  const wave=Math.round(Math.sin((time-.35)*11)*fade*4)
+  if(!wave)return null
+  const key=img.src+':'+fighter+':'+costume+':'+wave
+  if(chargeHairTiles.has(key))return chargeHairTiles.get(key)
+
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=192
+  const ctx=tile.getContext('2d')
+  const source=recolored??img
+  const sourceX=recolored?0:sx
+  const sourceY=recolored?0:sy
+  ctx.drawImage(source,sourceX,sourceY,192,192,0,0,192,192)
+  // Each rectangle covers the hair behind the head in the peak charge frame.
+  const aria=fighter==='aria'
+  const right=side==='right'
+  const edge=right?(aria?87:83):(aria?106:111)
+  const x0=right?(aria?54:30):edge
+  const x1=right?edge:(aria?141:159)
+  const top=aria?43:39
+  const middle=aria?65:80
+  const bottom=aria?84:121
+  ctx.clearRect(x0,top,x1-x0,bottom-top)
+  for(let x=x0;x<x1;x++){
+    const weight=Math.min(1,Math.abs(x-edge)/14)
+    const hinge=middle+Math.round(wave*weight)
+    ctx.drawImage(source,sourceX+x,sourceY+top,1,middle-top,x,top,1,hinge-top)
+    ctx.drawImage(source,sourceX+x,sourceY+middle,1,bottom-middle,x,hinge,1,bottom-hinge)
+  }
+  if(chargeHairTiles.size>=42)chargeHairTiles.delete(chargeHairTiles.keys().next().value)
+  chargeHairTiles.set(key,tile)
+  return tile
 }

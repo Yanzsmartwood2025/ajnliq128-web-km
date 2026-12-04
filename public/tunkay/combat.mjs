@@ -248,7 +248,10 @@ export function tick(match, commands, dt) {
       state = 'charge'
     } else if ((p.state === 'charge' || p.state === 'charge-release' && p.frame < .33) &&
       p.y === FLOOR && !c.move && !c.down && !c.jump && !c.fire) {
-      if (p.state === 'charge') p.releasePose = p.chargePose
+      if (p.state === 'charge') {
+        p.releasePose = p.chargePose
+        p.chargeHoldTime = p.frame
+      }
       const time = p.state === 'charge-release' ? p.frame + dt : 0
       p.chargePose = Math.max(0, p.releasePose - Math.floor(time * 7 / .33))
       state = 'charge-release'
