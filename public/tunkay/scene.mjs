@@ -367,8 +367,8 @@ const ariaTracks={
 }
 const jozielJump={stem:'jump-full',frames:[0,1,2,3],once:true}
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
-  const turn=Math.min(1,p.frame/.42)
-  const rotation=p.state==='double-jump' && turn<1
+  const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
+  const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
     : 0
   if(fighter==='nayla'){
@@ -391,6 +391,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  if(p.state==='double-jump'){
+    clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
+  }
   if(isAria&&p.state==='shoot')clipFrame=p.frame<.06?0:p.frame<.17?1:p.frame<.36?2:3
   if((isAria||fighter==='joziel')&&p.state==='jump')clipFrame=p.frame<.05?0:p.vy<-165?1:p.vy<205?2:3
   const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame

@@ -519,8 +519,8 @@ $('confirm-versus').onclick=()=>{
     mix=createFightMix(audio)
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
-    cues=Object.fromEntries(['ko','time','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
-      fetch(announcerClips[id]??announcerAudioPath(id))
+    cues=Object.fromEntries(['ko','time','fight','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
+      fetch(id==='fight'?announcerAudioPath(id):(announcerClips[id]??announcerAudioPath(id)))
         .then(r=>r.ok?r.arrayBuffer():Promise.reject())
         .then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
@@ -663,7 +663,11 @@ function loop(now){
         p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
         p.frame=countdown===0?0:countdown>.52?position:.52-countdown
       })
-      if(countdown===0)displayGo=.65
+      if(countdown===0){
+        displayGo=.65
+        roundVoice.pause()
+        void announceResult(match,['fight'])
+      }
     }else{
     if(displayGo>0){
       displayGo=Math.max(0,displayGo-dt)

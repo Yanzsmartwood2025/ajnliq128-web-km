@@ -43,6 +43,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   if(p.state==='crouch-rise')frame=Math.max(0,2-frame)
   if(p.state==='charge-release')frame=Math.round((p.chargePose??0)/2)
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
+  if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
   const left=p.facing<0
   const flipRow=left?192:0

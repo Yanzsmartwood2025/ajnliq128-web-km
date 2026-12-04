@@ -22,6 +22,28 @@ const STRIKES={
   'light-kick':{duration:.42,windup:.17,reach:108,damage:10,zone:'low'},
   'heavy-kick':{duration:.57,windup:.25,reach:115,damage:17,zone:'face'}
 }
+// Routes use timed button presses and open only after an unblocked hit.
+const CHAIN_ROUTES={
+  jab:['light-kick','heavy-punch','uppercut'],
+  'light-kick':['jab','heavy-kick','uppercut'],
+  'heavy-punch':['heavy-kick','light-kick'],
+  'heavy-kick':['jab','uppercut'],
+  uppercut:['light-kick','heavy-kick','air-kick','air-punch'],
+  'air-punch':['air-kick'],
+  'air-kick':['air-punch']
+}
+const JUGGLE_LIMIT=3
+
+function selectedStrike(command,airborne,fullKit){
+  const basic=Object.hasOwn(STRIKES,command.strike)?command.strike:'jab'
+  if(fullKit&&airborne)return basic.endsWith('kick')?'air-kick':'air-punch'
+  if(fullKit&&command.charge&&basic==='heavy-punch')return 'throw'
+  if(fullKit&&command.charge&&basic==='heavy-kick')return 'combo'
+  if(command.down&&basic==='heavy-punch')return 'uppercut'
+  if(fullKit&&command.down)return {'jab':'crouch-jab','light-kick':'sweep','heavy-kick':'spin'}[basic]??basic
+  return basic
+}
+
 export const DOUBLE_JUMP_IMPULSE = 520
 const WALK_EDGE = 46
 const PROJECTILE_HEIGHT = 73
@@ -118,6 +140,7 @@ export function tick(match, commands, dt) {
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
+    if(p.y===FLOOR && !p.downed)p.juggleHits=0
     const aria = match.fighters?.[i] === 'aria'
     const joziel = match.fighters?.[i] === 'joziel'
     const nayla = match.fighters?.[i] === 'nayla'
@@ -156,7 +179,21 @@ export function tick(match, commands, dt) {
     if(backTap)p.backTapFacing=p.facing
     p.hurt = Math.max(0, p.hurt - dt)
     if(p.eyeStun)p.eyeStun=Math.max(0,p.eyeStun-dt)
+    const wasSwinging=p.swing>0
     p.swing = Math.max(0, p.swing - dt)
+    p.cancelTime=Math.max(0,(p.cancelTime??0)-dt)
+    p.chainBufferTime=Math.max(0,(p.chainBufferTime??0)-dt)
+    const requestedMove=c.attack?selectedStrike(c,p.y<FLOOR,fullKit):null
+    if(wasSwinging&&requestedMove&&!p.hurt&&!p.block){
+      p.chainInput=requestedMove
+      p.chainBufferTime=.21
+    }
+    const followup=p.chainBufferTime>0?p.chainInput:null
+    const chain=followup && p.cancelTime>0 && !p.strike &&
+      CHAIN_ROUTES[p.cancelFrom]?.includes(followup) &&
+      (other.hurt>0 || other.downed && other.y<FLOOR) &&
+      (other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<STRIKES[followup].reach+16 &&
+      Math.abs(other.y-p.y)<82 && (other.juggleHits??0)<JUGGLE_LIMIT
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
       match.shots.some(shot => shot.owner !== i && !shot.returning && !shot.drop && !shot.hit && (p.x-shot.x)*shot.direction > 0 &&
@@ -171,6 +208,16 @@ export function tick(match, commands, dt) {
     }
     else if (p.hurt) state = p.impactPose || 'hurt'
     else if (p.block) state = p.state
+    else if(chain){
+      const stats=STRIKES[followup]
+      const step=Math.max(0,Math.abs(other.x-p.x)-stats.reach+4)
+      p.x=clamp(p.x+Math.min(15,step)*p.facing,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      p.swing=stats.duration
+      p.strike={target:other,direction:p.facing,stats,move:followup,beat:0}
+      p.cancelTime=0
+      p.chainBufferTime=0
+      state='melee-'+followup
+    }
     else if (p.swing) {
       state = p.state
       if (p.baquetaPending && p.frame+dt>=.20){
@@ -188,14 +235,14 @@ export function tick(match, commands, dt) {
         match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
       }
       if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)) {
-        const {powered, target, direction, stats} = p.strike
+        const {powered, target, direction, stats, move} = p.strike
         const beat=p.strike.beat
         const more=stats.beats && beat<stats.beats.length-1
         if(more)p.strike.beat++
         else p.strike = null
         if ((target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < (powered ? Math.max(104,stats.reach) : stats.reach) &&
-          Math.abs(p.y-target.y) < 49 && (!stats.throw || target.y===FLOOR)) {
-          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw, unblockable:stats.throw, linked:more, direction})
+          Math.abs(p.y-target.y) < (target.downed&&target.y<FLOOR?83:49) && (!stats.throw || target.y===FLOOR)) {
+          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', unblockable:stats.throw, linked:more, direction, chainMove:move})
         }
       }
     }
@@ -252,18 +299,15 @@ export function tick(match, commands, dt) {
         p.slideBuffer = 0
         p.slide = .76
       }
-      let move=Object.hasOwn(STRIKES,c.strike)?c.strike:'jab'
-      if(fullKit && p.y < FLOOR)move=move.endsWith('kick')?'air-kick':'air-punch'
-      else if(fullKit && c.charge && move==='heavy-punch')move='throw'
-      else if(fullKit && c.charge && move==='heavy-kick')move='combo'
-      else if(fullKit && c.down && move==='heavy-punch')move='uppercut'
-      else if(fullKit && c.down)move=move==='jab'?'crouch-jab':move==='light-kick'?'sweep':move==='heavy-kick'?'spin':move
+      const move=requestedMove??'jab'
+      p.cancelTime=0
+      p.chainBufferTime=0
       const stats=STRIKES[move]
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
       const powered = !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
-      if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,beat:0}
+      if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,move,beat:0}
       else p.slideHit = false
     } else if (c.charge && p.y === FLOOR && !c.move && !c.down && !c.jump) {
       const time = p.state === 'charge' ? p.frame + dt : 0
@@ -394,8 +438,10 @@ export function tick(match, commands, dt) {
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, unblockable, linked, stun, baqueta, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, unblockable, linked, stun, baqueta, chainMove, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
+    const juggling=target.downed&&target.y<FLOOR
+    if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
     if (target.evadeTime>.08 || target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const lowGuard=input.down && (input.move * direction > .18 || Math.abs(input.move)<.18)
@@ -411,12 +457,19 @@ export function tick(match, commands, dt) {
       setPose(target, input.down ? 'guard-low' : 'guard-high')
       continue
     }
-    const dealt=Math.min(target.hp,damage)
+    const dealt=Math.min(target.hp,juggling?Math.max(1,Math.round(damage*(1-.18*(target.juggleHits??0)))):damage)
     const combo=attacker.combo
     const linked=combo.age<COMBO_WINDOW
     combo.hits=(linked?combo.hits:0)+1
     combo.damage=(linked?combo.damage:0)+dealt
     combo.age=0
+    const canChain=Boolean(CHAIN_ROUTES[chainMove]) && combo.hits<5
+    if(canChain){
+      attacker.cancelFrom=chainMove
+      attacker.cancelTime=.23
+    }
+    target.cancelTime=0
+    target.chainBufferTime=0
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
     target.evadeTime = 0
@@ -438,7 +491,15 @@ export function tick(match, commands, dt) {
       target.downed = true
       target.fall = launch || target.y < FLOOR ? 'back' : 'front'
       target.knockback = direction * 205
-      if (!alreadyFalling && target.fall === 'back') target.vy = Math.min(target.vy, -305)
+      if(juggling){
+        target.juggleHits=(target.juggleHits??0)+1
+        target.vy=Math.min(target.vy,-255+(target.juggleHits-1)*30)
+        target.knockback=direction*90
+      }else if (!alreadyFalling && target.fall === 'back') {
+        target.juggleHits=0
+        target.vy=Math.min(target.vy,-305)
+        if(canChain)target.knockback=direction*100
+      }
       if (!alreadyFalling && target.fall === 'front') {
         target.knockback = 0
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
@@ -447,10 +508,10 @@ export function tick(match, commands, dt) {
       target.finalKO = customFall && target.hp===0 && attacker.wins===1
       setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
-      target.hurt = stun??.32
+      target.hurt = stun??(canChain?.42:.32)
       if(stun)target.eyeStun=stun
       target.impactPose=match.fighters?.[match.players.indexOf(target)]==='aria'?(damage>=14?'hurt-heavy':'hurt-light'):zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'
-      target.x = clamp(target.x + direction * (linked ? 4 : 18), WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      target.x = clamp(target.x + direction * (linked||canChain ? 5 : 18), WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       setPose(target, target.impactPose)
       target.frame = 0
     }
