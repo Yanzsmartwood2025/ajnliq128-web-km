@@ -170,13 +170,13 @@ export function tick(match, commands, dt) {
       state = back || !c.move ? 'guard-low' : 'crawl'
     }
     else {
-      p.x = clamp(p.x + c.move * 245 * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      p.x = clamp(p.x + c.move * (p.y===FLOOR&&back?165:245) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       if (c.jump && p.y === FLOOR) p.vy = -475
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
         p.vy = -420
       }
-      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? 'run' : 'idle'
+      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? (back ? 'backstep' : 'run') : 'idle'
       if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < .67 || p.state === 'idle' && p.frame >= 4)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt

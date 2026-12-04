@@ -99,8 +99,29 @@ const arenaMusicFiles={
 }
 const arenaMusic=new Audio()
 arenaMusic.preload='none'
-arenaMusic.loop=true
-arenaMusic.volume=.24
+arenaMusic.loop=false
+arenaMusic.volume=0
+const musicEntry=12
+let musicDuckedUntil=0
+let nextMixUpdate=0
+let musicSeeking=false
+function updateMusicMix(){
+  if(elapsed<nextMixUpdate)return
+  nextMixUpdate=elapsed+.065
+  const target=musicSeeking?0:countdown>0?.12:elapsed<musicDuckedUntil?.24:.48
+  arenaMusic.volume+= (target-arenaMusic.volume)*.34
+}
+function duckMusic(seconds=.4){musicDuckedUntil=Math.max(musicDuckedUntil,elapsed+seconds)}
+function cueMusic(){
+  if(!Number.isFinite(arenaMusic.duration)||arenaMusic.duration<=0)return
+  arenaMusic.currentTime=Math.min(musicEntry,Math.max(0,arenaMusic.duration-1))
+}
+arenaMusic.addEventListener('loadedmetadata',cueMusic)
+arenaMusic.addEventListener('seeked',()=>{musicSeeking=false})
+arenaMusic.addEventListener('ended',()=>{
+  cueMusic()
+  if(shouldRun())void arenaMusic.play().catch(()=>{musicRetry.hidden=false})
+})
 let musicArena
 let musicFromBodega=false
 const musicRetry=$('music-retry')
@@ -112,6 +133,8 @@ function syncArenaMusic(running){
   }
   if(musicArena!==match.arena){
     musicArena=match.arena
+    musicSeeking=true
+    arenaMusic.volume=0
     musicFromBodega=false
     musicRetry.hidden=true
     arenaMusic.src='./music/'+musicArena+'.mp3'
@@ -125,6 +148,8 @@ arenaMusic.addEventListener('playing',()=>{musicRetry.hidden=true})
 arenaMusic.addEventListener('error',()=>{
   if(!musicFromBodega&&musicArena&&shouldRun()){
     musicFromBodega=true
+    musicSeeking=true
+    arenaMusic.volume=0
     arenaMusic.src=musicOrigin+arenaMusicFiles[musicArena]
     syncArenaMusic(true)
   }else if(shouldRun())musicRetry.hidden=false
@@ -153,13 +178,13 @@ const fighterAudio=Array.from({length:2},()=>{
   const makeClip=name=>{
     const clip=new Audio()
     clip.preload='none'
-    clip.src=soundRoot+name
+    clip.src=name.startsWith('./')?name:soundRoot+name
     return clip
   }
   const bank=Object.fromEntries(Object.entries({
     attack:'attack_voice.mp3',hit:'melee_impact.ogg',hurt:'hurt.mp3',jump:'jump.mp3',
-    steps:'pasos-joziel.mp3',charge:'charge.mp3',impact:'fireball_impact.mp3',
-    fire:'fireball_cast.mp3',startCharge:'charge-voice-held.ogg',release:'charge-voice-release.ogg'
+    steps:'pasos-joziel.mp3',charge:'./audio/charge-bed.mp3',impact:'fireball_impact.mp3',
+    fire:'fireball_cast.mp3',startCharge:'./audio/charge-voice-held.mp3',release:'./audio/charge-voice-release.mp3'
   }).map(([key,name])=>[key,makeClip(name)]))
   bank.charge.loop=true
   return bank
@@ -168,10 +193,24 @@ const chargePlaying=[false,false]
 const chargeSources=[null,null]
 const chargeTokens=[0,0]
 let chargeBuffers
+let mix
+const voiceClips=new Set(['startCharge','release','hurt','attack'])
+function createFightMix(context){
+  const voice=context.createGain()
+  const effects=context.createGain()
+  const limiter=context.createDynamicsCompressor()
+  limiter.threshold.value=-8
+  limiter.knee.value=14
+  limiter.ratio.value=5
+  voice.connect(limiter)
+  effects.connect(limiter)
+  limiter.connect(context.destination)
+  return {voice,effects}
+}
 function loadChargeBuffers(){
   if(!audio)return
-  chargeBuffers ??= Promise.all(['charge-voice-held.ogg','charge.mp3'].map(name=>
-    fetch(soundRoot+name).then(response=>{
+  chargeBuffers ??= Promise.all(['charge-voice-held.mp3','charge-bed.mp3'].map(name=>
+    fetch('./audio/'+name).then(response=>{
       if(!response.ok)throw Error('Charge audio unavailable')
       return response.arrayBuffer()
     }).then(bytes=>audio.decodeAudioData(bytes))
@@ -179,6 +218,7 @@ function loadChargeBuffers(){
 }
 function startCharge(index){
   chargePlaying[index]=true
+  duckMusic(.6)
   const token=++chargeTokens[index]
   const load=chargeBuffers??Promise.resolve(null)
   void load.then(buffers=>{
@@ -194,13 +234,13 @@ function startCharge(index){
       const gain=audio.createGain()
       source.buffer=buffer
       source.loop=true
-      if(i===0&&buffer.duration>=2.0106875){
+      if(i===0&&buffer.duration>1.68){
         source.loopStart=1.56
-        source.loopEnd=2.0106875
+        source.loopEnd=Math.min(2.0106875,buffer.duration-.012)
       }
-      gain.gain.value=i===0?.5:.25
+      gain.gain.value=i===0?1.12:.54
       source.connect(gain)
-      gain.connect(audio.destination)
+      gain.connect((i===0?mix?.voice:mix?.effects)??audio.destination)
       source.onended=()=>{source.disconnect();gain.disconnect()}
       source.start()
       return source
@@ -209,7 +249,8 @@ function startCharge(index){
 }
 function sound(name, volume=.45, index=0) {
   const clip=fighterAudio[index][name]
-  clip.volume=volume
+  if(voiceClips.has(name))duckMusic(name==='startCharge'?.6:.35)
+  clip.volume=Math.min(1,volume*(voiceClips.has(name)?1.34:1.12))
   clip.currentTime=0
   void clip.play().catch(()=>{})
 }
@@ -226,7 +267,7 @@ function updateFighterSounds(fighter,before,index,projectileImpact){
     if(fighter.state==='shoot')sound('fire',.45,index)
     if(fighter.state==='melee'||fighter.state.startsWith('melee-')||fighter.state==='slide')sound('attack',.45,index)
   }
-  if(fighter.state==='run'&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
+  if((fighter.state==='run'||fighter.state==='backstep')&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
   if(fighter.hp<before.hp){
     sound('hurt',.54,index)
     if(!projectileImpact)sound('hit',.5,index)
@@ -254,10 +295,11 @@ async function announce(first, second) {
   const a=await cues[first]?.catch(()=>null)
   const b=second ? await cues[second]?.catch(()=>null) : null
   if (!audio || !a) return
+  duckMusic(a.duration)
   let when=audio.currentTime
   for(const clip of [a,b].filter(Boolean)){
     const source=audio.createBufferSource()
-    source.buffer=clip;source.connect(audio.destination);source.start(when)
+    source.buffer=clip;source.connect(mix?.voice??audio.destination);source.start(when)
     when+=clip.duration+.14
   }
 }
@@ -350,6 +392,7 @@ $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
   try {
     audio=new (window.AudioContext || window.webkitAudioContext)()
+    mix=createFightMix(audio)
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
     cues=Object.fromEntries(['ko','time'].map(id=>[id,
@@ -467,6 +510,7 @@ function loop(now){
   pollGamepad()
   if(!paused&&!document.hidden){
     elapsed+=dt
+    updateMusicMix()
     const beat=Math.floor((elapsed+1.15)/12)
     if(beat>stormBeat&&elapsed>10&&!match.flatArena&&$('effects').value!=='off'){
       thunder.currentTime=0

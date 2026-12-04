@@ -99,7 +99,9 @@ html,body{overscroll-behavior:none;overflow:hidden}
 main:not([data-flame="motion"]) .timer-flame{display:none}
 main:not([data-flame="motion"]) .timer-flame-still{display:block}
 
-nav .fight-buttons{grid-template-columns:repeat(3,clamp(37px,10vmin,62px))}
+nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .fight-buttons button:first-child{grid-column:auto;width:100%}
 .fight-buttons .strike-key{font-size:clamp(11px,3vmin,18px);font-weight:750;letter-spacing:.04em}
 #music-retry{position:absolute;top:22%;left:50%;transform:translateX(-50%);z-index:2;font-size:clamp(11px,3vmin,16px)}
+
+.fight-buttons .strike-key{padding:5px}.fight-buttons .strike-key img{object-fit:contain;filter:drop-shadow(0 0 3px #40a6de99)}

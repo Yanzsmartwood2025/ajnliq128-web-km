@@ -2,6 +2,7 @@ import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
 
 const tracks = {
   idle: { stem:'idle', cols:8, rows:1, frames:[0] },
+  backstep: {stem:'backstep',frames:[0,1,2,3],fps:9},
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
   'melee-jab': {stem:'jab',frames:[0,1,2],fps:8,once:true},
@@ -51,7 +52,7 @@ function fighterSprite(stem,side){
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
-  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
+  for(const side of ['left','right'])for(const stem of ['idle','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
