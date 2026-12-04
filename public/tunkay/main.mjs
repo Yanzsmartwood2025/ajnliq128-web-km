@@ -417,6 +417,7 @@ const naylaCanvas=$('nayla-motion')
 const naylaContext=naylaCanvas.getContext('2d')
 const naylaMove=$('nayla-move')
 const naylaImages=new Map()
+const naylaFrameMs={idle:220,run:82,'short-hop':85,jab:78,'heavy-punch':120,'light-kick':90,'heavy-kick':135}
 let naylaFrame
 let naylaRequest=0
 let naylaLeft=false
@@ -447,7 +448,7 @@ async function playNaylaPreview(){
   }
   if(request!==naylaRequest)return
   const start=performance.now()
-  const frameMs=move==='idle'?220:110
+  const frameMs=naylaFrameMs[move]??110
   const draw=now=>{
     const frame=Math.max(0,Math.min(3,Math.floor((now-start)/frameMs)))
     naylaContext.clearRect(0,0,192,192)
