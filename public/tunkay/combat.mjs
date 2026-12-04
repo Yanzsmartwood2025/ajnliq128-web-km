@@ -19,6 +19,7 @@ const STRIKES={
   'light-kick':{duration:.42,windup:.17,reach:108,damage:10,zone:'low'},
   'heavy-kick':{duration:.57,windup:.25,reach:115,damage:17,zone:'face'}
 }
+export const DOUBLE_JUMP_IMPULSE = 520
 const WALK_EDGE = 46
 const PROJECTILE_HEIGHT = 73
 export const deckOffset = x => -47 * ((x-600)/490)**2
@@ -265,16 +266,18 @@ export function tick(match, commands, dt) {
         p.x=clamp(p.x+p.facing*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       }
       const walking=match.fighters?.[i]==='aria' && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
-      const velocity=walking ? Math.sign(c.move)*110 : c.move*(p.y===FLOOR&&back?165:245)
-      p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       if (c.jump && p.y === FLOOR) {
         p.shortHop=aria && (c.shortHop || c.down)
-        p.vy=p.shortHop?-295:-475
+        p.vy=p.shortHop?-295:-515
       }
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
-        p.vy = -420
+        p.vy = -DOUBLE_JUMP_IMPULSE
       }
+      const airborne=p.y<FLOOR || p.vy<0
+      const speed=airborne ? (p.doubleJump ? 620 : p.shortHop ? 245 : 425) : back ? 165 : 245
+      const velocity=walking&&!airborne ? Math.sign(c.move)*110 : c.move*speed
+      p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && aria && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
       if (state === 'idle' && aria && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
@@ -303,8 +306,9 @@ export function tick(match, commands, dt) {
   })
   if (!a.portal && !b.portal && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
     const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
-    a.x = mid - 26*a.facing
-    b.x = mid + 26*a.facing
+    const order=a.x===b.x?a.facing:Math.sign(b.x-a.x)
+    a.x = mid - 26*order
+    b.x = mid + 26*order
   }
   match.shots = match.shots.filter(shot => {
     shot.x += shot.direction * 610 * dt

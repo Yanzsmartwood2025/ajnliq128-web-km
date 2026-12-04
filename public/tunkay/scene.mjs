@@ -1,4 +1,4 @@
-import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
+import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, deckOffset } from './combat.mjs'
 
 const tracks = {
   'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
@@ -79,14 +79,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const viewWidth = width/ratio
   const jumpHeight = Math.max(0, FLOOR - Math.min(a.y, b.y))
   const follow = 1 - Math.exp(-7 * dt)
-  const targetLift = Math.min(height * .16, jumpHeight * ratio * .63)
+  const targetLift = Math.min(height * .20, jumpHeight * ratio * .71)
   camera.lift += (targetLift - camera.lift) * follow
   const anchorY = height * (cloud ? .7 : .735) + camera.lift
   const artFloor = cloud ? .66 : studio ? .73 : .615
   const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
   const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
     (height - anchorY) / (artHeight * (1-artFloor)))
-  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .45)))
+  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .66)))
   camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
   camera.x += ((a.x+b.x)/2-camera.x)*follow
   ctx.fillStyle=cloud?'#cedbeb':'#050b16'
@@ -321,7 +321,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   if(aura>0&&!isAria)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
-    const kickY=feetY+(.5*1350*p.frame-420)*-p.frame
+    const kickY=feetY+(.5*1350*p.frame-DOUBLE_JUMP_IMPULSE)*-p.frame
     ctx.save()
     ctx.globalAlpha=(1-t)*.9
     ctx.strokeStyle='#a9eaff'
@@ -349,8 +349,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   const w=192,h=192, cols=img.width/w
   const cell=ready?frame:0
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
-  if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
-  else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
+  const bodyWidth=isAria?218:160
+  const left=p.x-bodyWidth/2
+  if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),left,feetY-178,bodyWidth,178)
+  else ctx.drawImage(img,sx,sy,w,h,left,feetY-178,bodyWidth,178)
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73
