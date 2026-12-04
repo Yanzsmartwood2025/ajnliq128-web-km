@@ -171,3 +171,8 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #costume-tone::-moz-range-track{height:5px;border-radius:9px;background:#63758e}
 #costume-tone::-moz-range-progress{height:5px;border-radius:9px;background:#d6e6fa}
 #costume-tone::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:1px solid #fff;background:#d8e5fa}
+
+#nayla-preview{grid-row:1;min-height:0;height:100%;width:100%;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto auto;justify-items:center;gap:3px;font-size:clamp(10px,2.3vmin,15px)}
+#nayla-preview canvas{height:100%;width:100%;min-height:0;object-fit:contain}
+#nayla-preview select,#nayla-preview button{max-width:100%;font:inherit;color:#fff;background:#14283bec;border:1px solid #8ab3d2;border-radius:5px;padding:3px 5px;min-height:24px}
+#nayla-preview select:focus-visible{outline:2px solid #9bdeff}

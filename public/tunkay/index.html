@@ -19,6 +19,20 @@
     <img id="select-left-portrait" src="./brand/joziel-portrait.webp" alt="">
     <strong id="select-left-name">Joziel</strong>
     <img id="select-left-logo" class="select-fighter-logo" src="./brand/aria.webp" alt="Aria" hidden>
+    <div id="nayla-preview" hidden>
+      <canvas id="nayla-motion" width="192" height="192" aria-label="Animación de Nayla"></canvas>
+      <label for="nayla-move">Movimiento</label>
+      <select id="nayla-move">
+        <option value="idle">Reposo</option><option value="walk">Caminar</option>
+        <option value="backwalk">Caminar hacia atrás</option><option value="run">Carrera</option>
+        <option value="brake">Frenado</option><option value="backdash">Retroceso rápido</option>
+        <option value="crouch">Agacharse</option><option value="jump">Salto normal</option>
+        <option value="short-hop">Salto corto</option><option value="double-jump">Doble salto</option>
+        <option value="landing">Aterrizaje</option><option value="jab">Puño ligero</option>
+      </select>
+      <button id="nayla-direction" type="button">Mirando a la derecha</button>
+      <button id="nayla-replay" type="button">Reproducir</button>
+    </div>
     <div id="costume-picker" class="costume-picker" hidden>
       <canvas id="costume-preview" width="192" height="192" aria-hidden="true"></canvas>
       <div class="costume-controls">
@@ -34,7 +48,7 @@
       <button type="button" data-fighter="joziel" aria-label="Joziel"><img class="roster-face" src="./brand/joziel-portrait.webp" alt=""><img class="roster-logo" src="./brand/joziel.webp" alt=""></button>
       <button type="button" data-fighter="black" aria-label="Black"><img class="roster-face black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="roster-logo">Black</span></button>
       <button type="button" data-fighter="aria" aria-label="Aria"><img class="roster-face" src="./brand/aria-digital-portrait.webp" alt=""><img class="roster-logo" src="./brand/aria.webp" alt=""></button>
-      <button type="button" data-preview-fighter="nayla" aria-label="Nayla · En preparación"><img class="roster-face" src="./brand/nayla-portrait.webp" alt=""><img class="roster-logo" src="./brand/nayla.webp" alt=""></button>
+      <button type="button" data-preview-fighter="nayla" aria-label="Nayla · Vista previa de movimientos"><img class="roster-face" src="./brand/nayla-portrait.webp" alt=""><img class="roster-logo" src="./brand/nayla.webp" alt=""></button>
       <button type="button" data-preview-fighter="lore" aria-label="Lore · En preparación"><img class="roster-face" src="./brand/lore-portrait.webp" alt=""><img class="roster-logo" src="./brand/lore.webp" alt=""></button>
       <button type="button" class="empty-slot" aria-label="Casilla 6 vacía" disabled></button>
     </div>

@@ -412,7 +412,60 @@ function showCostumes(){
   toneSlider.value=selectedTone(selectedFighter)
   previewTone()
 }
+const naylaPreview=$('nayla-preview')
+const naylaCanvas=$('nayla-motion')
+const naylaContext=naylaCanvas.getContext('2d')
+const naylaMove=$('nayla-move')
+const naylaImages=new Map()
+let naylaFrame
+let naylaRequest=0
+let naylaLeft=false
+
+function stopNaylaPreview(){
+  naylaRequest++
+  cancelAnimationFrame(naylaFrame)
+  naylaPreview.hidden=true
+  $('select-left-portrait').hidden=false
+}
+
+async function playNaylaPreview(){
+  const request=++naylaRequest
+  cancelAnimationFrame(naylaFrame)
+  const move=naylaMove.value
+  if(!naylaImages.has(move)){
+    const image=new Image()
+    image.src='./sprites/nayla-preview/'+move+'.webp'
+    naylaImages.set(move,image)
+  }
+  const image=naylaImages.get(move)
+  try{await image.decode()}catch{
+    if(request===naylaRequest){
+      stopNaylaPreview()
+      $('roster-status').textContent='No se pudo cargar la animación de Nayla.'
+    }
+    return
+  }
+  if(request!==naylaRequest)return
+  const start=performance.now()
+  const frameMs=move==='idle'?220:110
+  const draw=now=>{
+    const frame=Math.max(0,Math.min(3,Math.floor((now-start)/frameMs)))
+    naylaContext.clearRect(0,0,192,192)
+    naylaContext.drawImage(image,frame*192,naylaLeft?192:0,192,192,0,0,192,192)
+    if(frame<3)naylaFrame=requestAnimationFrame(draw)
+  }
+  naylaFrame=requestAnimationFrame(draw)
+}
+naylaMove.onchange=playNaylaPreview
+$('nayla-replay').onclick=playNaylaPreview
+$('nayla-direction').onclick=()=>{
+  naylaLeft=!naylaLeft
+  $('nayla-direction').textContent=naylaLeft?'Mirando a la izquierda':'Mirando a la derecha'
+  void playNaylaPreview()
+}
+
 function showVersus(step){
+  stopNaylaPreview()
   const isFighter=step==='fighters'
   const isStage=step==='stages'
   versusMenu.dataset.step=step
@@ -456,11 +509,17 @@ for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')
     const id=button.dataset.previewFighter
     $('fighter-grid').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
     button.setAttribute('aria-pressed','true')
+    stopNaylaPreview()
     showFighterPortrait('left',id)
+    if(id==='nayla'){
+      naylaPreview.hidden=false
+      $('select-left-portrait').hidden=true
+      void playNaylaPreview()
+    }
     $('costume-picker').hidden=true
     $('choose-stage').hidden=true
     const status=$('roster-status')
-    status.textContent=fighterNames[id]+' · En preparación'
+    status.textContent=id==='nayla'?'Nayla · Vista previa de movimientos':fighterNames[id]+' · En preparación'
     status.hidden=false
   }
 }
@@ -476,6 +535,7 @@ $('versus-back').onclick=()=>{
   if(versusMenu.dataset.step==='ready')showVersus('stages')
   else if(versusMenu.dataset.step==='stages')showVersus('fighters')
   else {
+    stopNaylaPreview()
     versusMenu.hidden=true
     syncMenuMusic()
     $('intro').hidden=false
