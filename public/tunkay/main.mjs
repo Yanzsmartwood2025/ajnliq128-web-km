@@ -320,7 +320,13 @@ function updateFighterHud(){
     if(portrait.getAttribute('src')!==source)portrait.src=source
     portrait.classList.toggle('black-portrait',id==='black')
     portrait.classList.toggle('aria-hud-portrait',id==='aria')
-    $('hud-'+side+'-logo').hidden=id!=='joziel'
+    const logo=$('hud-'+side+'-logo')
+    logo.hidden=id==='black'
+    if(id!=='black'){
+      const logoSource='./brand/'+id+'.webp'
+      if(logo.getAttribute('src')!==logoSource)logo.src=logoSource
+      logo.alt=fighterNames[id]
+    }
     $('hud-'+side+'-black').hidden=id!=='black'
     $('hp'+i).setAttribute('aria-label','Vida de '+fighterNames[id])
     $('energy'+i).setAttribute('aria-label','Energía de '+fighterNames[id])
@@ -435,7 +441,10 @@ function steer(event){
   const length=Math.max(1,Math.hypot(x,y))
   const dx=x/length,dy=y/length
   stickX=Math.abs(dx)>.18?dx:0
-  if(dy<-.55&&!stickUp)pressed.add('jump')
+  if(dy<-.55&&!stickUp){
+    pressed.add('jump')
+    if(Math.abs(dx)>.62)pressed.add('short-hop')
+  }
   stickUp=dy<-.55
   stickDown=dy>(stickDown?.27:.36)
   joystick.style.setProperty('--stick-x',dx*radius+'px')
@@ -554,7 +563,7 @@ function loop(now){
     const specialStrike=['heavy-punch','light-kick','heavy-kick'].find(action=>pressed.has(action))
     const human={
       move:stickX || (Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')))*(keys.has('walk')?.55:1),
-      down:stickDown||keys.has('down'),jump:pressed.has('jump'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
+      down:stickDown||keys.has('down'),jump:pressed.has('jump'),shortHop:pressed.has('short-hop'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
     }
     const selected=controlMode.value==='live'?liveOpponent(rival,p,dt,match.shots,0):gamepadCommand??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1)],dt)

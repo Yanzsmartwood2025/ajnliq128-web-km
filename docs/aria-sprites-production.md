@@ -20,24 +20,24 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 04. Correr con fuerza y velocidad (Run).
 - [x] 05. Frenar después de correr (Run Stop).
 - [x] 06. Retroceso rápido (Backdash).
-- [ ] 07. Agacharse y levantarse (Crouch).
-- [ ] 08. Salto normal (Jump).
-- [ ] 09. Salto corto de combate (Short Hop).
+- [x] 07. Agacharse y levantarse (Crouch).
+- [x] 08. Salto normal (Jump).
+- [x] 09. Salto corto de combate (Short Hop).
 - [x] 10. Doble salto con voltereta (Double Jump).
 - [x] 11. Aterrizaje (Landing).
 
 ## Fase II · Ataques físicos
 
 - [x] 12. Golpe de puño ligero (Light Punch).
-- [ ] 13. Golpe de puño fuerte (Heavy Punch).
-- [ ] 14. Patada ligera (Light Kick).
-- [ ] 15. Patada alta fuerte (Heavy Kick).
-- [ ] 16. Puñetazo estando agachada (Crouching Punch).
-- [ ] 17. Patada baja o barrida (Low Kick).
-- [ ] 18. Patada giratoria (Spinning Kick).
-- [ ] 19. Patada en el aire (Air Kick).
-- [ ] 20. Puñetazo en el aire (Air Punch).
-- [ ] 21. Patada deslizante con las botas (Slide Attack).
+- [x] 13. Golpe de puño fuerte (Heavy Punch).
+- [x] 14. Patada ligera (Light Kick).
+- [x] 15. Patada alta fuerte (Heavy Kick).
+- [x] 16. Puñetazo estando agachada (Crouching Punch).
+- [x] 17. Patada baja o barrida (Low Kick).
+- [x] 18. Patada giratoria (Spinning Kick).
+- [x] 19. Patada en el aire (Air Kick).
+- [x] 20. Puñetazo en el aire (Air Punch).
+- [x] 21. Patada deslizante con las botas (Slide Attack).
 - [ ] 22. Golpe ascendente de puño (Uppercut).
 - [ ] 23. Combo de dos puños y una patada alta (Melee Combo).
 
@@ -71,4 +71,6 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [ ] 43. Celebración de victoria (Victory).
 - [ ] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 
-Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto normal y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
+Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
+
+Aria hace un salto corto con abajo + salto o empujando el joystick en diagonal arriba. Abajo + ataque básico ejecuta un puñetazo agachado, abajo + patada ligera hace barrida y abajo + patada fuerte activa el giro. Abajo + avanzar + ataque básico activa el deslizamiento. En el aire, los botones de puño y patada usan sus ataques aéreos.

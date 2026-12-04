@@ -4,6 +4,11 @@ export const FLOOR = 380
 export const PROJECTILE_COST = 25
 const COMBO_WINDOW = .85
 const STRIKES={
+  'crouch-jab':{duration:.35,windup:.14,reach:81,damage:8,zone:'low'},
+  sweep:{duration:.48,windup:.20,reach:110,damage:10,zone:'low'},
+  spin:{duration:.59,windup:.28,reach:117,damage:16,zone:'body'},
+  'air-punch':{duration:.34,windup:.13,reach:84,damage:9,zone:'body'},
+  'air-kick':{duration:.44,windup:.18,reach:112,damage:13,zone:'body'},
   jab:{duration:.36,windup:.13,reach:79,damage:9,zone:'body'},
   'heavy-punch':{duration:.5,windup:.22,reach:100,damage:15,zone:'face'},
   'light-kick':{duration:.42,windup:.17,reach:108,damage:10,zone:'low'},
@@ -95,7 +100,7 @@ export function tick(match, commands, dt) {
     const other = match.players[1-i]
     const c = commands[i]
     p.fireBuffer = c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
-    p.slideBuffer = c.attack && !c.strike && c.down ? .42 : Math.max(0, p.slideBuffer - dt)
+    p.slideBuffer = c.attack && !c.strike && c.down && (match.fighters?.[i]!=='aria' || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
       return
@@ -152,7 +157,9 @@ export function tick(match, commands, dt) {
         p.slideBuffer = 0
         p.slide = .76
       }
-      const move=Object.hasOwn(STRIKES,c.strike)?c.strike:'jab'
+      let move=Object.hasOwn(STRIKES,c.strike)?c.strike:'jab'
+      if(aria && p.y < FLOOR)move=move.endsWith('kick')?'air-kick':'air-punch'
+      else if(aria && c.down)move=move==='jab'?'crouch-jab':move==='light-kick'?'sweep':move==='heavy-kick'?'spin':move
       const stats=STRIKES[move]
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
@@ -171,9 +178,9 @@ export function tick(match, commands, dt) {
       const time = p.state === 'charge-release' ? p.frame + dt : 0
       p.chargePose = Math.max(0, p.releasePose - Math.floor(time * 7 / .33))
       state = 'charge-release'
-    } else if (c.down && p.y === FLOOR) {
+    } else if (c.down && p.y === FLOOR && !(aria && c.jump)) {
       if (!back) p.x = clamp(p.x + c.move * 94 * dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
-      state = back || !c.move ? 'guard-low' : 'crawl'
+      state = back ? 'guard-low' : !c.move ? (aria?'crouch':'guard-low') : 'crawl'
     }
     else {
       const dash = aria && p.y === FLOOR && !c.jump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
@@ -191,19 +198,23 @@ export function tick(match, commands, dt) {
       const walking=match.fighters?.[i]==='aria' && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
       const velocity=walking ? Math.sign(c.move)*110 : c.move*(p.y===FLOOR&&back?165:245)
       p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
-      if (c.jump && p.y === FLOOR) p.vy = -475
+      if (c.jump && p.y === FLOOR) {
+        p.shortHop=aria && (c.shortHop || c.down)
+        p.vy=p.shortHop?-295:-475
+      }
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
         p.vy = -420
       }
-      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
+      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
+      if (state === 'idle' && aria && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
       if (state === 'idle' && aria && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
       if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     if (p.y === FLOOR) {
-      if (aria && (state === 'jump' || state === 'double-jump')) state = 'landing'
+      if (aria && (state === 'jump' || state === 'short-hop' || state === 'double-jump')) state = 'landing'
       p.vy = 0
       p.doubleJump = false
     }

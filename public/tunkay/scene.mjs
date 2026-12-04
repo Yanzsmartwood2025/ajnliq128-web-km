@@ -238,15 +238,26 @@ const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
 const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
+  'short-hop':{stem:'hop',frames:[0,1,2,3],fps:12,once:true},
+  'crouch-rise':{stem:'crouch',frames:[3,0],fps:14,once:true},
+  'melee-heavy-punch':{stem:'heavy-punch',frames:[0,1,2,3],fps:9,once:true},
+  'melee-light-kick':{stem:'light-kick',frames:[0,1,2,3],fps:12,once:true},
+  'melee-heavy-kick':{stem:'heavy-kick',frames:[0,1,2,3],fps:8,once:true},
+  'melee-crouch-jab':{stem:'crouch-jab',frames:[0,1,2,3],fps:15,once:true},
+  'melee-sweep':{stem:'sweep',frames:[0,1,2,3],fps:10,once:true},
+  'melee-spin':{stem:'spin',frames:[0,1,2,3],fps:8,once:true},
+  'melee-air-kick':{stem:'airkick',frames:[0,0,1,2,3],fps:11,once:true},
+  'melee-air-punch':{stem:'airpunch',frames:[0,0,1,2,3],fps:15,once:true},
+
   walk:{stem:'walk',frames:[0,1,2,3,4,5],fps:8},
   run:ariaRun, backstep:{stem:'backwalk',frames:[0,1,2,3],fps:9},
   'run-stop':{stem:'runstop',frames:[0,1,2,3],fps:12,once:true},
   backdash:{stem:'backdash',frames:[0,1,2,3],fps:12,once:true},
-  jump:{...ariaRun,frames:[2]}, 'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
+  jump:{stem:'jump',frames:[0,1,2,3],fps:7,once:true}, 'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
   landing:{stem:'landing',frames:[1,2,3],fps:15,once:true},
   'melee-jab':{stem:'jab',frames:[0,1,2,3],fps:15,once:true},
-  'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:ariaLowGuard,
-  crawl:ariaLowGuard, slide:ariaLowGuard, charge:ariaHighGuard,
+  'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:{stem:'crouch',frames:[0,1,2],fps:14,once:true},
+  crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true}, charge:ariaHighGuard,
   'charge-release':ariaHighGuard, shoot:ariaHighGuard
 }
 function drawFighter(ctx,p,fighter,flatArena,compact) {
