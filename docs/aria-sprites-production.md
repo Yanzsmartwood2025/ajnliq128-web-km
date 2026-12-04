@@ -21,7 +21,7 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 05. Frenar después de correr (Run Stop).
 - [x] 06. Retroceso rápido (Backdash).
 - [x] 07. Agacharse y levantarse (Crouch).
-- [x] 08. Salto normal (Jump).
+- [x] 08. Salto normal (Jump). Usa la flexión para preparar, la extensión para despegar y las rodillas recogidas cerca del punto alto.
 - [x] 09. Salto corto de combate (Short Hop).
 - [x] 10. Doble salto con voltereta (Double Jump).
 - [x] 11. Aterrizaje (Landing).

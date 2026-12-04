@@ -1,11 +1,12 @@
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
+import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 
 const tracks={
   walk:'walk',run:'run','run-stop':'brake',backstep:'backwalk',backdash:'backdash',
   crouch:'crouch','crouch-rise':'crouch',crawl:'crouch','guard-high':'standing-guard','guard-low':'crouch-guard',
-  jump:'jump','short-hop':'short-hop','double-jump':'double-jump',landing:'landing',
+  'jump-prep':'crouch',jump:'jump','short-hop':'short-hop','double-jump':'double-jump',landing:'landing',
   'melee-jab':'jab','melee-heavy-punch':'heavy-punch','melee-light-kick':'light-kick',
   'melee-heavy-kick':'heavy-kick','melee-crouch-jab':'crouch-punch','melee-sweep':'sweep',
   'melee-spin':'spinning-kick','melee-air-kick':'air-kick','melee-air-punch':'air-punch',
@@ -42,12 +43,18 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   frame=loops[move]?frame%4:Math.min(3,frame)
   if(p.state.endsWith('-down')||p.state==='ko')frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
-  if(p.state==='crouch-rise')frame=Math.max(0,2-frame)
+  if(p.state==='crouch-rise')frame=[3,1,0][Math.min(2,Math.floor(p.frame*20))]
+  if(p.state==='jump-prep')frame=p.frame<JUMP_PREP_TIME/2?1:2
+  if(p.state==='jump'||p.state==='short-hop'){
+    const phase=jumpPhase(p.vy,p.state==='short-hop')
+    frame=phase===0?1:phase===3?3:2
+  }
+  if(p.state==='landing')frame=Math.min(3,1+Math.floor(p.frame*14))
   if(p.state==='charge-release')frame=Math.round((p.chargePose??0)/2)
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
   if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
-  const left=p.facing<0
+  const left=jumpFacing(p)<0
   const flipRow=left?SPRITE_CELL:0
   if(!image.complete||!image.naturalWidth){
     image=naylaSheet('idle')

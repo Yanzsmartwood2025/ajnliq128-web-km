@@ -1,3 +1,5 @@
+import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
+
 export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
@@ -145,6 +147,7 @@ export function tick(match, commands, dt) {
     const joziel = match.fighters?.[i] === 'joziel'
     const nayla = match.fighters?.[i] === 'nayla'
     const fullKit = aria || joziel || nayla
+    const preparingJump = p.state === 'jump-prep'
     const evade = fullKit && c.down && c.fire && p.y === FLOOR
     const braidSpecial=aria && c.charge && c.fire && !c.down
     const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
@@ -292,7 +295,7 @@ export function tick(match, commands, dt) {
       else if(nayla)p.baquetaPending=true
       else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
-    else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
+    else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.attack || p.slideBuffer > 0 && p.y === FLOOR) {
       const sliding = p.slideBuffer > 0 && p.y === FLOOR
       if (sliding) {
@@ -309,7 +312,7 @@ export function tick(match, commands, dt) {
       if (powered) p.energy -= 30
       if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,move,beat:0}
       else p.slideHit = false
-    } else if (c.charge && p.y === FLOOR && !c.move && !c.down && !c.jump) {
+    } else if (c.charge && p.y === FLOOR && !c.move && !c.down && !c.jump && !preparingJump) {
       const time = p.state === 'charge' ? p.frame + dt : 0
       p.chargePose = Math.min(6, Math.floor(time * 7 / .44))
       p.energy = Math.min(100, p.energy + 10 * dt)
@@ -323,13 +326,15 @@ export function tick(match, commands, dt) {
       const time = p.state === 'charge-release' ? p.frame + dt : 0
       p.chargePose = Math.max(0, p.releasePose - Math.floor(time * 7 / .33))
       state = 'charge-release'
-    } else if (c.down && p.y === FLOOR && !(fullKit && c.jump)) {
+    } else if (c.down && p.y === FLOOR && !preparingJump && !(fullKit && c.jump) &&
+      !(p.state === 'landing' && p.frame + dt < LANDING_MOVING_TIME)) {
       if (!back) p.x = clamp(p.x + c.move * 94 * dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       state = back ? 'guard-low' : !c.move ? (fullKit?'crouch':'guard-low') : 'crawl'
     }
     else {
-      const dash = fullKit && p.y === FLOOR && !c.jump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
-      const braking = fullKit && p.y === FLOOR && !c.move && !c.jump && (p.state === 'run' || p.state === 'run-stop' && p.frame+dt < .31)
+      const dash = fullKit && p.y === FLOOR && !c.jump && !preparingJump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
+      const braking = fullKit && p.y === FLOOR && !c.move && !c.jump &&
+        (p.state === 'run' && p.frame >= .10 || p.state === 'run-stop' && p.frame + dt < .31)
       if(dash){
         if(p.state !== 'backdash')p.dashDirection=-p.facing
         p.backTapTime=0
@@ -341,22 +346,28 @@ export function tick(match, commands, dt) {
         p.x=clamp(p.x+p.facing*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       }
       const walking=fullKit && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
-      if (c.jump && p.y === FLOOR) {
+      const startingJump = c.jump && p.y === FLOOR && !preparingJump
+      if (startingJump) {
         p.shortHop=fullKit && (c.shortHop || c.down)
-        p.vy=p.shortHop?-295:-515
+        p.takeoffFacing=p.facing
+      } else if (preparingJump && p.frame + dt >= JUMP_PREP_TIME) {
+        p.vy=-(p.shortHop ? SHORT_HOP_IMPULSE : JUMP_IMPULSE)
       }
-      else if (c.jump && !p.doubleJump) {
+      else if (c.jump && p.y < FLOOR && !p.doubleJump) {
         p.doubleJump = true
         p.jumpSpinDirection=Math.sign(c.move)||p.facing
         p.vy = -DOUBLE_JUMP_IMPULSE
       }
       const airborne=p.y<FLOOR || p.vy<0
+      const planting = startingJump || preparingJump && !airborne
+      const landing = p.state === 'landing' && !startingJump && p.frame + dt < (c.move ? LANDING_MOVING_TIME : LANDING_TIME)
       const speed=airborne ? (p.doubleJump ? 620 : p.shortHop ? 245 : 425) : back ? 165 : 245
       const velocity=walking&&!airborne ? Math.sign(c.move)*110 : c.move*speed
-      p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
-      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
+      const movement = planting || dash || braking ? 0 : landing ? velocity*Math.min(1,p.frame/.065) : velocity
+      p.x = clamp(p.x + movement * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      state = planting ? 'jump-prep' : airborne ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump')
+        : landing ? 'landing' : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && fullKit && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
-      if (state === 'idle' && fullKit && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
       if (state === 'idle' && aria && (p.state === 'idle-phone' || p.state === 'idle-hair') && p.frame < 1.15) state=p.state
       if (state === 'idle' && aria && p.state === 'idle' && p.frame >= 4.8) {
         p.lastIdleGesture=p.lastIdleGesture==='idle-phone'?'idle-hair':'idle-phone'
@@ -380,7 +391,7 @@ export function tick(match, commands, dt) {
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     if (p.y === FLOOR) {
-      if (fullKit && (state === 'jump' || state === 'short-hop' || state === 'double-jump')) state = 'landing'
+      if (state === 'jump' || state === 'short-hop' || state === 'double-jump') state = 'landing'
       p.vy = 0
       p.doubleJump = false
     }

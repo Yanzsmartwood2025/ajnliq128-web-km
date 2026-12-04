@@ -16,6 +16,8 @@ El pivote se mantiene centrado entre ambos lados de la celda y se ancla al suelo
 
 Para cada animación, seleccionar cuadros realmente dibujados en orden, por dirección. Al cerrar un ciclo de caminar o correr, comprobar que los pies y el torso enlazan de manera natural con el primero. Ajustar el ritmo del ciclo antes de generar más arte. Como punto de partida, correr usa 12 poses por segundo, caminar 8 y el reposo usa una cadencia más lenta. Ataques y recuperaciones conservan el momento del impacto o del contacto con el suelo.
 
+En los saltos, comprobar el apoyo de ambas botas durante la flexión, la extensión al despegar, la silueta recogida en el punto alto y la absorción al aterrizar. La velocidad vertical selecciona las poses en el aire. Probar el aterrizaje manteniendo la dirección y soltándola, y el salto corto manteniendo abajo.
+
 Antes de publicar, abrir el atlas con fondo transparente y comprobar ambas caras. Toda celda que referencie una animación debe estar dentro del atlas y contener píxeles visibles. Las celdas vacías de relleno se permiten al final de una hoja, fuera de la secuencia. Validar posición de la bota en apoyo, centro de la pelvis y altura aparente en reposo en relación con los otros movimientos del personaje.
 
 Referencia de implementación: [Animación de sprites 2D en Godot](https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html).

@@ -269,7 +269,7 @@ function updateFighterSounds(fighter,before,index,projectileImpact){
     if(fighter.state==='charge-release'&&before.frame>=.22)sound('release',.4,index)
   }
   if(changed){
-    if(fighter.state==='jump'||fighter.state==='double-jump')sound('jump',.45,index)
+    if(fighter.state==='jump'||fighter.state==='double-jump'||fighter.state==='short-hop')sound('jump',.45,index)
     if(fighter.state==='shoot')sound('fire',.45,index)
     if(fighter.state==='melee'||fighter.state.startsWith('melee-')||fighter.state==='slide')sound('attack',.45,index)
   }
