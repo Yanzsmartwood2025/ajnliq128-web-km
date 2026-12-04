@@ -197,11 +197,16 @@ export function tick(match, commands, dt) {
         p.vy = -420
       }
       state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
+      if (state === 'idle' && aria && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
       if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
-    if (p.y === FLOOR) { p.vy = 0; p.doubleJump = false }
+    if (p.y === FLOOR) {
+      if (aria && (state === 'jump' || state === 'double-jump')) state = 'landing'
+      p.vy = 0
+      p.doubleJump = false
+    }
     p.frame = state === p.state ? p.frame + dt : 0
     p.state = state
   })

@@ -242,7 +242,9 @@ const ariaTracks={
   run:ariaRun, backstep:{stem:'backwalk',frames:[0,1,2,3],fps:9},
   'run-stop':{stem:'runstop',frames:[0,1,2,3],fps:12,once:true},
   backdash:{stem:'backdash',frames:[0,1,2,3],fps:12,once:true},
-  jump:{...ariaRun,frames:[2]}, 'double-jump':{...ariaRun,frames:[5]},
+  jump:{...ariaRun,frames:[2]}, 'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
+  landing:{stem:'landing',frames:[1,2,3],fps:15,once:true},
+  'melee-jab':{stem:'jab',frames:[0,1,2,3],fps:15,once:true},
   'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:ariaLowGuard,
   crawl:ariaLowGuard, slide:ariaLowGuard, charge:ariaHighGuard,
   'charge-release':ariaHighGuard, shoot:ariaHighGuard

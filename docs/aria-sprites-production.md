@@ -23,12 +23,12 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [ ] 07. Agacharse y levantarse (Crouch).
 - [ ] 08. Salto normal (Jump).
 - [ ] 09. Salto corto de combate (Short Hop).
-- [ ] 10. Doble salto con voltereta (Double Jump).
-- [ ] 11. Aterrizaje (Landing).
+- [x] 10. Doble salto con voltereta (Double Jump).
+- [x] 11. Aterrizaje (Landing).
 
 ## Fase II · Ataques físicos
 
-- [ ] 12. Golpe de puño ligero (Light Punch).
+- [x] 12. Golpe de puño ligero (Light Punch).
 - [ ] 13. Golpe de puño fuerte (Heavy Punch).
 - [ ] 14. Patada ligera (Light Kick).
 - [ ] 15. Patada alta fuerte (Heavy Kick).
@@ -71,4 +71,4 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [ ] 43. Celebración de victoria (Victory).
 - [ ] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 
-Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
+Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto normal y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
