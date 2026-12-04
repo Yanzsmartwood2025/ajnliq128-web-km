@@ -1,5 +1,10 @@
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 
+const SPRITE_CELL=192
+const BODY_HEIGHT=178
+const JOZIEL_BODY_WIDTH=160
+const ARIA_BODY_WIDTH=218
+
 const tracks = {
   'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
   intro:{stem:'intro',frames:[0,1,2,3],fps:4,once:true},
@@ -7,7 +12,7 @@ const tracks = {
   victory:{stem:'victory',frames:[0,1,2,3],fps:5,once:true},
   idle: { stem:'idle-gesture', frames:[0,1,2,3,2,1], fps:2.5 },
   backstep: {stem:'backstep',frames:[0,1,2,3],fps:9},
-  run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
+  run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10], rightFrames:[3,4,5,6,7,8], fps:12 },
   melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
   'melee-jab': {stem:'jab',frames:[0,1,2],fps:8,once:true},
   'melee-heavy-punch': {stem:'heavy-punch',frames:[0,1,2],fps:5,once:true},
@@ -408,17 +413,19 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
     ctx.restore()
   }
   if (!img.complete || !img.naturalWidth) return
-  const w=192,h=192, cols=img.width/w
-  const cell=ready?frame:0
+  const w=SPRITE_CELL,h=SPRITE_CELL,cols=img.width/w
+  const validFrame=ready && frame>=0 && frame<cols*(img.height/h)
+  const cell=validFrame?frame:0
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
-  const bodyWidth=isAria?218:160
+  const bodyWidth=isAria?ARIA_BODY_WIDTH:JOZIEL_BODY_WIDTH
   const left=p.x-bodyWidth/2
+  const top=feetY-BODY_HEIGHT
   const recolored=costumeFrame(img,cell,sx,sy,fighter,costume)
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
-  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,feetY-178,bodyWidth,178)
-  else ctx.drawImage(img,sx,sy,w,h,left,feetY-178,bodyWidth,178)
+  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,BODY_HEIGHT)
+  else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,BODY_HEIGHT)
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73
