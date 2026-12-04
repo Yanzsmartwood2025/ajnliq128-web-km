@@ -28,9 +28,13 @@ export function fighterHeightCm(fighter) {
   return fighters[fighter]?.cm
 }
 
+export function fighterStandingHeight(fighter) {
+  return (fighters[fighter] ?? joziel).cm * WORLD_UNITS_PER_CM
+}
+
 export function fighterSpriteScale(fighter, sheet) {
   const profile = fighters[fighter] ?? joziel
   const reference = profile.referencePixels?.[sheet] ?? profile.standingPixels
-  const y = profile.cm * WORLD_UNITS_PER_CM / reference
+  const y = fighterStandingHeight(fighter) / reference
   return {x: y * profile.widthRatio, y, soleRow: profile.soleRow}
 }

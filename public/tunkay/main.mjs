@@ -3,10 +3,12 @@ import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { makeCamera, renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
+import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
+import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
+const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const keys=new Set(), pressed=new Set()
 const actions={ShiftLeft:'walk',ShiftRight:'walk',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyV:'heavy-punch',KeyB:'light-kick',KeyN:'heavy-kick',KeyC:'charge',KeyZ:'fire'}
 for (const group of document.querySelectorAll('.option-choices')) {
@@ -493,6 +495,7 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound() {
+  Object.assign(camera,makeCamera())
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
   updateFighterHud()
@@ -693,6 +696,11 @@ function loop(now){
       const projectileImpact=match.impacts>impacts
       for(const [index,fighter] of match.players.entries()){
         updateFighterSounds(fighter,before[index],index,projectileImpact)
+        const damage=before[index].hp-fighter.hp
+        if(!reduceCameraMotion.matches && damage>0){
+          if(fighter.hp===0)cueCameraImpact(camera,1)
+          else if(damage>=15 || match.players[1-index].combo.hits>=2)cueCameraImpact(camera,.75)
+        }
       }
       if(projectileImpact)sound('impact',.5)
       if(p.block>0&&p.state.startsWith('guard-')&&p.state!==before[0].state)vibrate(.14,.24,65)

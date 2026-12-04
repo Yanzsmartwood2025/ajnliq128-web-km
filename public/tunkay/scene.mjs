@@ -1,6 +1,7 @@
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
+import {frameFightCamera} from './fight-camera.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -118,42 +119,24 @@ export function warmBattleArt(arena,fighters){
   else bridgeBackdrop ??=picture('./arena.webp')
 }
 
-export function makeCamera() {
-  return { x: WORLD_WIDTH/2, zoom: 1, lift: 0 }
-}
-
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false) {
   if(compact)warmMobileChargeFrame()
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
     studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : (bridgeBackdrop ??= picture('./arena.webp'))
-  const [a,b] = match.players
-  const ratio = Math.min(width/510,height/560)
-  const viewWidth = width/ratio
-  const jumpHeight = Math.max(0, FLOOR - Math.min(a.y, b.y))
-  const follow = 1 - Math.exp(-7 * dt)
-  const targetLift = Math.min(height * .20, jumpHeight * ratio * .71)
-  camera.lift += (targetLift - camera.lift) * follow
-  const anchorY = height * (cloud ? .7 : .735) + camera.lift
+  const {scale,anchorY}=frameFightCamera(camera,match,width,height,dt)
   const artFloor = cloud ? .66 : studio ? .73 : .615
-  const artHeight = ratio * 1500 * (backdrop.naturalWidth ? backdrop.height / backdrop.width : 653 / 1160)
-  const coverZoom = Math.max(viewWidth / 1500, anchorY / (artHeight * artFloor),
-    (height - anchorY) / (artHeight * (1-artFloor)))
-  const targetZoom = Math.max(coverZoom, Math.min(1.23, viewWidth / (Math.abs(a.x-b.x) + 190 + jumpHeight * .66)))
-  camera.zoom = Math.max(coverZoom, camera.zoom + (targetZoom-camera.zoom)*follow)
-  camera.x += ((a.x+b.x)/2-camera.x)*follow
   ctx.fillStyle=cloud?'#cedbeb':'#050b16'
   ctx.fillRect(0,0,width,height)
-  const scale = ratio * camera.zoom
-  const halfView = width / (2 * scale)
-  camera.x = Math.min(1350-halfView, Math.max(-150+halfView, camera.x))
   const hasBackdrop = backdrop.complete && backdrop.naturalWidth
-  const w = scale * 1500 * (studio ? 1.13 : 1)
-  const h = hasBackdrop ? w * backdrop.height / backdrop.width : 0
-  const artX = studio
-    ? Math.min(0,Math.max(width-w,(width-w)/2-(camera.x-WORLD_WIDTH/2)*scale*.46))
-    : width / 2 - (camera.x + 150) * scale
+  // The studio backdrop sits behind the fight plane, so instruments stay visible in close shots.
+  const w = Math.max(width, scale * 1500 * (studio ? .84 : 1))
+  const h = hasBackdrop ? Math.max(w * backdrop.height / backdrop.width,
+    anchorY / artFloor, (height-anchorY) / (1-artFloor)) : 0
+  const artCenter = studio ? (width-w)/2-(camera.x-WORLD_WIDTH/2)*scale*.46
+    : width/2-(camera.x+150)*scale
+  const artX = Math.min(0,Math.max(width-w,artCenter))
   const artY = anchorY - h * artFloor
   if (hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
@@ -166,7 +149,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
   ctx.translate(width/2,anchorY)
-  ctx.scale(ratio*camera.zoom,ratio*camera.zoom)
+  ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
   for(const [i,p] of match.players.entries()){
     if(cloud&&closing>0){
