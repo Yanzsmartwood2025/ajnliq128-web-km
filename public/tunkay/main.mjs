@@ -403,12 +403,11 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  portrait.hidden=id==='beat'
-  if(id!=='beat')portrait.src=fighterPortrait(id)
+  portrait.src=fighterPortrait(id)
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
   portrait.style.removeProperty('filter')
-  portrait.classList.toggle('aria-preview-portrait',['aria','nayla','lore'].includes(id))
+  portrait.classList.toggle('aria-preview-portrait',['aria','nayla','lore','beat'].includes(id))
   portrait.classList.toggle('black-portrait',id==='black')
   label.textContent=fighterNames[id]
   label.hidden=Boolean(source)
