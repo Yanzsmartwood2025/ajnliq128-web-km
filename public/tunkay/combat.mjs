@@ -25,6 +25,7 @@ const STRIKES={
 export const DOUBLE_JUMP_IMPULSE = 520
 const WALK_EDGE = 46
 const PROJECTILE_HEIGHT = 73
+const NAYLA_FLASH_WINDUP = .82
 export const deckOffset = x => -47 * ((x-600)/490)**2
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 
@@ -60,8 +61,8 @@ export function tick(match, commands, dt) {
     if (match.players.some(p => p.wins >= 2)) {
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (match.result===i && (fighter==='aria' || fighter==='joziel')) setPose(p,'victory',dt)
-        else if((fighter==='aria' || fighter==='joziel') && p.hp===0) setPose(p,'ko',dt)
+        if (match.result===i && (fighter==='aria' || fighter==='joziel' || fighter==='nayla')) setPose(p,'victory',dt)
+        else if((fighter==='aria' || fighter==='joziel' || fighter==='nayla') && p.hp===0) setPose(p,'ko',dt)
       })
       return
     }
@@ -119,10 +120,12 @@ export function tick(match, commands, dt) {
     const c = commands[i]
     const aria = match.fighters?.[i] === 'aria'
     const joziel = match.fighters?.[i] === 'joziel'
-    const fullKit = aria || joziel
+    const nayla = match.fighters?.[i] === 'nayla'
+    const fullKit = aria || joziel || nayla
     const evade = fullKit && c.down && c.fire && p.y === FLOOR
     const braidSpecial=aria && c.charge && c.fire && !c.down
-    p.fireBuffer = evade || braidSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
+    p.fireBuffer = evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
@@ -152,6 +155,7 @@ export function tick(match, commands, dt) {
     p.backTapTime = backTap ? .26 : Math.max(0,(p.backTapTime ?? 0)-dt)
     if(backTap)p.backTapFacing=p.facing
     p.hurt = Math.max(0, p.hurt - dt)
+    if(p.eyeStun)p.eyeStun=Math.max(0,p.eyeStun-dt)
     p.swing = Math.max(0, p.swing - dt)
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
@@ -169,6 +173,16 @@ export function tick(match, commands, dt) {
     else if (p.block) state = p.state
     else if (p.swing) {
       state = p.state
+      if (p.baquetaPending && p.frame+dt>=.20){
+        p.baquetaPending=false
+        match.shots.push({x:p.x+46*p.facing,y:p.y+floorOffset(p.x)-95,direction:p.facing,owner:i,baqueta:true,age:0})
+      }
+      if (p.eyeFlashPending && p.frame+dt>=NAYLA_FLASH_WINDUP){
+        p.eyeFlashPending=false
+        if((other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<290 && Math.abs(other.y-p.y)<100){
+          hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true})
+        }
+      }
       if (p.binaryShot && p.frame+dt>=ARIA_SHOT_WINDUP){
         p.binaryShot=false
         match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
@@ -215,12 +229,20 @@ export function tick(match, commands, dt) {
       p.strike={target:other,direction:p.facing,stats:STRIKES.braid}
       state='melee-braid'
     }
-    else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST) {
+    else if (eyeSpecial && p.energy>=PROJECTILE_COST) {
+      p.energy-=PROJECTILE_COST
+      p.eyeFlashPending=true
+      p.swing=1.05
+      state='eye-flash'
+    }
+    else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST &&
+      (!nayla || !match.shots.some(shot=>shot.baqueta && shot.owner===i))) {
       p.fireBuffer = 0
       p.energy -= PROJECTILE_COST
       p.swing = .48
       state = 'shoot'
       if(aria)p.binaryShot=true
+      else if(nayla)p.baquetaPending=true
       else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge) state = c.down ? 'guard-low' : 'guard-high'
@@ -303,7 +325,12 @@ export function tick(match, commands, dt) {
         p.idleGestureIndex=index
         state=gestures[index]
       }
-      if (state === 'idle' && !aria && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
+      if(state==='idle' && nayla && (p.state==='idle-stick' && p.frame<1.2 || p.state==='idle-hair' && p.frame<.8))state=p.state
+      if(state==='idle' && nayla && p.state==='idle' && p.frame>=4.8){
+        p.lastIdleGesture=p.lastIdleGesture==='idle-stick'?'idle-hair':'idle-stick'
+        state=p.lastIdleGesture
+      }
+      if (state === 'idle' && !aria && !nayla && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
@@ -323,17 +350,33 @@ export function tick(match, commands, dt) {
   }
   match.shots = match.shots.filter(shot => {
     const previousX=shot.x
+    if(shot.baqueta){
+      shot.age+=dt
+      if(shot.age>.46 || shot.x<=20 || shot.x>=WORLD_WIDTH-20)shot.returning=true
+      if(shot.returning){
+        const owner=match.players[shot.owner]
+        const dx=owner.x+20*owner.facing-shot.x
+        const dy=owner.y+floorOffset(owner.x)-95-shot.y
+        const distance=Math.hypot(dx,dy)
+        const travel=690*dt
+        if(distance<=travel || shot.age>2.8)return false
+        shot.x+=dx/distance*travel
+        shot.y+=dy/distance*travel
+        return true
+      }
+    }
     shot.x += shot.direction * 610 * dt
     const target = match.players[1-shot.owner]
     if (target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
-      hits.push({ target, damage: 13, direction: shot.direction })
+      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction })
+      if(shot.baqueta){shot.returning=true;return true}
       return false
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, unblockable, linked, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, unblockable, linked, stun, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     if (target.evadeTime>.08 || target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
@@ -362,13 +405,15 @@ export function tick(match, commands, dt) {
     target.slideBuffer = 0
     target.swing = 0
     target.binaryShot=false
+    target.baquetaPending=false
+    target.eyeFlashPending=false
     target.portal=null
     target.strike = null
     target.block = 0
     target.facing = -direction
     const targetFighter=match.fighters?.[match.players.indexOf(target)]
     const ariaTarget=targetFighter==='aria'
-    const customFall=ariaTarget || targetFighter==='joziel'
+    const customFall=ariaTarget || targetFighter==='joziel' || targetFighter==='nayla'
     if (launch || target.y < FLOOR || target.hp === 0 || (ariaTarget && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true
@@ -383,7 +428,8 @@ export function tick(match, commands, dt) {
       target.finalKO = customFall && target.hp===0 && attacker.wins===1
       setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
-      target.hurt = .32
+      target.hurt = stun??.32
+      if(stun)target.eyeStun=stun
       target.impactPose=match.fighters?.[match.players.indexOf(target)]==='aria'?(damage>=14?'hurt-heavy':'hurt-light'):zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'
       target.x = clamp(target.x + direction * (linked ? 4 : 18), WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       setPose(target, target.impactPose)

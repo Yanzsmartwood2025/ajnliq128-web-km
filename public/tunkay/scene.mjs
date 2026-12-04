@@ -1,3 +1,4 @@
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 
 const SPRITE_CELL=192
@@ -93,7 +94,7 @@ function costumeFrame(img,cell,sx,sy,tone){
 export async function previewCostume(canvas,fighter,tone){
   const request={}
   previewRequests.set(canvas,request)
-  const sprite=fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
+  const sprite=fighter==='nayla'?naylaSheet('idle'):fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,192,192)
   try{await sprite.decode()}catch{return}
@@ -107,7 +108,8 @@ function fighterSprite(stem,side,fighter='joziel'){
   if(!sprites.has(key))sprites.set(key,picture('./sprites/'+key+'.webp'))
   return sprites.get(key)
 }
-export function warmBattleArt(arena){
+export function warmBattleArt(arena,fighters){
+  if(fighters?.includes('nayla'))warmNayla()
   for(const side of ['left','right'])for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
@@ -187,7 +189,22 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ctx.restore()
     } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i])
   }
+  for(const p of match.players){
+    if(!p.eyeStun)continue
+    const x=p.x,y=p.y+(match.flatArena?0:deckOffset(p.x))-146
+    ctx.save()
+    ctx.globalAlpha=Math.min(.72,p.eyeStun*1.4)
+    ctx.fillStyle='#fafaff'
+    for(let i=0;i<3;i++){
+      const angle=elapsed*7+i*Math.PI*2/3
+      ctx.beginPath()
+      ctx.arc(x+18*Math.cos(angle),y+6*Math.sin(angle),2,0,Math.PI*2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
   for (const shot of match.shots) {
+    if(shot.baqueta){drawNaylaShot(ctx,shot);continue}
     if(shot.binary){drawBinaryOrb(ctx,shot.x,shot.y,elapsed,1);continue}
     ray ??= picture('./vfx/projectile.webp')
     drawProjectileSmoke(ctx,shot,elapsed)
@@ -350,6 +367,10 @@ const ariaTracks={
 }
 const jozielJump={stem:'jump-full',frames:[0,1,2,3],once:true}
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
+  if(fighter==='nayla'){
+    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame)
+    return
+  }
   const isAria=fighter==='aria'
 
   const track=isAria?(ariaTracks[p.state]??ariaIdle):

@@ -1,5 +1,3 @@
-import {drawNaylaEyes,flashMoment,flashEnvelope} from './nayla-eyes.mjs'
-import {drawStowedBaquetas,drawReturningBaqueta,drawBaquetaFlourish,drawBaquetaDrumroll,loadFlyingBaqueta} from './nayla-baquetas.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
@@ -341,7 +339,7 @@ function updateFighterHud(){
   }
 }
 const versusMenu=$('versus-menu')
-const stages=[...$('stage-grid').querySelectorAll('[data-stage]')]
+const arenaBackdrops={bridge:'arena.webp',cloud:'aria-cloud.webp',studio:'nayla-studio.webp'}
 const menuMusic=new Audio()
 menuMusic.preload='none'
 menuMusic.loop=true
@@ -375,7 +373,7 @@ function menuTick(confirm=false){
 }
 versusMenu.addEventListener('click',event=>{
   const button=event.target.closest('button')
-  if(button&&!button.disabled)menuTick(button.matches('#choose-stage,#confirm-versus,[data-stage]'))
+  if(button&&!button.disabled)menuTick(button.matches('#confirm-versus'))
 },true)
 function showFighterPortrait(side,id){
   const portrait=$('select-'+side+'-portrait')
@@ -402,7 +400,7 @@ function previewTone(){
   $('costume-name').textContent=tone+' %'
   toneSlider.style.setProperty('--tone-level',tone+'%')
   const portrait=$('select-left-portrait')
-  portrait.style.filter=selectedFighter==='black'&&tone===100?'':fighterToneFilter(tone)
+  portrait.style.filter=fighterToneFilter(tone)
   void previewCostume($('costume-preview'),selectedFighter,tone)
 }
 toneSlider.oninput=()=>{
@@ -414,135 +412,34 @@ function showCostumes(){
   toneSlider.value=selectedTone(selectedFighter)
   previewTone()
 }
-const naylaPreview=$('nayla-preview')
-const naylaCanvas=$('nayla-motion')
-const naylaContext=naylaCanvas.getContext('2d')
-const naylaMove=$('nayla-move')
-const naylaImages=new Map()
-const naylaFrameMs={idle:220,run:82,'short-hop':85,jab:78,'heavy-punch':120,'light-kick':90,'heavy-kick':135}
-let naylaFrame
-let naylaRequest=0
-let naylaLeft=false
-
-const naylaFlashPanel=$('nayla-flash-panel')
-const naylaRivalPortrait=$('select-right-portrait')
-const reducedNaylaMotion=matchMedia('(prefers-reduced-motion: reduce)')
-
-function clearNaylaFlash(){
-  naylaFlashPanel.style.opacity='0'
-  naylaRivalPortrait.classList.remove('nayla-flash-hit')
-  $('nayla-rival-state').hidden=true
-}
-
-function stopNaylaPreview(){
-  clearNaylaFlash()
-  naylaRequest++
-  cancelAnimationFrame(naylaFrame)
-  naylaPreview.hidden=true
-  $('select-left-portrait').hidden=false
-}
-
-async function playNaylaPreview(){
-  const request=++naylaRequest
-  cancelAnimationFrame(naylaFrame)
-  clearNaylaFlash()
-  const move=naylaMove.value
-  const eyeFlash=move==='eye-flash'
-  const charging=move==='energy-charge'||eyeFlash
-  const sheet=eyeFlash?'energy-charge':move
-  if(move==='drumstick-throw'||move==='stick-trick'||move==='drumroll')void loadFlyingBaqueta().catch(()=>{})
-  if(!naylaImages.has(sheet)){
-    const image=new Image()
-    image.src='./sprites/nayla-preview/'+sheet+'.webp'
-    naylaImages.set(sheet,image)
-  }
-  const image=naylaImages.get(sheet)
-  try{await image.decode()}catch{
-    if(request===naylaRequest){
-      stopNaylaPreview()
-      $('roster-status').textContent='No se pudo cargar la animación de Nayla.'
-    }
-    return
-  }
-  if(request!==naylaRequest)return
-  const start=performance.now()
-  const frameMs=naylaFrameMs[move]??110
-  const throwsBaqueta=move==='drumstick-throw'
-  const flourishesBaqueta=move==='stick-trick'
-  const rollsBaquetas=move==='drumroll'
-  const duration=throwsBaqueta?1100:flourishesBaqueta?1200:rollsBaquetas?1320:eyeFlash?1740:charging?1280:frameMs*4
-  let flashTriggered=false
-  const draw=now=>{
-    const elapsed=Math.max(0,now-start)
-    const frame=throwsBaqueta
-      ? elapsed<120?0:elapsed<240?1:elapsed<990?2:0
-      : rollsBaquetas?elapsed<130?0:elapsed<220?1:elapsed<850?2:3
-      : charging?Math.min(3,Math.floor(elapsed/180))
-      : Math.min(3,Math.floor(elapsed/(flourishesBaqueta?255:frameMs)))
-    naylaContext.clearRect(0,0,192,192)
-    naylaContext.drawImage(image,frame*192,naylaLeft?192:0,192,192,0,0,192,192)
-    if(throwsBaqueta)drawReturningBaqueta(naylaContext,elapsed,naylaLeft)
-    else if(flourishesBaqueta)drawBaquetaFlourish(naylaContext,elapsed,naylaLeft)
-    else if(rollsBaquetas&&frame>0)drawBaquetaDrumroll(naylaContext,elapsed,naylaLeft)
-    else drawStowedBaquetas(naylaContext,move,frame,naylaLeft)
-    if(charging)drawNaylaEyes(naylaContext,frame,naylaLeft,elapsed,eyeFlash&&!reducedNaylaMotion.matches)
-    if(eyeFlash&&elapsed>=flashMoment&&!flashTriggered){
-      flashTriggered=true
-      naylaRivalPortrait.classList.add('nayla-flash-hit')
-      $('nayla-rival-state').hidden=false
-    }
-    if(eyeFlash&&!reducedNaylaMotion.matches)naylaFlashPanel.style.opacity=String(.42*flashEnvelope(elapsed))
-    if(elapsed<duration)naylaFrame=requestAnimationFrame(draw)
-    else clearNaylaFlash()
-  }
-  naylaFrame=requestAnimationFrame(draw)
-}
-naylaMove.onchange=playNaylaPreview
-$('nayla-replay').onclick=playNaylaPreview
-$('nayla-direction').onclick=()=>{
-  naylaLeft=!naylaLeft
-  $('nayla-direction').textContent=naylaLeft?'Mirando a la izquierda':'Mirando a la derecha'
-  void playNaylaPreview()
-}
-
-function showVersus(step){
-  stopNaylaPreview()
-  const isFighter=step==='fighters'
-  const isStage=step==='stages'
-  versusMenu.dataset.step=step
-  $('fighter-grid').hidden=!isFighter
-  $('stage-grid').hidden=!isStage
-  $('costume-picker').hidden=false
-  $('choose-stage').hidden=!isFighter
-  $('confirm-versus').hidden=step!=='ready'
-  $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
+function showVersus(){
+  const card=$('fighter-grid').querySelector('[data-fighter="'+selectedFighter+'"]')
   $('roster-status').hidden=true
-  for(const card of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
-    card.setAttribute('aria-pressed',String(card.dataset.fighter===selectedFighter))
+  $('costume-picker').hidden=false
+  $('confirm-versus').hidden=false
+  for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
+    button.setAttribute('aria-pressed',String(button===card))
   }
   showFighterPortrait('left',selectedFighter)
   showFighterPortrait('right',rivalFighter())
   showCostumes()
-  const stage=stages.find(b=>b.dataset.stage===selectedArena.value)
-  if(stage)versusMenu.style.setProperty('--versus-stage','url("'+stage.dataset.backdrop+'")')
-  const active=isFighter?$('fighter-grid').querySelector('[data-fighter="'+selectedFighter+'"]'):
-    isStage?stage:$('confirm-versus')
-  active?.focus()
+  versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[selectedArena.value]+'")')
+  card.focus()
 }
 $('play').onclick=()=>{
   void fullscreen()
   $('intro').hidden=true
   versusMenu.hidden=false
-  showVersus('fighters')
+  showVersus()
   menuTick(true)
   syncMenuMusic()
 }
-$('choose-stage').onclick=()=>showVersus('stages')
 for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
   button.onclick=()=>{
     selectedFighter=button.dataset.fighter
-    if(selectedFighter==='aria')selectedArena.querySelector('[data-value="cloud"]').click()
-    showVersus('fighters')
+    const arena=selectedFighter==='aria'?'cloud':selectedFighter==='nayla'?'studio':null
+    if(arena)selectedArena.querySelector('[data-value="'+arena+'"]').click()
+    showVersus()
   }
 }
 for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')){
@@ -550,38 +447,19 @@ for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')
     const id=button.dataset.previewFighter
     $('fighter-grid').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
     button.setAttribute('aria-pressed','true')
-    stopNaylaPreview()
     showFighterPortrait('left',id)
-    if(id==='nayla'){
-      naylaPreview.hidden=false
-      $('select-left-portrait').hidden=true
-      void playNaylaPreview()
-    }
     $('costume-picker').hidden=true
-    $('choose-stage').hidden=true
+    $('confirm-versus').hidden=true
     const status=$('roster-status')
-    status.textContent=id==='nayla'?'Nayla · Vista previa de movimientos':fighterNames[id]+' · En preparación'
+    status.textContent=fighterNames[id]+' · En preparación'
     status.hidden=false
   }
 }
-for(const button of stages){
-  button.onpointerenter=()=>versusMenu.style.setProperty('--versus-stage','url("'+button.dataset.backdrop+'")')
-  button.onfocus=button.onpointerenter
-  button.onclick=()=>{
-    selectedArena.querySelector('[data-value="'+button.dataset.stage+'"]').click()
-    showVersus('ready')
-  }
-}
 $('versus-back').onclick=()=>{
-  if(versusMenu.dataset.step==='ready')showVersus('stages')
-  else if(versusMenu.dataset.step==='stages')showVersus('fighters')
-  else {
-    stopNaylaPreview()
-    versusMenu.hidden=true
-    syncMenuMusic()
-    $('intro').hidden=false
-    $('play').focus()
-  }
+  versusMenu.hidden=true
+  syncMenuMusic()
+  $('intro').hidden=false
+  $('play').focus()
 }
 function startRound() {
   updateFighterHud()
@@ -590,7 +468,7 @@ function startRound() {
   liveRematch=0
   endEffect=0
   endIdle=0
-  warmBattleArt(match.arena)
+  warmBattleArt(match.arena,match.fighters)
   document.querySelector('main').dataset.arena=match.arena
   clear()
   countdown=GO_TIME
@@ -746,7 +624,7 @@ function loop(now){
       countdown=Math.max(0,GO_TIME-position)
       counter.textContent=position>=GO_TIME?'GO':position>=1.90?'3':position>=1.10?'2':'1'
       match.players.forEach((p,i)=>{
-        if(!['aria','joziel'].includes(match.fighters?.[i]))return
+        if(!['aria','joziel','nayla'].includes(match.fighters?.[i]))return
         p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
         p.frame=countdown===0?0:countdown>.52?position:.52-countdown
       })
@@ -798,7 +676,8 @@ function loop(now){
     setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(2-p.wins))
   }
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
-  const readiness=projectileReady?'Lanzar proyectil':'Lanzar proyectil: mantén Recargar para recuperar energía'
+  const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
+  const readiness=projectileReady?fireLabel:fireLabel+': mantén Recargar para recuperar energía'
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))

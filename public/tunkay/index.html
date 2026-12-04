@@ -19,53 +19,6 @@
     <img id="select-left-portrait" src="./brand/joziel-portrait.webp" alt="">
     <strong id="select-left-name">Joziel</strong>
     <img id="select-left-logo" class="select-fighter-logo" src="./brand/aria.webp" alt="Aria" hidden>
-    <div id="nayla-preview" hidden>
-      <canvas id="nayla-motion" width="192" height="192" aria-label="Animación de Nayla"></canvas>
-      <label for="nayla-move">Movimiento</label>
-      <select id="nayla-move">
-        <option value="idle">Reposo</option><option value="walk">Caminar</option>
-        <option value="backwalk">Caminar hacia atrás</option><option value="run">Carrera</option>
-        <option value="brake">Frenado</option><option value="backdash">Retroceso rápido</option>
-        <option value="crouch">Agacharse</option><option value="jump">Salto normal</option>
-        <option value="short-hop">Salto corto</option><option value="double-jump">Doble salto</option>
-        <option value="landing">Aterrizaje</option><option value="jab">Puño ligero</option>
-        <option value="heavy-punch">Puño fuerte</option><option value="light-kick">Patada ligera</option><option value="heavy-kick">Patada alta fuerte</option>
-        <option value="crouch-punch">Puño agachada</option>
-        <option value="sweep">Barrida</option>
-        <option value="spinning-kick">Patada giratoria</option>
-        <option value="air-kick">Patada aérea</option>
-        <option value="air-punch">Puño aéreo</option>
-        <option value="slide-attack">Patada deslizante</option>
-        <option value="uppercut">Puño ascendente</option>
-        <option value="combo">Combo</option>
-        <option value="standing-guard">Guardia de pie</option>
-        <option value="crouch-guard">Guardia agachada</option>
-        <option value="forward-roll">Rodar hacia delante</option>
-        <option value="backward-roll">Rodar hacia atrás</option>
-        <option value="dodge">Esquiva lateral</option>
-        <option value="counter">Contraataque</option>
-        <option value="throw">Agarre y lanzamiento</option>
-        <option value="hurt-body">Golpe al abdomen</option>
-        <option value="hurt-face">Golpe al rostro</option>
-        <option value="air-hit">Daño en el aire</option>
-        <option value="front-knockdown">Caída boca abajo</option>
-        <option value="back-knockdown">Caída de espaldas</option>
-        <option value="front-recovery">Levantarse boca abajo</option>
-        <option value="back-recovery">Levantarse de espaldas</option>
-        <option value="ko">Derrota definitiva</option>
-        <option value="stick-trick">Pirueta con la baqueta</option>
-        <option value="hair-adjustment">Acomodarse el cabello</option>
-        <option value="combat-ready">Postura de combate</option>
-        <option value="intro">Entrada</option>
-        <option value="victory">Victoria</option>
-        <option value="energy-charge">Recarga</option>
-        <option value="eye-flash">Destello de ojos</option>
-        <option value="drumroll">Redoble de dos baquetas</option>
-        <option value="drumstick-throw">Baqueta de ida y vuelta</option>
-      </select>
-      <button id="nayla-direction" type="button">Mirando a la derecha</button>
-      <button id="nayla-replay" type="button">Reproducir</button>
-    </div>
     <div id="costume-picker" class="costume-picker" hidden>
       <canvas id="costume-preview" width="192" height="192" aria-hidden="true"></canvas>
       <div class="costume-controls">
@@ -81,20 +34,16 @@
       <button type="button" data-fighter="joziel" aria-label="Joziel"><img class="roster-face" src="./brand/joziel-portrait.webp" alt=""><img class="roster-logo" src="./brand/joziel.webp" alt=""></button>
       <button type="button" data-fighter="black" aria-label="Black"><img class="roster-face black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="roster-logo">Black</span></button>
       <button type="button" data-fighter="aria" aria-label="Aria"><img class="roster-face" src="./brand/aria-digital-portrait.webp" alt=""><img class="roster-logo" src="./brand/aria.webp" alt=""></button>
-      <button type="button" data-preview-fighter="nayla" aria-label="Nayla · Vista previa de movimientos"><img class="roster-face" src="./brand/nayla-portrait.webp" alt=""><img class="roster-logo" src="./brand/nayla.webp" alt=""></button>
+      <button type="button" data-fighter="nayla" aria-label="Nayla"><img class="roster-face" src="./brand/nayla-portrait.webp" alt=""><img class="roster-logo" src="./brand/nayla.webp" alt=""></button>
       <button type="button" data-preview-fighter="lore" aria-label="Lore · En preparación"><img class="roster-face" src="./brand/lore-portrait.webp" alt=""><img class="roster-logo" src="./brand/lore.webp" alt=""></button>
       <button type="button" class="empty-slot" aria-label="Casilla 6 vacía" disabled></button>
     </div>
     <p id="roster-status" role="status" hidden></p>
-    <div id="stage-grid" class="stage-grid" aria-label="Arenas disponibles" hidden><button type="button" data-stage="bridge" data-backdrop="./arena.webp"><img src="./arena.webp" alt=""><span>Puente de Joziel</span></button><button type="button" data-stage="cloud" data-backdrop="./aria-cloud.webp"><img src="./aria-cloud.webp" alt=""><span>Nube de Aria</span></button><button type="button" data-stage="studio" data-backdrop="./nayla-studio.webp"><img src="./nayla-studio.webp" alt=""><span>Estudio de Nayla</span></button></div>
-    <button id="choose-stage" type="button">Elegir arena</button>
     <button id="confirm-versus" type="button" hidden>Pelear</button>
     <button id="versus-back" type="button">Volver</button>
   </div>
   <div class="versus-portrait adversary">
     <img id="select-right-portrait" class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
-    <span id="nayla-flash-panel" aria-hidden="true"></span>
-    <span id="nayla-rival-state" role="status" hidden>Aturdido</span>
     <strong id="select-right-name">Black</strong>
     <img id="select-right-logo" class="select-fighter-logo" alt="" hidden>
   </div>
@@ -119,5 +68,5 @@
 </nav>
 <button type="button" id="music-retry" hidden>Activar música</button>
 <div id="result" class="result" hidden><strong id="verdict"></strong><button id="next">Siguiente ronda</button></div>
-<dialog id="options"><h2>Opciones</h2><fieldset id="arena-choice" class="option-choices"><legend>Arena</legend><button type="button" data-value="bridge" aria-pressed="true">Puente de Joziel</button><button type="button" data-value="cloud" aria-pressed="false">Nube de Aria</button><button type="button" data-value="studio" aria-pressed="false">Estudio de Nayla</button></fieldset><fieldset id="control-mode" class="option-choices"><legend>Control</legend><button type="button" data-value="touch" aria-pressed="true">Táctil y teclado</button><button type="button" data-value="gamepad" aria-pressed="false">Mando Bluetooth o USB</button><button type="button" data-value="live" aria-pressed="false">En vivo · IA contra IA</button></fieldset><div id="rumble-setting"><button id="rumble" type="button" aria-pressed="true">Vibración activada</button></div><p id="pad-status" role="status"></p><fieldset id="duration" class="option-choices"><legend>Tiempo</legend><button type="button" data-value="99" aria-pressed="true">99</button><button type="button" data-value="60" aria-pressed="false">60</button><button type="button" data-value="45" aria-pressed="false">45</button></fieldset><fieldset id="effects" class="option-choices"><legend>Ambiente</legend><button type="button" data-value="storm" aria-pressed="true">Tormenta clara</button><button type="button" data-value="night" aria-pressed="false">Noche oscura</button><button type="button" data-value="off" aria-pressed="false">Sin efectos animados</button></fieldset><p>Teclado · ← → mover · ↑ saltar · X puño · V puño fuerte · B patada baja · N patada alta · C recargar · Z proyectil</p><p>Aria y Joziel · Abajo + Z esquiva o rueda con dirección · C + V agarre · C + N combo · Abajo + V ascendente</p><form method="dialog"><button id="full" type="button">Pantalla completa</button><button id="close-options">Reanudar</button><button id="restart" type="button">Reiniciar pelea</button></form></dialog>
+<dialog id="options"><h2>Opciones</h2><fieldset id="arena-choice" class="option-choices"><legend>Arena</legend><button type="button" data-value="bridge" aria-pressed="true">Puente de Joziel</button><button type="button" data-value="cloud" aria-pressed="false">Nube de Aria</button><button type="button" data-value="studio" aria-pressed="false">Estudio de Nayla</button></fieldset><fieldset id="control-mode" class="option-choices"><legend>Control</legend><button type="button" data-value="touch" aria-pressed="true">Táctil y teclado</button><button type="button" data-value="gamepad" aria-pressed="false">Mando Bluetooth o USB</button><button type="button" data-value="live" aria-pressed="false">En vivo · IA contra IA</button></fieldset><div id="rumble-setting"><button id="rumble" type="button" aria-pressed="true">Vibración activada</button></div><p id="pad-status" role="status"></p><fieldset id="duration" class="option-choices"><legend>Tiempo</legend><button type="button" data-value="99" aria-pressed="true">99</button><button type="button" data-value="60" aria-pressed="false">60</button><button type="button" data-value="45" aria-pressed="false">45</button></fieldset><fieldset id="effects" class="option-choices"><legend>Ambiente</legend><button type="button" data-value="storm" aria-pressed="true">Tormenta clara</button><button type="button" data-value="night" aria-pressed="false">Noche oscura</button><button type="button" data-value="off" aria-pressed="false">Sin efectos animados</button></fieldset><p>Teclado · ← → mover · ↑ saltar · X puño · V puño fuerte · B patada baja · N patada alta · C recargar · Z proyectil</p><p>Nayla · Z lanza la baqueta · C + Z activa el destello</p><p>Aria, Joziel y Nayla · Abajo + Z esquiva o rueda con dirección · C + V agarre · C + N combo · Abajo + V ascendente</p><form method="dialog"><button id="full" type="button">Pantalla completa</button><button id="close-options">Reanudar</button><button id="restart" type="button">Reiniciar pelea</button></form></dialog>
 </main><script type="module" src="./main.mjs"></script></body></html>

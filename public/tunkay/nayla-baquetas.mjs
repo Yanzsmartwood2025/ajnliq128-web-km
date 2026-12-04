@@ -76,7 +76,7 @@ export function drawReturningBaqueta(ctx,milliseconds,left){
   drawFlyingStick(ctx,left?192-x:x,y,spin,25)
 }
 
-function drawFlyingStick(ctx,x,y,angle,length){
+export function drawFlyingStick(ctx,x,y,angle,length){
   if(!flyingStick?.naturalWidth){
     drawStick(ctx,x,y,angle,length)
     return
