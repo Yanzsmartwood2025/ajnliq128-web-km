@@ -176,3 +176,9 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #nayla-preview canvas{height:100%;width:100%;min-height:0;object-fit:contain}
 #nayla-preview select,#nayla-preview button{max-width:100%;font:inherit;color:#fff;background:#14283bec;border:1px solid #8ab3d2;border-radius:5px;padding:3px 5px;min-height:24px}
 #nayla-preview select:focus-visible{outline:2px solid #9bdeff}
+
+#nayla-flash-panel{position:absolute;inset:6% 1% 18%;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#fff 3%,#d5ecff6e 35%,transparent 68%);z-index:1}
+#nayla-rival-state{position:absolute;bottom:19%;z-index:2;padding:.2em .55em;border:1px solid #c8ecff;border-radius:6px;background:#102535e8;color:#fff;font:650 clamp(11px,3vmin,16px)/1.3 system-ui}
+.nayla-flash-hit{animation:nayla-flash-hit .65s ease-out}
+@keyframes nayla-flash-hit{0%{translate:4% 0;opacity:.4}35%{translate:2% 0;opacity:.65}100%{translate:0 0;opacity:1}}
+@media(prefers-reduced-motion:reduce){.nayla-flash-hit{animation:none}}

@@ -24,6 +24,8 @@ const anchors={
   'slide-attack':[[39,52],[35,58],[36,62],[36,55],[55,53],[61,58],[68,62],[54,55]],
   uppercut:[[42,50],[42,54],[42,49],[42,50],[54,50],[55,54],[55,49],[54,50]],
   combo:[[38,50],[37,50],[39,49],[42,50],[57,50],[58,50],[57,49],[54,50]],
+  'energy-charge':[[41,50],[42,50],[42,50],[41,50],[54,50],[55,50],[55,50],[53,50]],
+  drumroll:[[36,51],[38,50],[38,49],[39,49],[59,52],[57,51],[57,51],[56,50]],
   'standing-guard':[[42,50],[42,50],[42,53],[42,50],[54,50],[55,50],[54,53],[54,50]]
 }
 
@@ -94,4 +96,20 @@ export function drawBaquetaFlourish(ctx,elapsed,left){
   const reach=Math.max(0,(t-.58)/.42)
   const x=left?70-37*reach:120+23*reach
   drawFlyingStick(ctx,x,55+5*reach-21*arc,(left?-1:1)*(Math.PI*.25+t*Math.PI*6),24)
+}
+
+const drumrollSticks=[
+  {release:220,flight:800,handX:132,handY:55,reach:46,lift:23,turns:4},
+  {release:425,flight:790,handX:122,handY:77,reach:48,lift:13,turns:-3}
+]
+
+export function drawBaquetaDrumroll(ctx,elapsed,left){
+  const facing=left?-1:1
+  for(const {release,flight,handX,handY,reach,lift,turns} of drumrollSticks){
+    const phase=(elapsed-release)/flight
+    if(phase<0||phase>=1)continue
+    const arc=Math.sin(Math.PI*phase)
+    const x=handX+reach*arc
+    drawFlyingStick(ctx,left?192-x:x,handY-lift*arc,facing*phase*turns*2*Math.PI,23)
+  }
 }

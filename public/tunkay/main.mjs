@@ -1,4 +1,5 @@
-import {drawStowedBaquetas,drawReturningBaqueta,drawBaquetaFlourish,loadFlyingBaqueta} from './nayla-baquetas.mjs'
+import {drawNaylaEyes,flashMoment,flashEnvelope} from './nayla-eyes.mjs'
+import {drawStowedBaquetas,drawReturningBaqueta,drawBaquetaFlourish,drawBaquetaDrumroll,loadFlyingBaqueta} from './nayla-baquetas.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
@@ -423,7 +424,18 @@ let naylaFrame
 let naylaRequest=0
 let naylaLeft=false
 
+const naylaFlashPanel=$('nayla-flash-panel')
+const naylaRivalPortrait=$('select-right-portrait')
+const reducedNaylaMotion=matchMedia('(prefers-reduced-motion: reduce)')
+
+function clearNaylaFlash(){
+  naylaFlashPanel.style.opacity='0'
+  naylaRivalPortrait.classList.remove('nayla-flash-hit')
+  $('nayla-rival-state').hidden=true
+}
+
 function stopNaylaPreview(){
+  clearNaylaFlash()
   naylaRequest++
   cancelAnimationFrame(naylaFrame)
   naylaPreview.hidden=true
@@ -433,14 +445,18 @@ function stopNaylaPreview(){
 async function playNaylaPreview(){
   const request=++naylaRequest
   cancelAnimationFrame(naylaFrame)
+  clearNaylaFlash()
   const move=naylaMove.value
-  if(move==='drumstick-throw'||move==='stick-trick')void loadFlyingBaqueta().catch(()=>{})
-  if(!naylaImages.has(move)){
+  const eyeFlash=move==='eye-flash'
+  const charging=move==='energy-charge'||eyeFlash
+  const sheet=eyeFlash?'energy-charge':move
+  if(move==='drumstick-throw'||move==='stick-trick'||move==='drumroll')void loadFlyingBaqueta().catch(()=>{})
+  if(!naylaImages.has(sheet)){
     const image=new Image()
-    image.src='./sprites/nayla-preview/'+move+'.webp'
-    naylaImages.set(move,image)
+    image.src='./sprites/nayla-preview/'+sheet+'.webp'
+    naylaImages.set(sheet,image)
   }
-  const image=naylaImages.get(move)
+  const image=naylaImages.get(sheet)
   try{await image.decode()}catch{
     if(request===naylaRequest){
       stopNaylaPreview()
@@ -453,18 +469,31 @@ async function playNaylaPreview(){
   const frameMs=naylaFrameMs[move]??110
   const throwsBaqueta=move==='drumstick-throw'
   const flourishesBaqueta=move==='stick-trick'
-  const duration=throwsBaqueta?1100:flourishesBaqueta?1200:frameMs*4
+  const rollsBaquetas=move==='drumroll'
+  const duration=throwsBaqueta?1100:flourishesBaqueta?1200:rollsBaquetas?1320:eyeFlash?1740:charging?1280:frameMs*4
+  let flashTriggered=false
   const draw=now=>{
     const elapsed=Math.max(0,now-start)
     const frame=throwsBaqueta
       ? elapsed<120?0:elapsed<240?1:elapsed<990?2:0
+      : rollsBaquetas?elapsed<130?0:elapsed<220?1:elapsed<850?2:3
+      : charging?Math.min(3,Math.floor(elapsed/180))
       : Math.min(3,Math.floor(elapsed/(flourishesBaqueta?255:frameMs)))
     naylaContext.clearRect(0,0,192,192)
     naylaContext.drawImage(image,frame*192,naylaLeft?192:0,192,192,0,0,192,192)
     if(throwsBaqueta)drawReturningBaqueta(naylaContext,elapsed,naylaLeft)
     else if(flourishesBaqueta)drawBaquetaFlourish(naylaContext,elapsed,naylaLeft)
+    else if(rollsBaquetas&&frame>0)drawBaquetaDrumroll(naylaContext,elapsed,naylaLeft)
     else drawStowedBaquetas(naylaContext,move,frame,naylaLeft)
+    if(charging)drawNaylaEyes(naylaContext,frame,naylaLeft,elapsed,eyeFlash&&!reducedNaylaMotion.matches)
+    if(eyeFlash&&elapsed>=flashMoment&&!flashTriggered){
+      flashTriggered=true
+      naylaRivalPortrait.classList.add('nayla-flash-hit')
+      $('nayla-rival-state').hidden=false
+    }
+    if(eyeFlash&&!reducedNaylaMotion.matches)naylaFlashPanel.style.opacity=String(.42*flashEnvelope(elapsed))
     if(elapsed<duration)naylaFrame=requestAnimationFrame(draw)
+    else clearNaylaFlash()
   }
   naylaFrame=requestAnimationFrame(draw)
 }
