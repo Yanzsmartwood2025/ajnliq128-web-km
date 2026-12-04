@@ -337,21 +337,15 @@ const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'
 let selectedFighter='joziel'
+let selectedRival=null
 const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
-const rivalPicker=$('rival-picker')
-for(const card of fighterCards){
-  const id=card.dataset.fighter
-  rivalPicker.add(new Option(fighterNames[id],id))
-}
 const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
-const rivalFighter=()=>rivalPicker.value==='auto' ? (selectedFighter==='joziel'?'black':'joziel') : rivalPicker.value
 function prepareFight(){
-  const rival=rivalFighter()
   const fight=createMatch(Number($('duration').value),selectedArena.value)
-  fight.fighters=[selectedFighter,rival]
-  fight.costumes=[selectedTone(selectedFighter),defaultTone(rival)]
+  fight.fighters=[selectedFighter,selectedRival]
+  fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
   return fight
 }
 function updateFighterHud(){
@@ -449,26 +443,36 @@ function showCostumes(){
   toneSlider.value=selectedTone(selectedFighter)
   previewTone()
 }
-function showVersus(){
-  const card=$('fighter-grid').querySelector('[data-fighter="'+selectedFighter+'"]')
-  $('roster-status').hidden=true
-  $('costume-picker').hidden=false
-  $('confirm-versus').hidden=false
+const selectingRival=()=>versusMenu.dataset.step==='rival'
+function showVersus(preview=null){
+  const rivalStep=selectingRival()
+  const rival=rivalStep ? preview??selectedRival : null
+  const status=$('roster-status')
+  $('select-heading').textContent=rivalStep?'Elige a tu rival':'Elige tu luchador'
+  status.hidden=!preview
+  status.textContent=preview?fighterNames[preview]+' · En preparación':''
+  $('costume-picker').hidden=Boolean(preview&&!rivalStep)
+  $('confirm-versus').hidden=!selectedRival||Boolean(preview)
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
-    button.setAttribute('aria-pressed',String(button===card))
+    const pressed=preview ? button.dataset.previewFighter===preview
+      : rivalStep && button.dataset.fighter===selectedRival
+    button.setAttribute('aria-pressed',String(pressed))
   }
-  showFighterPortrait('left',selectedFighter)
-  showFighterPortrait('right',rivalFighter())
-  showCostumes()
+  showFighterPortrait('left',!rivalStep&&preview?preview:selectedFighter)
+  $('rival-preview').hidden=!rival
+  if(rival)showFighterPortrait('right',rival)
+  if(!$('costume-picker').hidden)showCostumes()
   versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[selectedArena.value]+'")')
-  card.focus()
 }
 function openRoster() {
   paused=true
   $('intro').hidden=true
   $('result').hidden=true
   versusMenu.hidden=false
+  versusMenu.dataset.step='fighter'
+  selectedRival=null
   showVersus()
+  $('select-heading').focus()
   clear()
   syncActivity()
   menuTick(true)
@@ -478,36 +482,39 @@ $('play').onclick=()=>{
   void fullscreen()
   openRoster()
 }
-rivalPicker.onchange=()=>{
-  const rival=rivalFighter()
-  showFighterPortrait('right',rival)
-  announceSelection(rival)
-}
 for(const button of fighterCards){
   button.onclick=()=>{
-    selectedFighter=button.dataset.fighter
-    announceSelection(selectedFighter)
-    const arena=selectedFighter==='aria'?'cloud':selectedFighter==='nayla'?'studio':null
+    const id=button.dataset.fighter
+    announceSelection(id)
+    if(selectingRival()){
+      selectedRival=id
+      showVersus()
+      return
+    }
+    selectedFighter=id
+    const arena=id==='aria'?'cloud':id==='nayla'?'studio':null
     if(arena)selectedArena.querySelector('[data-value="'+arena+'"]').click()
+    versusMenu.dataset.step='rival'
     showVersus()
+    $('select-heading').focus()
   }
 }
 for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')){
   button.onclick=()=>{
     const id=button.dataset.previewFighter
     announceSelection(id)
-    $('fighter-grid').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
-    button.setAttribute('aria-pressed','true')
-    showFighterPortrait('left',id)
-    $('costume-picker').hidden=true
-    $('confirm-versus').hidden=true
-    const status=$('roster-status')
-    status.textContent=fighterNames[id]+' · En preparación'
-    status.hidden=false
+    showVersus(id)
   }
 }
 $('versus-back').onclick=()=>{
   selectionVoice.pause()
+  if(selectingRival()){
+    versusMenu.dataset.step='fighter'
+    selectedRival=null
+    showVersus()
+    $('select-heading').focus()
+    return
+  }
   versusMenu.hidden=true
   syncMenuMusic()
   $('intro').hidden=false
@@ -540,6 +547,7 @@ function startRound() {
 }
 $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
+  if(!selectedRival||$('confirm-versus').hidden)return
   selectionVoice.pause()
   try {
     audio=menuAudio??new (window.AudioContext || window.webkitAudioContext)()

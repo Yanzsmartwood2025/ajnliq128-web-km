@@ -14,7 +14,7 @@
     </div>
   </div>
 </div>
-<section id="versus-menu" class="versus-menu" data-step="fighters" aria-label="Selección de combate" hidden>
+<section id="versus-menu" class="versus-menu" data-step="fighter" aria-label="Selección de combate" hidden>
   <div class="versus-portrait contender">
     <img id="select-left-portrait" src="./brand/joziel-portrait.webp" alt="">
     <strong id="select-left-name">Joziel</strong>
@@ -29,7 +29,7 @@
     </div>
   </div>
   <div class="versus-center">
-    <h1 id="select-heading">Elige tu luchador</h1>
+    <h1 id="select-heading" tabindex="-1">Elige tu luchador</h1>
     <div id="fighter-grid" class="fighter-grid" aria-label="Luchadores">
       <button type="button" data-fighter="joziel" aria-label="Joziel"><img class="roster-face" src="./brand/joziel-portrait.webp" alt=""><img class="roster-logo" src="./brand/joziel.webp" alt=""></button>
       <button type="button" data-fighter="black" aria-label="Black"><img class="roster-face black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="roster-logo">Black</span></button>
@@ -39,15 +39,12 @@
       <button type="button" data-preview-fighter="beat" aria-label="Beat · En preparación"><img class="roster-face" src="./brand/beat-portrait.webp" alt=""><span class="roster-logo">Beat</span></button>
     </div>
     <p id="roster-status" role="status" hidden></p>
-    <label class="rival-picker">Rival
-      <select id="rival-picker"><option value="auto">Automático</option></select>
-    </label>
     <button id="confirm-versus" type="button" hidden>Pelear</button>
     <button id="versus-back" type="button">Volver</button>
   </div>
-  <div class="versus-portrait adversary">
-    <img id="select-right-portrait" class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
-    <strong id="select-right-name">Black</strong>
+  <div id="rival-preview" class="versus-portrait adversary" hidden>
+    <img id="select-right-portrait" alt="">
+    <strong id="select-right-name"></strong>
     <img id="select-right-logo" class="select-fighter-logo" alt="" hidden>
   </div>
 </section>
