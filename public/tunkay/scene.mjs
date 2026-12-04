@@ -1,6 +1,10 @@
 import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
 
 const tracks = {
+  'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
+  intro:{stem:'intro',frames:[0,1,2,3],fps:4,once:true},
+  ready:{stem:'ready',frames:[0,1,2,3],fps:8,once:true},
+  victory:{stem:'victory',frames:[0,1,2,3],fps:5,once:true},
   idle: { stem:'idle-gesture', frames:[0,1,2,3,2,1], fps:2.5 },
   backstep: {stem:'backstep',frames:[0,1,2,3],fps:9},
   run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10] },
@@ -52,7 +56,7 @@ function fighterSprite(stem,side,fighter='joziel'){
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
-  for(const side of ['left','right'])for(const stem of ['idle','idle-gesture','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
+  for(const side of ['left','right'])for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge','hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
@@ -347,6 +351,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
   if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),p.x-92,feetY-178,184,178)
   else ctx.drawImage(img,sx,sy,w,h,p.x-92,feetY-178,184,178)
+  if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73
     if(aura>0){
@@ -863,5 +868,34 @@ function drawBraid(ctx,x,feet,dir,time,portal){
   ctx.lineWidth=3.1
   ctx.strokeStyle='#72edec'
   ctx.stroke()
+  ctx.restore()
+}
+
+
+function drawIdleFlame(ctx,p,feet){
+  const t=p.frame
+  const transfer=Math.max(0,Math.min(1,(t-.46)/.43))
+  const x=p.x+p.facing*(38-75*transfer)
+  const y=feet-80-Math.sin(Math.PI*transfer)*22
+  const opacity=Math.min(1,t*9,Math.max(0,(1.37-t)*7))
+  const sway=Math.sin(t*32)*2
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalAlpha=opacity
+  const halo=ctx.createRadialGradient(0,0,0,0,0,19)
+  halo.addColorStop(0,'#4cdeffcc')
+  halo.addColorStop(1,'#148dff00')
+  ctx.fillStyle=halo
+  ctx.fillRect(-20,-20,40,40)
+  ctx.fillStyle='#29a8ff'
+  ctx.beginPath()
+  ctx.moveTo(0,7)
+  ctx.bezierCurveTo(-10,5,-9,-4,sway-2,-14)
+  ctx.bezierCurveTo(sway+2,-5,11,2,0,7)
+  ctx.fill()
+  ctx.fillStyle='#d1faff'
+  ctx.beginPath()
+  ctx.ellipse(0,1,3,6,-sway*.13,0,Math.PI*2)
+  ctx.fill()
   ctx.restore()
 }

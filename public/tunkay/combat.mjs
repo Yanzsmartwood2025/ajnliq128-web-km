@@ -54,9 +54,9 @@ export function tick(match, commands, dt) {
   if (match.result !== null) {
     if (match.players.some(p => p.wins >= 2)) {
       match.players.forEach((p,i)=>{
-        if (match.fighters?.[i]!=='aria') return
-        if (match.result===i) setPose(p,'victory',dt)
-        else if(p.hp===0) setPose(p,'ko',dt)
+        const fighter=match.fighters?.[i]
+        if (match.result===i && (fighter==='aria' || fighter==='joziel')) setPose(p,'victory',dt)
+        else if(fighter==='aria' && p.hp===0) setPose(p,'ko',dt)
       })
       return
     }
@@ -282,6 +282,12 @@ export function tick(match, commands, dt) {
       if (state === 'idle' && aria && p.state === 'idle' && p.frame >= 4.8) {
         p.lastIdleGesture=p.lastIdleGesture==='idle-phone'?'idle-hair':'idle-phone'
         state=p.lastIdleGesture
+      }
+      const joziel=match.fighters?.[i]==='joziel'
+      if(state==='idle' && joziel && p.state==='idle-flame' && p.frame<1.36)state='idle-flame'
+      if(state==='idle' && joziel && p.state==='idle' && p.frame>=4.8){
+        p.useFlame=!p.useFlame
+        state=p.useFlame?'idle-flame':'idle-gesture'
       }
       if (state === 'idle' && !aria && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
