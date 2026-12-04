@@ -1,5 +1,6 @@
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
+import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
 
 const tracks={
   walk:'walk',run:'run','run-stop':'brake',backstep:'backwalk',backdash:'backdash',
@@ -19,6 +20,7 @@ const tracks={
 }
 const loops={idle:5,walk:9,run:13,backwalk:10}
 const sheets=new Map()
+const spriteScale=fighterSpriteScale('nayla')
 
 export function naylaSheet(move){
   if(!sheets.has(move)){
@@ -46,7 +48,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
   const left=p.facing<0
-  const flipRow=left?192:0
+  const flipRow=left?SPRITE_CELL:0
   if(!image.complete||!image.naturalWidth){
     image=naylaSheet('idle')
     if(!image.complete||!image.naturalWidth)return
@@ -55,14 +57,15 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   const charge=p.state==='charge'?Math.min(1,.22+p.frame*2.6):
     p.state==='charge-release'?Math.max(0,1-p.frame/.33)*(p.releasePose??0)/6:0
   if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,false)
-  const tile=filteredFrame(image,frame+(left?4:0),frame*192,flipRow,tone)
+  const tile=filteredFrame(image,frame+(left?4:0),frame*SPRITE_CELL,flipRow,tone)
+  const center=SPRITE_CELL/2
   ctx.save()
-  ctx.translate(p.x,feetY-92)
+  ctx.translate(p.x,feetY-(spriteScale.soleRow-center)*spriteScale.y)
   if(rotation)ctx.rotate(rotation)
-  ctx.translate(-100,-92)
-  const sx=tile?0:frame*192,sy=tile?0:flipRow
-  ctx.drawImage(tile??image,sx,sy,192,192,0,0,200,192)
-  ctx.scale(200/192,1)
+  ctx.scale(spriteScale.x,spriteScale.y)
+  ctx.translate(-center,-center)
+  const sx=tile?0:frame*SPRITE_CELL,sy=tile?0:flipRow
+  ctx.drawImage(tile??image,sx,sy,SPRITE_CELL,SPRITE_CELL,0,0,SPRITE_CELL,SPRITE_CELL)
   drawStowedBaquetas(ctx,move,frame,left)
   if(move==='stick-trick')drawBaquetaFlourish(ctx,p.frame*1000,left)
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')

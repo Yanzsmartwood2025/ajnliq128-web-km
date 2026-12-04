@@ -4,6 +4,7 @@ import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
 import { makeCamera, renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
+import { fighterHeightCm } from './fighter-scale.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
@@ -326,6 +327,10 @@ async function announceResult(matchAtResult,ids){
   }
 }
 const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria',nayla:'Nayla',lore:'Lore',beat:'Beat'}
+$('fighter-heights').textContent=Object.entries(fighterNames)
+  .filter(([id])=>fighterHeightCm(id)!==undefined)
+  .map(([id,name])=>name+' '+fighterHeightCm(id)+' cm')
+  .join(' · ')
 const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'

@@ -1,8 +1,18 @@
 # Escala y fluidez de sprites en Tunkay
 
-Cada fotograma de un luchador ocupa una celda de **192 × 192 píxeles**. El motor dibuja una caja de altura fija de **178 unidades**, con **218 de ancho para Aria** y **160 para Joziel y Black**. Las cifras son de la caja completa, incluido el espacio transparente. La silueta, extensión de brazos y piernas y pelo ocupan el espacio que necesite la pose.
+La estatura nominal se mide desde la coronilla hasta las suelas en una pose erguida, sin contar pelo elevado, sombras ni efectos.
 
-El pivote queda en el centro horizontal, junto a la parte inferior de la celda. En poses de apoyo, las suelas deben llegar a la línea inferior con una tolerancia de uno o dos píxeles. En salto, caída o carrera con fase aérea, la separación del suelo forma parte del movimiento. No redimensionar cuadros individualmente para igualar su silueta. La cámara y las físicas mueven el personaje como un todo.
+| Luchador | Estatura |
+| --- | ---: |
+| Joziel | 150 cm |
+| Black, que usa el atlas de Joziel | 150 cm |
+| Aria | 170 cm |
+| Nayla | 175 cm |
+| Lore y Beat | Por calibrar al integrar sus sprites |
+
+El motor convierte cada centímetro nominal a 0,94 unidades de escenario. Cada celda mide **192 × 192 px**. Para calibrar un luchador, mide su silueta erguida en el atlas, anota esa altura y la fila de apoyo en `public/tunkay/fighter-scale.mjs`. La escala de una secuencia se aplica a toda la hoja. Revisa transiciones hacia y desde reposo para evitar que un cambio de atlas parezca un cambio de tamaño.
+
+El pivote se mantiene centrado entre ambos lados de la celda y se ancla al suelo en la fila de las suelas. Deja una tolerancia de uno o dos píxeles en las posturas de apoyo. En salto, caída o carrera con fase aérea, la separación del suelo forma parte del movimiento. La pose, el pelo y el aura pueden extender la silueta durante la carga mientras el cuerpo sigue usando la proporción del personaje. Prueba ambas orientaciones y el contacto con el suelo en el Puente de Joziel, la Nube de Aria y el Estudio de Nayla.
 
 Para cada animación, seleccionar cuadros realmente dibujados en orden, por dirección. Al cerrar un ciclo de caminar o correr, comprobar que los pies y el torso enlazan de manera natural con el primero. Ajustar el ritmo del ciclo antes de generar más arte. Como punto de partida, correr usa 12 poses por segundo, caminar 8 y el reposo usa una cadencia más lenta. Ataques y recuperaciones conservan el momento del impacto o del contacto con el suelo.
 

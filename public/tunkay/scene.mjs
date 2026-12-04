@@ -1,10 +1,6 @@
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
-
-const SPRITE_CELL=192
-const BODY_HEIGHT=178
-const JOZIEL_BODY_WIDTH=160
-const ARIA_BODY_WIDTH=218
+import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -96,12 +92,16 @@ export async function previewCostume(canvas,fighter,tone){
   previewRequests.set(canvas,request)
   const sprite=fighter==='nayla'?naylaSheet('idle'):fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
   const ctx=canvas.getContext('2d')
-  ctx.clearRect(0,0,192,192)
+  ctx.clearRect(0,0,canvas.width,canvas.height)
   try{await sprite.decode()}catch{return}
   if(previewRequests.get(canvas)!==request)return
   const tile=costumeFrame(sprite,0,0,0,tone)
-  if(tile)ctx.drawImage(tile,0,0)
-  else ctx.drawImage(sprite,0,0,192,192,0,0,192,192)
+  const scale=fighterSpriteScale(fighter)
+  const width=SPRITE_CELL*scale.x
+  const height=SPRITE_CELL*scale.y
+  const left=(canvas.width-width)/2
+  const top=canvas.height-8-scale.soleRow*scale.y
+  ctx.drawImage(tile??sprite,0,0,SPRITE_CELL,SPRITE_CELL,left,top,width,height)
 }
 function fighterSprite(stem,side,fighter='joziel'){
   const key=fighter+'-'+stem+'-'+side
@@ -433,21 +433,24 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const validFrame=ready && frame>=0 && frame<cols*(img.height/h)
   const cell=validFrame?frame:0
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
-  const bodyWidth=isAria?ARIA_BODY_WIDTH:JOZIEL_BODY_WIDTH
+  const scale=fighterSpriteScale(fighter,ready?track.stem:'idle')
+  const bodyWidth=SPRITE_CELL*scale.x
+  const bodyHeight=SPRITE_CELL*scale.y
   const left=p.x-bodyWidth/2
-  const top=feetY-BODY_HEIGHT
+  const top=feetY-scale.soleRow*scale.y
   const recolored=costumeFrame(img,cell,sx,sy,costume)
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
   if(rotation){
+    const pivotY=top+bodyHeight/2
     ctx.save()
-    ctx.translate(p.x,feetY-BODY_HEIGHT/2)
+    ctx.translate(p.x,pivotY)
     ctx.rotate(rotation)
-    ctx.translate(-p.x,-(feetY-BODY_HEIGHT/2))
+    ctx.translate(-p.x,-pivotY)
   }
-  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,BODY_HEIGHT)
-  else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,BODY_HEIGHT)
+  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,bodyHeight)
+  else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
   if(rotation)ctx.restore()
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
