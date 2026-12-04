@@ -11,7 +11,8 @@ const GROUND_ATTACKS = [
   {id:'crouch-jab',reach:78,strike:'jab',down:true,zone:'low'},
   {id:'heavy-kick',reach:110,strike:'heavy-kick',zone:'high'},
   {id:'sweep',reach:105,strike:'light-kick',down:true,zone:'low'},
-  {id:'spin',reach:110,strike:'heavy-kick',down:true},
+  {id:'spin',reach:110,strike:'spin'},
+  {id:'low-spin',reach:119,strike:'heavy-kick',down:true,zone:'low'},
   {id:'throw',reach:74,strike:'heavy-punch',charge:true},
   {id:'combo',reach:111,strike:'heavy-kick',charge:true},
   {id:'powered-jab',reach:101,strike:'jab',charge:true,energy:45}
@@ -148,10 +149,11 @@ export function createOpponent(random = Math.random) {
     if (attackCooldown <= 0 && distance < 81 && heightGap < -12 && heightGap > -78 && target.vy > 0) {
       return attack({id:'uppercut',strike:'heavy-punch',down:true})
     }
-    if (attackCooldown <= 0 && distance < 111 && Math.abs(heightGap) < 39 && !target.downed) {
+    if (attackCooldown <= 0 && distance < 119 && Math.abs(heightGap) < 39 && !target.downed) {
       const lowGuard = LOW_GUARDS.has(target.state)
       const highGuard = target.state === 'guard-high' || target.block > 0 && !lowGuard
       const options = GROUND_ATTACKS.filter(move => distance < move.reach && move.id !== lastAttack &&
+        (move.id !== 'low-spin' || target.y === FLOOR) &&
         fighter.energy >= (move.energy ?? 0) &&
         (!lowGuard || move.zone === 'high' || move.id === 'throw') &&
         (!highGuard || move.zone === 'low' || move.id === 'throw') &&

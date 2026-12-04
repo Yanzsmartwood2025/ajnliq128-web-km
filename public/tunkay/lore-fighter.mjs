@@ -1,6 +1,7 @@
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, LANDING_MOVING_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {STRIKES} from './combat.mjs'
+import {strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
 const DETAIL_CELL = 384
@@ -42,6 +43,7 @@ const tracks = {
   'melee-crouch-jab': [[crouch,crouch,lowJab,crouch],15],
   'melee-sweep': [[crouch,gather,sweep,kneel],12],
   'melee-spin': [[guard,lean,spin,land],8],
+  'melee-low-spin': [[crouch,gather,sweep,kneel],10],
   'melee-air-kick': [[tuck,tuck,airKick,descend],11],
   'melee-air-punch': [[takeoff,airPunch,airPunch,descend],15],
   slide: [[land,slideKick,slideKick,kneel,guard],8],
@@ -79,7 +81,11 @@ const detailFiles = {
   'double-jump': 'lore-10-doble-salto',
   landing: 'lore-11-aterrizaje',
   'melee-jab': 'lore-12-puno-ligero',
-  'melee-heavy-punch': 'lore-13-puno-fuerte'
+  'melee-heavy-punch': 'lore-13-puno-fuerte',
+  'melee-light-kick': 'lore-14-patada-ligera',
+  'melee-heavy-kick': 'lore-15-patada-alta',
+  'melee-crouch-jab': 'lore-16-puno-agachada',
+  'melee-uppercut': 'lore-22-gancho'
 }
 export function loreAtlas() {
   if (!atlas) {
@@ -171,6 +177,8 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
       const {windup,duration}=STRIKES[state.slice('melee-'.length)]
       const recovery=duration-windup
       column=frame<windup?0:frame<windup+recovery*.24?1:frame<windup+recovery*.68?2:3
+    }else if(state.startsWith('melee-')){
+      column=strikeContactFrame(state.slice('melee-'.length),frame)
     }else if(state!=='jump-prep'){
       column=Math.max(1,jumpPhase(vy,state==='short-hop'))
     }

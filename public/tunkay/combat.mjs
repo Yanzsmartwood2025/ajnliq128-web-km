@@ -16,6 +16,7 @@ export const STRIKES={
   throw:{duration:.52,windup:.30,reach:78,damage:16,zone:'body',throw:true},
   'crouch-jab':{duration:.35,windup:.14,reach:81,damage:8,zone:'low'},
   sweep:{duration:.48,windup:.20,reach:110,damage:10,zone:'low'},
+  'low-spin':{duration:.60,windup:.26,reach:119,damage:14,zone:'low',knockdown:true,groundOnly:true},
   spin:{duration:.59,windup:.28,reach:117,damage:16,zone:'body'},
   'air-punch':{duration:.34,windup:.13,reach:84,damage:9,zone:'body'},
   'air-kick':{duration:.44,windup:.18,reach:112,damage:13,zone:'body'},
@@ -55,7 +56,7 @@ function selectedStrike(command,airborne,fullKit){
   if(fullKit&&command.charge&&basic==='heavy-punch')return 'throw'
   if(fullKit&&command.charge&&basic==='heavy-kick')return 'combo'
   if(command.down&&basic==='heavy-punch')return 'uppercut'
-  if(fullKit&&command.down)return {'jab':'crouch-jab','light-kick':'sweep','heavy-kick':'spin'}[basic]??basic
+  if(fullKit&&command.down)return {'jab':'crouch-jab','light-kick':'sweep','heavy-kick':'low-spin'}[basic]??basic
   return basic
 }
 
@@ -255,9 +256,11 @@ export function tick(match, commands, dt) {
         const more=stats.beats && beat<stats.beats.length-1
         if(more)p.strike.beat++
         else p.strike = null
+        const highTarget=target.y<FLOOR&&(target.downed||move==='uppercut'&&target.y<p.y)
+        const heightLimit=highTarget?83:49
         if ((target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < (powered ? Math.max(104,stats.reach) : stats.reach) &&
-          Math.abs(p.y-target.y) < (target.downed&&target.y<FLOOR?83:49) && (!stats.throw || target.y===FLOOR)) {
-          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', unblockable:stats.throw, linked:more, direction, chainMove:move})
+          Math.abs(p.y-target.y) < heightLimit && (!(stats.throw || stats.groundOnly) || target.y===FLOOR)) {
+          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move})
         }
       }
     }
@@ -307,7 +310,7 @@ export function tick(match, commands, dt) {
       else if(nayla)p.baquetaPending=true
       else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
     }
-    else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump) state = c.down ? 'guard-low' : 'guard-high'
+    else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump && !(c.down && c.attack)) state = c.down ? 'guard-low' : 'guard-high'
     else if (c.attack || p.slideBuffer > 0 && p.y === FLOOR) {
       const sliding = p.slideBuffer > 0 && p.y === FLOOR
       if (sliding) {
@@ -461,7 +464,7 @@ export function tick(match, commands, dt) {
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, unblockable, linked, stun, baqueta, chainMove, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=target.downed&&target.y<FLOOR
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
@@ -510,7 +513,7 @@ export function tick(match, commands, dt) {
     const ariaTarget=targetFighter==='aria'
     const loreTarget=targetFighter==='lore'
     const customFall=ariaTarget || isJoziel(targetFighter) || targetFighter==='nayla' || loreTarget
-    if (launch || target.y < FLOOR || target.hp === 0 || ((ariaTarget||loreTarget) && damage>=17)) {
+    if (launch || knockdown || target.y < FLOOR || target.hp === 0 || ((ariaTarget||loreTarget) && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true
       target.fall = launch || target.y < FLOOR ? 'back' : 'front'

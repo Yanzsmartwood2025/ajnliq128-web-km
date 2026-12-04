@@ -4,6 +4,15 @@ import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
+import {strikeContactFrame} from './strike-motion.mjs'
+
+const LOW_SPIN_CELL = 384
+
+function lowSpinSheet(fighter){
+  const key=(fighter==='black'?'joziel':fighter)+'-low-spin'
+  if(!sprites.has(key))sprites.set(key,picture('./sprites/'+key+'.webp'))
+  return sprites.get(key)
+}
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -16,6 +25,7 @@ const tracks = {
   'landing':{stem:'landing',frames:[0,1,2,3],fps:20,once:true},
   'melee-crouch-jab':{stem:'crouch-jab',frames:[0, 1, 2, 3],fps:15,once:true},
   'melee-sweep':{stem:'sweep',frames:[0, 1, 2, 3],fps:10,once:true},
+  'melee-low-spin':{stem:'sweep',frames:[0, 1, 2, 3],fps:8,once:true},
   'melee-spin':{stem:'spin',frames:[0, 1, 2, 3],fps:8,once:true},
   'melee-air-kick':{stem:'airkick',frames:[0, 0, 1, 2, 3],fps:11,once:true},
   'melee-air-punch':{stem:'airpunch',frames:[0, 0, 1, 2, 3],fps:15,once:true},
@@ -113,6 +123,7 @@ function fighterSprite(stem,side,fighter='joziel'){
   return sprites.get(key)
 }
 export function warmBattleArt(arena,fighters){
+  for(const fighter of new Set(fighters??[]))lowSpinSheet(fighter)
   if(fighters?.includes('nayla'))warmNayla()
   if(fighters?.includes('lore')){
     loreAtlas()
@@ -349,6 +360,7 @@ const ariaTracks={
   'melee-heavy-kick':{stem:'heavy-kick',frames:[0,1,2,3],fps:8,once:true},
   'melee-crouch-jab':{stem:'crouch-jab',frames:[0,1,2,3],fps:15,once:true},
   'melee-sweep':{stem:'sweep',frames:[0,1,2,3],fps:10,once:true},
+  'melee-low-spin':{stem:'sweep',frames:[0,1,2,3],fps:8,once:true},
   'melee-spin':{stem:'spin',frames:[0,1,2,3],fps:8,once:true},
   'melee-air-kick':{stem:'airkick',frames:[0,0,1,2,3],fps:11,once:true},
   'melee-air-punch':{stem:'airpunch',frames:[0,0,1,2,3],fps:15,once:true},
@@ -377,6 +389,24 @@ const ariaJump=[
   {stem:'jump',frames:[3]}
 ]
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1) {
+  if(p.state==='melee-low-spin'){
+    const image=lowSpinSheet(fighter)
+    if(image.complete&&image.naturalWidth){
+      const frame=strikeContactFrame('low-spin',p.frame)
+      const left=p.facing<0
+      const sx=frame*LOW_SPIN_CELL,sy=left?LOW_SPIN_CELL:0
+      const tile=costumeFrame(image,frame+(left?4:0),sx,sy,costume,LOW_SPIN_CELL)
+      const scale=fighterSpriteScale(fighter)
+      const w=SPRITE_CELL*scale.x,h=SPRITE_CELL*scale.y
+      const offset=flatArena?0:deckOffset(p.x)
+      ctx.fillStyle='rgba(0,0,0,.35)'
+      ctx.beginPath()
+      ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
+      ctx.fill()
+      ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,LOW_SPIN_CELL,LOW_SPIN_CELL,p.x-w/2,p.y+offset-scale.soleRow*scale.y,w,h)
+      return
+    }
+  }
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
   const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
@@ -412,6 +442,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
+  if(p.state==='melee-low-spin')clipFrame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='double-jump'){
     clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
   }

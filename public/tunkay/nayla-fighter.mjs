@@ -2,6 +2,7 @@ import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
   walk:'walk',run:'run','run-stop':'brake',backstep:'backwalk',backdash:'backdash',
@@ -9,7 +10,7 @@ const tracks={
   'jump-prep':'crouch',jump:'jump','short-hop':'short-hop','double-jump':'double-jump',landing:'landing',
   'melee-jab':'jab','melee-heavy-punch':'heavy-punch','melee-light-kick':'light-kick',
   'melee-heavy-kick':'heavy-kick','melee-crouch-jab':'crouch-punch','melee-sweep':'sweep',
-  'melee-spin':'spinning-kick','melee-air-kick':'air-kick','melee-air-punch':'air-punch',
+  'melee-spin':'spinning-kick','melee-low-spin':'sweep','melee-air-kick':'air-kick','melee-air-punch':'air-punch',
   slide:'slide-attack','melee-uppercut':'uppercut','melee-combo':'combo','melee-counter':'counter',
   'melee-throw':'throw','roll-forward':'forward-roll','roll-back':'backward-roll',dodge:'dodge',
   hurt:'hurt-body','hurt-body':'hurt-body','hurt-face':'hurt-face','air-hit':'air-hit',
@@ -41,6 +42,8 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
+  if(p.state==='melee-uppercut')frame=strikeContactFrame('uppercut',p.frame)
+  if(p.state==='melee-low-spin')frame=strikeContactFrame('low-spin',p.frame)
   if(p.state.endsWith('-down')||p.state==='ko')frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
   if(p.state==='crouch-rise')frame=[3,1,0][Math.min(2,Math.floor(p.frame*20))]
