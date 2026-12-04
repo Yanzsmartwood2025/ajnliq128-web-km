@@ -35,6 +35,19 @@ const CHAIN_ROUTES={
   'air-kick':['air-punch']
 }
 const JUGGLE_LIMIT=3
+const isJoziel = fighter => fighter === 'joziel' || fighter === 'black'
+
+function canReachFollowup(attacker, target, move) {
+  return (target.hurt > 0 || target.downed && target.y < FLOOR) &&
+    (target.x - attacker.x) * attacker.facing > 0 &&
+    Math.abs(target.x - attacker.x) < STRIKES[move].reach + 16 &&
+    Math.abs(target.y - attacker.y) < 82 && (target.juggleHits ?? 0) < JUGGLE_LIMIT
+}
+
+export function availableFollowups(attacker, target) {
+  if (!attacker.swing || attacker.strike || !(attacker.cancelTime > 0)) return []
+  return (CHAIN_ROUTES[attacker.cancelFrom] ?? []).filter(move => canReachFollowup(attacker, target, move))
+}
 
 function selectedStrike(command,airborne,fullKit){
   const basic=Object.hasOwn(STRIKES,command.strike)?command.strike:'jab'
@@ -47,7 +60,7 @@ function selectedStrike(command,airborne,fullKit){
 }
 
 export const DOUBLE_JUMP_IMPULSE = 520
-const WALK_EDGE = 46
+export const WALK_EDGE = 46
 const PROJECTILE_HEIGHT = 73
 const NAYLA_FLASH_WINDUP = .82
 export const deckOffset = x => -47 * ((x-600)/490)**2
@@ -85,8 +98,8 @@ export function tick(match, commands, dt) {
     if (match.players.some(p => p.wins >= 2)) {
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (match.result===i && (fighter==='aria' || fighter==='joziel' || fighter==='nayla')) setPose(p,'victory',dt)
-        else if((fighter==='aria' || fighter==='joziel' || fighter==='nayla') && p.hp===0) setPose(p,'ko',dt)
+        if (match.result===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla')) setPose(p,'victory',dt)
+        else if((fighter==='aria' || isJoziel(fighter) || fighter==='nayla') && p.hp===0) setPose(p,'ko',dt)
       })
       return
     }
@@ -144,7 +157,7 @@ export function tick(match, commands, dt) {
     const c = commands[i]
     if(p.y===FLOOR && !p.downed)p.juggleHits=0
     const aria = match.fighters?.[i] === 'aria'
-    const joziel = match.fighters?.[i] === 'joziel'
+    const joziel = isJoziel(match.fighters?.[i])
     const nayla = match.fighters?.[i] === 'nayla'
     const fullKit = aria || joziel || nayla
     const preparingJump = p.state === 'jump-prep'
@@ -194,9 +207,7 @@ export function tick(match, commands, dt) {
     const followup=p.chainBufferTime>0?p.chainInput:null
     const chain=followup && p.cancelTime>0 && !p.strike &&
       CHAIN_ROUTES[p.cancelFrom]?.includes(followup) &&
-      (other.hurt>0 || other.downed && other.y<FLOOR) &&
-      (other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<STRIKES[followup].reach+16 &&
-      Math.abs(other.y-p.y)<82 && (other.juggleHits??0)<JUGGLE_LIMIT
+      canReachFollowup(p,other,followup)
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
       match.shots.some(shot => shot.owner !== i && !shot.returning && !shot.drop && !shot.hit && (p.x-shot.x)*shot.direction > 0 &&
@@ -496,7 +507,7 @@ export function tick(match, commands, dt) {
     target.facing = -direction
     const targetFighter=match.fighters?.[match.players.indexOf(target)]
     const ariaTarget=targetFighter==='aria'
-    const customFall=ariaTarget || targetFighter==='joziel' || targetFighter==='nayla'
+    const customFall=ariaTarget || isJoziel(targetFighter) || targetFighter==='nayla'
     if (launch || target.y < FLOOR || target.hp === 0 || (ariaTarget && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true

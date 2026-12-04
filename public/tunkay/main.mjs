@@ -47,7 +47,7 @@ function updateControlDisplay(){
   const status=mode==='gamepad'
     ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
-    : mode==='live'?'Joziel y Black se enfrentan con IA.':''
+    : mode==='live'?'La IA controla a ambos luchadores elegidos.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
   $('rumble-setting').hidden=mode!=='gamepad'
 }
@@ -337,14 +337,21 @@ const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'
 let selectedFighter='joziel'
+const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
+const rivalPicker=$('rival-picker')
+for(const card of fighterCards){
+  const id=card.dataset.fighter
+  rivalPicker.add(new Option(fighterNames[id],id))
+}
 const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
-const rivalFighter=()=>selectedFighter==='joziel'?'black':'joziel'
+const rivalFighter=()=>rivalPicker.value==='auto' ? (selectedFighter==='joziel'?'black':'joziel') : rivalPicker.value
 function prepareFight(){
+  const rival=rivalFighter()
   const fight=createMatch(Number($('duration').value),selectedArena.value)
-  fight.fighters=[selectedFighter,rivalFighter()]
-  fight.costumes=[selectedTone(selectedFighter),defaultTone(rivalFighter())]
+  fight.fighters=[selectedFighter,rival]
+  fight.costumes=[selectedTone(selectedFighter),defaultTone(rival)]
   return fight
 }
 function updateFighterHud(){
@@ -456,15 +463,27 @@ function showVersus(){
   versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[selectedArena.value]+'")')
   card.focus()
 }
-$('play').onclick=()=>{
-  void fullscreen()
+function openRoster() {
+  paused=true
   $('intro').hidden=true
+  $('result').hidden=true
   versusMenu.hidden=false
   showVersus()
+  clear()
+  syncActivity()
   menuTick(true)
   syncMenuMusic()
 }
-for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
+$('play').onclick=()=>{
+  void fullscreen()
+  openRoster()
+}
+rivalPicker.onchange=()=>{
+  const rival=rivalFighter()
+  showFighterPortrait('right',rival)
+  announceSelection(rival)
+}
+for(const button of fighterCards){
   button.onclick=()=>{
     selectedFighter=button.dataset.fighter
     announceSelection(selectedFighter)
@@ -626,6 +645,10 @@ $('settings').onclick=showOptions
 $('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncActivity()}
 $('next').onclick=()=>{match=nextRound(match);startRound()}
 $('restart').onclick=()=>{match=prepareFight();startRound();$('options').close()}
+$('choose-fighters').onclick=()=>{
+  $('options').close()
+  openRoster()
+}
 controlMode.onchange=()=>{
   clear()
   pad=null
@@ -667,7 +690,7 @@ function loop(now){
       countdown=Math.max(0,roundCue.fightAt-position)
       counter.textContent=countdown===0?'FIGHT!':roundCue.label
       match.players.forEach((p,i)=>{
-        if(!['aria','joziel','nayla'].includes(match.fighters?.[i]))return
+        if(!['aria','joziel','black','nayla'].includes(match.fighters?.[i]))return
         p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
         p.frame=countdown===0?0:countdown>.52?position:.52-countdown
       })
@@ -690,8 +713,10 @@ function loop(now){
       move:stickX || (Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')))*(keys.has('walk')?.55:1),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),shortHop:pressed.has('short-hop'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
     }
-    const selected=controlMode.value==='live'?liveOpponent(rival,p,dt,match.shots,0):gamepadCommand??human
-    tick(match,[selected,opponent(p,rival,dt,match.shots,1)],dt)
+    const selected=controlMode.value==='live'
+      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena)
+      : gamepadCommand??human
+    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena)],dt)
     if(wasActive){
       const projectileImpact=match.impacts>impacts
       for(const [index,fighter] of match.players.entries()){

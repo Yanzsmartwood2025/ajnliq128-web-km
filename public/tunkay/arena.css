@@ -141,6 +141,9 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .fighter-grid button[aria-pressed=true],.fighter-grid button:hover,.fighter-grid button:focus-visible{background:linear-gradient(145deg,#96d9ff50,#42659524);border-color:#b6e9ff;box-shadow:inset 0 0 12px #76c6ff5c}
 .versus-center > button{background:#16314b65;border-color:#9ac9ef96;min-height:30px;padding:4px 12px}
 .versus-center > #confirm-versus{background:#bfe7ffdb;color:#071726;font-weight:650}
+.rival-picker{display:flex;align-items:center;gap:.55rem;font:inherit}
+.rival-picker select{min-height:32px;max-width:100%;padding:4px 8px;background:#102030;color:#eff5ff;border:1px solid #7892b3;border-radius:6px;font:inherit}
+.rival-picker select:focus-visible{outline:2px solid #80ceff;outline-offset:2px}
 .costume-picker{grid-row:3;justify-self:center;width:max-content;max-width:100%;border-radius:10px;background:linear-gradient(137deg,#7aaed33d,#1b3b5820);box-shadow:none;padding:4px 8px}
 .costume-picker canvas{width:clamp(32px,10vmin,72px)}
 

@@ -5,7 +5,7 @@ La estatura nominal se mide desde la coronilla hasta las suelas en una pose ergu
 | Luchador | Estatura |
 | --- | ---: |
 | Joziel | 150 cm |
-| Black, que usa el atlas de Joziel a otra escala | 170 cm |
+| Black, que usa el mismo atlas y escala que Joziel | 150 cm |
 | Aria | 170 cm |
 | Nayla | 175 cm |
 | Lore y Beat | Por calibrar al integrar sus sprites |
