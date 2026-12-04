@@ -2,6 +2,9 @@ export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
+export const ARIA_SHOT_WINDUP = .23
+export const ARIA_SHOT_REACH = 59
+export const ARIA_SHOT_HEIGHT = 106
 const COMBO_WINDOW = .85
 const STRIKES={
   braid:{duration:.43,windup:.15,reach:166,damage:12,zone:'body'},
@@ -164,9 +167,9 @@ export function tick(match, commands, dt) {
     else if (p.block) state = p.state
     else if (p.swing) {
       state = p.state
-      if (p.binaryShot && p.swing<=.29){
+      if (p.binaryShot && p.frame+dt>=ARIA_SHOT_WINDUP){
         p.binaryShot=false
-        match.shots.push({x:p.x+38*p.facing,y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT,direction:p.facing,owner:i,binary:true})
+        match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
       }
       if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)) {
         const {powered, target, direction, stats} = p.strike
@@ -312,9 +315,10 @@ export function tick(match, commands, dt) {
     b.x = mid + 26*order
   }
   match.shots = match.shots.filter(shot => {
+    const previousX=shot.x
     shot.x += shot.direction * 610 * dt
     const target = match.players[1-shot.owner]
-    if (Math.abs(shot.x-target.x) < 26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
+    if (target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
       hits.push({ target, damage: 13, direction: shot.direction })

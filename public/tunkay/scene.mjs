@@ -1,4 +1,4 @@
-import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, deckOffset } from './combat.mjs'
+import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 
 const tracks = {
   'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
@@ -350,12 +350,12 @@ const ariaTracks={
   run:ariaRun, backstep:{stem:'backwalk',frames:[0,1,2,3],fps:9},
   'run-stop':{stem:'runstop',frames:[0,1,2,3],fps:12,once:true},
   backdash:{stem:'backdash',frames:[0,1,2,3],fps:12,once:true},
-  jump:{stem:'jump',frames:[0,1,2,3],fps:7,once:true}, 'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
+  jump:{stem:'jump-extended',frames:[0,1,2,3],once:true}, 'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
   landing:{stem:'landing',frames:[1,2,3],fps:15,once:true},
   'melee-jab':{stem:'jab',frames:[0,1,2,3],fps:15,once:true},
   'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:{stem:'crouch',frames:[0,1,2],fps:14,once:true},
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
-  shoot:ariaHighGuard
+  shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const isAria=fighter==='aria'
@@ -372,7 +372,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const step=Math.floor(p.frame*(track.fps??13))
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
-  const clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  if(isAria&&p.state==='shoot')clipFrame=p.frame<.06?0:p.frame<.17?1:p.frame<.36?2:3
+  if(isAria&&p.state==='jump')clipFrame=p.frame<.05?0:p.vy<-165?1:p.vy<205?2:3
   const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
@@ -421,7 +423,11 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
       drawBinaryField(ctx,p.x,feetY,p.frame,aura,compact)
       drawBinaryOrb(ctx,handX,handY,p.frame,aura*.78)
     }
-    if(p.state==='shoot'&&p.frame<.19)drawBinaryOrb(ctx,handX,handY,p.frame,Math.min(1,.18+p.frame*4.6))
+    if(p.state==='shoot'&&p.binaryShot){
+      const extended=clipFrame===2
+      drawBinaryOrb(ctx,p.x+(extended?ARIA_SHOT_REACH:14)*p.facing,
+        feetY-(extended?ARIA_SHOT_HEIGHT:91),p.frame,Math.min(1,.26+p.frame/ARIA_SHOT_WINDUP))
+    }
     if(p.state==='melee-braid')drawBraid(ctx,p.x,p.y+offset,p.facing,p.frame)
     if(p.portal)drawBraid(ctx,p.x,feetY,p.facing,p.frame,p.portal)
   }else if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
