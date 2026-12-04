@@ -50,6 +50,67 @@ foregroundRope.addPath(new Path2D(
 ))
 const sprites=new Map()
 const darkFrames=new Map()
+const costumeFrames=new Map()
+const previewRequests=new WeakMap()
+export const fighterPalettes={
+  aria:[{name:'Plata',swatch:'#dbe4ee'},{name:'Negro',swatch:'#24232d',color:[22,22,32],light:.27},{name:'Violeta',swatch:'#9475cb',color:[104,61,158],light:.56}],
+  joziel:[{name:'Negro',swatch:'#252631'},{name:'Azul noche',swatch:'#355781',color:[28,53,97],light:.75},{name:'Carmesí',swatch:'#8c3e59',color:[103,30,53],light:.76}],
+  black:[{name:'Negro',swatch:'#272433'},{name:'Acero',swatch:'#8c9ead',color:[100,119,132],light:.9},{name:'Jade',swatch:'#4a997f',color:[36,101,80],light:.8}]
+}
+
+function costumeFrame(img,cell,sx,sy,fighter,index){
+  const palette=fighterPalettes[fighter]?.[index]
+  if(!palette?.color)return fighter==='black'?darkFrame(img,cell,sx,sy):null
+  const key=img.src+':'+cell+':'+fighter+':'+index
+  if(costumeFrames.has(key))return costumeFrames.get(key)
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=192
+  const ctx=tile.getContext('2d',{willReadFrequently:true})
+  if(fighter==='black')ctx.drawImage(darkFrame(img,cell,sx,sy),0,0)
+  else ctx.drawImage(img,sx,sy,192,192,0,0,192,192)
+  const pixels=ctx.getImageData(0,0,192,192)
+  const d=pixels.data
+  let top=192,bottom=0
+  for(let i=3;i<d.length;i+=4){
+    if(d[i]<160)continue
+    const y=Math.floor(i/768)
+    top=Math.min(top,y); bottom=Math.max(bottom,y)
+  }
+  const start=top+(bottom-top)*(fighter==='aria'?.23:.43)
+  const step=4*192
+  for(let i=Math.floor(start)*step;i<d.length;i+=4){
+    if(d[i+3]<20)continue
+    const r=d[i],g=d[i+1],b=d[i+2]
+    const value=(r+g+b)/3
+    const spread=Math.max(r,g,b)-Math.min(r,g,b)
+    const neutral=fighter==='aria'
+      ? spread<24 && value>62 && r-b<10
+      : spread<27 && value<78
+    if(!neutral)continue
+    const edge=Math.min(1,(i/step-start)/7)
+    for(let c=0;c<3;c++){
+      const mapped=palette.color[c]+(value-(fighter==='aria'?145:40))*palette.light
+      d[i+c]+=edge*(mapped-d[i+c])
+    }
+  }
+  ctx.putImageData(pixels,0,0)
+  if(costumeFrames.size>=64)costumeFrames.delete(costumeFrames.keys().next().value)
+  costumeFrames.set(key,tile)
+  return tile
+}
+
+export async function previewCostume(canvas,fighter,index){
+  const request={}
+  previewRequests.set(canvas,request)
+  const sprite=fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
+  const ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,192,192)
+  try{await sprite.decode()}catch{return}
+  if(previewRequests.get(canvas)!==request)return
+  const tile=costumeFrame(sprite,0,0,0,fighter,index)
+  if(tile)ctx.drawImage(tile,0,0)
+  else ctx.drawImage(sprite,0,0,192,192,0,0,192,192)
+}
 function fighterSprite(stem,side,fighter='joziel'){
   const key=fighter+'-'+stem+'-'+side
   if(!sprites.has(key))sprites.set(key,picture('./sprites/'+key+'.webp'))
@@ -118,7 +179,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i])
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -133,7 +194,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i])
   }
   for (const shot of match.shots) {
     if(shot.binary){drawBinaryOrb(ctx,shot.x,shot.y,elapsed,1);continue}
@@ -296,8 +357,7 @@ const ariaTracks={
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
   shoot:ariaHighGuard
 }
-function drawFighter(ctx,p,fighter,flatArena,compact) {
-  const isBlack=fighter==='black'
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const isAria=fighter==='aria'
 
   const track=isAria?(ariaTracks[p.state]??ariaIdle):tracks[p.state]
@@ -351,7 +411,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
   const bodyWidth=isAria?218:160
   const left=p.x-bodyWidth/2
-  if(isBlack)ctx.drawImage(darkFrame(img,cell,sx,sy),left,feetY-178,bodyWidth,178)
+  const recolored=costumeFrame(img,cell,sx,sy,fighter,costume)
+  if(recolored)ctx.drawImage(recolored,left,feetY-178,bodyWidth,178)
   else ctx.drawImage(img,sx,sy,w,h,left,feetY-178,bodyWidth,178)
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){

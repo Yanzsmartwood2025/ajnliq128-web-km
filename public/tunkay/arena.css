@@ -113,3 +113,13 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #aria-preview-status{margin:0;color:#e4efff;font-size:clamp(10px,2.8vmin,17px)}
 .hud .aria-hud-portrait{object-position:center 24%}
 .hud .rival .aria-hud-portrait{transform:none}
+
+.costume-picker{display:flex;align-items:center;gap:clamp(4px,1.3vmin,12px);width:min(100%,300px);padding:clamp(4px,1vmin,9px) 10px;border:1px solid #8eadd04f;border-radius:16px;background:linear-gradient(132deg,#18273ce8,#07101be8);box-shadow:0 8px 24px #01050c66;text-align:left}
+.costume-picker canvas{width:clamp(50px,17vmin,82px);height:auto;aspect-ratio:1;flex:none;background:radial-gradient(ellipse at 50% 70%,#37547b75,transparent 67%)}
+.costume-controls{display:grid;gap:3px;min-width:0}
+#costume-title{color:#dce9f6;font-size:clamp(10px,2.6vmin,14px);font-weight:700}
+#costume-name{color:#bdcee4;font-size:clamp(9px,2.35vmin,13px);white-space:nowrap}
+.costume-options{display:flex;gap:clamp(5px,1.5vmin,10px)}
+.costume-options button{width:clamp(32px,8vmin,43px);height:clamp(32px,8vmin,43px);min-height:0;padding:4px;border-radius:50%;background:transparent;border-color:#7392ac6b}
+.costume-options button::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,#ffffff4a,#080a144a),var(--swatch);box-shadow:inset 0 0 0 1px #ffffff35}
+.costume-options button[aria-pressed=true]{border-color:#c7efff;box-shadow:0 0 10px #8edaff5c}

@@ -3,7 +3,7 @@ import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { makeCamera, renderFrame, warmBattleArt } from './scene.mjs'
+import { makeCamera, renderFrame, warmBattleArt, fighterPalettes, previewCostume } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
@@ -306,10 +306,12 @@ async function announce(first, second) {
 const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria'}
 const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':'./brand/joziel-portrait.webp'
 let selectedFighter='joziel'
+const selectedCostumes={}
 const rivalFighter=()=>selectedFighter==='joziel'?'black':'joziel'
 function prepareFight(){
   const fight=createMatch(Number($('duration').value),selectedArena.value)
   fight.fighters=[selectedFighter,rivalFighter()]
+  fight.costumes=[selectedCostumes[selectedFighter]??0,0]
   return fight
 }
 function updateFighterHud(){
@@ -342,12 +344,34 @@ function setAriaPreview(active){
   $('select-left-name').hidden=active
   $('select-aria-logo').hidden=!active
 }
+function showCostumes(){
+  const fighter=selectedFighter
+  const options=$('costume-options')
+  const setCostume=index=>{
+    selectedCostumes[fighter]=index
+    for(const [i,button] of [...options.children].entries())button.setAttribute('aria-pressed',String(i===index))
+    $('costume-name').textContent=fighterPalettes[fighter][index].name
+    void previewCostume($('costume-preview'),fighter,index)
+  }
+  options.replaceChildren(...fighterPalettes[fighter].map(({name,swatch},index)=>{
+    const button=document.createElement('button')
+    button.type='button'
+    button.style.setProperty('--swatch',swatch)
+    button.setAttribute('aria-label',name)
+    button.title=name
+    button.onclick=()=>setCostume(index)
+    return button
+  }))
+  setCostume(selectedCostumes[fighter]??0)
+}
 function showVersus(step){
   const isFighter=step==='fighters'
   const isStage=step==='stages'
   versusMenu.dataset.step=step
   $('fighter-grid').hidden=!isFighter
   $('stage-grid').hidden=!isStage
+  $('costume-picker').hidden=isFighter
+  if(!isFighter)showCostumes()
   $('confirm-versus').hidden=step!=='ready'
   $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
   setAriaPreview(selectedFighter==='aria')

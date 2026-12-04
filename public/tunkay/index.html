@@ -24,6 +24,14 @@
     <h1 id="select-heading">Elige tu luchador</h1>
     <div id="fighter-grid" class="fighter-grid" aria-label="Luchadores disponibles"><button type="button" data-fighter="joziel" aria-label="Joziel"><img class="" src="./brand/joziel-portrait.webp" alt=""></button><button type="button" data-fighter="black" aria-label="Black"><img class="black-portrait" src="./brand/joziel-portrait.webp" alt=""></button><button type="button" data-fighter="aria" class="aria-slot" aria-label="Aria"><img src="./brand/aria-digital-portrait.webp" alt=""></button><button type="button" class="empty-slot" aria-label="Casilla 4 vacía" aria-disabled="true"></button><button type="button" class="empty-slot" aria-label="Casilla 5 vacía" aria-disabled="true"></button><button type="button" class="empty-slot" aria-label="Casilla 6 vacía" aria-disabled="true"></button></div>
     <div id="stage-grid" class="stage-grid" aria-label="Arenas disponibles" hidden><button type="button" data-stage="bridge" data-backdrop="./arena.webp"><img src="./arena.webp" alt=""><span>Puente de Joziel</span></button><button type="button" data-stage="cloud" data-backdrop="./aria-cloud.webp"><img src="./aria-cloud.webp" alt=""><span>Nube de Aria</span></button><button type="button" data-stage="studio" data-backdrop="./nayla-studio.webp"><img src="./nayla-studio.webp" alt=""><span>Estudio de Nayla</span></button></div>
+    <div id="costume-picker" class="costume-picker" hidden>
+      <canvas id="costume-preview" width="192" height="192" aria-hidden="true"></canvas>
+      <div class="costume-controls">
+        <span id="costume-title">Color del traje</span>
+        <div id="costume-options" class="costume-options" role="group" aria-labelledby="costume-title"></div>
+        <span id="costume-name" aria-live="polite"></span>
+      </div>
+    </div>
     <button id="confirm-versus" type="button" hidden>Pelear</button>
     <button id="versus-back" type="button">Volver</button>
   </div>
