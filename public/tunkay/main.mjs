@@ -294,22 +294,41 @@ async function fullscreen() {
     await screen.orientation?.lock?.('landscape')
   } catch { /* The layout still works when browser controls stay visible. */ }
 }
-async function announce(first, second) {
-  const a=await cues[first]?.catch(()=>null)
-  const b=second ? await cues[second]?.catch(()=>null) : null
-  if (!audio || !a) return
-  duckMusic(a.duration)
+const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3'
+const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
+const selectionVoice=new Audio()
+selectionVoice.volume=.85
+let activeAnnouncements=[]
+
+function announceSelection(fighter){
+  selectionVoice.pause()
+  if(!fighterVoiceIds.has(fighter))return
+  const src=announcerAudioPath(fighter)
+  if(selectionVoice.getAttribute('src')===src)selectionVoice.currentTime=0
+  else selectionVoice.src=src
+  void selectionVoice.play().catch(()=>{})
+}
+
+async function announceResult(matchAtResult,ids){
+  const clips=await Promise.all(ids.map(id=>cues[id]))
+  if(!audio||match!==matchAtResult)return
+  const available=clips.filter(Boolean)
+  duckMusic(available.reduce((duration,clip)=>duration+clip.duration+.14,0))
   let when=audio.currentTime
-  for(const clip of [a,b].filter(Boolean)){
+  for(const clip of available){
     const source=audio.createBufferSource()
-    source.buffer=clip;source.connect(mix?.voice??audio.destination);source.start(when)
+    source.buffer=clip
+    source.connect(mix?.voice??audio.destination)
+    activeAnnouncements.push(source)
+    source.onended=()=>{activeAnnouncements=activeAnnouncements.filter(item=>item!==source)}
+    source.start(when)
     when+=clip.duration+.14
   }
 }
-const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria',nayla:'Nayla',lore:'Lore'}
+const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria',nayla:'Nayla',lore:'Lore',beat:'Beat'}
 const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
-const fighterLogo=id=>id==='black'?null:'./brand/'+id+'.webp'
+const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'
 let selectedFighter='joziel'
 const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
@@ -384,7 +403,8 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  portrait.src=fighterPortrait(id)
+  portrait.hidden=id==='beat'
+  if(id!=='beat')portrait.src=fighterPortrait(id)
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
   portrait.style.removeProperty('filter')
@@ -441,6 +461,7 @@ $('play').onclick=()=>{
 for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
   button.onclick=()=>{
     selectedFighter=button.dataset.fighter
+    announceSelection(selectedFighter)
     const arena=selectedFighter==='aria'?'cloud':selectedFighter==='nayla'?'studio':null
     if(arena)selectedArena.querySelector('[data-value="'+arena+'"]').click()
     showVersus()
@@ -449,6 +470,7 @@ for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
 for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')){
   button.onclick=()=>{
     const id=button.dataset.previewFighter
+    announceSelection(id)
     $('fighter-grid').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
     button.setAttribute('aria-pressed','true')
     showFighterPortrait('left',id)
@@ -460,12 +482,15 @@ for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')
   }
 }
 $('versus-back').onclick=()=>{
+  selectionVoice.pause()
   versusMenu.hidden=true
   syncMenuMusic()
   $('intro').hidden=false
   $('play').focus()
 }
 function startRound() {
+  for(const source of activeAnnouncements)source.stop()
+  activeAnnouncements=[]
   updateFighterHud()
   opponent=createOpponent()
   liveOpponent=createOpponent()
@@ -489,13 +514,16 @@ function startRound() {
 }
 $('full').onclick=fullscreen
 $('confirm-versus').onclick=()=>{
+  selectionVoice.pause()
   try {
     audio=menuAudio??new (window.AudioContext || window.webkitAudioContext)()
     mix=createFightMix(audio)
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
-    cues=Object.fromEntries(['ko','time'].map(id=>[id,
-      fetch(announcerClips[id]).then(r=>r.arrayBuffer()).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
+    cues=Object.fromEntries(['ko','time','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
+      fetch(announcerClips[id]??announcerAudioPath(id))
+        .then(r=>r.ok?r.arrayBuffer():Promise.reject())
+        .then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
   match=prepareFight()
   $('intro').hidden=true
@@ -662,7 +690,17 @@ function loop(now){
       if(p.block>0&&p.state.startsWith('guard-')&&p.state!==before[0].state)vibrate(.14,.24,65)
       if(p.state==='shoot'&&before[0].state!=='shoot')vibrate(.21,.38,85)
       if(p.hp<before[0].hp)vibrate(.62,.34,120)
-      if(match.result!==null){stopCharge();void announce(match.time===0?'time':'ko')}
+      if(match.result!==null){
+        stopCharge()
+        const ids=[match.time===0?'time':'ko']
+        if(match.result==='draw')ids.push('draw')
+        else if(isMatchFinished()){
+          const winner=(match.fighters??['joziel','black'])[match.result]
+          if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
+          if(match.result===1&&controlMode.value!=='live')ids.push('you-lose')
+        }
+        void announceResult(match,ids)
+      }
     }
     if(isMatchFinished()){
       endIdle+=dt
