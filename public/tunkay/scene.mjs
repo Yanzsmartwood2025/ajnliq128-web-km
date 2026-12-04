@@ -14,8 +14,8 @@ const tracks = {
   'back-down': { stem:'hurt-back', frames:[5] },
   'back-rise': { stem:'hurt-back', frames:[6,7,8,9], once:true },
   crouch: { stem:'crouch', frames:[4] },
-  'guard-low': { stem:'crouch', frames:[4] },
-  'guard-high': { stem:'idle', frames:[0] },
+  'guard-low': { stem:'guard-low', frames:[0,1,2,3] },
+  'guard-high': { stem:'guard-high', frames:[0,1,2,3] },
   'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,6,7], once:true },
   'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
   crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
@@ -45,7 +45,7 @@ function fighterSprite(stem,side){
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
-  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','melee'])fighterSprite(stem,side)
+  for(const side of ['left','right'])for(const stem of ['idle','run','shoot','charge','hurt-front','melee','guard-high','guard-low'])fighterSprite(stem,side)
   ray ??= picture('./vfx/projectile.webp')
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
@@ -237,7 +237,9 @@ function drawFighter(ctx,p,isBlack,flatArena,compact) {
   const ready=atlas.complete&&atlas.naturalWidth
   const img=ready?atlas:fighterSprite('idle',side)
   const step=Math.floor(p.frame*13)
-  const frame=p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  const guarding=p.state.startsWith('guard-')
+  const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
+  const frame=guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
@@ -286,7 +288,7 @@ function drawFighter(ctx,p,isBlack,flatArena,compact) {
     ctx.stroke()
     ctx.restore()
   }
-  if (p.state.startsWith('guard-')) {
+  if (guarding && p.block>0) {
     ctx.save()
     ctx.globalAlpha=Math.max(.35,Math.min(1,p.block*8))
     ctx.strokeStyle='#a4e1ff'

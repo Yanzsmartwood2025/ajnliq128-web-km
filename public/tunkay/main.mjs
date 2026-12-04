@@ -91,6 +91,29 @@ counter.setAttribute('role','status')
 counter.style.cssText='position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#edf7ff;font:700 clamp(54px,14vmin,110px) Georgia;text-shadow:0 3px 24px #398bd5'
 canvas.after(counter)
 const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
+const musicOrigin='https://bunker-media-origin.tail6132e1.ts.net/v1/media/figth-ajnliq128/'
+const arenaMusicFiles={
+  bridge:'3bbecd03a75e92659888e0fd68a27ccb7b514f7b0e50b309fd9caef9994070c6.mp3',
+  cloud:'07238bb816beca0bf09b7cb6aa2f7467a37a62ff5b533524a4f996fbd16e80f9.mp3',
+  studio:'f5862084b2107add1c2023510f4f8fdc4f6b3f7bce61b37d25f7dea26c5de8a8.mp3'
+}
+const arenaMusic=new Audio()
+arenaMusic.preload='none'
+arenaMusic.loop=true
+arenaMusic.volume=.24
+let musicArena
+function syncArenaMusic(running){
+  if(!running){
+    arenaMusic.pause()
+    return
+  }
+  if(musicArena!==match.arena){
+    musicArena=match.arena
+    arenaMusic.src=musicOrigin+arenaMusicFiles[musicArena]
+  }
+  if(arenaMusic.paused)void arenaMusic.play().catch(()=>{})
+}
+
 const ambienceRoot=new URL('../../ambience/',soundRoot)
 const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
 rain.loop=true
@@ -545,6 +568,7 @@ function resizeCanvas(){
 }
 function syncActivity(){
   const running=shouldRun()
+  syncArenaMusic(running)
   if(running && !frameRequest){
     last=0
     lastDraw=0
