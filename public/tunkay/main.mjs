@@ -1,5 +1,5 @@
 import { readGamepad, rumble } from './gamepad.mjs'
-import { countdownAudio } from './countdown-audio.mjs'
+import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
@@ -22,8 +22,9 @@ const selectedArena=$('arena-choice')
 let match=createMatch(), paused=true, last=0, elapsed=0
 let endIdle=0
 let opponent=createOpponent(), audio, cues={}
-const roundVoice=new Audio(countdownAudio)
+const roundVoice=new Audio()
 roundVoice.preload='auto'
+roundVoice.volume=.9
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
 let liveRematch=0, endEffect=0
@@ -77,13 +78,15 @@ function vibrate(strong,weak,duration){
 let countdown=0
 let displayGo=0
 let voicePlaying=false
-const GO_TIME=2.982
+let roundCue=roundAnnouncement(1)
+let voiceRequest=0
 function syncRoundVoice(){
+  const request=++voiceRequest
   if(paused||document.hidden||countdown<=0&&displayGo<=0){
     roundVoice.pause()
     return
   }
-  void roundVoice.play().then(()=>{voicePlaying=true}).catch(()=>{voicePlaying=false})
+  void roundVoice.play().then(()=>{if(request===voiceRequest)voicePlaying=true}).catch(()=>{if(request===voiceRequest)voicePlaying=false})
 }
 document.addEventListener('visibilitychange',syncRoundVoice)
 const counter=document.createElement('div')
@@ -472,11 +475,15 @@ function startRound() {
   warmBattleArt(match.arena,match.fighters)
   document.querySelector('main').dataset.arena=match.arena
   clear()
-  countdown=GO_TIME
+  roundCue=roundAnnouncement(match.round)
+  countdown=roundCue.fightAt
   displayGo=0
   voicePlaying=false
-  roundVoice.currentTime=0
-  counter.textContent='1'
+  roundVoice.pause()
+  const src='./audio/announcer/'+roundCue.file+'.mp3'
+  if(roundVoice.getAttribute('src')!==src)roundVoice.src=src
+  else roundVoice.currentTime=0
+  counter.textContent=roundCue.label
   syncRoundVoice()
   syncActivity()
 }
@@ -621,9 +628,9 @@ function loop(now){
     }
     batBeat=currentBatBeat
     if(countdown>0){
-      const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : GO_TIME-countdown+dt
-      countdown=Math.max(0,GO_TIME-position)
-      counter.textContent=position>=GO_TIME?'GO':position>=1.90?'3':position>=1.10?'2':'1'
+      const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : roundCue.fightAt-countdown+dt
+      countdown=Math.max(0,roundCue.fightAt-position)
+      counter.textContent=countdown===0?'FIGHT!':roundCue.label
       match.players.forEach((p,i)=>{
         if(!['aria','joziel','nayla'].includes(match.fighters?.[i]))return
         p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
