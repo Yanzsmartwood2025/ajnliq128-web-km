@@ -55,23 +55,23 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 
 - [x] 31. Reacción de dolor por golpe ligero (Light Hit).
 - [x] 32. Reacción de dolor por golpe fuerte (Heavy Hit).
-- [ ] 33. Reacción de daño mientras está en el aire (Air Hit).
-- [ ] 34. Caída boca abajo (Front Knockdown).
-- [ ] 35. Caída de espaldas (Back Knockdown).
-- [ ] 36. Levantarse después de caer boca abajo (Front Recovery).
-- [ ] 37. Levantarse después de caer de espaldas (Back Recovery).
-- [ ] 38. Derrota definitiva (KO).
+- [x] 33. Reacción de daño mientras está en el aire (Air Hit).
+- [x] 34. Caída boca abajo (Front Knockdown).
+- [x] 35. Caída de espaldas (Back Knockdown).
+- [x] 36. Levantarse después de caer boca abajo (Front Recovery).
+- [x] 37. Levantarse después de caer de espaldas (Back Recovery).
+- [x] 38. Derrota definitiva (KO).
 
 ## Fase V · Personalidad y habilidades
 
-- [ ] 39. Gesto de pensamiento durante la inactividad (Thinking Idle).
-- [ ] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
-- [ ] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
-- [ ] 42. Entrada elegante al combate (Intro).
-- [ ] 43. Celebración de victoria (Victory).
-- [ ] 44. Recarga de energía con el cabello elevándose (Energy Charge).
+- [x] 39. Gesto con teléfono plegable durante la inactividad (Phone Idle).
+- [x] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
+- [x] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
+- [x] 42. Entrada elegante al combate (Intro).
+- [x] 43. Celebración de victoria (Victory).
+- [x] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 
-Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
+Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas . Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
 
 Aria hace un salto corto con abajo + salto o empujando el joystick en diagonal arriba. Abajo + ataque básico ejecuta un puñetazo agachado, abajo + patada ligera hace barrida y abajo + patada fuerte activa el giro. Abajo + avanzar + ataque básico activa el deslizamiento. En el aire, los botones de puño y patada usan sus ataques aéreos.
 

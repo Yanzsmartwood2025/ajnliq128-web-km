@@ -550,6 +550,11 @@ function loop(now){
       const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : GO_TIME-countdown+dt
       countdown=Math.max(0,GO_TIME-position)
       counter.textContent=position>=GO_TIME?'GO':position>=1.90?'3':position>=1.10?'2':'1'
+      match.players.forEach((p,i)=>{
+        if(match.fighters?.[i]!=='aria')return
+        p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
+        p.frame=countdown===0?0:countdown>.52?position:.52-countdown
+      })
       if(countdown===0)displayGo=.65
     }else{
     if(displayGo>0){

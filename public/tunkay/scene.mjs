@@ -238,6 +238,24 @@ const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
 const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
+  'air-hit':{stem:'airhit',frames:[1, 2, 3],fps:14,once:true},
+  'front-fall':{stem:'frontfall',frames:[0, 1, 2, 3],fps:12,once:true},
+  'front-down':{stem:'frontfall',frames:[3],fps:1,once:true},
+  'back-air':{stem:'backfall',frames:[0, 1, 2],fps:7,once:true},
+  'back-down':{stem:'backfall',frames:[3],fps:1,once:true},
+  'front-rise':{stem:'frontrise',frames:[0, 1, 2, 3],fps:15,once:true},
+  'back-rise':{stem:'backrise',frames:[0, 1, 2, 3],fps:15,once:true},
+  'ko-fall':{stem:'ko',frames:[0,1,2,3],fps:10,once:true},
+  'ko-down':{stem:'ko',frames:[3],fps:8,once:true},
+  'ko':{stem:'ko',frames:[3],fps:8,once:true},
+  'idle-phone':{stem:'phone',frames:[0, 1, 2, 2, 3, 1, 0],fps:6,once:true},
+  'idle-hair':{stem:'hair',frames:[0, 1, 2, 2, 3],fps:5,once:true},
+  'ready':{stem:'ready',frames:[0, 1, 2, 3],fps:8,once:true},
+  'intro':{stem:'intro',frames:[0, 1, 2, 3],fps:4,once:true},
+  'victory':{stem:'victory',frames:[0, 1, 2, 3],fps:5,once:true},
+  'charge':{stem:'charge',frames:[0],fps:1,once:true},
+  'charge-release':{stem:'charge',frames:[0],fps:1,once:true},
+
   'melee-uppercut':{stem:'uppercut',frames:[0,1,2,3],fps:12,once:true},
   'melee-combo':{stem:'combo',frames:[0,1,2,3,4,5],fps:10,once:true},
   'melee-counter':{stem:'counter',frames:[0,1,2,3],fps:14,once:true},
@@ -267,8 +285,8 @@ const ariaTracks={
   landing:{stem:'landing',frames:[1,2,3],fps:15,once:true},
   'melee-jab':{stem:'jab',frames:[0,1,2,3],fps:15,once:true},
   'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:{stem:'crouch',frames:[0,1,2],fps:14,once:true},
-  crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true}, charge:ariaHighGuard,
-  'charge-release':ariaHighGuard, shoot:ariaHighGuard
+  crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
+  shoot:ariaHighGuard
 }
 function drawFighter(ctx,p,fighter,flatArena,compact) {
   const isBlack=fighter==='black'
@@ -287,7 +305,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact) {
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   const clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
-  const frame=isAria ? clipFrame : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
+  const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)

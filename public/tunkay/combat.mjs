@@ -50,7 +50,14 @@ export function nextRound(match) {
 export function tick(match, commands, dt) {
   for(const p of match.players)p.combo.age+=dt
   if (match.result !== null) {
-    if (match.players.some(p => p.wins >= 2)) return
+    if (match.players.some(p => p.wins >= 2)) {
+      match.players.forEach((p,i)=>{
+        if (match.fighters?.[i]!=='aria') return
+        if (match.result===i) setPose(p,'victory',dt)
+        else if(p.hp===0) setPose(p,'ko',dt)
+      })
+      return
+    }
     match.intermission += dt
     for (const p of match.players) {
       if (p.downed && match.intermission >= .43) advanceFall(p, dt, true)
@@ -236,7 +243,12 @@ export function tick(match, commands, dt) {
       state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && aria && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
       if (state === 'idle' && aria && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
-      if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
+      if (state === 'idle' && aria && (p.state === 'idle-phone' || p.state === 'idle-hair') && p.frame < 1.15) state=p.state
+      if (state === 'idle' && aria && p.state === 'idle' && p.frame >= 4.8) {
+        p.lastIdleGesture=p.lastIdleGesture==='idle-phone'?'idle-hair':'idle-phone'
+        state=p.lastIdleGesture
+      }
+      if (state === 'idle' && !aria && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
@@ -294,7 +306,8 @@ export function tick(match, commands, dt) {
     target.strike = null
     target.block = 0
     target.facing = -direction
-    if (launch || target.y < FLOOR || target.hp === 0) {
+    const ariaTarget=match.fighters?.[match.players.indexOf(target)]==='aria'
+    if (launch || target.y < FLOOR || target.hp === 0 || (ariaTarget && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true
       target.fall = launch || target.y < FLOOR ? 'back' : 'front'
@@ -305,7 +318,8 @@ export function tick(match, commands, dt) {
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       }
       target.recovery = 0
-      setPose(target, target.fall + (target.fall === 'front' ? '-fall' : '-air'))
+      target.finalKO = ariaTarget && target.hp===0 && attacker.wins===1
+      setPose(target, ariaTarget && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = .32
       target.impactPose=match.fighters?.[match.players.indexOf(target)]==='aria'?(damage>=14?'hurt-heavy':'hurt-light'):zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'
@@ -331,11 +345,13 @@ function advanceFall(p, dt, betweenRounds = false) {
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     p.vy = p.y === FLOOR ? 0 : p.vy
-    setPose(p, p.fall + '-air', dt)
+    setPose(p,p.state==='air-hit' && p.frame+dt<.21?'air-hit':p.fall+'-air',dt)
     return
   }
   p.recovery += dt
-  if (p.fall === 'front' && p.recovery < .29) setPose(p, 'front-fall', dt)
+  if (p.finalKO && !betweenRounds && p.recovery < .40) setPose(p,'ko-fall',dt)
+  else if (p.finalKO && !betweenRounds) setPose(p,'ko-down',dt)
+  else if (p.fall === 'front' && p.recovery < .29) setPose(p, 'front-fall', dt)
   else if (p.hp === 0 && !betweenRounds || p.recovery < .24) setPose(p, p.fall + '-down', dt)
   else if (betweenRounds ? p.state.endsWith('-down') || p.state.endsWith('-rise') && p.frame < .34 : p.recovery < .54) setPose(p, p.fall + '-rise', dt)
   else {
