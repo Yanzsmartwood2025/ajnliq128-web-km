@@ -79,56 +79,18 @@ foregroundRope.addPath(new Path2D(
 ))
 const sprites=new Map()
 const darkFrames=new Map()
-const costumeFrames=new Map()
 const previewRequests=new WeakMap()
-export const fighterPalettes={
-  aria:[{name:'Plata',swatch:'#dbe4ee'},{name:'Negro',swatch:'#24232d',color:[38,41,52],light:.33},{name:'Violeta',swatch:'#9475cb',color:[104,61,158],light:.56}],
-  joziel:[{name:'Negro',swatch:'#252631'},{name:'Azul noche',swatch:'#355781',color:[28,53,97],light:.75},{name:'Carmesí',swatch:'#8c3e59',color:[103,30,53],light:.76}],
-  black:[{name:'Negro',swatch:'#272433'},{name:'Acero',swatch:'#8c9ead',color:[100,119,132],light:.9},{name:'Jade',swatch:'#4a997f',color:[36,101,80],light:.8}]
+export function fighterToneFilter(tone){
+  const amount=tone/100
+  return amount===0?'none':
+    'brightness('+(1-.24*amount)+') sepia('+(.45*amount)+') hue-rotate('+(-120*amount)+'deg)'
 }
 
-function costumeFrame(img,cell,sx,sy,fighter,index){
-  const palette=fighterPalettes[fighter]?.[index]
-  if(!palette?.color)return fighter==='black'?darkFrame(img,cell,sx,sy):null
-  const key=img.src+':'+cell+':'+fighter+':'+index
-  if(costumeFrames.has(key))return costumeFrames.get(key)
-  const tile=document.createElement('canvas')
-  tile.width=tile.height=192
-  const ctx=tile.getContext('2d',{willReadFrequently:true})
-  if(fighter==='black')ctx.drawImage(darkFrame(img,cell,sx,sy),0,0)
-  else ctx.drawImage(img,sx,sy,192,192,0,0,192,192)
-  const pixels=ctx.getImageData(0,0,192,192)
-  const d=pixels.data
-  let top=192,bottom=0
-  for(let i=3;i<d.length;i+=4){
-    if(d[i]<160)continue
-    const y=Math.floor(i/768)
-    top=Math.min(top,y); bottom=Math.max(bottom,y)
-  }
-  const start=top+(bottom-top)*(fighter==='aria'?.23:.43)
-  const step=4*192
-  for(let i=Math.floor(start)*step;i<d.length;i+=4){
-    if(d[i+3]<20)continue
-    const r=d[i],g=d[i+1],b=d[i+2]
-    const value=(r+g+b)/3
-    const spread=Math.max(r,g,b)-Math.min(r,g,b)
-    const neutral=fighter==='aria'
-      ? spread<43 && r-b<19 && Math.abs(r-b)<31
-      : spread<27 && value<78
-    if(!neutral)continue
-    const edge=Math.min(1,(i/step-start)/7)
-    for(let c=0;c<3;c++){
-      const mapped=palette.color[c]+(value-(fighter==='aria'?145:40))*palette.light
-      d[i+c]+=edge*(mapped-d[i+c])
-    }
-  }
-  ctx.putImageData(pixels,0,0)
-  if(costumeFrames.size>=64)costumeFrames.delete(costumeFrames.keys().next().value)
-  costumeFrames.set(key,tile)
-  return tile
+function costumeFrame(img,cell,sx,sy,tone){
+  return tone>0?darkFrame(img,cell,sx,sy,tone):null
 }
 
-export async function previewCostume(canvas,fighter,index){
+export async function previewCostume(canvas,fighter,tone){
   const request={}
   previewRequests.set(canvas,request)
   const sprite=fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
@@ -136,7 +98,7 @@ export async function previewCostume(canvas,fighter,index){
   ctx.clearRect(0,0,192,192)
   try{await sprite.decode()}catch{return}
   if(previewRequests.get(canvas)!==request)return
-  const tile=costumeFrame(sprite,0,0,0,fighter,index)
+  const tile=costumeFrame(sprite,0,0,0,tone)
   if(tile)ctx.drawImage(tile,0,0)
   else ctx.drawImage(sprite,0,0,192,192,0,0,192,192)
 }
@@ -387,7 +349,7 @@ const ariaTracks={
   shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
 const jozielJump={stem:'jump-full',frames:[0,1,2,3],once:true}
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
   const isAria=fighter==='aria'
 
   const track=isAria?(ariaTracks[p.state]??ariaIdle):
@@ -446,7 +408,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const bodyWidth=isAria?ARIA_BODY_WIDTH:JOZIEL_BODY_WIDTH
   const left=p.x-bodyWidth/2
   const top=feetY-BODY_HEIGHT
-  const recolored=costumeFrame(img,cell,sx,sy,fighter,costume)
+  const recolored=costumeFrame(img,cell,sx,sy,costume)
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
@@ -762,14 +724,14 @@ function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
   }
 }
 
-function darkFrame(img,cell,sx,sy){
-  const key=img.src+':'+cell
+function darkFrame(img,cell,sx,sy,tone){
+  const key=img.src+':'+cell+':'+tone
   let frame=darkFrames.get(key)
   if(frame)return frame
   frame=document.createElement('canvas')
   frame.width=frame.height=192
   const brush=frame.getContext('2d')
-  brush.filter='brightness(.76) sepia(.45) hue-rotate(240deg)'
+  brush.filter=fighterToneFilter(tone)
   brush.drawImage(img,sx,sy,192,192,0,0,192,192)
   if(darkFrames.size>=24)darkFrames.delete(darkFrames.keys().next().value)
   darkFrames.set(key,frame)

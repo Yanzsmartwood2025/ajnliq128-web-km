@@ -22,9 +22,9 @@
     <div id="costume-picker" class="costume-picker" hidden>
       <canvas id="costume-preview" width="192" height="192" aria-hidden="true"></canvas>
       <div class="costume-controls">
-        <span id="costume-title">Color del traje</span>
-        <div id="costume-options" class="costume-options" role="group" aria-labelledby="costume-title"></div>
-        <span id="costume-name" aria-live="polite"></span>
+        <label id="costume-title" for="costume-tone">Tono oscuro</label>
+        <input id="costume-tone" type="range" min="0" max="100" step="5" value="0">
+        <output id="costume-name" for="costume-tone">0 %</output>
       </div>
     </div>
   </div>

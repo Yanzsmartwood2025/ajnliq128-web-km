@@ -3,7 +3,7 @@ import { countdownAudio } from './countdown-audio.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { makeCamera, renderFrame, warmBattleArt, fighterPalettes, previewCostume } from './scene.mjs'
+import { makeCamera, renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const keys=new Set(), pressed=new Set()
@@ -309,11 +309,13 @@ const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
 const fighterLogo=id=>id==='black'?null:'./brand/'+id+'.webp'
 let selectedFighter='joziel'
 const selectedCostumes={}
+const defaultTone=fighter=>fighter==='black'?100:0
+const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
 const rivalFighter=()=>selectedFighter==='joziel'?'black':'joziel'
 function prepareFight(){
   const fight=createMatch(Number($('duration').value),selectedArena.value)
   fight.fighters=[selectedFighter,rivalFighter()]
-  fight.costumes=[selectedCostumes[selectedFighter]??0,0]
+  fight.costumes=[selectedTone(selectedFighter),defaultTone(rivalFighter())]
   return fight
 }
 function updateFighterHud(){
@@ -379,6 +381,9 @@ function showFighterPortrait(side,id){
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
   portrait.src=fighterPortrait(id)
+  portrait.dataset.fighter=id
+  logo.dataset.fighter=id
+  portrait.style.removeProperty('filter')
   portrait.classList.toggle('aria-preview-portrait',['aria','nayla','lore'].includes(id))
   portrait.classList.toggle('black-portrait',id==='black')
   label.textContent=fighterNames[id]
@@ -389,25 +394,23 @@ function showFighterPortrait(side,id){
     logo.alt=fighterNames[id]
   }
 }
+const toneSlider=$('costume-tone')
+function previewTone(){
+  const tone=Number(toneSlider.value)
+  $('costume-name').textContent=tone+' %'
+  toneSlider.style.setProperty('--tone-level',tone+'%')
+  const portrait=$('select-left-portrait')
+  portrait.style.filter=selectedFighter==='black'&&tone===100?'':fighterToneFilter(tone)
+  void previewCostume($('costume-preview'),selectedFighter,tone)
+}
+toneSlider.oninput=()=>{
+  selectedCostumes[selectedFighter]=Number(toneSlider.value)
+  previewTone()
+}
+toneSlider.onchange=()=>menuTick()
 function showCostumes(){
-  const fighter=selectedFighter
-  const options=$('costume-options')
-  const setCostume=index=>{
-    selectedCostumes[fighter]=index
-    for(const [i,button] of [...options.children].entries())button.setAttribute('aria-pressed',String(i===index))
-    $('costume-name').textContent=fighterPalettes[fighter][index].name
-    void previewCostume($('costume-preview'),fighter,index)
-  }
-  options.replaceChildren(...fighterPalettes[fighter].map(({name,swatch},index)=>{
-    const button=document.createElement('button')
-    button.type='button'
-    button.style.setProperty('--swatch',swatch)
-    button.setAttribute('aria-label',name)
-    button.title=name
-    button.onclick=()=>setCostume(index)
-    return button
-  }))
-  setCostume(selectedCostumes[fighter]??0)
+  toneSlider.value=selectedTone(selectedFighter)
+  previewTone()
 }
 function showVersus(step){
   const isFighter=step==='fighters'
@@ -417,7 +420,6 @@ function showVersus(step){
   $('stage-grid').hidden=!isStage
   $('costume-picker').hidden=false
   $('choose-stage').hidden=!isFighter
-  showCostumes()
   $('confirm-versus').hidden=step!=='ready'
   $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
   $('roster-status').hidden=true
@@ -426,6 +428,7 @@ function showVersus(step){
   }
   showFighterPortrait('left',selectedFighter)
   showFighterPortrait('right',rivalFighter())
+  showCostumes()
   const stage=stages.find(b=>b.dataset.stage===selectedArena.value)
   if(stage)versusMenu.style.setProperty('--versus-stage','url("'+stage.dataset.backdrop+'")')
   const active=isFighter?$('fighter-grid').querySelector('[data-fighter="'+selectedFighter+'"]'):
