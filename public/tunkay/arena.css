@@ -105,3 +105,10 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #music-retry{position:absolute;top:22%;left:50%;transform:translateX(-50%);z-index:2;font-size:clamp(11px,3vmin,16px)}
 
 .fight-buttons .strike-key{padding:5px}.fight-buttons .strike-key img{object-fit:contain;filter:drop-shadow(0 0 3px #40a6de99)}
+
+.versus-portrait .aria-preview-portrait{height:100%;width:100%;bottom:0;object-fit:contain;object-position:center bottom}
+.versus-portrait .select-aria-logo{position:relative;inset:auto;translate:none;width:clamp(46px,18vmin,138px);height:auto;margin-bottom:-4%;mask-image:none;filter:drop-shadow(0 2px 6px #050a19)}
+.aria-slot img:first-child{height:100%;object-fit:cover;object-position:center 24%;mask-image:linear-gradient(#000 62%,transparent)}
+.fighter-grid .aria-slot-logo{inset:auto 5% 0;width:90%;height:38%;object-position:center;filter:drop-shadow(0 1px 2px #050a19)}
+.aria-slot[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #b5e7ff}
+#aria-preview-status{margin:0;color:#e4efff;font-size:clamp(10px,2.8vmin,17px)}
