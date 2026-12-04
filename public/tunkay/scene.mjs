@@ -46,9 +46,9 @@ foregroundRope.addPath(new Path2D(
 ))
 const sprites=new Map()
 const darkFrames=new Map()
-function fighterSprite(stem,side){
-  const key=stem+'-'+side
-  if(!sprites.has(key))sprites.set(key,picture('./sprites/joziel-'+key+'.webp'))
+function fighterSprite(stem,side,fighter='joziel'){
+  const key=fighter+'-'+stem+'-'+side
+  if(!sprites.has(key))sprites.set(key,picture('./sprites/'+key+'.webp'))
   return sprites.get(key)
 }
 export function warmBattleArt(arena){
@@ -114,7 +114,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena,compact)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -129,7 +129,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i]==='black',match.flatArena,compact)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact)
   }
   for (const shot of match.shots) {
     ray ??= picture('./vfx/projectile.webp')
@@ -233,20 +233,35 @@ function drawStudioLightLayer(ctx,f) {
   if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights',f.compact)
 }
 
-function drawFighter(ctx,p,isBlack,flatArena,compact) {
-  const track=tracks[p.state]
+const ariaIdle={stem:'idle',frames:[0,1,2,3],fps:3}
+const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
+const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
+const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
+const ariaTracks={
+  run:ariaRun, backstep:{...ariaRun,frames:[5,4,3,2,1,0],fps:9},
+  jump:{...ariaRun,frames:[2]}, 'double-jump':{...ariaRun,frames:[5]},
+  'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:ariaLowGuard,
+  crawl:ariaLowGuard, slide:ariaLowGuard, charge:ariaHighGuard,
+  'charge-release':ariaHighGuard, shoot:ariaHighGuard
+}
+function drawFighter(ctx,p,fighter,flatArena,compact) {
+  const isBlack=fighter==='black'
+  const isAria=fighter==='aria'
+
+  const track=isAria?(ariaTracks[p.state]??ariaIdle):tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
   const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
   const side=p.facing<0?'left':'right'
-  const atlas=fighterSprite(track.stem,side)
+  const atlas=fighterSprite(track.stem,side,isAria?'aria':'joziel')
   const ready=atlas.complete&&atlas.naturalWidth
-  const img=ready?atlas:fighterSprite('idle',side)
+  const img=ready?atlas:fighterSprite('idle',side,isAria?'aria':'joziel')
   const step=Math.floor(p.frame*(track.fps??13))
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
-  const frame=guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  const clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  const frame=isAria ? clipFrame : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)

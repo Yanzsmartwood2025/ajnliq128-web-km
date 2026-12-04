@@ -328,7 +328,6 @@ function updateFighterHud(){
 }
 const versusMenu=$('versus-menu')
 const stages=[...$('stage-grid').querySelectorAll('[data-stage]')]
-const ariaPreview=$('preview-aria')
 function setAriaPreview(active){
   const portrait=$('select-left-portrait')
   portrait.src=fighterPortrait(active?'aria':selectedFighter)
@@ -336,12 +335,6 @@ function setAriaPreview(active){
   portrait.classList.toggle('black-portrait',!active&&selectedFighter==='black')
   $('select-left-name').hidden=active
   $('select-aria-logo').hidden=!active
-  $('aria-preview-status').hidden=!active
-  ariaPreview.setAttribute('aria-pressed',String(active))
-}
-ariaPreview.onclick=()=>{
-  setAriaPreview(true)
-  versusMenu.style.setProperty('--versus-stage','url("./aria-cloud.webp")')
 }
 function showVersus(step){
   const isFighter=step==='fighters'
@@ -351,7 +344,7 @@ function showVersus(step){
   $('stage-grid').hidden=!isStage
   $('confirm-versus').hidden=step!=='ready'
   $('select-heading').textContent=isFighter?'Elige tu luchador':isStage?'¿En qué arena?':'VS'
-  setAriaPreview(false)
+  setAriaPreview(selectedFighter==='aria')
   $('select-left-name').textContent=fighterNames[selectedFighter]
   $('select-right-name').textContent=fighterNames[rivalFighter()]
   $('select-right-portrait').classList.toggle('black-portrait',rivalFighter()==='black')
@@ -370,6 +363,7 @@ $('play').onclick=()=>{
 for(const button of $('fighter-grid').querySelectorAll('[data-fighter]')){
   button.onclick=()=>{
     selectedFighter=button.dataset.fighter
+    if(selectedFighter==='aria')selectedArena.querySelector('[data-value="cloud"]').click()
     showVersus('stages')
   }
 }
