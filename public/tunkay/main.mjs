@@ -303,7 +303,8 @@ async function announce(first, second) {
     when+=clip.duration+.14
   }
 }
-const fighterNames={joziel:'Joziel',black:'Black'}
+const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria'}
+const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':'./brand/joziel-portrait.webp'
 let selectedFighter='joziel'
 const rivalFighter=()=>selectedFighter==='joziel'?'black':'joziel'
 function prepareFight(){
@@ -314,7 +315,11 @@ function prepareFight(){
 function updateFighterHud(){
   for(const [i,side] of ['left','right'].entries()){
     const id=(match.fighters??['joziel','black'])[i]
-    $('hud-'+side+'-portrait').classList.toggle('black-portrait',id==='black')
+    const portrait=$('hud-'+side+'-portrait')
+    const source=fighterPortrait(id)
+    if(portrait.getAttribute('src')!==source)portrait.src=source
+    portrait.classList.toggle('black-portrait',id==='black')
+    portrait.classList.toggle('aria-hud-portrait',id==='aria')
     $('hud-'+side+'-logo').hidden=id!=='joziel'
     $('hud-'+side+'-black').hidden=id!=='black'
     $('hp'+i).setAttribute('aria-label','Vida de '+fighterNames[id])
@@ -326,7 +331,7 @@ const stages=[...$('stage-grid').querySelectorAll('[data-stage]')]
 const ariaPreview=$('preview-aria')
 function setAriaPreview(active){
   const portrait=$('select-left-portrait')
-  portrait.src=active?'./brand/aria-portrait.webp':'./brand/joziel-portrait.webp'
+  portrait.src=fighterPortrait(active?'aria':selectedFighter)
   portrait.classList.toggle('aria-preview-portrait',active)
   portrait.classList.toggle('black-portrait',!active&&selectedFighter==='black')
   $('select-left-name').hidden=active
