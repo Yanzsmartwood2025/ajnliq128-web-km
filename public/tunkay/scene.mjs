@@ -239,7 +239,9 @@ const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
   walk:{stem:'walk',frames:[0,1,2,3,4,5],fps:8},
-  run:ariaRun, backstep:{...ariaRun,frames:[5,4,3,2,1,0],fps:9},
+  run:ariaRun, backstep:{stem:'backwalk',frames:[0,1,2,3],fps:9},
+  'run-stop':{stem:'runstop',frames:[0,1,2,3],fps:12,once:true},
+  backdash:{stem:'backdash',frames:[0,1,2,3],fps:12,once:true},
   jump:{...ariaRun,frames:[2]}, 'double-jump':{...ariaRun,frames:[5]},
   'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:ariaLowGuard,
   crawl:ariaLowGuard, slide:ariaLowGuard, charge:ariaHighGuard,

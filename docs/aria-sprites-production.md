@@ -16,10 +16,10 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 
 - [x] 01. Reposo con respiración natural (Idle).
 - [x] 02. Caminar con elegancia (Walk).
-- [ ] 03. Caminar hacia atrás (Walk Backward).
+- [x] 03. Caminar hacia atrás (Walk Backward).
 - [x] 04. Correr con fuerza y velocidad (Run).
-- [ ] 05. Frenar después de correr (Run Stop).
-- [ ] 06. Retroceso rápido (Backdash).
+- [x] 05. Frenar después de correr (Run Stop).
+- [x] 06. Retroceso rápido (Backdash).
 - [ ] 07. Agacharse y levantarse (Crouch).
 - [ ] 08. Salto normal (Jump).
 - [ ] 09. Salto corto de combate (Short Hop).
@@ -71,4 +71,4 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [ ] 43. Celebración de victoria (Victory).
 - [ ] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 
-Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto y el reposo para las reacciones aún pendientes. El retroceso reutiliza la carrera en orden inverso hasta aprobar el movimiento 03. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
+Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga, una pose de carrera para el salto y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.

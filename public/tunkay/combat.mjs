@@ -103,6 +103,12 @@ export function tick(match, commands, dt) {
     if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
+    const aria = match.fighters?.[i] === 'aria'
+    const backTap = aria && back && !p.backHeld && p.y === FLOOR
+    const doubleBack = backTap && p.backTapFacing === p.facing && (p.backTapTime ?? 0) > 0
+    p.backHeld = back
+    p.backTapTime = backTap ? .26 : Math.max(0,(p.backTapTime ?? 0)-dt)
+    if(backTap)p.backTapFacing=p.facing
     p.hurt = Math.max(0, p.hurt - dt)
     p.swing = Math.max(0, p.swing - dt)
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
@@ -170,15 +176,27 @@ export function tick(match, commands, dt) {
       state = back || !c.move ? 'guard-low' : 'crawl'
     }
     else {
+      const dash = aria && p.y === FLOOR && !c.jump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
+      const braking = aria && p.y === FLOOR && !c.move && !c.jump && (p.state === 'run' || p.state === 'run-stop' && p.frame+dt < .31)
+      if(dash){
+        if(p.state !== 'backdash')p.dashDirection=-p.facing
+        p.backTapTime=0
+        const speed=p.state==='backdash'?Math.max(0,470*(1-p.frame/.32)):470
+        p.x=clamp(p.x+p.dashDirection*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      }
+      if(braking){
+        const speed=p.state==='run-stop'?Math.max(0,175*(1-p.frame/.31)):175
+        p.x=clamp(p.x+p.facing*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      }
       const walking=match.fighters?.[i]==='aria' && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
       const velocity=walking ? Math.sign(c.move)*110 : c.move*(p.y===FLOOR&&back?165:245)
-      p.x = clamp(p.x + velocity * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       if (c.jump && p.y === FLOOR) p.vy = -475
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
         p.vy = -420
       }
-      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
+      state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
