@@ -3,7 +3,7 @@ import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_RE
 import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
-import {loreAtlas, loreMovementAtlas, drawLore} from './lore-fighter.mjs'
+import {loreAtlas, loreMovementAtlas, warmLoreAir, drawLore} from './lore-fighter.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -86,8 +86,8 @@ export function fighterToneFilter(tone){
     'brightness('+(1-.24*amount)+') sepia('+(.45*amount)+') hue-rotate('+(-120*amount)+'deg)'
 }
 
-function costumeFrame(img,cell,sx,sy,tone){
-  return tone>0?darkFrame(img,cell,sx,sy,tone):null
+function costumeFrame(img,cell,sx,sy,tone,sourceCell){
+  return tone>0?darkFrame(img,cell,sx,sy,tone,sourceCell):null
 }
 
 export async function previewCostume(canvas,fighter,tone){
@@ -117,6 +117,7 @@ export function warmBattleArt(arena,fighters){
   if(fighters?.includes('lore')){
     loreAtlas()
     loreMovementAtlas()
+    warmLoreAir()
   }
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
@@ -782,15 +783,15 @@ function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
   }
 }
 
-function darkFrame(img,cell,sx,sy,tone){
+function darkFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL){
   const key=img.src+':'+cell+':'+tone
   let frame=darkFrames.get(key)
   if(frame)return frame
   frame=document.createElement('canvas')
-  frame.width=frame.height=192
+  frame.width=frame.height=sourceCell
   const brush=frame.getContext('2d')
   brush.filter=fighterToneFilter(tone)
-  brush.drawImage(img,sx,sy,192,192,0,0,192,192)
+  brush.drawImage(img,sx,sy,sourceCell,sourceCell,0,0,sourceCell,sourceCell)
   if(darkFrames.size>=24)darkFrames.delete(darkFrames.keys().next().value)
   darkFrames.set(key,frame)
   return frame

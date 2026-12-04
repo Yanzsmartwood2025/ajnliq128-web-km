@@ -2,6 +2,7 @@ import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 
 const ATLAS_COLUMNS = 4
+const AIR_CELL = 384
 const scale = fighterSpriteScale('lore')
 
 const [
@@ -70,6 +71,12 @@ const tracks = {
 
 let atlas
 let movementAtlas
+const airAtlases = {}
+const airFiles = {
+  jump: 'lore-08-salto',
+  'short-hop': 'lore-09-salto-corto',
+  'double-jump': 'lore-10-doble-salto'
+}
 export function loreAtlas() {
   if (!atlas) {
     atlas = new Image()
@@ -84,6 +91,19 @@ export function loreMovementAtlas() {
     movementAtlas.src = './sprites/lore-movimientos-01-07.webp'
   }
   return movementAtlas
+}
+
+function loreAirAtlas(state) {
+  if (!airAtlases[state]) {
+    const image = new Image()
+    image.src = './sprites/' + airFiles[state] + '.webp'
+    airAtlases[state] = image
+  }
+  return airAtlases[state]
+}
+
+export function warmLoreAir() {
+  for (const state of Object.keys(airFiles)) loreAirAtlas(state)
 }
 
 const movementTracks = {
@@ -118,22 +138,45 @@ export function lorePose(player) {
 }
 
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
+  const {state,frame,vy,shortHop} = player
+  const airState = state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state
+  const air = Object.hasOwn(airFiles, airState) ? loreAirAtlas(airState) : null
+  const airborneArt = air?.complete && air.naturalWidth
   const cell=movementCell(player,round)
   const movement=cell===null?null:loreMovementAtlas()
-  const directional=movement?.complete&&movement.naturalWidth
-  const image=directional?movement:loreAtlas()
+  const directional=airborneArt || (movement?.complete&&movement.naturalWidth)
+  const image=airborneArt?air:directional?movement:loreAtlas()
   if(!image.complete||!image.naturalWidth)return
-  const pose=directional?cell:lorePose(player)
-  const sx=pose%ATLAS_COLUMNS*SPRITE_CELL
-  const sy=Math.floor(pose/ATLAS_COLUMNS)*SPRITE_CELL
-  const tile=filteredFrame(image,pose,sx,sy,tone)
+  let pose=directional?cell:lorePose(player)
+  let rotation=angle
+  let lift=0
+  if(airborneArt){
+    let column=0
+    if(state==='double-jump'){
+      if(frame>=.42){
+        column=3
+        lift=18*Math.max(0,1-(frame-.42)/.16)
+      }else if(frame>=.055){
+        const aroundInversion=Math.abs(angle)>Math.PI*.75 && Math.abs(angle)<Math.PI*1.25
+        column=aroundInversion ? 2 : 1
+        if(aroundInversion)rotation-=Math.sign(angle)*Math.PI
+      }
+    }else if(state!=='jump-prep'){
+      column=Math.max(1,jumpPhase(vy,state==='short-hop'))
+    }
+    pose=(jumpFacing(player)<0?ATLAS_COLUMNS:0)+column
+  }
+  const sourceCell=airborneArt?AIR_CELL:SPRITE_CELL
+  const sx=pose%ATLAS_COLUMNS*sourceCell
+  const sy=Math.floor(pose/ATLAS_COLUMNS)*sourceCell
+  const tile=filteredFrame(image,pose,sx,sy,tone,sourceCell)
   const width=SPRITE_CELL*scale.x
   const height=SPRITE_CELL*scale.y
   const center=(scale.soleRow-SPRITE_CELL/2)*scale.y
   ctx.save()
-  ctx.translate(player.x,feet-center)
-  if(angle)ctx.rotate(angle)
+  ctx.translate(player.x,feet-center-lift*scale.y)
+  if(rotation)ctx.rotate(rotation)
   if(!directional)ctx.scale(jumpFacing(player),1)
-  ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,SPRITE_CELL,SPRITE_CELL,-width/2,-height/2,width,height)
+  ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,sourceCell,sourceCell,-width/2,-height/2,width,height)
   ctx.restore()
 }

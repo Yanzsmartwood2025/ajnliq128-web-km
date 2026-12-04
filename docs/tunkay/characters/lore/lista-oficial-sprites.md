@@ -83,6 +83,8 @@ Referencia visual de cuerpo completo: [Lore](../../../../public/tunkay/brand/lor
 - No convertir al personaje en muñeca, caricatura, anime ni figura de plástico.
 - Cada movimiento debe tener una secuencia natural, coherente y fluida.
 
-## Bandas de los movimientos 01–07
+## Bandas de los movimientos 01–10
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
+
+El salto normal, el salto corto y el doble salto con voltereta usan una hoja por movimiento, con una tira independiente de cuatro fotogramas por dirección. Las tres hojas se conservan al doble de la resolución lógica para acercamientos de cámara.
