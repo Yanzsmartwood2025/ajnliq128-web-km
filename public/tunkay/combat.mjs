@@ -98,8 +98,8 @@ export function tick(match, commands, dt) {
     if (match.players.some(p => p.wins >= 2)) {
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (match.result===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla')) setPose(p,'victory',dt)
-        else if((fighter==='aria' || isJoziel(fighter) || fighter==='nayla') && p.hp===0) setPose(p,'ko',dt)
+        if (match.result===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')) setPose(p,'victory',dt)
+        else if((fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore') && p.hp===0) setPose(p,'ko',dt)
       })
       return
     }
@@ -159,7 +159,8 @@ export function tick(match, commands, dt) {
     const aria = match.fighters?.[i] === 'aria'
     const joziel = isJoziel(match.fighters?.[i])
     const nayla = match.fighters?.[i] === 'nayla'
-    const fullKit = aria || joziel || nayla
+    const lore = match.fighters?.[i] === 'lore'
+    const fullKit = aria || joziel || nayla || lore
     const preparingJump = p.state === 'jump-prep'
     const evade = fullKit && c.down && c.fire && p.y === FLOOR
     const braidSpecial=aria && c.charge && c.fire && !c.down
@@ -379,8 +380,8 @@ export function tick(match, commands, dt) {
       state = planting ? 'jump-prep' : airborne ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump')
         : landing ? 'landing' : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
       if (state === 'idle' && fullKit && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
-      if (state === 'idle' && aria && (p.state === 'idle-phone' || p.state === 'idle-hair') && p.frame < 1.15) state=p.state
-      if (state === 'idle' && aria && p.state === 'idle' && p.frame >= 4.8) {
+      if (state === 'idle' && (aria || lore) && (p.state === 'idle-phone' || p.state === 'idle-hair') && p.frame < 1.15) state=p.state
+      if (state === 'idle' && (aria || lore) && p.state === 'idle' && p.frame >= 4.8) {
         p.lastIdleGesture=p.lastIdleGesture==='idle-phone'?'idle-hair':'idle-phone'
         state=p.lastIdleGesture
       }
@@ -507,8 +508,9 @@ export function tick(match, commands, dt) {
     target.facing = -direction
     const targetFighter=match.fighters?.[match.players.indexOf(target)]
     const ariaTarget=targetFighter==='aria'
-    const customFall=ariaTarget || isJoziel(targetFighter) || targetFighter==='nayla'
-    if (launch || target.y < FLOOR || target.hp === 0 || (ariaTarget && damage>=17)) {
+    const loreTarget=targetFighter==='lore'
+    const customFall=ariaTarget || isJoziel(targetFighter) || targetFighter==='nayla' || loreTarget
+    if (launch || target.y < FLOOR || target.hp === 0 || ((ariaTarget||loreTarget) && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true
       target.fall = launch || target.y < FLOOR ? 'back' : 'front'

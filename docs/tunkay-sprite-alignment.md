@@ -8,7 +8,8 @@ La estatura nominal se mide desde la coronilla hasta las suelas en una pose ergu
 | Black, que usa el mismo atlas y escala que Joziel | 150 cm |
 | Aria | 170 cm |
 | Nayla | 175 cm |
-| Lore y Beat | Por calibrar al integrar sus sprites |
+| Lore | 170 cm |
+| Beat | Por calibrar al integrar sus sprites |
 
 El motor convierte cada centímetro nominal a 0,94 unidades de escenario. Cada celda mide **192 × 192 px**. Para calibrar un luchador, mide su silueta erguida en el atlas, anota esa altura y la fila de apoyo en `public/tunkay/fighter-scale.mjs`. La escala de una secuencia se aplica a toda la hoja. Revisa transiciones hacia y desde reposo para evitar que un cambio de atlas parezca un cambio de tamaño.
 

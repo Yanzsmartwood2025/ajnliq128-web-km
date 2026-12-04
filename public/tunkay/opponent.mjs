@@ -156,7 +156,11 @@ export function createOpponent(random = Math.random) {
         (!lowGuard || move.zone === 'high' || move.id === 'throw') &&
         (!highGuard || move.zone === 'low' || move.id === 'throw') &&
         (!move.charge || move.id === 'combo' || highGuard || lowGuard || roll < .32))
-      if (options.length) return attack(options[Math.floor(random()*options.length)])
+      if (options.length) {
+        const kicks = character==='lore' ? options.filter(move=>move.strike.endsWith('-kick')) : []
+        const choices = kicks.length && roll<.64 ? kicks : options
+        return attack(choices[Math.floor(random()*choices.length)])
+      }
     }
 
     if (specialCooldown <= 0 && Math.abs(heightGap) < 43) {

@@ -15,7 +15,7 @@ El selector usa [el retrato](../../../../public/tunkay/brand/lore-portrait.webp)
 
 ## Catálogo de sprites
 
-La base sigue los 44 movimientos de [Aria](../../../aria-sprites-production.md) y los estados de combate de Tunkay. Hay estudios de pose para caminar y para la caída lateral con recuperación. Estos estudios sirven para dibujar y revisar los fotogramas antes de montarlos en combate.
+Los 44 movimientos siguen el repertorio de [Aria](../../../aria-sprites-production.md) y usan los mismos controles de combate. El atlas de Lore reúne 48 poses clave. El juego combina esas poses según el tiempo de cada acción, la velocidad vertical durante el salto y el estado de contacto con el suelo. Varias secuencias comparten poses de guardia, transición y recuperación.
 
 | Nº | Acción |
 | ---: | --- |
@@ -64,4 +64,4 @@ La base sigue los 44 movimientos de [Aria](../../../aria-sprites-production.md) 
 | 43 | Pose de victoria |
 | 44 | Recarga de energía |
 
-Dibujar poses propias en ambas orientaciones y seguir la [calibración de los sprites](../../../tunkay-sprite-alignment.md). Alinear la bota, rodilla o antebrazo de apoyo durante los contactos con el suelo. Conservar la proporción corporal entre las poses de pie y las de suelo. Revisar el movimiento de la falda y la chaqueta al preparar, extender y recuperar las patadas.
+El atlas se dibuja hacia la derecha y se muestra en espejo al luchar hacia la izquierda. El vestuario carece de texto y marcas laterales, por lo que se puede mantener la silueta y el punto de apoyo en ambos sentidos. La referencia de estatura es 170 cm. Las celdas de 192 × 192 usan la fila 188 como línea de contacto para la bota, rodilla o antebrazo. Las poses en el aire conservan espacio bajo las botas.

@@ -3,6 +3,7 @@ import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_RE
 import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {loreAtlas, drawLore} from './lore-fighter.mjs'
 
 const tracks = {
   'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
@@ -92,7 +93,8 @@ function costumeFrame(img,cell,sx,sy,tone){
 export async function previewCostume(canvas,fighter,tone){
   const request={}
   previewRequests.set(canvas,request)
-  const sprite=fighter==='nayla'?naylaSheet('idle'):fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
+  const sprite=fighter==='nayla'?naylaSheet('idle'):fighter==='lore'?loreAtlas()
+    :fighterSprite(fighter==='aria'?'idle':'idle-gesture','right',fighter==='aria'?'aria':'joziel')
   const ctx=canvas.getContext('2d')
   ctx.clearRect(0,0,canvas.width,canvas.height)
   try{await sprite.decode()}catch{return}
@@ -112,6 +114,7 @@ function fighterSprite(stem,side,fighter='joziel'){
 }
 export function warmBattleArt(arena,fighters){
   if(fighters?.includes('nayla'))warmNayla()
+  if(fighters?.includes('lore'))loreAtlas()
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
       'hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
@@ -371,11 +374,24 @@ const ariaJump=[
 ]
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
-  const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla') && turn<1
+  const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
     : 0
   if(fighter==='nayla'){
     drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation)
+    return
+  }
+  const offset = flatArena ? 0 : deckOffset(p.x)
+  const feetY = p.y + offset
+  const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
+  if(fighter==='lore'){
+    ctx.fillStyle='rgba(0,0,0,.35)'
+    ctx.beginPath()
+    ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
+    ctx.fill()
+    if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
+    drawLore(ctx,p,feetY,costume,costumeFrame,rotation)
+    if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
     return
   }
   const isAria=fighter==='aria'
@@ -384,9 +400,6 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const track=p.state==='jump' ? (isAria ? ariaJump : jozielJump)[phase]
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
-  const offset = flatArena ? 0 : deckOffset(p.x)
-  const feetY = p.y + offset
-  const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
   const side=jumpFacing(p)<0?'left':'right'
   const atlas=fighterSprite(track.stem,side,isAria?'aria':'joziel')
   const ready=atlas.complete&&atlas.naturalWidth

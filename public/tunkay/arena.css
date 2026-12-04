@@ -146,13 +146,13 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .costume-picker canvas{width:clamp(32px,10vmin,72px)}
 
 /* Lore's thin signature needs more room than the other wordmarks. */
-.fighter-grid [data-preview-fighter="lore"] .roster-logo{
+.fighter-grid [data-fighter="lore"] .roster-logo{
   transform:scale(1.5);transform-origin:center bottom;
 }
 .versus-portrait .select-fighter-logo[data-fighter="lore"]{
   transform:scale(1.65);transform-origin:center bottom;
 }
-.fighter-grid [data-preview-fighter="lore"] .roster-logo,
+.fighter-grid [data-fighter="lore"] .roster-logo,
 .versus-portrait .select-fighter-logo[data-fighter="lore"]{
   filter:drop-shadow(0 0 1px #fff8) drop-shadow(0 2px 3px #020508);
 }

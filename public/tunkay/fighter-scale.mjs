@@ -21,7 +21,8 @@ const fighters = {
     cm: 170, standingPixels: 156, soleRow: 191, widthRatio: 218 / 178,
     referencePixels: {charge: 142}
   },
-  nayla: {cm: 175, standingPixels: 166, soleRow: 184, widthRatio: 200 / 192}
+  nayla: {cm: 175, standingPixels: 166, soleRow: 184, widthRatio: 200 / 192},
+  lore: {cm: 170, standingPixels: 154, soleRow: 188, widthRatio: 1}
 }
 
 export function fighterHeightCm(fighter) {

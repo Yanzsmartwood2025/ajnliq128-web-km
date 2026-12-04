@@ -698,7 +698,7 @@ function loop(now){
       countdown=Math.max(0,roundCue.fightAt-position)
       counter.textContent=countdown===0?'FIGHT!':roundCue.label
       match.players.forEach((p,i)=>{
-        if(!['aria','joziel','black','nayla'].includes(match.fighters?.[i]))return
+        if(!['aria','joziel','black','nayla','lore'].includes(match.fighters?.[i]))return
         p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
         p.frame=countdown===0?0:countdown>.52?position:.52-countdown
       })
