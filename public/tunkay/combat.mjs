@@ -61,7 +61,7 @@ export function tick(match, commands, dt) {
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
         if (match.result===i && (fighter==='aria' || fighter==='joziel')) setPose(p,'victory',dt)
-        else if(fighter==='aria' && p.hp===0) setPose(p,'ko',dt)
+        else if((fighter==='aria' || fighter==='joziel') && p.hp===0) setPose(p,'ko',dt)
       })
       return
     }
@@ -118,10 +118,12 @@ export function tick(match, commands, dt) {
     const other = match.players[1-i]
     const c = commands[i]
     const aria = match.fighters?.[i] === 'aria'
-    const evade = aria && c.down && c.fire && p.y === FLOOR
+    const joziel = match.fighters?.[i] === 'joziel'
+    const fullKit = aria || joziel
+    const evade = fullKit && c.down && c.fire && p.y === FLOOR
     const braidSpecial=aria && c.charge && c.fire && !c.down
     p.fireBuffer = evade || braidSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
-    p.slideBuffer = c.attack && !c.strike && c.down && (match.fighters?.[i]!=='aria' || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
+    p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
       return
@@ -144,7 +146,7 @@ export function tick(match, commands, dt) {
     if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
-    const backTap = aria && back && !p.backHeld && p.y === FLOOR
+    const backTap = fullKit && back && !p.backHeld && p.y === FLOOR
     const doubleBack = backTap && p.backTapFacing === p.facing && (p.backTapTime ?? 0) > 0
     p.backHeld = back
     p.backTapTime = backTap ? .26 : Math.max(0,(p.backTapTime ?? 0)-dt)
@@ -156,7 +158,7 @@ export function tick(match, commands, dt) {
       match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
         Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
-    const counter = aria && p.block>0 && c.attack && !c.strike && p.y===FLOOR
+    const counter = fullKit && p.block>0 && c.attack && !c.strike && p.y===FLOOR
     if(counter){
       p.block=0
       p.swing=STRIKES.counter.duration
@@ -183,7 +185,7 @@ export function tick(match, commands, dt) {
         }
       }
     }
-    else if (evade || aria && p.evadeTime>0) {
+    else if (evade || fullKit && p.evadeTime>0) {
       if (!(p.evadeTime>0)) {
         p.evadeTime=.34
         p.evadeMove=Math.sign(Math.abs(c.move)>.18?c.move:0)
@@ -229,11 +231,11 @@ export function tick(match, commands, dt) {
         p.slide = .76
       }
       let move=Object.hasOwn(STRIKES,c.strike)?c.strike:'jab'
-      if(aria && p.y < FLOOR)move=move.endsWith('kick')?'air-kick':'air-punch'
-      else if(aria && c.charge && move==='heavy-punch')move='throw'
-      else if(aria && c.charge && move==='heavy-kick')move='combo'
-      else if(aria && c.down && move==='heavy-punch')move='uppercut'
-      else if(aria && c.down)move=move==='jab'?'crouch-jab':move==='light-kick'?'sweep':move==='heavy-kick'?'spin':move
+      if(fullKit && p.y < FLOOR)move=move.endsWith('kick')?'air-kick':'air-punch'
+      else if(fullKit && c.charge && move==='heavy-punch')move='throw'
+      else if(fullKit && c.charge && move==='heavy-kick')move='combo'
+      else if(fullKit && c.down && move==='heavy-punch')move='uppercut'
+      else if(fullKit && c.down)move=move==='jab'?'crouch-jab':move==='light-kick'?'sweep':move==='heavy-kick'?'spin':move
       const stats=STRIKES[move]
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
@@ -255,13 +257,13 @@ export function tick(match, commands, dt) {
       const time = p.state === 'charge-release' ? p.frame + dt : 0
       p.chargePose = Math.max(0, p.releasePose - Math.floor(time * 7 / .33))
       state = 'charge-release'
-    } else if (c.down && p.y === FLOOR && !(aria && c.jump)) {
+    } else if (c.down && p.y === FLOOR && !(fullKit && c.jump)) {
       if (!back) p.x = clamp(p.x + c.move * 94 * dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
-      state = back ? 'guard-low' : !c.move ? (aria?'crouch':'guard-low') : 'crawl'
+      state = back ? 'guard-low' : !c.move ? (fullKit?'crouch':'guard-low') : 'crawl'
     }
     else {
-      const dash = aria && p.y === FLOOR && !c.jump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
-      const braking = aria && p.y === FLOOR && !c.move && !c.jump && (p.state === 'run' || p.state === 'run-stop' && p.frame+dt < .31)
+      const dash = fullKit && p.y === FLOOR && !c.jump && (doubleBack || p.state === 'backdash' && p.frame+dt < .32)
+      const braking = fullKit && p.y === FLOOR && !c.move && !c.jump && (p.state === 'run' || p.state === 'run-stop' && p.frame+dt < .31)
       if(dash){
         if(p.state !== 'backdash')p.dashDirection=-p.facing
         p.backTapTime=0
@@ -272,9 +274,9 @@ export function tick(match, commands, dt) {
         const speed=p.state==='run-stop'?Math.max(0,175*(1-p.frame/.31)):175
         p.x=clamp(p.x+p.facing*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       }
-      const walking=match.fighters?.[i]==='aria' && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
+      const walking=fullKit && p.y===FLOOR && !back && Math.abs(c.move)>0 && Math.abs(c.move)<.72
       if (c.jump && p.y === FLOOR) {
-        p.shortHop=aria && (c.shortHop || c.down)
+        p.shortHop=fullKit && (c.shortHop || c.down)
         p.vy=p.shortHop?-295:-515
       }
       else if (c.jump && !p.doubleJump) {
@@ -286,25 +288,27 @@ export function tick(match, commands, dt) {
       const velocity=walking&&!airborne ? Math.sign(c.move)*110 : c.move*speed
       p.x = clamp(p.x + (dash || braking ? 0 : velocity) * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       state = p.y < FLOOR || p.vy < 0 ? (p.doubleJump ? 'double-jump' : p.shortHop ? 'short-hop' : 'jump') : dash ? 'backdash' : braking ? 'run-stop' : c.move ? (back ? 'backstep' : walking ? 'walk' : 'run') : 'idle'
-      if (state === 'idle' && aria && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
-      if (state === 'idle' && aria && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
+      if (state === 'idle' && fullKit && (p.state === 'crouch' || p.state === 'crouch-rise' && p.frame+dt < .15)) state='crouch-rise'
+      if (state === 'idle' && fullKit && p.state === 'landing' && p.frame+dt < .20) state = 'landing'
       if (state === 'idle' && aria && (p.state === 'idle-phone' || p.state === 'idle-hair') && p.frame < 1.15) state=p.state
       if (state === 'idle' && aria && p.state === 'idle' && p.frame >= 4.8) {
         p.lastIdleGesture=p.lastIdleGesture==='idle-phone'?'idle-hair':'idle-phone'
         state=p.lastIdleGesture
       }
-      const joziel=match.fighters?.[i]==='joziel'
       if(state==='idle' && joziel && p.state==='idle-flame' && p.frame<1.36)state='idle-flame'
+      if(state==='idle' && joziel && p.state==='idle-hair' && p.frame<.90)state='idle-hair'
       if(state==='idle' && joziel && p.state==='idle' && p.frame>=4.8){
-        p.useFlame=!p.useFlame
-        state=p.useFlame?'idle-flame':'idle-gesture'
+        const gestures=['idle-flame','idle-hair','idle-gesture']
+        const index=((p.idleGestureIndex??-1)+1)%gestures.length
+        p.idleGestureIndex=index
+        state=gestures[index]
       }
       if (state === 'idle' && !aria && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     if (p.y === FLOOR) {
-      if (aria && (state === 'jump' || state === 'short-hop' || state === 'double-jump')) state = 'landing'
+      if (fullKit && (state === 'jump' || state === 'short-hop' || state === 'double-jump')) state = 'landing'
       p.vy = 0
       p.doubleJump = false
     }
@@ -362,7 +366,9 @@ export function tick(match, commands, dt) {
     target.strike = null
     target.block = 0
     target.facing = -direction
-    const ariaTarget=match.fighters?.[match.players.indexOf(target)]==='aria'
+    const targetFighter=match.fighters?.[match.players.indexOf(target)]
+    const ariaTarget=targetFighter==='aria'
+    const customFall=ariaTarget || targetFighter==='joziel'
     if (launch || target.y < FLOOR || target.hp === 0 || (ariaTarget && damage>=17)) {
       const alreadyFalling = target.downed
       target.downed = true
@@ -374,8 +380,8 @@ export function tick(match, commands, dt) {
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       }
       target.recovery = 0
-      target.finalKO = ariaTarget && target.hp===0 && attacker.wins===1
-      setPose(target, ariaTarget && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
+      target.finalKO = customFall && target.hp===0 && attacker.wins===1
+      setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = .32
       target.impactPose=match.fighters?.[match.players.indexOf(target)]==='aria'?(damage>=14?'hurt-heavy':'hurt-light'):zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'

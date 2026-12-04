@@ -6,6 +6,27 @@ const JOZIEL_BODY_WIDTH=160
 const ARIA_BODY_WIDTH=218
 
 const tracks = {
+  'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
+  'run-stop':{stem:'runstop',frames:[0, 1, 2, 3],fps:12,once:true},
+  'backdash':{stem:'backdash',frames:[0, 1, 2, 3],fps:12,once:true},
+  'crouch':{stem:'crouch-control',frames:[0, 1, 2],fps:14,once:true},
+  'crouch-rise':{stem:'crouch-control',frames:[3, 0],fps:14,once:true},
+  'short-hop':{stem:'hop',frames:[0, 1, 2, 3],fps:12,once:true},
+  'landing':{stem:'landing',frames:[0, 1, 2, 3],fps:15,once:true},
+  'melee-crouch-jab':{stem:'crouch-jab',frames:[0, 1, 2, 3],fps:15,once:true},
+  'melee-sweep':{stem:'sweep',frames:[0, 1, 2, 3],fps:10,once:true},
+  'melee-spin':{stem:'spin',frames:[0, 1, 2, 3],fps:8,once:true},
+  'melee-air-kick':{stem:'airkick',frames:[0, 0, 1, 2, 3],fps:11,once:true},
+  'melee-air-punch':{stem:'airpunch',frames:[0, 0, 1, 2, 3],fps:15,once:true},
+  'melee-uppercut':{stem:'uppercut',frames:[0, 1, 2, 3],fps:12,once:true},
+  'melee-combo':{stem:'combo',frames:[0, 1, 2, 3, 4, 5],fps:10,once:true},
+  'roll-forward':{stem:'forwardroll',frames:[0, 1, 2, 3],fps:12,once:true},
+  'roll-back':{stem:'backroll',frames:[0, 1, 2, 3],fps:12,once:true},
+  'dodge':{stem:'dodge',frames:[0, 1, 2, 3],fps:12,once:true},
+  'melee-counter':{stem:'counter',frames:[0, 1, 2, 3],fps:14,once:true},
+  'melee-throw':{stem:'throw',frames:[0, 1, 2, 3],fps:10,once:true},
+  'idle-hair':{stem:'hair',frames:[0, 1, 2, 3],fps:5,once:true},
+
   'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
   intro:{stem:'intro',frames:[0,1,2,3],fps:4,once:true},
   ready:{stem:'ready',frames:[0,1,2,3],fps:8,once:true},
@@ -29,7 +50,6 @@ const tracks = {
   'back-air': { stem:'hurt-back', frames:[1,2,3,4], once:true },
   'back-down': { stem:'hurt-back', frames:[5] },
   'back-rise': { stem:'hurt-back', frames:[6,7,8,9], once:true },
-  crouch: { stem:'crouch', frames:[4] },
   'guard-low': { stem:'guard-low', frames:[0,1,2,3] },
   'guard-high': { stem:'guard-high', frames:[0,1,2,3] },
   'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
@@ -37,7 +57,11 @@ const tracks = {
   crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
   slide: { stem:'slide', frames:[5,6,7,7,8,9,10,11,12,13], once:true },
   shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
-  jump: { stem:'jump', cols:8, rows:1, frames:[2] }
+  jump: { stem:'jump',cols:8,rows:1,frames:[2] },
+  'air-hit':{stem:'airhit',frames:[0,1,2,3],fps:14,once:true},
+  'ko-fall':{stem:'ko',frames:[0,1,2,3],fps:10,once:true},
+  'ko-down':{stem:'ko',frames:[3],once:true},
+  ko:{stem:'ko',frames:[3],once:true}
 }
 function picture(url) {
   const img = new Image()
@@ -362,10 +386,12 @@ const ariaTracks={
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
   shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
+const jozielJump={stem:'jump-full',frames:[0,1,2,3],once:true}
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const isAria=fighter==='aria'
 
-  const track=isAria?(ariaTracks[p.state]??ariaIdle):tracks[p.state]
+  const track=isAria?(ariaTracks[p.state]??ariaIdle):
+    fighter==='joziel'&&p.state==='jump'?jozielJump:tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
@@ -379,7 +405,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=0) {
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
   if(isAria&&p.state==='shoot')clipFrame=p.frame<.06?0:p.frame<.17?1:p.frame<.36?2:3
-  if(isAria&&p.state==='jump')clipFrame=p.frame<.05?0:p.vy<-165?1:p.vy<205?2:3
+  if((isAria||fighter==='joziel')&&p.state==='jump')clipFrame=p.frame<.05?0:p.vy<-165?1:p.vy<205?2:3
   const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
