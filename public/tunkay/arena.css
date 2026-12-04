@@ -31,6 +31,7 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .fighter-portrait{width:clamp(28px,9vmin,64px);height:auto;aspect-ratio:1;object-fit:contain}
 .black-portrait{filter:saturate(.55) hue-rotate(55deg) brightness(.75)}
 .joziel-wordmark{width:clamp(50px,12vmin,103px);height:clamp(31px,8vmin,60px);object-fit:cover;object-position:center 47%;mix-blend-mode:screen;filter:contrast(1.16)}
+.hud .nayla-wordmark{object-fit:contain;object-position:center}
 .black-wordmark{font:italic 700 clamp(20px,6vmin,43px)/1 Georgia,serif;letter-spacing:-.05em;color:#eadcf3;text-shadow:0 2px 4px #100818,0 0 10px #9468af99}
 .clock{position:relative}
 .clock button,.clock small{position:relative}

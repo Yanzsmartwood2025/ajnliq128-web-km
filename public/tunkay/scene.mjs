@@ -367,8 +367,12 @@ const ariaTracks={
 }
 const jozielJump={stem:'jump-full',frames:[0,1,2,3],once:true}
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0) {
+  const turn=Math.min(1,p.frame/.42)
+  const rotation=p.state==='double-jump' && turn<1
+    ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
+    : 0
   if(fighter==='nayla'){
-    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame)
+    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation)
     return
   }
   const isAria=fighter==='aria'
@@ -433,8 +437,15 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
+  if(rotation){
+    ctx.save()
+    ctx.translate(p.x,feetY-BODY_HEIGHT/2)
+    ctx.rotate(rotation)
+    ctx.translate(-p.x,-(feetY-BODY_HEIGHT/2))
+  }
   if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,BODY_HEIGHT)
   else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,BODY_HEIGHT)
+  if(rotation)ctx.restore()
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73

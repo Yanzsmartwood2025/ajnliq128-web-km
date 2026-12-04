@@ -329,6 +329,7 @@ function updateFighterHud(){
     const logo=$('hud-'+side+'-logo')
     const logoSource=fighterLogo(id)
     logo.hidden=!logoSource
+    logo.classList.toggle('nayla-wordmark',id==='nayla')
     if(logoSource){
       if(logo.getAttribute('src')!==logoSource)logo.src=logoSource
       logo.alt=fighterNames[id]

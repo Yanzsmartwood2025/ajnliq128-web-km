@@ -159,7 +159,7 @@ export function tick(match, commands, dt) {
     p.swing = Math.max(0, p.swing - dt)
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
-      match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
+      match.shots.some(shot => shot.owner !== i && !shot.returning && !shot.drop && !shot.hit && (p.x-shot.x)*shot.direction > 0 &&
         Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
     const counter = fullKit && p.block>0 && c.attack && !c.strike && p.y===FLOOR
@@ -303,6 +303,7 @@ export function tick(match, commands, dt) {
       }
       else if (c.jump && !p.doubleJump) {
         p.doubleJump = true
+        p.jumpSpinDirection=Math.sign(c.move)||p.facing
         p.vy = -DOUBLE_JUMP_IMPULSE
       }
       const airborne=p.y<FLOOR || p.vy<0
@@ -352,31 +353,48 @@ export function tick(match, commands, dt) {
     const previousX=shot.x
     if(shot.baqueta){
       shot.age+=dt
-      if(shot.age>.46 || shot.x<=20 || shot.x>=WORLD_WIDTH-20)shot.returning=true
+      if(shot.drop){
+        const floor=FLOOR+floorOffset(shot.x)-3
+        shot.drop.velocity+=930*dt
+        shot.y=Math.min(floor,shot.y+shot.drop.velocity*dt)
+        if(shot.y>=floor){
+          shot.drop.rest+=dt
+          if(shot.drop.rest>=.18){
+            shot.drop=null
+            shot.returning=true
+          }
+        }
+        return true
+      }
+      if(shot.x<=20 || shot.x>=WORLD_WIDTH-20){
+        shot.x=clamp(shot.x,20,WORLD_WIDTH-20)
+        shot.returning=true
+      }
       if(shot.returning){
         const owner=match.players[shot.owner]
         const dx=owner.x+20*owner.facing-shot.x
         const dy=owner.y+floorOffset(owner.x)-95-shot.y
         const distance=Math.hypot(dx,dy)
         const travel=690*dt
-        if(distance<=travel || shot.age>2.8)return false
+        if(distance<=travel || shot.age>5)return false
         shot.x+=dx/distance*travel
         shot.y+=dy/distance*travel
         return true
       }
     }
     shot.x += shot.direction * 610 * dt
+    if(shot.baqueta)shot.x=clamp(shot.x,20,WORLD_WIDTH-20)
     const target = match.players[1-shot.owner]
-    if (target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
+    if (!shot.hit && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
-      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction })
-      if(shot.baqueta){shot.returning=true;return true}
+      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null })
+      if(shot.baqueta){shot.hit=true;return true}
       return false
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, unblockable, linked, stun, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, unblockable, linked, stun, baqueta, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     if (target.evadeTime>.08 || target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
@@ -386,6 +404,7 @@ export function tick(match, commands, dt) {
       target.state !== 'charge' && target.state !== 'slide' &&
       ((lowGuard && zone!=='face') || (highGuard && zone!=='low'))
     if (guarding) {
+      if(baqueta)baqueta.drop={velocity:30,rest:0}
       attacker.combo.age=Math.max(COMBO_WINDOW,attacker.combo.age)
       target.facing = -direction
       target.block = .2

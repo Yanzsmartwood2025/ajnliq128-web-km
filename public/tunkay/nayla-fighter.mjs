@@ -33,7 +33,7 @@ export function warmNayla(){
   void loadFlyingBaqueta().catch(()=>{})
 }
 
-export function drawNayla(ctx,p,feetY,tone,filteredFrame){
+export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   const move=tracks[p.state]??'idle'
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
@@ -51,9 +51,14 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame){
     if(!image.complete||!image.naturalWidth)return
     frame=0
   }
+  const charge=p.state==='charge'?Math.min(1,.22+p.frame*2.6):
+    p.state==='charge-release'?Math.max(0,1-p.frame/.33)*(p.releasePose??0)/6:0
+  if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,false)
   const tile=filteredFrame(image,frame+(left?4:0),frame*192,flipRow,tone)
   ctx.save()
-  ctx.translate(p.x-100,feetY-184)
+  ctx.translate(p.x,feetY-92)
+  if(rotation)ctx.rotate(rotation)
+  ctx.translate(-100,-92)
   const sx=tile?0:frame*192,sy=tile?0:flipRow
   ctx.drawImage(tile??image,sx,sy,192,192,0,0,200,192)
   ctx.scale(200/192,1)
@@ -61,7 +66,54 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame){
   if(move==='stick-trick')drawBaquetaFlourish(ctx,p.frame*1000,left)
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')
   ctx.restore()
+  if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,true)
 }
+
+function drawWhiteChargeAura(ctx,x,feet,strength,time,front){
+  const pulse=1+Math.sin(time*8)*.027
+  ctx.save()
+  ctx.translate(x,feet-92)
+  ctx.scale(69*pulse,94*pulse)
+  ctx.globalAlpha=strength
+  if(!front){
+    const halo=ctx.createRadialGradient(0,0,.35,0,0,1.12)
+    halo.addColorStop(0,'#edf5ff13')
+    halo.addColorStop(.84,'#e6f0ff35')
+    halo.addColorStop(1,'#f5f9ff00')
+    ctx.fillStyle=halo
+    ctx.fillRect(-1.12,-1.12,2.24,2.24)
+  }else{
+    ctx.strokeStyle='#f8fcffc9'
+    ctx.lineWidth=.022
+    ctx.beginPath()
+    ctx.ellipse(0,0,1,1,0,0,2*Math.PI)
+    ctx.stroke()
+    ctx.strokeStyle='#cfe3ff76'
+    ctx.lineWidth=.052
+    ctx.beginPath()
+    ctx.ellipse(0,0,1.04,1.035,0,0,2*Math.PI)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 export function drawNaylaShot(ctx,shot){
-  drawFlyingStick(ctx,shot.x,shot.y,shot.age*22*shot.direction,38)
+  const grounded=shot.drop?.rest>0
+  const direction=shot.returning?-shot.direction:shot.direction
+  ctx.save()
+  if(!grounded){
+    const glow=ctx.createLinearGradient(shot.x-44*direction,shot.y,shot.x,shot.y)
+    glow.addColorStop(0,'#d9edff00')
+    glow.addColorStop(1,'#f5fbffde')
+    ctx.beginPath()
+    ctx.moveTo(shot.x-44*direction,shot.y)
+    ctx.lineTo(shot.x,shot.y)
+    ctx.strokeStyle=glow
+    ctx.lineWidth=5
+    ctx.stroke()
+    ctx.shadowColor='#ffffff'
+    ctx.shadowBlur=12
+  }
+  drawFlyingStick(ctx,shot.x,shot.y,grounded?0:shot.age*22*shot.direction,38)
+  ctx.restore()
 }
