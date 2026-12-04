@@ -38,23 +38,23 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 19. Patada en el aire (Air Kick).
 - [x] 20. Puñetazo en el aire (Air Punch).
 - [x] 21. Patada deslizante con las botas (Slide Attack).
-- [ ] 22. Golpe ascendente de puño (Uppercut).
-- [ ] 23. Combo de dos puños y una patada alta (Melee Combo).
+- [x] 22. Golpe ascendente de puño (Uppercut).
+- [x] 23. Combo de dos puños y una patada alta (Melee Combo).
 
 ## Fase III · Defensa y evasión
 
 - [x] 24. Defensa de pie (Standing Guard).
 - [x] 25. Defensa agachada (Crouching Guard).
-- [ ] 26. Rodar hacia adelante (Forward Roll).
-- [ ] 27. Rodar hacia atrás (Backward Roll).
-- [ ] 28. Esquivar inclinando el cuerpo (Dodge).
-- [ ] 29. Contraataque (Counterattack).
-- [ ] 30. Agarre y lanzamiento del enemigo (Throw).
+- [x] 26. Rodar hacia adelante (Forward Roll).
+- [x] 27. Rodar hacia atrás (Backward Roll).
+- [x] 28. Esquivar inclinando el cuerpo (Dodge).
+- [x] 29. Contraataque (Counterattack).
+- [x] 30. Agarre y lanzamiento del enemigo (Throw).
 
 ## Fase IV · Daño y recuperación
 
-- [ ] 31. Reacción de dolor por golpe ligero (Light Hit).
-- [ ] 32. Reacción de dolor por golpe fuerte (Heavy Hit).
+- [x] 31. Reacción de dolor por golpe ligero (Light Hit).
+- [x] 32. Reacción de dolor por golpe fuerte (Heavy Hit).
 - [ ] 33. Reacción de daño mientras está en el aire (Air Hit).
 - [ ] 34. Caída boca abajo (Front Knockdown).
 - [ ] 35. Caída de espaldas (Back Knockdown).
@@ -74,3 +74,5 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas y de carga y el reposo para las reacciones aún pendientes. Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.
 
 Aria hace un salto corto con abajo + salto o empujando el joystick en diagonal arriba. Abajo + ataque básico ejecuta un puñetazo agachado, abajo + patada ligera hace barrida y abajo + patada fuerte activa el giro. Abajo + avanzar + ataque básico activa el deslizamiento. En el aire, los botones de puño y patada usan sus ataques aéreos.
+
+Nuevos controles de Aria: abajo + puño fuerte ejecuta el ascendente. Carga + patada fuerte encadena el combo. Carga + puño fuerte ejecuta el agarre de cerca. Abajo + proyectil esquiva en el sitio o rueda si se mantiene una dirección. Ataque básico justo después de bloquear activa el contraataque.

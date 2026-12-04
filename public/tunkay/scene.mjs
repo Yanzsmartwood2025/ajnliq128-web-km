@@ -238,6 +238,16 @@ const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
 const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
+  'melee-uppercut':{stem:'uppercut',frames:[0,1,2,3],fps:12,once:true},
+  'melee-combo':{stem:'combo',frames:[0,1,2,3,4,5],fps:10,once:true},
+  'melee-counter':{stem:'counter',frames:[0,1,2,3],fps:14,once:true},
+  'melee-throw':{stem:'throw',frames:[0,1,2,3],fps:10,once:true},
+  'roll-forward':{stem:'forwardroll',frames:[0,1,2,3],fps:12,once:true},
+  'roll-back':{stem:'backroll',frames:[0,1,2,3],fps:12,once:true},
+  'dodge':{stem:'dodge',frames:[0,1,2,3],fps:12,once:true},
+  'hurt-light':{stem:'hurtlight',frames:[0,2,3],fps:13,once:true},
+  'hurt-heavy':{stem:'hurtheavy',frames:[0,2,3,1],fps:13,once:true},
+
   'short-hop':{stem:'hop',frames:[0,1,2,3],fps:12,once:true},
   'crouch-rise':{stem:'crouch',frames:[3,0],fps:14,once:true},
   'melee-heavy-punch':{stem:'heavy-punch',frames:[0,1,2,3],fps:9,once:true},

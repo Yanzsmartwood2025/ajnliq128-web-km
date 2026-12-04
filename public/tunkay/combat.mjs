@@ -4,6 +4,10 @@ export const FLOOR = 380
 export const PROJECTILE_COST = 25
 const COMBO_WINDOW = .85
 const STRIKES={
+  uppercut:{duration:.42,windup:.17,reach:85,damage:15,zone:'face'},
+  combo:{duration:.65,windup:.10,reach:118,damage:7,zone:'body',beats:[.10,.21,.42]},
+  counter:{duration:.36,windup:.14,reach:95,damage:14,zone:'body'},
+  throw:{duration:.52,windup:.30,reach:78,damage:16,zone:'body',throw:true},
   'crouch-jab':{duration:.35,windup:.14,reach:81,damage:8,zone:'low'},
   sweep:{duration:.48,windup:.20,reach:110,damage:10,zone:'low'},
   spin:{duration:.59,windup:.28,reach:117,damage:16,zone:'body'},
@@ -99,7 +103,9 @@ export function tick(match, commands, dt) {
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
-    p.fireBuffer = c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    const aria = match.fighters?.[i] === 'aria'
+    const evade = aria && c.down && c.fire && p.y === FLOOR
+    p.fireBuffer = evade ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     p.slideBuffer = c.attack && !c.strike && c.down && (match.fighters?.[i]!=='aria' || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
@@ -108,7 +114,6 @@ export function tick(match, commands, dt) {
     if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
-    const aria = match.fighters?.[i] === 'aria'
     const backTap = aria && back && !p.backHeld && p.y === FLOOR
     const doubleBack = backTap && p.backTapFacing === p.facing && (p.backTapTime ?? 0) > 0
     p.backHeld = back
@@ -121,18 +126,37 @@ export function tick(match, commands, dt) {
       match.shots.some(shot => shot.owner !== i && (p.x-shot.x)*shot.direction > 0 &&
         Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
-    if (p.hurt) state = p.impactPose || 'hurt'
+    const counter = aria && p.block>0 && c.attack && !c.strike && p.y===FLOOR
+    if(counter){
+      p.block=0
+      p.swing=STRIKES.counter.duration
+      p.strike={target:other,direction:p.facing,stats:STRIKES.counter}
+      state='melee-counter'
+    }
+    else if (p.hurt) state = p.impactPose || 'hurt'
     else if (p.block) state = p.state
     else if (p.swing) {
       state = p.state
-      if (p.strike && p.swing <= p.strike.stats.duration-p.strike.stats.windup) {
+      if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)) {
         const {powered, target, direction, stats} = p.strike
-        p.strike = null
+        const beat=p.strike.beat
+        const more=stats.beats && beat<stats.beats.length-1
+        if(more)p.strike.beat++
+        else p.strike = null
         if ((target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < (powered ? Math.max(104,stats.reach) : stats.reach) &&
-          Math.abs(p.y-target.y) < 49) {
-          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered, direction})
+          Math.abs(p.y-target.y) < 49 && (!stats.throw || target.y===FLOOR)) {
+          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw, unblockable:stats.throw, linked:more, direction})
         }
       }
+    }
+    else if (evade || aria && p.evadeTime>0) {
+      if (!(p.evadeTime>0)) {
+        p.evadeTime=.34
+        p.evadeMove=Math.sign(Math.abs(c.move)>.18?c.move:0)
+      }
+      p.evadeTime=Math.max(0,p.evadeTime-dt)
+      state=p.evadeMove===0?'dodge':p.evadeMove===p.facing?'roll-forward':'roll-back'
+      p.x=clamp(p.x+p.evadeMove*275*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
     }
     else if (p.slide > 0 && p.y === FLOOR) {
       p.slide -= dt
@@ -159,13 +183,16 @@ export function tick(match, commands, dt) {
       }
       let move=Object.hasOwn(STRIKES,c.strike)?c.strike:'jab'
       if(aria && p.y < FLOOR)move=move.endsWith('kick')?'air-kick':'air-punch'
+      else if(aria && c.charge && move==='heavy-punch')move='throw'
+      else if(aria && c.charge && move==='heavy-kick')move='combo'
+      else if(aria && c.down && move==='heavy-punch')move='uppercut'
       else if(aria && c.down)move=move==='jab'?'crouch-jab':move==='light-kick'?'sweep':move==='heavy-kick'?'spin':move
       const stats=STRIKES[move]
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
-      const powered = !sliding && c.charge && p.energy >= 30
+      const powered = !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
-      if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats}
+      if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,beat:0}
       else p.slideHit = false
     } else if (c.charge && p.y === FLOOR && !c.move && !c.down && !c.jump) {
       const time = p.state === 'charge' ? p.frame + dt : 0
@@ -236,13 +263,13 @@ export function tick(match, commands, dt) {
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, unblockable, linked, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
-    if (target.hp === 0 || (target.downed && target.y === FLOOR)) continue
+    if (target.evadeTime>.08 || target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const lowGuard=input.down && (input.move * direction > .18 || Math.abs(input.move)<.18)
     const highGuard=!input.down && input.move * direction > .18
-    const guarding = target.y === FLOOR && !target.hurt && !target.swing &&
+    const guarding = !unblockable && target.y === FLOOR && !target.hurt && !target.swing &&
       target.state !== 'charge' && target.state !== 'slide' &&
       ((lowGuard && zone!=='face') || (highGuard && zone!=='low'))
     if (guarding) {
@@ -260,6 +287,7 @@ export function tick(match, commands, dt) {
     combo.age=0
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    target.evadeTime = 0
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0
@@ -280,8 +308,8 @@ export function tick(match, commands, dt) {
       setPose(target, target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = .32
-      target.impactPose=zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'
-      target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      target.impactPose=match.fighters?.[match.players.indexOf(target)]==='aria'?(damage>=14?'hurt-heavy':'hurt-light'):zone==='face'?'hurt-face':zone==='body'?'hurt-body':'hurt'
+      target.x = clamp(target.x + direction * (linked ? 4 : 18), WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       setPose(target, target.impactPose)
       target.frame = 0
     }
