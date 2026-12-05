@@ -1,6 +1,6 @@
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-forcefield-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-cinema-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'

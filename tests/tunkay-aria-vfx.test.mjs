@@ -147,3 +147,18 @@ test('held braid spans out from the temple to each hit and Joziel uses three dis
     }
   }
 })
+
+test('charged windup has a single expanding foot-level pressure ring, disabled in reduced motion',()=>{
+  const actor={x:575,y:FLOOR,frame:.29,chargePose:4,state:'aria-power-windup'}
+  const measure=(variant,reducedMotion,age)=>{
+    const {ctx,calls}=canvas()
+    drawPowerVfx(ctx,{players:[actor],powerEffects:[{cue:'aria-power-windup',character:'aria',variant,
+      fighter:0,age,duration:.65}]},{compact:true,reducedMotion})
+    return calls.find(c=>c[0]==='ellipse'&&c[1]===actor.x&&c[2]===FLOOR-2)?.[3]
+  }
+  assert.ok(measure('charged',false,.38)>measure('charged',false,.24))
+  assert.equal(measure('charged',false,.01),undefined)
+  assert.equal(measure('charged',false,.60),undefined)
+  assert.equal(measure('charged',true,.29),undefined)
+  assert.equal(measure('simple',false,.29),undefined)
+})

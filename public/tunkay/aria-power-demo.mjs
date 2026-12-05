@@ -66,7 +66,7 @@ function scene(){
 function reset(){
   stopEffort()
   match=scene()
-  camera=makeCamera()
+  camera=makeCamera({ariaCinematic:variant==='charged'})
   previous=0
   drawTime=0
   accumulator=0
@@ -93,7 +93,7 @@ function note(event){
   if(event.cue==='aria-power-windup'){
     status.textContent=variant==='charged'?'Aria · campo de fuerza':caption[event.cue]
     if(variant==='charged'){
-      clips.effort.volume=.72
+      clips.effort.volume=.85
       try{clips.effort.currentTime=0}catch{}
       void clips.effort.play().catch(()=>{})
       voiceStop=setTimeout(stopEffort,slowOn?1020:760)
