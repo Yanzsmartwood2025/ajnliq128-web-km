@@ -1,7 +1,7 @@
 // This rehearsal uses the same power command, recipe, contacts, sprites, and
 // renderer as the normal game. Only the starting positions and rival inputs
 // are scripted; no test state or training privilege leaks into regular play.
-import {createMatch,tick} from './combat.mjs'
+import {createMatch,tick,FLOOR} from './combat.mjs'
 import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
@@ -45,7 +45,7 @@ const clips={
 }
 for(const a of Object.values(clips))a.preload='auto'
 let match,camera,request=0,previous=0,drawTime=0,accumulator=0,startRequested=false,
-  demoTime=0,endedAt=null,hadPower=false,slowOn=false,audio
+  demoTime=0,endedAt=null,celebrateAt=null,hadPower=false,slowOn=false,audio
 function scene(){
   const m=createMatch(99,'studio',false,1)
   m.fighters=['aria','joziel']
@@ -64,6 +64,7 @@ function reset(){
   accumulator=0
   demoTime=0
   endedAt=null
+  celebrateAt=null
   hadPower=false
   hits.textContent='0'
   hits.parentElement.hidden=true
@@ -74,7 +75,11 @@ function paint(dt){
   const size=fightCanvasResolution(arena.clientWidth,arena.clientHeight,devicePixelRatio,compact.matches,navigator.deviceMemory)
   if(arena.width!==size.width)arena.width=size.width
   if(arena.height!==size.height)arena.height=size.height
-  renderFrame(ctx,arena.width,arena.height,camera,match,demoTime,dt,'off',0,compact.matches,reduced.matches)
+  // The charged rehearsal uses the original celebration as a presentation
+  // pose only. It never triggers a win or changes the dummy's real landing.
+  const visible=celebrateAt===null?match:{...match,
+    players:[{...match.players[0],state:'victory',frame:Math.max(0,demoTime-celebrateAt)},match.players[1]]}
+  renderFrame(ctx,arena.width,arena.height,camera,visible,demoTime,dt,'off',0,compact.matches,reduced.matches)
 }
 function note(event){
   if(event.cue==='aria-power-windup')status.textContent=caption[event.cue]
@@ -100,10 +105,14 @@ function note(event){
     if((event.cue==='aria-binary-bomb'||burst&&event.hit)&&audio?.state==='running'){
       const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
       const strength=burst?ordinal:0
-      o.type='triangle';o.frequency.setValueAtTime(232-22*strength,at);o.frequency.exponentialRampToValueAtTime(53-5*strength,at+.26)
-      g.gain.setValueAtTime(.20+.045*strength,at);g.gain.exponentialRampToValueAtTime(.001,at+.29)
+      const final=strength===3
+      o.type=final?'sawtooth':'triangle'
+      o.frequency.setValueAtTime(232-22*strength,at)
+      o.frequency.exponentialRampToValueAtTime(final?31:53-5*strength,at+(final?.43:.26))
+      g.gain.setValueAtTime(final?.22:.20+.045*strength,at)
+      g.gain.exponentialRampToValueAtTime(.001,at+(final?.49:.29))
       o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()}
-      o.start(at);o.stop(at+.30)
+      o.start(at);o.stop(at+(final?.50:.30))
     }
   }
   if(event.kind==='power-end')endedAt=demoTime
@@ -115,6 +124,10 @@ function step(){
   tick(match,[startRequested?{move:0,power:true}:HOLD,HOLD],QUANTUM)
   startRequested=false
   for(const e of match.powerEvents??[])note(e)
+  if(variant==='charged'&&endedAt!==null&&celebrateAt===null&&match.players[1].y>=FLOOR-.01){
+    celebrateAt=demoTime
+    status.textContent='Aria celebra el remate.'
+  }
 }
 function finish(text){
   paint(.033)
@@ -130,7 +143,10 @@ function loop(now){
   accumulator+=dt*(slowOn?.5:1)
   while(accumulator>=QUANTUM){step();accumulator-=QUANTUM}
   if(!hadPower&&demoTime>1.8){finish('El poder no se inició. Pulsa «Repetir poder» para volver a probar.');return}
-  if(endedAt!==null&&demoTime-endedAt>1.25){finish('Listo. Puedes repetirlo o verlo en cámara lenta.');return}
+  if(endedAt!==null&&(variant==='simple'?demoTime-endedAt>1.25
+      :celebrateAt!==null?demoTime-celebrateAt>1.38:demoTime-endedAt>3.25)){
+    finish('Listo. Puedes repetirlo o verlo en cámara lenta.');return
+  }
   if(!drawTime||now-drawTime>=1000/(compact.matches?30:60)-1){
     paint(dt);drawTime=now
   }

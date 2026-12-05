@@ -310,7 +310,25 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       }
       const [x0,x1,x2]=samples.map(p=>p.event.portalX*direction)
       assert.ok(x1-x0>14&&x2-x1>x1-x0)
-      assert.ok((f.b.x-samples[2].event.x)*direction>40)
+      assert.ok((f.b.x-samples[2].event.x)*direction>94,'the third blast sustains the much longer knockback')
     }
+  }
+})
+
+test('the charged Aria finale cannot push the airborne rival through either wall',()=>{
+  for(const direction of [-1,1]){
+    const f=fixture('aria',direction,'joziel')
+    f.match.practiceAriaVariant='charged'
+    const edge=direction===1?WORLD_WIDTH-WALK_EDGE:WALK_EDGE
+    f.b.x=edge-20*direction
+    f.a.x=f.b.x-55*direction
+    enter(f)
+    assert.ok(f.match.powerSequence)
+    for(let i=0;i<420;i++){
+      f.sample()
+      assert.ok(f.b.x>=WALK_EDGE&&f.b.x<=WORLD_WIDTH-WALK_EDGE)
+    }
+    assert.equal(f.events.filter(e=>e.cue==='aria-portal-burst'&&e.hit).length,3)
+    assert.equal(f.b.y,FLOOR)
   }
 })

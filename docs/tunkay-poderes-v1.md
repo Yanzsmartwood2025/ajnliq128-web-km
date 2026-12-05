@@ -26,7 +26,9 @@ cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
   impactos son puntuales y no usan rombos grandes.
 - **Cargado, rojo:** conserva ese combo e incorpora tres lanzamientos visibles
   después del remate. Cada portal de 0 y 1 se abre bajo el rival al descender:
-  debe volver a elevarlo y alejarlo más que el anterior. La luz roja del fondo
+  debe volver a elevarlo y alejarlo más que el anterior. El tercero abre una
+  explosión de dígitos y sostiene más el empuje, sin mover al rival de golpe.
+  Cuando aterriza, Aria muestra su celebración original en el probador. La luz roja del fondo
   distingue la intensidad desde el arranque sin sobreexponer la silueta.
 - **Acceso:** [probador de Aria](https://ajnliq128.vercel.app/juegos/tunkay/poder/aria).
   La versión cargada es de prueba; la partida normal sigue usando la simple.

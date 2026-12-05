@@ -41,6 +41,6 @@ export const ARIA_CHARGED_POWER_COMBO={
     {at:2.51,cue:'aria-portal-cast',index:1,damage:0,duration:.28},
     {at:2.62,cue:'aria-portal-burst',index:1,damage:7,launch:325,push:34,duration:.47},
     {at:2.99,cue:'aria-portal-cast',index:2,damage:0,duration:.28},
-    {at:3.10,cue:'aria-portal-burst',index:2,damage:10,launch:390,push:53,duration:.59},
+    {at:3.10,cue:'aria-portal-burst',index:2,damage:10,launch:455,push:108,drag:7,duration:.85},
   ],
 }

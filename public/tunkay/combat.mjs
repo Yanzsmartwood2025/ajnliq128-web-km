@@ -365,8 +365,9 @@ function advancePowerSequence(match,dt){
     if(p.y===FLOOR)p.vy=0
   }
   if(sequence.push>0){
-    const decayed=sequence.push*Math.exp(-dt*13)
-    const step=(sequence.push-decayed)/13
+    const drag=sequence.pushDrag??13
+    const decayed=sequence.push*Math.exp(-dt*drag)
+    const step=(sequence.push-decayed)/drag
     b.x=clamp(b.x+direction*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
     sequence.push=decayed
   }
@@ -391,7 +392,8 @@ function advancePowerSequence(match,dt){
     const push=beat.push??(beat.cue==='aria-binary-bomb'?25:0)
     if(push>0){
       const space=direction>0?WORLD_WIDTH-WALK_EDGE-b.x:b.x-WALK_EDGE
-      sequence.push=Math.max(0,Math.min(sequence.push+push*13,(space-3)*13))
+      const drag=sequence.pushDrag=beat.drag??13
+      sequence.push=Math.max(0,Math.min(sequence.push+push*drag,(space-3)*drag))
     }
     const dealt=powerDamage(match,sequence,beat.damage,final)
     const profile=dealt>0?powerImpactProfile(beat.cue,pose.state,beat.index):null
