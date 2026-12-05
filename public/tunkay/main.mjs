@@ -36,11 +36,6 @@ for (const group of document.querySelectorAll('.option-choices')) {
   })
 }
 const selectedArena=$('arena-choice')
-let preferredArena=null
-selectedArena.addEventListener('click',event=>{
-  const choice=event.target.closest('button[data-value]')
-  if(event.isTrusted&&choice)preferredArena=choice.dataset.value
-})
 let match=createMatch(), paused=true, last=0, elapsed=0
 let endIdle=0
 let opponent=createOpponent(), audio, cues={}
@@ -549,7 +544,10 @@ function updateFighterHud(){
   }
 }
 const versusMenu=$('versus-menu')
+const arenaPicker=$('arena-picker')
+const arenaCards=Array.from(arenaPicker.querySelectorAll('[data-match-arena]'))
 const arenaBackdrops={bridge:'arena.webp',cloud:'aria-cloud.webp',studio:'nayla-studio.webp'}
+let rosterArena=null
 const menuMusic=new Audio()
 menuMusic.preload='none'
 menuMusic.loop=true
@@ -623,17 +621,25 @@ function showCostumes(){
   previewTone()
 }
 const selectingRival=()=>versusMenu.dataset.step==='rival'
+const selectingArena=()=>versusMenu.dataset.step==='arena'
+function refreshArenaSelection(){
+  const ready=selectingArena()&&Boolean(rosterArena)
+  for(const button of arenaCards)button.setAttribute('aria-pressed',String(button.dataset.matchArena===rosterArena))
+  $('confirm-versus').disabled=!ready
+  $('confirm-exhibition').disabled=!ready
+  versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[rosterArena??selectedArena.value]+'")')
+}
 function showVersus(preview=null){
   const rivalStep=selectingRival()
-  const rival=rivalStep ? preview??selectedRival : null
+  const arenaStep=selectingArena()
+  const rival=arenaStep ? selectedRival : rivalStep ? preview??selectedRival : null
   const status=$('roster-status')
-  $('select-heading').textContent=rivalStep?'Elige a tu rival':'Elige tu luchador'
+  $('select-heading').textContent=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
   status.hidden=!preview
   status.textContent=preview?fighterNames[preview]+' · En preparación':''
-  $('costume-picker').hidden=Boolean(preview&&!rivalStep)
-  const canFight=Boolean(selectedRival)&&!preview
-  $('confirm-versus').hidden=!canFight
-  $('confirm-exhibition').hidden=!canFight
+  $('costume-picker').hidden=arenaStep||Boolean(preview&&!rivalStep)
+  $('fighter-grid').hidden=arenaStep
+  arenaPicker.hidden=!arenaStep
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
     const pressed=preview ? button.dataset.previewFighter===preview
       : rivalStep && button.dataset.fighter===selectedRival
@@ -643,7 +649,12 @@ function showVersus(preview=null){
   $('rival-preview').hidden=!rival
   if(rival)showFighterPortrait('right',rival)
   if(!$('costume-picker').hidden)showCostumes()
-  versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[selectedArena.value]+'")')
+  refreshArenaSelection()
+}
+for(const button of arenaCards)button.onclick=()=>{
+  if(!selectingArena())return
+  rosterArena=button.dataset.matchArena
+  refreshArenaSelection()
 }
 function openRoster() {
   paused=true
@@ -652,6 +663,7 @@ function openRoster() {
   versusMenu.hidden=false
   versusMenu.dataset.step='fighter'
   selectedRival=null
+  rosterArena=null
   showVersus()
   $('select-heading').focus()
   clear()
@@ -669,13 +681,11 @@ for(const button of fighterCards){
     announceSelection(id)
     if(selectingRival()){
       selectedRival=id
-      showVersus()
-      return
-    }
-    selectedFighter=id
-    const arena=preferredArena??(id==='aria'?'cloud':id==='nayla'?'studio':'bridge')
-    selectedArena.querySelector('[data-value="'+arena+'"]').click()
-    versusMenu.dataset.step='rival'
+      versusMenu.dataset.step='arena'
+    }else if(versusMenu.dataset.step==='fighter'){
+      selectedFighter=id
+      versusMenu.dataset.step='rival'
+    }else return
     showVersus()
     $('select-heading').focus()
   }
@@ -689,6 +699,13 @@ for(const button of $('fighter-grid').querySelectorAll('[data-preview-fighter]')
 }
 $('versus-back').onclick=()=>{
   selectionVoice.pause()
+  if(selectingArena()){
+    versusMenu.dataset.step='rival'
+    rosterArena=null
+    showVersus()
+    $('select-heading').focus()
+    return
+  }
   if(selectingRival()){
     versusMenu.dataset.step='fighter'
     selectedRival=null
@@ -707,6 +724,7 @@ function startRound(previousWear = null) {
   stopBridgeWood()
   woodAt=-Infinity
   stageDepth.select(match.arena)
+  canvas.setAttribute('aria-label','Arena: '+selectedArena.querySelector('[aria-pressed="true"]').textContent.trim())
   controlHost.dataset.finished=''
   syncDurationChoice()
   updateControlDisplay()
@@ -743,7 +761,9 @@ function startRound(previousWear = null) {
 }
 $('full').onclick=fullscreen
 function confirmFight(exhibition){
-  if(versusMenu.hidden||!selectedRival||$('confirm-versus').hidden)return
+  if(versusMenu.hidden||!selectingArena()||!selectedRival||!rosterArena)return
+  // The menu writes the independent arena choice once, before starting either mode.
+  selectedArena.querySelector('[data-value="'+rosterArena+'"]').click()
   selectionVoice.pause()
   try {
     audio=menuAudio??new (window.AudioContext || window.webkitAudioContext)()
