@@ -1,3 +1,4 @@
+import { createStageDepth } from './stage-depth.mjs?v=1'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
@@ -14,6 +15,10 @@ import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const stageDepth=createStageDepth(document, {onChange:()=>syncActivity()})
+const depthChoice=$('stage-depth')
+try { if(localStorage.getItem('tunkay-stage-depth')==='classic') depthChoice.dataset.value='classic' } catch {}
+
 const keys=new Set(), pressed=new Set(), keyboardChords=createFightChords()
 const press=action=>pressed.add(action)
 const actions={ShiftLeft:'walk',ShiftRight:'walk',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyV:'heavy-punch',KeyB:'light-kick',KeyN:'heavy-kick',KeyC:'charge',KeyZ:'fire'}
@@ -44,6 +49,17 @@ let liveOpponent=createOpponent()
 let liveRematch=0, breakerTime=0
 let frozenPadInput=null
 const controlMode=$('control-mode')
+if (depthChoice.dataset.value==='classic') depthChoice.value='classic'
+function syncDepthChoice(){
+  const mode=depthChoice.value??depthChoice.dataset.value
+  for(const button of depthChoice.querySelectorAll('button[data-value]'))button.setAttribute('aria-pressed',String(button.dataset.value===mode))
+  stageDepth.setEnabled(mode!=='classic')
+  if(mode!=='classic' && $('intro').hidden && $('versus-menu').hidden) stageDepth.select(match.arena)
+}
+depthChoice.addEventListener('change',()=>{
+  try { localStorage.setItem('tunkay-stage-depth',depthChoice.value) } catch {}
+  syncDepthChoice()
+})
 const durationChoice=$('duration'), roundChoice=$('rounds')
 let roundLimit=3
 try{const saved=Number(localStorage.getItem('tunkay-round-limit'));if(saved>=1&&saved<=6&&Number.isInteger(saved))roundLimit=saved}catch{}
@@ -655,6 +671,7 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound(previousWear = null) {
+  stageDepth.select(match.arena)
   controlHost.dataset.finished=''
   syncDurationChoice()
   updateControlDisplay()
@@ -1031,10 +1048,10 @@ function loop(now){
     resizeCanvas()
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
-      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,0,compact,reduceCameraMotion.matches,showFightWear?match.wear:null)
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,0,compact,reduceCameraMotion.matches,showFightWear?match.wear:null,stageDepth)
     }
     lastDraw=now
-    nextDraw=compact?Math.max(now,nextDraw+1000/30)-1:now
+    nextDraw=compact||stageDepth.active()?Math.max(now,nextDraw+1000/30)-1:now
   }
   if(shouldRun()){
     if(!frameRequest)frameRequest=requestAnimationFrame(loop)
@@ -1093,4 +1110,6 @@ function syncActivity(){
 }
 new ResizeObserver(()=>{resizeNeeded=true}).observe(canvas)
 document.addEventListener('visibilitychange',syncActivity)
+window.addEventListener('pagehide',event=>{if(!event.persisted)stageDepth.dispose()})
+syncDepthChoice()
 syncActivity()

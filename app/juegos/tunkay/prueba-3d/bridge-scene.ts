@@ -1,9 +1,13 @@
 import * as T from "three"
+import { createBridgeMountains } from "./bridge-mountains"
 import { cliffPhoto, deckPhoto, postPhoto, ravinePhoto, ropePhoto, sourceImage } from "./bridge-photo"
 import { createWaterfall } from "./bridge-water"
 import { createBridgeWeather } from "./bridge-weather"
 
 interface Orbit { yaw: number; pitch: number }
+export interface BridgeBattleFrame {
+  width:number; height:number; scale:number; center:number; floor:number; time:number; reducedMotion?:boolean
+}
 const deckY = (x: number) => .72 + .0077 * x * x
 const worldWidth = 13.6
 const railZ = 1.39
@@ -61,7 +65,7 @@ function skyTexture() {
 }
 
 export function createBridge(target: HTMLElement) {
-  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" })
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = T.ACESFilmicToneMapping
@@ -71,9 +75,14 @@ export function createBridge(target: HTMLElement) {
   scene.background = sky ?? new T.Color("#20334c")
   scene.fog = new T.FogExp2("#4a6380", .029)
   const camera = new T.PerspectiveCamera(38, 1, .1, 150)
-  scene.add(new T.HemisphereLight("#adc8ee", "#281b1b", 2.25))
+  camera.layers.enable(1)
+  const battleCamera = new T.OrthographicCamera(-1,1,1,-1,.1,175)
+  const light = new T.HemisphereLight("#adc8ee", "#281b1b", 2.25)
+  light.layers.enable(1)
+  scene.add(light)
   const moon = new T.DirectionalLight("#acd6fd", 2.6)
   moon.position.set(-12, 14, -7)
+  moon.layers.enable(1)
   scene.add(moon)
   const moonDisc = new T.Mesh(new T.SphereGeometry(1.35, 16, 12), new T.MeshBasicMaterial({
     color: "#a9c9e5", fog: false, toneMapped: false,
@@ -82,6 +91,7 @@ export function createBridge(target: HTMLElement) {
   scene.add(moonDisc)
   const key = new T.DirectionalLight("#ffdfb4", 1.2)
   key.position.set(5, 6, 13)
+  key.layers.enable(1)
   scene.add(key)
 
   const tex = woodTexture()
@@ -92,8 +102,9 @@ export function createBridge(target: HTMLElement) {
   const iron = new T.MeshStandardMaterial({ color: "#444653", roughness: .64, metalness: .42 })
   const unit = new T.BoxGeometry(1, 1, 1)
   const anchor = new T.Object3D()
-  const local = (material: T.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
+  const local = (material: T.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, layer = 0) => {
     const m = new T.Mesh(unit, material)
+    m.layers.set(layer)
     m.position.set(x, y, z)
     m.scale.set(sx, sy, sz)
     scene.add(m)
@@ -111,13 +122,14 @@ export function createBridge(target: HTMLElement) {
     deck.setColorAt(i, new T.Color().setRGB(.57 + .28 * ((i * 17) % 11) / 10, .53 + .27 * ((i * 23) % 13) / 12, .51 + .24 * ((i * 31) % 7) / 6))
   }
   scene.add(deck)
-  const tube = (points: T.Vector3[], radius: number, material: T.Material, smooth = 18) => {
+  const tube = (points: T.Vector3[], radius: number, material: T.Material, smooth = 18, layer = 0) => {
     const path = new T.CatmullRomCurve3(points)
     const geo = new T.TubeGeometry(path, smooth, radius, 7, false)
     const uv = geo.getAttribute("uv")
     const repeat = Math.max(1, Math.round(path.getLength() / .68))
     for (let i = 0; i < uv.count; i++) uv.setX(i,uv.getX(i)*repeat)
     const m = new T.Mesh(geo, material)
+    m.layers.set(layer)
     scene.add(m)
   }
   const endpoint = [-13.7, -7.6, 0, 7.6, 13.7]
@@ -133,10 +145,11 @@ export function createBridge(target: HTMLElement) {
         const t = T.MathUtils.lerp(endpoint[i], endpoint[i + 1], j / 12)
         return hand(t, side, level)
       })
-      tube(pts, level > .8 ? .055 : .046, rope, 20)
+      tube(pts, level > .8 ? .055 : .046, rope, 20, side > 0 ? 1 : 0)
     }
   }
   for (const direction of [-1, 1]) {
+    const frontLayer = direction > 0 ? 1 : 0
     rail(direction, 1.44)
     rail(direction, .68)
     tube(Array.from({ length: 17 }, (_, i) => {
@@ -146,11 +159,11 @@ export function createBridge(target: HTMLElement) {
     for (const x of endpoint) {
       const z = direction * railZ
       const y = deckY(x)
-      const p = local(beam, x, y + .61, z, .21, 2.05, .23)
+      const p = local(beam, x, y + .61, z, .21, 2.05, .23, frontLayer)
       p.rotation.x = direction * .035
       p.rotation.z = .02 * Math.sin(x)
-      local(wood, x, y + 1.62, z, .26, .13, .28)
-      for (const level of [.68, 1.44]) local(iron, x, y + level, z, .24, .11, .26)
+      local(wood, x, y + 1.62, z, .26, .13, .28, frontLayer)
+      for (const level of [.68, 1.44]) local(iron, x, y + level, z, .24, .11, .26, frontLayer)
     }
     for (let i = 0; i < 23; i++) {
       const x = -13.2 + i * 1.17
@@ -158,9 +171,9 @@ export function createBridge(target: HTMLElement) {
       const a = hand(x, direction, 1.44)
       const c = hand(x + .14 * Math.sin(i), direction, .68)
       const end = new T.Vector3(c.x + .03 * Math.cos(i), deckY(x) - .09, direction * 1.32)
-      tube([a, a.clone().lerp(c, .5).add(new T.Vector3(.035, 0, .017)), c, end], .022, cord, 7)
+      tube([a, a.clone().lerp(c, .5).add(new T.Vector3(.035, 0, .017)), c, end], .022, cord, 7, frontLayer)
       for (const p of [a, c]) {
-        const knot = local(rope, p.x, p.y, p.z, .102, .095, .11)
+        const knot = local(rope, p.x, p.y, p.z, .102, .095, .11, frontLayer)
         knot.rotation.z = .50
       }
     }
@@ -168,16 +181,12 @@ export function createBridge(target: HTMLElement) {
 
   const rock = new T.IcosahedronGeometry(1, 0)
   const cliff = new T.MeshStandardMaterial({ color: "#52627b", roughness: 1, flatShading: true })
-  const distant = new T.MeshStandardMaterial({ color: "#3c5672", roughness: 1, flatShading: true })
-  const distantLayer = new T.Group()
-  scene.add(distantLayer)
   const stone = (mat: T.Material, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
     const o = new T.Mesh(rock, mat)
     o.position.set(x, y, z)
     o.rotation.set(i * .23, i * 1.09, i * .84)
     o.scale.set(sx, sy, sz)
-    if (mat === distant) distantLayer.add(o)
-    else scene.add(o)
+    scene.add(o)
   }
   for (const side of [-1, 1]) {
     stone(cliff, 0, side * 16.5, -3.2, -.5, 5.2, 7.4, 3.5)
@@ -187,11 +196,8 @@ export function createBridge(target: HTMLElement) {
     const side = i % 2 ? -1 : 1
     stone(cliff, i, side * (14.3 + (i % 6) * 1.27), -.7 - (i % 4) * 1.51, (i % 7 - 3) * 1.03, 1.75 + i % 4 * .55, 1.8 + i % 5 * .40, 1.48 + i % 3 * .55)
   }
-  for (let i = 0; i < 28; i++) {
-    const x = -53 + 5.3 * (i % 20)
-    const y = -4.5 + Math.sin(i * 1.84) * 2.2
-    stone(distant, i, x, y, -17 - (i % 8) * 4.13, 4.5 + i % 3 * 2.2, 5 + Math.abs(Math.sin(i * 1.5)) * 10.5, 5.8)
-  }
+  const mountains = createBridgeMountains(scene)
+
   // A wide rock shelf sinks into the valley mist; its notched top is the waterfall's source.
   // Columns: X, rim height, front face Z, visibility at that end of the shelf.
   const shelf = [
@@ -254,6 +260,9 @@ export function createBridge(target: HTMLElement) {
   let width = 1
   let height = 1
   let dead = false
+  let battleMode = false
+  let battleWidth = 0
+  let battleHeight = 0
   let onscreen = true
   let contextLost = false
   let frame = 0
@@ -262,6 +271,7 @@ export function createBridge(target: HTMLElement) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const change = (orbit: Orbit) => {
     current = orbit
+    if (battleMode || dead || contextLost) return
     renderer.domElement.dataset.yaw = String(orbit.yaw)
     renderer.domElement.dataset.pitch = String(orbit.pitch)
     const portrait = width / height < .8
@@ -276,6 +286,7 @@ export function createBridge(target: HTMLElement) {
     renderer.render(scene, camera)
   }
   const size = () => {
+    if (battleMode) return
     width = Math.max(1, target.clientWidth)
     height = Math.max(1, target.clientHeight)
     camera.aspect = width / height
@@ -287,8 +298,12 @@ export function createBridge(target: HTMLElement) {
   observer.observe(target)
   size()
   sourceImage("/tunkay/arena.webp").then(async image => {
-    const masked = await sourceImage("/tunkay/arena-foreground.webp").catch(() => null)
+    const [masked, realMountains] = await Promise.all([
+      sourceImage("/tunkay/arena-foreground.webp").catch(() => null),
+      sourceImage("/tunkay/stages/rosatsch-night.webp").catch(() => null),
+    ])
     if (dead) return
+    mountains.useOriginal(image,realMountains)
     const apply = (material: T.MeshStandardMaterial, map: T.Texture | null, color: string) => {
       if (!map) return
       map.wrapS = T.RepeatWrapping
@@ -323,7 +338,6 @@ export function createBridge(target: HTMLElement) {
       photoTextures.push(upper,lower)
       backdrop(lower,-13,132,37,-42)
       backdrop(upper,2.4,134,43,-41)
-      distantLayer.visible = false
       moonDisc.visible = false
       renderer.domElement.dataset.art = "original"
     } else {
@@ -332,7 +346,7 @@ export function createBridge(target: HTMLElement) {
     }
     change(current)
   }).catch(() => { /* Remains a real 3D scene if its optional photos cannot be read. */ })
-  const mayAnimate = () => !dead && !contextLost && onscreen && !document.hidden && !motion.matches
+  const mayAnimate = () => !dead && !battleMode && !contextLost && onscreen && !document.hidden && !motion.matches
   const tick = (n: number) => {
     frame = 0
     if (!mayAnimate()) return
@@ -356,7 +370,7 @@ export function createBridge(target: HTMLElement) {
     last = 0
     weather.clear()
     // If the OS setting changes mid-event, erase that transient from the visible frame immediately.
-    if (!dead && !contextLost && onscreen && !document.hidden && motion.matches) renderer.render(scene,camera)
+    if (!dead && !battleMode && !contextLost && onscreen && !document.hidden && motion.matches) renderer.render(scene,camera)
   }
   const loseContext = () => {contextLost = true;syncMotion()}
   renderer.domElement.addEventListener("webglcontextlost",loseContext)
@@ -365,8 +379,54 @@ export function createBridge(target: HTMLElement) {
   motion.addEventListener("change",syncMotion)
   document.addEventListener("visibilitychange",syncMotion)
   syncMotion()
+  function drawBattle(f:BridgeBattleFrame, pass:"back"|"front"="back") {
+    if (dead || contextLost || renderer.domElement.dataset.art!=="original" || ![f.width,f.height,f.scale,f.center,f.floor,f.time].every(Number.isFinite)
+      || f.width<1 || f.height<1 || f.scale<=0) return null
+    if (!battleMode) {
+      battleMode = true
+      syncMotion()
+      renderer.setPixelRatio(1)
+    }
+    if (f.width !== battleWidth || f.height !== battleHeight) {
+      battleWidth = Math.round(f.width)
+      battleHeight = Math.round(f.height)
+      renderer.setSize(battleWidth,battleHeight,false)
+      for (const film of films) {film.scale.x = Math.max(1,battleWidth/battleHeight*.52);film.position.x=0}
+    }
+    const pxPerWorld = f.scale * 39.34
+    const pitch = .115
+    const x = (f.center-600)/39.34
+    const y = .80 + (f.floor-battleHeight/2)/(pxPerWorld*Math.cos(pitch))
+    battleCamera.left = -battleWidth/(2*pxPerWorld)
+    battleCamera.right = -battleCamera.left
+    battleCamera.top = battleHeight/(2*pxPerWorld)
+    battleCamera.bottom = -battleCamera.top
+    battleCamera.position.set(x,y+24*Math.sin(pitch),24*Math.cos(pitch))
+    battleCamera.lookAt(x,y,0)
+    battleCamera.updateProjectionMatrix()
+    const bg = scene.background
+    try {
+      if (pass === "front") {
+        scene.background = null
+        renderer.setClearColor(0,0)
+        battleCamera.layers.set(1)
+      } else {
+        battleCamera.layers.set(0)
+        renderer.setClearColor(0,1)
+        const time = (motion.matches||f.reducedMotion) ? 0 : Math.max(0,f.time)
+        for (const fall of falls) fall.update(time)
+        if (!motion.matches && !f.reducedMotion && !document.hidden) weather.update(time)
+        else weather.clear()
+      }
+      renderer.render(scene,battleCamera)
+      return renderer.domElement
+    } finally {
+      scene.background = bg
+    }
+  }
   return {
     change,
+    drawBattle,
     reset: () => change(final),
     dispose() {
       dead = true
@@ -389,6 +449,7 @@ export function createBridge(target: HTMLElement) {
       tex?.dispose()
       sky?.dispose()
       photoTextures.forEach(v=>v.dispose())
+      mountains.releaseTexture()
       renderer.dispose()
       renderer.domElement.remove()
     },
