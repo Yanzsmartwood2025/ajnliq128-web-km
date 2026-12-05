@@ -1,4 +1,5 @@
 import {KO_SETTLE_TIME} from './ko-motion.mjs'
+import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs'
 import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
 
 export const ROUND_SECONDS = 99
@@ -147,7 +148,7 @@ export function nextRound(match) {
 }
 
 // Contact feedback has no effect on damage, hit boxes or combo windows.
-export function impactFeedback(match,target,direction,zone,move,damage,blocked=false){
+export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,contact=null){
   const knockout=!blocked&&target.hp<=0
   const pause=blocked?.025:knockout?.15:move==='uppercut'?.10:
     ['heavy-kick','air-kick','low-spin','spin'].includes(move)?.09:
@@ -159,7 +160,8 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     feet:target.y+(match.flatArena?0:deckOffset(target.x)),
     target:match.players.indexOf(target),direction,zone,move,
     strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
-    blocked,knockout,age:0,duration:pause+.17
+    blocked,knockout,age:0,duration:pause+.17,
+    ...contact
   })
   if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
@@ -377,6 +379,15 @@ export function tick(match, commands, dt) {
     }
     else if (p.swing) {
       state = p.state
+      if(p.strike&&!p.strike.powered){
+        const {target,direction,stats,move}=p.strike
+        const step=meleeApproach({fighter:match.fighters?.[i],defender:match.fighters?.[1-i],
+          move,direction,separation:(target.x-p.x)*direction,maximum:stats.reach,
+          spent:p.strike.step??0,feetGap:p.y-target.y,dt})
+        const nextX=clamp(p.x+direction*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+        p.strike.step=(p.strike.step??0)+Math.abs(nextX-p.x)
+        p.x=nextX
+      }
       if (p.baquetaPending && p.frame+dt>=.20){
         p.baquetaPending=false
         match.shots.push({x:p.x+46*p.facing,y:p.y+floorOffset(p.x)-95,direction:p.facing,owner:i,baqueta:true,age:0})
@@ -399,10 +410,15 @@ export function tick(match, commands, dt) {
         else p.strike = null
         const highTarget=target.y<FLOOR&&(target.downed||move==='uppercut'&&target.y<p.y)
         const heightLimit=highTarget?83:49
+        const fighter=match.fighters?.[i], defender=match.fighters?.[1-i]
+        const visible=authoredMeleeReach(fighter,defender,move,direction)
+        const reach=powered?Math.max(104,stats.reach):Math.min(stats.reach,visible??Infinity)
         if ((!isAirStrike(move) || p.y < FLOOR) &&
-          (target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < (powered ? Math.max(104,stats.reach) : stats.reach) &&
+          (target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < reach &&
           Math.abs(p.y-target.y) < heightLimit && (!(stats.throw || stats.groundOnly) || target.y===FLOOR)) {
-          hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move})
+          const contact=powered?null:authoredMeleeContact(p,target,fighter,defender,move,direction,floorOffset)
+          if(meleeOverlapsVertically(contact,target,defender,move,target.y+floorOffset(target.x),target.y<FLOOR))
+            hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move, contact})
         }
       }
     }
@@ -646,7 +662,7 @@ export function tick(match, commands, dt) {
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
@@ -667,7 +683,7 @@ export function tick(match, commands, dt) {
       target.block = .2
       target.blockedMelee=Boolean(chainMove)
       setPose(target, input.down ? 'guard-low' : 'guard-high')
-      if(chainMove)impactFeedback(match,target,direction,zone,chainMove,damage,true)
+      if(chainMove)impactFeedback(match,target,direction,zone,chainMove,damage,true,contact)
       continue
     }
     const scaledDamage=juggling?damage*(1-.18*(target.juggleHits??0)):damage
@@ -691,7 +707,7 @@ export function tick(match, commands, dt) {
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
     target.meleeImpact=Boolean(chainMove)
-    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage)
+    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact)
     // Audio-only events, emitted after confirmed, unblocked damage.
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})

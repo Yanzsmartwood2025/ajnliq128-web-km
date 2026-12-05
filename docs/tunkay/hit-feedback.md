@@ -1,3 +1,7 @@
-# Contact feedback — La Flama Blanca
+# Contacto visible en Tunkay
 
-Preserve existing sprite sheets and damage/fall animations. Confirmed melee contact emits a world-space spark based on target height and hit zone, then freezes simulation (not audio or ambient rendering) for 40 ms light, 80 ms strong, 90 ms strong/spinning kick, 100 ms uppercut, 150 ms KO. Guard contact is 25 ms. Input edges survive the pause, so combo windows remain measured in simulation time. No new images. Reduced-motion preferences disable added shake and particles. Hit geometry, damage, existing recovery and projectiles are unchanged. Camera and effect timing need playtesting on phone and desktop.
+La misma confirmación de un golpe mueve la barra de vida, activa la reacción del rival y dibuja la chispa. En golpes calibrados, la chispa y las gotas (si corresponde) usan el punto de contacto del motor, no el centro aproximado del luchador. El destello es pequeño para dejar ver los guantes y las botas. La guarda queda azul y no quita vida.
+
+La pausa de impacto congela la simulación y conserva las pulsaciones para encadenar ataques. En móvil se dibuja el fotograma del impacto sin esperar el siguiente intervalo de dibujo. Con movimiento reducido se conserva el punto de contacto, sin vibración de cámara ni partículas añadidas por el destello.
+
+Referencia de diseño: [Capcom, inicio, cuadros activos y recuperación](https://game.capcom.com/cfn/sfv/column/131432?lang=en). Las zonas de contacto son guías calibradas para las poses del juego; no son colisiones por cada píxel del dibujo.

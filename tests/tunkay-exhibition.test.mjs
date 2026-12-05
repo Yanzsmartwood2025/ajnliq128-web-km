@@ -70,7 +70,8 @@ test('a complete CPU duel can finish in a natural tie after all 60 seconds',()=>
   const match=createMatch(60,'studio',true)
   match.fighters=['joziel','nayla']
   const [a,b]=match.players
-  const bots=[createOpponent(randomFrom(4)),createOpponent(randomFrom(623))]
+  // Revised melee geometry changes bot decisions. This natural seed ends 10–10 at 0s.
+  const bots=[createOpponent(randomFrom(101)),createOpponent(randomFrom(720))]
   for(let i=0;i<8800&&!isFightFinished(match);i++){
     if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
     tick(match,[

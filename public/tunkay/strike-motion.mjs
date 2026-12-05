@@ -1,7 +1,15 @@
 import {STRIKES} from './combat.mjs'
+import {aerialContactCell} from './melee-contact.mjs'
 
 const timedNormalStates = new Set(['melee-jab','melee-heavy-punch','melee-light-kick','melee-heavy-kick'])
 export const isTimedNormal = state => timedNormalStates.has(state)
+const timedDirectionals = new Set(['melee-crouch-jab','melee-sweep','melee-air-punch','melee-air-kick'])
+export const isTimedDirectional = state => timedDirectionals.has(state)
+export function directionalContactFrame(fighter,state,elapsed,direction){
+  const move=state.slice(6)
+  const contact=move.startsWith('air-')?aerialContactCell(fighter,direction):2
+  return strikeContactFrame(move,elapsed,4,contact)
+}
 
 // The authored contact pose follows combat's windup, regardless of strip length.
 export function strikeContactFrame(move, frame, frameCount=4, contact=2) {

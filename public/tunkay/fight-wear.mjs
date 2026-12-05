@@ -37,12 +37,13 @@ function addDust(wear, x, weight) {
 }
 
 function launchSpray(wear, match, player, contact, index, visibleDamage) {
-  const x = Number.isFinite(contact?.x) ? contact.x : player.x
+  const calibrated=Number.isFinite(contact?.contactX)&&Number.isFinite(contact?.contactY)
+  const x = calibrated?contact.contactX:Number.isFinite(contact?.x)?contact.x:player.x
   const feet = Number.isFinite(contact?.feet)
     ? contact.feet : player.y + (match.flatArena ? 0 : deckOffset(player.x))
   const zone = contact?.zone ?? (player.state === 'hurt-face' ? 'face' : 'body')
   const h = fighterStandingHeight(match.fighters?.[index])
-  const y = feet - h * (zone === 'face' ? .83 : zone === 'low' ? .26 : .59)
+  const y = calibrated?contact.contactY:feet-h*(zone==='face'?.83:zone==='low'?.26:.59)
   const direction = Math.sign(contact?.direction || -player.facing || 1)
   const power = clamp(visibleDamage / 24, .46, 1)
   const count = visibleDamage >= 18 ? 6 : 4
