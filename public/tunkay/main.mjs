@@ -196,10 +196,17 @@ const fighterAudio=Array.from({length:2},()=>{
     punchLight:'./audio/sfx-candidates/khoamthanh-hit3-566905.mp3',
     punchHeavyA:'./audio/sfx-candidates/dragon-studio-punch-431475.mp3',
     punchHeavyB:'./audio/sfx-candidates/khoamthanh-punch-sound-effect-7ehhx2evi5k-500092.mp3',
+    kickLight:'./audio/sfx-candidates/eaglaxle-not-seriuos-kick-3-530804.mp3',
+    kickMedium:'./audio/sfx-candidates/khoamthanh-kick-bright-medium-504170.mp3',
+    braidWhip:'./audio/sfx-candidates/freesound_community-whips01-94043.mp3',
+    drumstickSpin:'./audio/sfx-candidates/freesound_community-punch-in-the-air-81750.mp3',
+    spinShort:'./audio/sfx-candidates/alice_soundz-spin_300ms_03-224071.mp3',
+    maleImpact:'./audio/sfx-candidates/freesound_community-big-punch-short-with-male-moan-83735.mp3',
     fire:'fireball_cast.mp3',startCharge:'./audio/charge-voice-held.mp3',release:'./audio/charge-voice-release.mp3'
   }).map(([key,name])=>[key,makeClip(name)]))
   bank.charge.loop=true
-  for(const [key,clip] of Object.entries(bank))if(key.startsWith('punch'))clip.preload='auto'
+  bank.drumstickSpin.loop=true
+  for(const [key,clip] of Object.entries(bank))if(key.startsWith('punch')||['kickLight','kickMedium','braidWhip','drumstickSpin','spinShort','maleImpact'].includes(key))clip.preload='auto'
   return bank
 })
 const chargePlaying=[false,false]
@@ -267,18 +274,65 @@ function sound(name, volume=.45, index=0) {
   clip.currentTime=0
   void clip.play().catch(()=>{})
 }
+// Seek past measured leading silence, leaving the attack transient intact.
+const contactOffsets={punchLight:.08,punchShort:.045,punchKungFu:.19,punchHeavyA:.40,punchHeavyB:.49,kickLight:.04,kickMedium:.14,braidWhip:.18,maleImpact:.06,spinShort:0}
+function playLocalEffect(key,index,volume,fallback=false){
+  const clip=fighterAudio[index][key]
+  clip.volume=volume
+  try{clip.currentTime=contactOffsets[key]??0}catch{}
+  void clip.play().catch(error=>{
+    if(fallback&&error?.name!=='AbortError'&&shouldRun())sound('hit',.45,index)
+  })
+}
+const drumstickActive=[false,false]
+function stopDrumstickAudio(){
+  for(let i=0;i<2;i++){
+    drumstickActive[i]=false
+    const clip=fighterAudio[i].drumstickSpin
+    clip.pause()
+    clip.volume=0
+  }
+}
+function syncDrumstickAudio(dt){
+  for(let i=0;i<2;i++){
+    const clip=fighterAudio[i].drumstickSpin
+    const active=match.result===null&&!match.ending&&match.shots.some(shot=>shot.baqueta&&shot.owner===i&&!shot.drop)
+    if(active&&!drumstickActive[i]){
+      drumstickActive[i]=true
+      clip.volume=.16
+      try{clip.currentTime=.10}catch{}
+      void clip.play().catch(()=>{})
+    }
+    if(!active)drumstickActive[i]=false
+    const target=active?.78:0
+    clip.volume=target>clip.volume?Math.min(target,clip.volume+dt*10):Math.max(target,clip.volume-dt*12)
+    if(!active&&clip.volume<=.01&&!clip.paused)clip.pause()
+  }
+}
 const punchSequence=[{light:0,heavy:0},{light:0,heavy:0}]
 const punchPools={light:['punchLight','punchShort','punchKungFu'],heavy:['punchHeavyA','punchHeavyB']}
 function playPunchContact({target,move}){
   const kind=['heavy-punch','uppercut','counter'].includes(move)?'heavy':'light'
   const pool=punchPools[kind]
   const key=pool[punchSequence[target][kind]++%pool.length]
-  const clip=fighterAudio[target][key]
-  clip.volume=key==='punchHeavyA'?.34:kind==='heavy'?.48:.42
-  clip.currentTime=0
-  void clip.play().catch(error=>{if(error?.name!=='AbortError'&&shouldRun())sound('hit',.45,target)})
+  playLocalEffect(key,target,key==='punchHeavyA'?.32:kind==='heavy'?.46:.42,true)
 }
-function updateFighterSounds(fighter,before,index,projectileImpact,punchContact=false){
+function playOtherContact(burst){
+  const {target,move,blocked}=burst
+  if(blocked)return false
+  if(['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(move))return false
+  if(['light-kick','sweep','slide','heavy-kick','air-kick','low-spin','spin'].includes(move)){
+    const light=['light-kick','sweep','slide'].includes(move)
+    playLocalEffect(light?'kickLight':'kickMedium',target,light?.65:.40,true)
+    return true
+  }
+  if(move==='throw'||move==='combo'||move==='braid'){
+    playLocalEffect(move==='throw'?'punchHeavyB':'punchLight',target,.42,true)
+    return true
+  }
+  return false
+}
+function updateFighterSounds(fighter,before,index,projectileImpact,customContact=false,maleContact=false){
   const changed=fighter.state!==before.state
   if(fighter.state==='charge'){
     if(!chargePlaying[index])startCharge(index)
@@ -288,13 +342,16 @@ function updateFighterSounds(fighter,before,index,projectileImpact,punchContact=
   }
   if(changed){
     if(fighter.state==='jump'||fighter.state==='double-jump'||fighter.state==='short-hop')sound('jump',.45,index)
-    if(fighter.state==='shoot')sound('fire',.45,index)
+    if(fighter.state==='shoot'&&match.fighters?.[index]!=='nayla')sound('fire',.45,index)
+    if(['melee-low-spin','melee-spin','double-jump','roll-forward','roll-back'].includes(fighter.state))playLocalEffect('spinShort',index,.30)
+    if(fighter.state==='portal-swing'&&match.fighters?.[index]==='aria')playLocalEffect('braidWhip',index,.60)
     if(fighter.state==='melee'||fighter.state.startsWith('melee-')||fighter.state==='slide')sound('attack',.45,index)
   }
+  if(fighter.state==='melee-braid'&&fighter.frame>=.12&&(changed||before.frame<.12))playLocalEffect('braidWhip',index,.65)
   if((fighter.state==='run'||fighter.state==='walk'||fighter.state==='backstep')&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
   if(fighter.hp<before.hp){
-    sound('hurt',.54,index)
-    if(!projectileImpact&&!punchContact)sound('hit',.5,index)
+    if(!maleContact)sound('hurt',.54,index)
+    if(!projectileImpact&&!customContact)sound('hit',.5,index)
   }
 }
 let restoreFullscreen = false
@@ -637,7 +694,7 @@ function stopCharge(index){
   fighterAudio[index].charge.pause()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCharge()})
-function clear(){keys.clear();pressed.clear();frozenPadInput=null;resetStick();stopCharge()}
+function clear(){keys.clear();pressed.clear();frozenPadInput=null;resetStick();stopCharge();stopDrumstickAudio()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
 addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
 addEventListener('keyup',e=>input(actions[e.code],false))
@@ -792,9 +849,21 @@ function loop(now){
       if(newBursts.length)nextDraw=0
       const projectileImpact=match.impacts>impacts
       const punchContacts=match.punchContacts??[]
-      for(const contact of punchContacts)playPunchContact(contact)
+      const customTargets=new Set(),maleTargets=new Set()
+      for(const burst of newBursts){
+        // The mixed male grunt is reserved for Beat, never a female character.
+        if(!burst.blocked&&match.fighters?.[burst.target]==='beat'&&burst.strength>=.64){
+          if(!maleTargets.has(burst.target))playLocalEffect('maleImpact',burst.target,.65,true)
+          maleTargets.add(burst.target)
+          customTargets.add(burst.target)
+        }else if(playOtherContact(burst))customTargets.add(burst.target)
+      }
+      for(const contact of punchContacts){
+        if(!maleTargets.has(contact.target))playPunchContact(contact)
+        customTargets.add(contact.target)
+      }
       for(const [index,fighter] of match.players.entries()){
-        updateFighterSounds(fighter,before[index],index,projectileImpact,punchContacts.some(contact=>contact.target===index))
+        updateFighterSounds(fighter,before[index],index,projectileImpact,customTargets.has(index),maleTargets.has(index))
         const damage=before[index].hp-fighter.hp
         if(!reduceCameraMotion.matches && damage>0){
           if(fighter.hp===0)cueCameraImpact(camera,1)
@@ -829,6 +898,7 @@ function loop(now){
     }
   }
   }
+  syncDrumstickAudio(dt)
   if(!preserveInput)pressed.clear()
   for(const [i,p] of match.players.entries()){
     const hp=$('hp'+i),energy=$('energy'+i)
@@ -910,6 +980,7 @@ function syncActivity(){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
     stopCharge()
+    stopDrumstickAudio()
     for(const bank of fighterAudio)for(const clip of Object.values(bank))if(!clip.paused)clip.pause()
   }
   const watchPad=!running&&!document.hidden&&controlMode.value==='gamepad'&&$('intro').hidden&&versusMenu.hidden
