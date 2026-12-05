@@ -13,7 +13,7 @@ export function stageFrame(width,height,scale,center,floor,time,reducedMotion=fa
   }
 }
 
-export function createStageDepth(doc, {onChange}={}) {
+export function createStageDepth(doc, {onChange, bridgeMotion, onBridgeLightning}={}) {
   let enabled=true, current=null, requested=null, destroyed=false, retryAfter=0
   const metrics=doc.documentElement.dataset
   function clear() {
@@ -35,7 +35,13 @@ export function createStageDepth(doc, {onChange}={}) {
     frame.setAttribute('aria-hidden','true')
     frame.tabIndex=-1
     frame.style.cssText='position:fixed;bottom:0;left:-100vw;width:100vw;height:100dvh;border:0;pointer-events:none;opacity:0'
-    frame.addEventListener('load',()=>{if(frame===current)onChange?.()},{passive:true})
+    frame.addEventListener('load',()=>{
+      if(frame!==current)return
+      if(arena==='bridge')frame.contentDocument?.addEventListener('tunkay-bridge-weather',event=>{
+        if(frame===current && event.detail?.kind==='lightning')onBridgeLightning?.()
+      })
+      onChange?.()
+    },{passive:true})
     current=frame
     frame.src='/juegos/tunkay/escena-3d?arena='+arena
     doc.body.appendChild(frame)
@@ -59,7 +65,8 @@ export function createStageDepth(doc, {onChange}={}) {
           if(pass==='back' && Date.now()>retryAfter)metrics.stageRenderer='classic'
           return false
         }
-        const canvas=stage.draw(frame,pass)
+        const motion=arena==='bridge'&&!frame.reducedMotion?bridgeMotion?.():null
+        const canvas=stage.draw(motion?{...frame,bridgeMotion:motion}:frame,pass)
         if(!canvas || !canvas.width || !canvas.height){
           if(pass==='back')metrics.stageRenderer='classic'
           return false
