@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aria · Código explosivo | Tunkay</title>
-<link rel="stylesheet" href="./aria-power-demo.css?v=3">
-<script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=aria-lash-read-1","./scene.mjs":"./scene.mjs?v=aria-lash-read-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=aria-lash-read-1","./impact-contract.mjs":"./impact-contract.mjs?v=aria-lash-read-1","./limb-light.mjs":"./limb-light.mjs?v=aria-portals-1","./power-combos.mjs":"./power-combos.mjs?v=aria-portals-1"}}</script>
+<link rel="stylesheet" href="./aria-power-demo.css?v=4">
+<script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=aria-close-entry-1","./scene.mjs":"./scene.mjs?v=aria-close-entry-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=aria-close-entry-1","./impact-contract.mjs":"./impact-contract.mjs?v=aria-close-entry-1","./limb-light.mjs":"./limb-light.mjs?v=aria-portals-1","./power-combos.mjs":"./power-combos.mjs?v=aria-portals-1"}}</script>
 </head>
 <body>
 <main>
@@ -22,10 +22,17 @@
     <div id="portal-count" class="meter portal-count" aria-hidden="true" hidden></div>
   </section>
   <footer>
+    <label id="situation-label" hidden>Prueba de entrada
+      <select id="situation">
+        <option value="near">De cerca</option>
+        <option value="guard">Rival en guardia</option>
+        <option value="far">Fuera de alcance</option>
+      </select>
+    </label>
     <div class="controls"><button type="button" id="play">Ver poder</button><button type="button" id="slow" aria-pressed="false">Cámara lenta</button></div>
     <p id="status" role="status">Pulsa «Ver poder». No tienes que llenar la barra ni pelear.</p>
   </footer>
 </main>
-<script type="module" src="./aria-power-demo.mjs?v=7"></script>
+<script type="module" src="./aria-power-demo.mjs?v=8"></script>
 </body>
 </html>

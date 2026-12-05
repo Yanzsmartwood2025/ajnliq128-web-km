@@ -24,7 +24,7 @@ cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
 - **Simple, azul:** la pose y las dos manos iluminadas anuncian el primer golpe.
   Conserva el combo de seis contactos y el estallido de ceros y unos. Los
   impactos son puntuales y no usan rombos grandes.
-- **Cargado, blanco:** abre con el gesto completo de recarga y una campo de fuerza blanco, grito original y oleada de luz sobre el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. La primera abertura sostiene al rival en el aire mientras la trenza marca seis impactos legibles con pausas breves y reacciones específicas en cara, abdomen y piernas; la tercera amplía la descarga. El brillo blanco se sostiene durante la técnica.
+- **Cargado, blanco, agarre corto:** abre con el gesto completo de recarga y una campo de fuerza blanco, grito original y oleada de luz sobre el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. La primera abertura sostiene al rival en el aire mientras la trenza marca seis impactos legibles con pausas breves y reacciones específicas en cara, abdomen y piernas; la tercera amplía la descarga. El brillo blanco se sostiene durante la técnica.
   Conserva el combo e incorpora tres lanzamientos visibles
   después del remate. Cada portal de 0 y 1 se abre bajo el rival al descender:
   debe volver a elevarlo y alejarlo más que el anterior. El tercero abre una
@@ -36,3 +36,8 @@ cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
 - **Referencia:** [los Super Arts de Ed, explicados por Capcom](https://blog.es.playstation.com/2024/02/09/ed-calienta-para-boxear-en-street-fighter-6-el-27-de-febrero/).
   Tomar la distinción por preparación y remate, no asignar una paleta universal
   a Street Fighter. El código azul/blanco es una regla de Aria para Tunkay.
+
+### Entradas de los poderes
+
+- **Agarre corto (probador de Aria):** alcance de 58 unidades entre centros, sin paso automático. Si el rival cubre la entrada de pie o abajo, se aparta o esquiva, no arranca el combo ni se gasta poder. El agarre normal del juego no cambia.
+- **Con impulso (diseño futuro):** otra entrada, con carrera visible y ventana para cubrirse o esquivar. Confirmar el contacto antes de gastar poder. No se añade esta carrera al cargado de Aria.

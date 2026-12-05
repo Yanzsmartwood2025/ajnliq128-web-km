@@ -56,7 +56,7 @@ for(const [character,expected] of [
           {breaker:true,evade:true,power:true,attack:true,strike:'heavy-punch',move:direction})
         assert.ok(Math.abs(f.b.y-beforeY)<11,'no vertical teleport between beats')
       }
-      assert.equal(f.match.powerSequence,null)
+      assert.ok(!f.match.powerSequence)
       assert.equal(f.a.hp,100)
       assert.equal(f.a.energy,100-POWER_COST)
       assert.equal(f.events.at(-1).kind,'power-end')
@@ -413,5 +413,58 @@ test('charged Aria plays the full original recharge gesture, holds the final cas
     assert.ok(advancedIntoOrdinaryFall)
     assert.equal(peakAngle,4*Math.PI)
     assert.equal(charged.events.filter(e=>e.cue==='aria-portal-burst').length,3)
+  }
+})
+
+test('charged Aria reaches at most 58, uses the original grab pose, and never advances to connect',()=>{
+  for(const direction of [-1,1]){
+    const close=fixture('aria',direction,'joziel',58)
+    close.match.practiceAriaVariant='charged'
+    const x=close.a.x
+    assert.ok(canStartPower(close.match,0))
+    enter(close)
+    const event=close.events.find(e=>e.kind==='power-start')
+    assert.ok(event?.hit)
+    assert.equal(event.contact.sourceState,'melee-throw')
+    assert.equal(event.contact.limb,'grab')
+    assert.equal(close.a.x,x)
+    assert.equal(close.b.x,x+direction*58)
+    assert.equal(close.a.energy,100-POWER_COST)
+    assert.equal(close.a.state,'melee-throw')
+    assert.equal(close.a.frame,.145)
+    const far=fixture('aria',direction,'joziel',58.1)
+    far.match.practiceAriaVariant='charged'
+    assert.equal(canStartPower(far.match,0),false)
+    far.sample({power:true})
+    for(let i=0;i<65;i++)far.sample()
+    assert.equal(far.b.hp,100)
+    assert.equal(far.a.energy,100)
+    assert.equal(far.events.length,0)
+    assert.equal(far.a.x,x)
+    const escape=fixture('aria',direction,'joziel',55)
+    escape.match.practiceAriaVariant='charged'
+    escape.sample({power:true})
+    escape.b.x+=direction*12
+    for(let i=0;i<65;i++)escape.sample()
+    assert.equal(escape.b.hp,100)
+    assert.equal(escape.a.energy,100)
+    assert.deepEqual(escape.events.map(e=>e.cue),['aria-power-windup'])
+  }
+})
+
+test('charged Aria grip can be covered from standing or crouching without damage or power consumption',()=>{
+  for(const direction of [-1,1]){
+    for(const input of [{move:direction},{move:0,down:true}]){
+      const f=fixture('aria',direction,'joziel',55)
+      f.match.practiceAriaVariant='charged'
+      const x=f.a.x
+      enter(f,input)
+      assert.ok(!f.match.powerSequence)
+      assert.equal(f.b.hp,100)
+      assert.equal(f.a.energy,100)
+      assert.equal(f.a.x,x)
+      assert.ok(f.match.hitBursts.some(e=>e.blocked&&e.contact.limb==='grab'))
+      assert.ok(!f.events.some(e=>e.kind==='power-start'))
+    }
   }
 })

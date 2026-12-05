@@ -725,8 +725,8 @@ export function tick(match, commands, dt) {
       clearCancel(p)
       state='melee-'+followup
     }
-    else if(p.swing>0&&p.state==='aria-power-windup'&&p.strike&&p.swing>STRIKES[p.strike.move].duration+1e-8){
-      const progress=1-(p.swing-STRIKES[p.strike.move].duration)/p.strike.powerSpec.windup
+    else if(p.swing>0&&p.state==='aria-power-windup'&&p.strike&&p.swing>p.strike.stats.duration+1e-8){
+      const progress=1-(p.swing-p.strike.stats.duration)/p.strike.powerSpec.windup
       p.chargePose=p.strike.powerSpec.chargeScreen ? Math.min(6,Math.floor(progress*8.2))
         :progress<.34?2:progress<.70?4:6
       state='aria-power-windup'
@@ -734,7 +734,7 @@ export function tick(match, commands, dt) {
     else if (p.swing) {
       if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
-      if(p.strike&&!p.strike.powered){
+      if(p.strike&&!p.strike.powered&&p.strike.powerSpec?.entry!=='close-grab'){
         const {target,direction,stats,move}=p.strike
         const step=meleeApproach({fighter:match.fighters?.[i],defender:match.fighters?.[1-i],
           move,direction,separation:(target.x-p.x)*direction,maximum:stats.reach,
@@ -768,12 +768,14 @@ export function tick(match, commands, dt) {
         const fighter=match.fighters?.[i], defender=match.fighters?.[1-i]
         const visible=authoredMeleeReach(fighter,defender,move,direction)
         const reach=powered?Math.max(104,stats.reach):Math.min(stats.reach,visible??Infinity)
+        const closeGrip=powerSpec?.entry==='close-grab'
+        const gap=(target.x-p.x)*direction
         if ((!isAirStrike(move) || p.y < FLOOR) &&
-          (target.x-p.x)*direction > 0 && Math.abs(p.x-target.x) < reach &&
+          gap>0 && (closeGrip?gap<=powerSpec.reach+1e-8:gap<reach) &&
           Math.abs(p.y-target.y) < heightLimit && (!(stats.throw || stats.groundOnly) || target.y===FLOOR)) {
           const contact=powered?null:authoredMeleeContact(p,target,fighter,defender,move,direction,floorOffset)
           if(meleeOverlapsVertically(contact,target,defender,move,target.y+floorOffset(target.x),target.y<FLOOR))
-            hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move, contact,powerSpec})
+            hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw&&!closeGrip, linked:more, direction, chainMove:move, contact,powerSpec})
         }
       }
     }
@@ -802,7 +804,12 @@ export function tick(match, commands, dt) {
       }
     }
     else if(powerStarter){
-      const move=powerStarter.starter,stats=STRIKES[move]
+      const move=powerStarter.starter
+      // The power touches with the original outstretched grab drawing (cell 1).
+      // This entry is not the regular unblockable throw.
+      const stats=powerStarter.entry==='close-grab'
+        ? {...STRIKES[move],reach:powerStarter.reach,windup:.135,duration:.35}
+        : STRIKES[move]
       p.facing=Math.sign(other.x-p.x)||p.facing
       clearCancel(p)
       const windup=powerStarter.windup??0
@@ -1050,7 +1057,7 @@ export function tick(match, commands, dt) {
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
     if ((chainMove && breakers.some(event=>match.players[event.target]===attacker)) ||
         target.breakerShield>0 ||
-        (avoidingContact(target) && (chainMove!=='throw' || !target.evadeChord)) ||
+        (avoidingContact(target) && (powerSpec?.entry==='close-grab' || chainMove!=='throw' || !target.evadeChord)) ||
         target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const impactBefore=chainMove?poseSnapshot(attacker,target,FLOOR):null
@@ -1074,6 +1081,7 @@ export function tick(match, commands, dt) {
       continue
     }
     if(powerSpec&&match.time>0&&!hits.some(hit=>hit.target===attacker)&&confirmPower(match,attacker,target,powerSpec,direction,chainMove,zone,contact))return
+    if(powerSpec?.entry==='close-grab')continue
     const scaledDamage=juggling?damage*(1-.18*(target.juggleHits??0)):damage
     // A spectator exhibition gives both bots time to show their moves.
     // Keep the timing and the human/live damage rules intact.
