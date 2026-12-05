@@ -43,9 +43,12 @@ const caption={
 const clips={
   hit:new Audio('./audio/sfx-candidates/universfield-punch-04-383965.mp3'),
   kick:new Audio('./audio/sfx-candidates/khoamthanh-kick-bright-medium-504170.mp3'),
+  effort:new Audio('./audio/charge-voice-held.mp3'),
   braid:new Audio('./audio/sfx-candidates/freesound_community-whips01-94043.mp3'),
 }
 for(const a of Object.values(clips))a.preload='auto'
+let voiceStop=0
+function stopEffort(){clearTimeout(voiceStop);clips.effort.pause()}
 let match,camera,request=0,previous=0,drawTime=0,accumulator=0,startRequested=false,
   demoTime=0,endedAt=null,celebrateAt=null,hadPower=false,slowOn=false,audio
 function scene(){
@@ -59,6 +62,7 @@ function scene(){
   return m
 }
 function reset(){
+  stopEffort()
   match=scene()
   camera=makeCamera()
   previous=0
@@ -85,7 +89,13 @@ function paint(dt){
 }
 function note(event){
   if(event.cue==='aria-power-windup'){
-    status.textContent=variant==='charged'?'Recarga de Aria · oleada blanca':caption[event.cue]
+    status.textContent=variant==='charged'?'Aria · campo de fuerza':caption[event.cue]
+    if(variant==='charged'){
+      clips.effort.volume=.72
+      try{clips.effort.currentTime=0}catch{}
+      void clips.effort.play().catch(()=>{})
+      voiceStop=setTimeout(stopEffort,slowOn?1020:760)
+    }
     if(variant==='charged'&&audio?.state==='running'){
       const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
       o.type='sine';o.frequency.setValueAtTime(125,at);o.frequency.exponentialRampToValueAtTime(390,at+.28)
@@ -100,7 +110,7 @@ function note(event){
   if(event.kind==='power-start')hadPower=true
   if(event.kind==='power-start'||event.kind==='power-beat'||event.kind==='power-cast'){
     status.textContent=cast?'Lanzamiento '+ordinal+' de 3'
-      :burst?'Portal '+ordinal+' de 3 · impacto':caption[event.cue]??status.textContent
+      :burst?'Portal '+ordinal+' de 3 · impacto':event.cue==='aria-braid-aerial'?'Trenza en el aire · '+ordinal+' / 6':caption[event.cue]??status.textContent
     if(burst&&event.hit){
       portalCount.textContent='PORTAL '+ordinal+' / 3'
       portalCount.hidden=false
@@ -196,7 +206,7 @@ slow.addEventListener('click',()=>{
   slow.setAttribute('aria-pressed',String(slowOn))
 })
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&request){cancelAnimationFrame(request);request=0}
+  if(document.hidden&&request){stopEffort();cancelAnimationFrame(request);request=0}
   else if(!document.hidden&&play.hasAttribute('data-running')&&!request){previous=0;request=requestAnimationFrame(loop)}
 })
 const observer=new ResizeObserver(()=>paint(.033))

@@ -378,7 +378,14 @@ function advancePowerSequence(match,dt){
   // Move only from the authored impulses; a normal camera still follows
   // both participants. There is no cinematic position or camera teleport.
   for(const p of [a,b]){
-    p.vy=(p.vy??0)+1050*dt
+    if(p===b&&sequence.suspension){
+      const hold=sequence.suspension
+      if(sequence.time<hold.until)p.vy=(p.vy+(hold.y-p.y)*92*dt)*Math.exp(-14*dt)
+      else{
+        sequence.suspension=null
+        p.vy=Math.max(34,p.vy)+1050*dt
+      }
+    }else p.vy=(p.vy??0)+1050*dt
     p.y=Math.min(FLOOR,p.y+p.vy*dt)
     if(p.y===FLOOR)p.vy=0
     advancePowerTumble(p,dt)
@@ -406,6 +413,10 @@ function advancePowerSequence(match,dt){
          y:b.y+(match.flatArena?0:deckOffset(b.x))+35}
       : null
     sequence.step++
+    if(beat.suspend&&snapshot.targetAirborne){
+      sequence.suspension={until:sequence.time+beat.suspend,y:b.y}
+      b.vy*=.12
+    }
     if(beat.launch)b.vy=-beat.launch
     if(beat.tumble&&snapshot.targetAirborne)b.powerTumble={age:0,direction,drag:beat.drag}
     if(beat.actorLaunch)a.vy=-beat.actorLaunch
