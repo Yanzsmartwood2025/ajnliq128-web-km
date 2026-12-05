@@ -26,7 +26,7 @@ test('one same-origin stage at a time; absent, mismatched and lost stages fall b
   assert.equal(nodes.length,0)
   assert.equal(d.draw(ctx,'bridge',f),false)
   const bridge=nodes[0]
-  assert.equal(bridge.src,'/juegos/tunkay/escena-3d?arena=bridge')
+  assert.equal(bridge.src,'/juegos/tunkay/escena-3d?arena=bridge&v=sky-start-1')
   const sprite={width:390,height:844}
   bridge.contentWindow.__tunkayStageHost={arena:'bridge',draw(frame,pass){return pass==='back'?sprite:null}}
   assert.equal(d.draw(ctx,'bridge',f),true)
@@ -43,7 +43,7 @@ test('one same-origin stage at a time; absent, mismatched and lost stages fall b
   assert.equal(d.draw(ctx,'cloud',f),false)
   d.setEnabled(true)
   assert.equal(d.draw(ctx,'cloud',f),false)
-  assert.equal(nodes[2].src,'/juegos/tunkay/escena-3d?arena=cloud&v=stable-sky-1')
+  assert.equal(nodes[2].src,'/juegos/tunkay/escena-3d?arena=cloud&v=sky-start-1')
   d.dispose()
   assert.equal(nodes.length,3)
 })
@@ -108,4 +108,23 @@ test('a stage that misses Fight never replaces the classic backdrop mid-round; t
   nodes[1].contentWindow.__tunkayStageHost={arena:'cloud',draw:()=>({width:390,height:844})}
   assert.equal(d.draw(ctx,'cloud',frame),true)
   d.dispose()
+})
+
+test('retry replaces a failed renderer without changing the arena or the selected mode',()=>{
+  const nodes=[]
+  const doc={
+    documentElement:{dataset:{}},
+    body:{appendChild(el){nodes.push(el)}},
+    createElement(){return {style:{},setAttribute(){},addEventListener(){},contentWindow:{},remove(){this.removed=true}}}
+  }
+  const d=createStageDepth(doc)
+  d.select('studio')
+  d.retry('studio')
+  assert.equal(nodes.length,2)
+  assert.equal(nodes[0].removed,true)
+  assert.equal(nodes[1].src,'/juegos/tunkay/escena-3d?arena=studio&v=sky-start-1')
+  const ctx={canvas:{width:390,height:844},drawImage(){}}
+  nodes[1].contentWindow.__tunkayStageHost={arena:'studio',draw:()=>({width:390,height:844})}
+  assert.equal(d.draw(ctx,'studio',stageFrame(390,844,1,600,700,0)),true)
+  assert.equal(d.active(),true)
 })

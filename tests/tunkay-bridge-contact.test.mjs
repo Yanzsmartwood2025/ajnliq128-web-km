@@ -44,7 +44,7 @@ test('localized envelopes decay and only bridge non-reduced frames forward a cop
   assert.ok(motion.read().amount<.25)
   const frames=[]
   const doc={documentElement:{dataset:{}},body:{appendChild(){}},createElement(){
-    const host={draw(input){frames.push(input);return {width:2,height:2}},get arena(){return element.src.split('=').at(-1)}}
+    const host={draw(input){frames.push(input);return {width:2,height:2}},get arena(){return new URL(element.src,'https://example.test').searchParams.get('arena')}}
     const element={title:'',style:{},remove(){},setAttribute(){},addEventListener(){},contentWindow:{__tunkayStageHost:host}}
     return element
   }}
