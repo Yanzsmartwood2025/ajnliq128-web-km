@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,isFightFinished,matchChampion,nextRound,tick,FLOOR,WORLD_WIDTH,WALK_EDGE,ROUND_RESET_GAP,ROUND_RESET_WALK_SPEED} from '../public/tunkay/combat.mjs'
+import {createMatch,isFightFinished,matchChampion,nextRound,tick,FLOOR,WORLD_WIDTH,WALK_EDGE,ROUND_RESET_GAP,ROUND_RESET_MARGIN,ROUND_RESET_WALK_SPEED} from '../public/tunkay/combat.mjs'
 import {roundAnnouncement} from '../public/tunkay/round-announcer.mjs'
 import {createFightChords} from '../public/tunkay/fight-chords.mjs'
 
@@ -143,17 +143,20 @@ test('near corners, drawn rounds or a cornered winner still leave safe room with
     match.players.forEach((p,i)=>{p.x=positions[i]})
     award(match,outcome)
     for(let i=0;i<300&&!match.roundReady;i++){
+      const before=match.players.map(p=>p.x)
       stepMatch(match)
       match.players.forEach((p,j)=>{
         assert.notEqual(p.state,'run')
         assert.ok(p.x>=WALK_EDGE&&p.x<=WORLD_WIDTH-WALK_EDGE)
-        assert.ok(j===left?p.x<=positions[j]:p.x>=positions[j])
+        assert.ok(Math.abs(p.x-before[j])<=ROUND_RESET_WALK_SPEED*dt+1e-8)
+        if(p.state==='walk')assert.ok((p.x-before[j])*p.facing>0)
+        if(p.state==='backstep')assert.ok((p.x-before[j])*p.facing<0)
       })
+      assert.ok(match.players[left].x<match.players[1-left].x)
     }
     assert.ok(match.roundReady)
     assert.ok(match.players[1-left].x-match.players[left].x>=ROUND_RESET_GAP-1e-8)
-    if(positions[0]===WALK_EDGE&&positions[1]===WORLD_WIDTH-WALK_EDGE)
-      assert.deepEqual(match.resetPositions,positions)
+    assert.ok(match.players.every(p=>p.x>=ROUND_RESET_MARGIN&&p.x<=WORLD_WIDTH-ROUND_RESET_MARGIN))
     const next=nextRound(match)
     assert.equal(next.players[left].facing,1)
     assert.equal(next.players[1-left].facing,-1)

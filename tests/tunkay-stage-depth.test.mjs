@@ -43,7 +43,7 @@ test('one same-origin stage at a time; absent, mismatched and lost stages fall b
   assert.equal(d.draw(ctx,'cloud',f),false)
   d.setEnabled(true)
   assert.equal(d.draw(ctx,'cloud',f),false)
-  assert.equal(nodes[2].src,'/juegos/tunkay/escena-3d?arena=cloud&v=solid-racks-1')
+  assert.equal(nodes[2].src,'/juegos/tunkay/escena-3d?arena=cloud&v=stable-sky-1')
   d.dispose()
   assert.equal(nodes.length,3)
 })
@@ -76,4 +76,36 @@ test('only the active bridge iframe can report a thunder cue',()=>{
   assert.deepEqual(frames[1].stageListeners,{})
   emit({detail:{kind:'lightning'}})
   assert.equal(cues,1)
+})
+
+
+test('a stage that misses Fight never replaces the classic backdrop mid-round; the next round may promote it',()=>{
+  const nodes=[]
+  const doc={
+    documentElement:{dataset:{}},
+    body:{appendChild(el){nodes.push(el)}},
+    createElement(){return {style:{},setAttribute(){},addEventListener(){},contentWindow:{},remove(){}}}
+  }
+  const ctx={canvas:{width:390,height:844},drawImage(){this.copies=(this.copies??0)+1}}
+  const d=createStageDepth(doc)
+  const frame=stageFrame(390,844,1,600,700,10)
+  d.select('cloud')
+  d.beginRound()
+  assert.equal(d.draw(ctx,'cloud',frame),false)
+  d.sealRound()
+  nodes[0].contentWindow.__tunkayStageHost={arena:'cloud',draw:()=>({width:390,height:844})}
+  assert.equal(d.draw(ctx,'cloud',frame),false)
+  assert.equal(ctx.copies,undefined)
+  d.beginRound()
+  assert.equal(d.draw(ctx,'cloud',frame),true)
+  d.sealRound()
+  assert.equal(d.draw(ctx,'cloud',frame),true)
+  assert.equal(ctx.copies,2)
+  d.setEnabled(false)
+  assert.equal(d.active(),false)
+  d.setEnabled(true)
+  assert.equal(d.draw(ctx,'cloud',frame),false)
+  nodes[1].contentWindow.__tunkayStageHost={arena:'cloud',draw:()=>({width:390,height:844})}
+  assert.equal(d.draw(ctx,'cloud',frame),true)
+  d.dispose()
 })

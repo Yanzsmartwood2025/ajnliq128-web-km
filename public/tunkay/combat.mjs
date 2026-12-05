@@ -7,6 +7,10 @@ export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
 export const BREAKER_COST = 25
+export const COMBO_BREAKER_COST = 35
+const COMBO_BREAKER_COOLDOWN = 1.3
+const COMBO_BREAKER_REACH = 145
+const COMBO_BREAKER_INVULNERABILITY = .10
 const BREAKER_REACH = 106
 const BREAKER_RECOVERY = .36
 const BREAKER_COOLDOWN = .90
@@ -51,9 +55,26 @@ const CHAIN_ROUTES={
 }
 const JUGGLE_LIMIT=3
 const isJoziel = fighter => fighter === 'joziel' || fighter === 'black'
+export const hasFullFightKit = fighter => isJoziel(fighter)||fighter==='aria'||fighter==='nayla'||fighter==='lore'
+export const canStartEvade = (fighter,character) => hasFullFightKit(character)&&fighter.y===FLOOR&&!(fighter.evadeCooldown>0)
 const isAirStrike = move => move === 'air-punch' || move === 'air-kick'
 const isJuggle = target => target.downed && (target.y < FLOOR || target.vy < 0)
 const isComboRecoil = target => target.hurt > 0 || isJuggle(target)
+// One shared legal-window query for controls, opponents and engine. A
+// deliberate combo escape is not a generic reversal after a single hit.
+export function availableBreaker(fighter, opponent){
+  if(fighter.hp<=0||opponent.hp<=0||fighter.portal||opponent.portal||
+    fighter.breakerCooldown>0||fighter.breakerAction>0||fighter.breakerRecoil>0)return null
+  const dx=opponent.x-fighter.x
+  if(!fighter.comboBreakerUsed&&fighter.energy>=COMBO_BREAKER_COST
+    && opponent.combo?.hits>=2&&opponent.combo.age<COMBO_WINDOW&&fighter.meleeImpact
+    && (fighter.hurt>0||isJuggle(fighter))
+    && !fighter.finalKO&&Math.abs(dx)<=COMBO_BREAKER_REACH&&Math.abs(opponent.y-fighter.y)<=110)return 'combo-breaker'
+  if(fighter.energy>=BREAKER_COST&&fighter.block>0&&fighter.blockedMelee
+    && !fighter.hurt&&!fighter.downed&&!opponent.downed&&fighter.y===FLOOR&&opponent.y===FLOOR
+    && dx*fighter.facing>0&&Math.abs(dx)<=BREAKER_REACH)return 'breaker'
+  return null
+}
 const airStrike = strike => strike?.endsWith('kick') ? 'air-kick' : 'air-punch'
 
 function clearCancel(fighter) {
@@ -83,7 +104,7 @@ export function availableFollowups(attacker, target) {
   return (CHAIN_ROUTES[attacker.cancelFrom] ?? []).filter(move => canReachFollowup(attacker, target, move))
 }
 
-function selectedStrike(command,airborne,fullKit){
+export function selectedStrike(command,airborne,fullKit){
   const basic=Object.hasOwn(STRIKES,command.strike)?command.strike:'jab'
   if(fullKit&&airborne)return basic.endsWith('kick')?'air-kick':'air-punch'
   if(fullKit&&command.charge&&basic==='heavy-punch')return 'throw'
@@ -103,12 +124,13 @@ const avoidingContact = fighter => fighter.evadeTime > (fighter.evadeChord?ROLL_
 const crossing = fighter => fighter.evadeChord && avoidingContact(fighter) && fighter.evadeMove===fighter.evadeFacing
 
 function fighter(x, facing) {
-  return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
+  return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, comboBreakerUsed: false, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
 export const DEFAULT_MATCH_ROUNDS = 3
 export const ROUND_RESET_GAP = 204
 export const ROUND_RESET_WALK_SPEED = 102
+export const ROUND_RESET_MARGIN = WALK_EDGE+132
 const ROUND_WINNER_STEP = 48
 const ROUND_RECOVERY_BEAT = .10
 const ROUND_PLANT_BEAT = .14
@@ -161,21 +183,21 @@ function roundRetreatPositions(players,result){
   const targets=players.map(p=>p.x)
   const left=targets[0]<=targets[1]?0:1
   const right=1-left
-  const gap=()=>targets[right]-targets[left]
-  const retreat=(i,distance)=>{
-    targets[i]=i===left ? Math.max(WALK_EDGE,targets[i]-distance)
-      : Math.min(WORLD_WIDTH-WALK_EDGE,targets[i]+distance)
+  if((result===0||result===1)&&targets[right]-targets[left]<550
+    && targets[result]>=ROUND_RESET_MARGIN&&targets[result]<=WORLD_WIDTH-ROUND_RESET_MARGIN){
+    targets[result]+=result===left?-ROUND_WINNER_STEP:ROUND_WINNER_STEP
   }
-  if(result===0||result===1){
-    // When they finished across the arena, a further retreat has no purpose.
-    if(gap()<550)retreat(result,ROUND_WINNER_STEP)
+  // Clear the near-wall strip even if one fighter went down right at the edge.
+  // Only shift to the central safe zone as much as the pair actually needs.
+  const far= WORLD_WIDTH-ROUND_RESET_MARGIN
+  targets[left]=clamp(targets[left],ROUND_RESET_MARGIN,far)
+  targets[right]=clamp(targets[right],ROUND_RESET_MARGIN,far)
+  if(targets[right]-targets[left]<ROUND_RESET_GAP){
+    const half=ROUND_RESET_GAP/2
+    const center=clamp((targets[left]+targets[right])/2,ROUND_RESET_MARGIN+half,far-half)
+    targets[left]=center-half
+    targets[right]=center+half
   }
-  const share=Math.max(0,ROUND_RESET_GAP-gap())/2
-  retreat(left,share)
-  retreat(right,share)
-  // If the loser or winner was cornered, the other fighter makes the room.
-  retreat(left,Math.max(0,ROUND_RESET_GAP-gap()))
-  retreat(right,Math.max(0,ROUND_RESET_GAP-gap()))
   return targets
 }
 
@@ -201,7 +223,7 @@ function advanceRoundIntermission(match,dt){
       setPose(p,'idle',dt)
     }else{
       p.x+=Math.sign(distance)*move
-      setPose(p,'backstep',dt)
+      setPose(p,distance*p.facing>0?'walk':'backstep',dt)
     }
   })
   if(match.players.every((p,i)=>p.x===match.resetPositions[i])){
@@ -285,6 +307,7 @@ export function tick(match, commands, dt) {
   const [a, b] = match.players
   const hits = []
   const breakers = []
+  const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
   const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
@@ -294,12 +317,13 @@ export function tick(match, commands, dt) {
     const joziel = isJoziel(match.fighters?.[i])
     const nayla = match.fighters?.[i] === 'nayla'
     const lore = match.fighters?.[i] === 'lore'
-    const fullKit = aria || joziel || nayla || lore
+    const fullKit = hasFullFightKit(match.fighters?.[i])
     const preparingJump = p.state === 'jump-prep'
     const legacyEvade = fullKit && c.down && c.fire && p.y === FLOOR
     p.evadeCooldown=Math.max(0,(p.evadeCooldown??0)-dt)
     p.breakerCooldown=Math.max(0,(p.breakerCooldown??0)-dt)
-    const evade = legacyEvade || fullKit && p.y===FLOOR && !p.evadeCooldown && c.evade
+    p.breakerShield=Math.max(0,(p.breakerShield??0)-dt)
+    const evade = legacyEvade || c.evade && canStartEvade(p,match.fighters?.[i])
     // Polling can see the first half of a physical chord one sample earlier.
     // Only suppress the opening of its light normal, before any active hit frame.
     if(evade && c.evade && p.frame<.055 && (p.strike?.move==='jab' || p.strike?.move==='light-kick')){
@@ -311,6 +335,43 @@ export function tick(match, commands, dt) {
     const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
     p.fireBuffer = legacyEvade || evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
+    const breaker=fullKit?breakerModes[i]:null
+    if(breaker){
+      const combo=breaker==='combo-breaker'
+      p.energy-=combo?COMBO_BREAKER_COST:BREAKER_COST
+      p.breakerCooldown=combo?COMBO_BREAKER_COOLDOWN:BREAKER_COOLDOWN
+      p.breakerAction=BREAKER_RECOVERY
+      p.block=0
+      p.blockedMelee=false
+      p.swing=0
+      p.strike=null
+      p.fireBuffer=0
+      p.slideBuffer=0
+      p.pursuitTime=0
+      p.pursuitAttack=null
+      clearCancel(p)
+      if(combo){
+        p.comboBreakerUsed=true
+        p.breakerShield=COMBO_BREAKER_INVULNERABILITY
+        p.hurt=0
+        p.eyeStun=0
+        p.downed=false
+        p.knockback=0
+        p.recovery=0
+        p.juggleHits=0
+        p.vy=Math.max(0,p.vy)
+        p.facing=Math.sign(other.x-p.x)||p.facing
+      }
+      breakers.push({type:breaker,fighter:i,target:1-i,direction:p.facing})
+      setPose(p,'melee-counter')
+      return
+    }
+    if(p.breakerAction>0){
+      p.breakerAction=Math.max(0,p.breakerAction-dt)
+      if(p.y<FLOOR)advanceBreakerGravity(p,dt)
+      setPose(p,'melee-counter',dt)
+      return
+    }
     if (p.downed) {
       advanceFall(p, dt)
       return
@@ -319,6 +380,7 @@ export function tick(match, commands, dt) {
       const remaining=Math.max(0,p.breakerRecoil-dt)
       p.x=clamp(p.x+p.breakerDirection*460*(remaining/BREAKER_RECOIL)*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       p.breakerRecoil=remaining
+      if(p.y<FLOOR)advanceBreakerGravity(p,dt)
       setPose(p,p.breakerPose,dt)
       return
     }
@@ -338,7 +400,6 @@ export function tick(match, commands, dt) {
       return
     }
     if (!p.hurt && !p.block && !(p.slide > 0) && !(p.evadeChord && p.evadeTime>0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
-    const hadBlock=p.block>0
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
     const backTap = fullKit && back && !p.backHeld && p.y === FLOOR
@@ -375,23 +436,8 @@ export function tick(match, commands, dt) {
       match.shots.some(shot => shot.owner !== i && !shot.returning && !shot.drop && !shot.hit && (p.x-shot.x)*shot.direction > 0 &&
         Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
-    const breaker=fullKit && c.breaker && hadBlock && p.blockedMelee && !p.hurt && !p.breakerCooldown &&
-      p.energy>=BREAKER_COST && p.y===FLOOR && other.y===FLOOR && !other.downed &&
-      (other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<=BREAKER_REACH
     const counter = fullKit && p.block>0 && c.attack && !c.strike && p.y===FLOOR
-    if(breaker){
-      p.energy-=BREAKER_COST
-      p.breakerCooldown=BREAKER_COOLDOWN
-      p.block=0
-      p.blockedMelee=false
-      clearCancel(p)
-      p.swing=BREAKER_RECOVERY
-      p.strike=null
-      p.x=clamp(p.x-p.facing*7,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
-      breakers.push({fighter:i,target:1-i,direction:p.facing})
-      state='melee-counter'
-    }
-    else if(counter){
+    if(counter){
       p.block=0
       p.swing=STRIKES.counter.duration
       p.strike={target:other,direction:p.facing,stats:STRIKES.counter,move:'counter',beat:0}
@@ -645,13 +691,24 @@ export function tick(match, commands, dt) {
     rival.pursuitAttack=null
     clearCancel(rival)
     rival.combo.age=Math.max(COMBO_WINDOW,rival.combo.age)
+    if(event.type==='combo-breaker'){
+      rival.combo.hits=0
+      rival.combo.damage=0
+      rival.hurt=0
+      rival.downed=false
+      rival.knockback=0
+      rival.recovery=0
+      rival.vy=Math.max(0,rival.vy)
+    }
     rival.breakerDirection=event.direction
     rival.breakerRecoil=BREAKER_RECOIL
     rival.breakerPose=match.fighters?.[event.target]==='aria'?'hurt-light':'hurt-body'
     rival.facing=-event.direction
     setPose(rival,rival.breakerPose)
-    match.hitStop=Math.max(match.hitStop??0,.055)
-    match.defenseEvents.push({type:'breaker',fighter:event.fighter,target:event.target})
+    const combo=event.type==='combo-breaker'
+    match.hitStop=Math.max(match.hitStop??0,combo?.070:.055)
+    const source=match.players[event.fighter]
+    match.defenseEvents.push({...event,x:(source.x+rival.x)/2,feet:source.y+floorOffset(source.x)})
   }
   if (!a.portal && !b.portal && !crossing(a) && !crossing(b) && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
     const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
@@ -709,6 +766,7 @@ export function tick(match, commands, dt) {
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
     if ((chainMove && breakers.some(event=>match.players[event.target]===attacker)) ||
+        target.breakerShield>0 ||
         (avoidingContact(target) && (chainMove!=='throw' || !target.evadeChord)) ||
         target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
@@ -756,6 +814,7 @@ export function tick(match, commands, dt) {
     }
     target.evadeTime = 0
     target.breakerRecoil=0
+    target.breakerAction=0
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0
@@ -823,6 +882,12 @@ export function tick(match, commands, dt) {
 function setPose(p, state, dt = 0) {
   p.frame = p.state === state ? p.frame + dt : 0
   p.state = state
+}
+
+function advanceBreakerGravity(p,dt){
+  p.vy+=1350*dt
+  p.y=Math.min(FLOOR,p.y+p.vy*dt)
+  if(p.y===FLOOR)p.vy=0
 }
 
 function advanceFall(p, dt, betweenRounds = false) {

@@ -1,22 +1,41 @@
-import {FLOOR, PROJECTILE_COST, WALK_EDGE, WORLD_WIDTH, availableFollowups, canPursue, deckOffset} from './combat.mjs'
+import {FLOOR, PROJECTILE_COST, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike} from './combat.mjs'
+import {authoredMeleeReach,MELEE_STEP_LIMIT} from './melee-contact.mjs'
 
 const WAIT = {move:0}
 const LOW_GUARDS = new Set(['crouch','crawl','guard-low'])
 const THREATENING = new Set(['charge','run','slide','backdash'])
 
-const GROUND_ATTACKS = [
-  {id:'jab',reach:76,strike:'jab'},
-  {id:'heavy-punch',reach:95,strike:'heavy-punch',zone:'high'},
-  {id:'light-kick',reach:104,strike:'light-kick',zone:'low'},
-  {id:'crouch-jab',reach:78,strike:'jab',down:true,zone:'low'},
-  {id:'heavy-kick',reach:110,strike:'heavy-kick',zone:'high'},
-  {id:'sweep',reach:105,strike:'light-kick',down:true,zone:'low'},
-  {id:'spin',reach:110,strike:'spin'},
-  {id:'low-spin',reach:119,strike:'heavy-kick',down:true,zone:'low'},
-  {id:'throw',reach:74,strike:'heavy-punch',charge:true},
-  {id:'combo',reach:111,strike:'heavy-kick',charge:true},
-  {id:'powered-jab',reach:101,strike:'jab',charge:true,energy:45}
-]
+// These are physical inputs. The engine maps the buttons and modifiers to
+// moves; frame data and legal cancel routes come from combat, not the bot.
+const ATTACK_BUTTONS=['jab','heavy-punch','light-kick','heavy-kick']
+const inputVariants=[{}, {down:true}, {charge:true}]
+const catalogCache=new Map()
+function moveCatalog(character,airborne=false){
+  const fullKit=hasFullFightKit(character)
+  const key=String(fullKit)+':'+airborne
+  if(catalogCache.has(key))return catalogCache.get(key)
+  const options=new Map()
+  for(const mode of airborne?[inputVariants[0]]:inputVariants){
+    for(const strike of ATTACK_BUTTONS){
+      const input={strike,...mode}
+      const move=selectedStrike(input,airborne,fullKit)
+      const stats=STRIKES[move]
+      if(!stats)continue
+      const powered=mode.charge && (move==='jab'||move==='light-kick')
+      const id=powered?'powered-'+move:move
+      if(!options.has(id))options.set(id,{id,move,stats,...input,energy:powered?45:0,powered})
+    }
+  }
+  const entries=[...options.values()]
+  catalogCache.set(key,entries)
+  return entries
+}
+
+function openingReach(action,character,defender,direction){
+  if(action.powered)return Math.max(104,action.stats.reach)
+  const reach=authoredMeleeReach(character,defender,action.move,direction)
+  return reach===null?action.stats.reach:Math.min(action.stats.reach,reach+MELEE_STEP_LIMIT*.62)
+}
 
 export function createOpponent(random = Math.random) {
   let assess = 0
@@ -25,6 +44,10 @@ export function createOpponent(random = Math.random) {
   let jumpCooldown = 0
   let defenseCooldown = 0
   let chargeCooldown = 0
+  let breakerCooldown = 0
+  let rollCooldown = 0
+  let consideredGuard = false
+  let consideredCombo = false
   let chargeTime = 0
   let lastAttack
   let movement = WAIT
@@ -42,13 +65,15 @@ export function createOpponent(random = Math.random) {
     return {move:0,attack:true,strike:move.strike,down:move.down,charge:move.charge}
   }
 
-  return (target, fighter, dt, shots = [], index = 1, character = 'joziel', flatArena = true, remaining = Infinity) => {
+  return (target, fighter, dt, shots = [], index = 1, character = 'joziel', flatArena = true, remaining = Infinity, targetCharacter = 'joziel') => {
     assess -= dt
     attackCooldown -= dt
     specialCooldown -= dt
     jumpCooldown -= dt
     defenseCooldown -= dt
     chargeCooldown -= dt
+    breakerCooldown -= dt
+    rollCooldown -= dt
     const gap = target.x - fighter.x
     const direction = Math.sign(gap) || fighter.facing
     const distance = Math.abs(gap)
@@ -64,11 +89,24 @@ export function createOpponent(random = Math.random) {
       (fighter.x - shot.x)*shot.direction > 0 && Math.abs(fighter.x - shot.x) < 205 &&
       Math.abs(projectileY - shot.y) < 48)
     const enemyStrike = target.strike?.stats
-    const threatened = enemyStrike && !enemyStrike.throw &&
-      distance < enemyStrike.reach + 13 && Math.abs(heightGap) < 49
+    const jabReaction = exhibition ? .045 : .070
+    const threatened = (enemyStrike && target.frame >= jabReaction && distance < enemyStrike.reach + 13 || target.slide > 0 && distance < 110) && Math.abs(heightGap) < 49
+    const groundKit=hasFullFightKit(character)
+    const breaker = groundKit && breakerCooldown<=0 ? availableBreaker(fighter,target) : null
+    const inRecoil=fighter.hurt>0 || (fighter.downed && !grounded)
+    if(!inRecoil)consideredCombo=false
+    if(!fighter.block)consideredGuard=false
+    if(breaker==='combo-breaker' && !consideredCombo && fighter.frame>=.035){
+      consideredCombo=true
+      if(random()<(exhibition?.86:.55)) {
+        breakerCooldown=1.3+random()*.5
+        movement=WAIT
+        return {move:0,breaker:true}
+      }
+    }
 
     if (grounded && fighter.state !== 'jump-prep') airAttack = false
-    if (fighter.downed || fighter.hurt || fighter.slide > 0 || fighter.portal || fighter.evadeTime > 0) {
+    if (fighter.downed || fighter.hurt || fighter.slide > 0 || fighter.portal || fighter.evadeTime > 0 || fighter.breakerRecoil > 0 || fighter.breakerAction > 0) {
       chargeTime = 0
       backdashTap = 0
       movement = WAIT
@@ -76,10 +114,20 @@ export function createOpponent(random = Math.random) {
     }
 
     if (fighter.block > 0) {
-      if (attackCooldown <= 0 && grounded && distance < 82 && Math.abs(heightGap) < 42 && random() < (exhibition?.22:.15)) {
-        return attack({id:'counter'})
+      if (!consideredGuard && fighter.block <= .157) {
+        consideredGuard=true
+        const decision=random()
+        const pressure=target.swing>.08 || target.cancelTime>0 || target.combo?.hits>=2
+        if(breaker==='breaker' && pressure && decision<(exhibition?.64:.39)){
+          breakerCooldown=1.3+random()*.7
+          movement=WAIT
+          return {move:away,breaker:true}
+        }
+        if(attackCooldown<=0 && groundKit && grounded && distance<82 && Math.abs(heightGap)<42 && decision>.89){
+          return attack({id:'counter'})
+        }
       }
-      return WAIT
+      return {move:away,down:fighter.state==='guard-low'}
     }
 
     if (fighter.swing > 0) {
@@ -91,12 +139,12 @@ export function createOpponent(random = Math.random) {
           return {move:direction*.48,jump:true,attack:true,strike}
         }
       }
-      const routes = availableFollowups(fighter,target).filter(move => grounded
-        ? !move.startsWith('air-')
-        : move.startsWith('air-'))
-      if (routes.length) {
-        const id = routes[Math.floor(random()*routes.length)]
-        return attack(id === 'uppercut' ? {id,strike:'heavy-punch',down:true} : {id,strike:id})
+      const routes=availableFollowups(fighter,target)
+      const options=moveCatalog(character,!grounded).filter(action=>!action.charge&&routes.includes(action.move))
+      if(options.length){
+        const fresh=options.filter(action=>!recentlyUsed.includes(action.id))
+        const pool=fresh.length?fresh:options
+        return attack(pool[Math.floor(random()*pool.length)])
       }
       return WAIT
     }
@@ -104,10 +152,12 @@ export function createOpponent(random = Math.random) {
     if (fighter.state === 'jump-prep') return movement
 
     if (!grounded) {
-      if (!airAttack && Math.abs(heightGap) < 41 && distance < 104) {
-        airAttack = true
-        const id = distance > 70 || random() < .55 ? 'air-kick' : 'air-punch'
-        return attack({id,strike:id})
+      if (!airAttack && Math.abs(heightGap) < 41) {
+        const choices=moveCatalog(character,true).filter(action=>distance<openingReach(action,character,targetCharacter,direction))
+        if(choices.length){
+          airAttack=true
+          return attack(choices[Math.floor(random()*choices.length)])
+        }
       }
       if (character === 'aria' && !airAttack && distance > 190 && distance < 310 &&
         fighter.energy >= PROJECTILE_COST && specialCooldown <= 0 && fighter.vy > 0) {
@@ -123,6 +173,21 @@ export function createOpponent(random = Math.random) {
       return {move:distance > 63 ? direction*.64 : 0}
     }
 
+    const beyondRival=direction>0 ? WORLD_WIDTH-WALK_EDGE-target.x : target.x-WALK_EDGE
+    const crossingOpening=!target.downed && target.y===FLOOR && distance>=47 && distance<=93 && beyondRival>=35 &&
+      (threatened && target.frame<(enemyStrike?.windup??.3)+.04 || !target.strike && target.swing>.18)
+    if(rollCooldown<=0 && defenseCooldown<=0 && canStartEvade(fighter,character) && crossingOpening &&
+      (exhibition || !enemyStrike?.throw)){
+      rollCooldown=1.16+random()*.48
+      if(random()<(exhibition?.53:.29)){
+        defenseCooldown=.57
+        chargeTime=0
+        backdashTap=0
+        movement=WAIT
+        return {move:direction,evade:true}
+      }
+    }
+
     if (incoming || threatened) {
       chargeTime = 0
       backdashTap = 0
@@ -134,11 +199,13 @@ export function createOpponent(random = Math.random) {
           movement = {move:direction*.62}
           return {...movement,jump:true}
         }
-        if (!incoming && distance < 95 && retreatSpace > 90 && random() < .29) {
+        if (!incoming && !enemyStrike?.throw && distance < 95 && retreatSpace > 90 && rollCooldown<=0 &&
+            canStartEvade(fighter,character) && random() < .16) {
+          rollCooldown=1.25+random()*.52
           movement = WAIT
-          return {move:random() < .23 ? direction : away,down:true,fire:true}
+          return {move:away,evade:true}
         }
-        movement = {move:away,down:enemyStrike?.zone === 'low'}
+        movement = {move:away,down:enemyStrike?.zone === 'low' || target.slide>0}
       }
       if (incoming) return {move:away}
       if (assess > 0) return movement
@@ -167,12 +234,11 @@ export function createOpponent(random = Math.random) {
     if (attackCooldown <= 0 && distance < 119 && Math.abs(heightGap) < 39 && !target.downed) {
       const lowGuard = LOW_GUARDS.has(target.state)
       const highGuard = target.state === 'guard-high' || target.block > 0 && !lowGuard
-      const options = GROUND_ATTACKS.filter(move => distance < move.reach && move.id !== lastAttack &&
-        (move.id !== 'low-spin' || target.y === FLOOR) &&
-        fighter.energy >= (move.energy ?? 0) &&
-        (!lowGuard || move.zone === 'high' || move.id === 'throw') &&
-        (!highGuard || move.zone === 'low' || move.id === 'throw') &&
-        (!move.charge || move.id === 'combo' || highGuard || lowGuard || roll < .32))
+      const options = moveCatalog(character).filter(action => distance < openingReach(action,character,targetCharacter,direction) &&
+        action.id !== lastAttack && (!action.stats.groundOnly || target.y === FLOOR) && fighter.energy >= action.energy &&
+        (!lowGuard || action.stats.zone === 'face' || action.stats.throw) &&
+        (!highGuard || action.stats.zone === 'low' || action.stats.throw) &&
+        (!action.charge || action.move === 'combo' || highGuard || lowGuard || roll < .32))
       if (options.length) {
         const fresh=exhibition?options.filter(move=>!recentlyUsed.includes(move.id)):[]
         const pool=fresh.length?fresh:options
@@ -188,7 +254,8 @@ export function createOpponent(random = Math.random) {
         return {move:0,charge:true,fire:true}
       }
       const hasBaqueta = character === 'nayla' && shots.some(shot => shot.owner === index && shot.baqueta)
-      if (!hasBaqueta && fighter.energy >= PROJECTILE_COST && distance >= 142 && distance < 550 &&
+      const defensiveReserve=exhibition&&!urgent&&target.state!=='charge'?25:0
+      if (!hasBaqueta && fighter.energy >= PROJECTILE_COST+defensiveReserve && distance >= 142 && distance < 550 &&
         (target.state === 'charge' || roll < (distance > 210 ? .48 : .22))) {
         specialCooldown = 1.3 + random()*.85
         movement = WAIT

@@ -257,12 +257,12 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[])drawContactSpark(ctx,burst,match,compact,reducedMotion)
+  for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)
   ctx.restore()
   if (drawn3d) {
     depth.draw(ctx,arena3d,stage,'front')
     if (cloud && closing>0) drawCloudClosing(ctx,frame)
   } else drawArenaLayers(ctx,layers.front,frame)
-  if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
 }
 
 // Short, localized feedback: keep the contacting hands and boots visible.
@@ -877,38 +877,30 @@ function drawChargeAura(ctx,x,feet,time,strength,front) {
   ctx.restore()
 }
 
-function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
-  const size=Math.max(18,Math.min(41,height*.085,width*.072))
-  for(const [index,p] of match.players.entries()){
-    const {hits,damage,age}=p.combo
-    if(hits<2 || age>=1.55)continue
-    const other=match.players[1-index]
-    const side=p.x<=other.x?-1:1
-    const playerX=width/2+(p.x-cameraX)*scale
-    const x=Math.max(size*2.7,Math.min(width-size*2.7,playerX+side*Math.max(size*1.55,76*scale)))
-    const feet=floor+(p.y+(match.flatArena?0:deckOffset(p.x))-FLOOR)*scale
-    const y=Math.max(height*.23,feet-119*scale-Math.min(1,age)*14)
-    const bounce=1+.32*Math.exp(-age*15)*Math.cos(age*18)
-    const color=(match.fighters??['joziel','black'])[index]==='black'?'#dbc2ff':'#a9e9ff'
-    ctx.save()
-    ctx.globalAlpha=Math.min(1,(1.55-age)/.38)
-    ctx.translate(x,y)
-    ctx.scale(bounce,bounce)
-    ctx.textAlign='center'
-    ctx.lineJoin='round'
-    ctx.strokeStyle='#091424'
-    ctx.lineWidth=4
-    ctx.fillStyle=color
-    ctx.font='italic 900 '+size+'px system-ui,sans-serif'
-    const label=hits+' GOLPES'
-    ctx.strokeText(label,0,0)
-    ctx.fillText(label,0,0)
-    ctx.font='700 '+Math.max(12,Math.round(size*.47))+'px system-ui,sans-serif'
-    ctx.fillStyle='#f1f6ff'
-    ctx.strokeText(damage+' DE DAÑO',0,size*.62)
-    ctx.fillText(damage+' DE DAÑO',0,size*.62)
-    ctx.restore()
+// A contact fan at the push, rather than a flash over the whole screen.
+function drawBreakerSpark(ctx,burst,reducedMotion){
+  const t=Math.min(1,burst.age/.34)
+  const d=Math.sign(burst.direction)||1
+  const r=(reducedMotion?37:23+79*t)
+  ctx.save()
+  ctx.translate(burst.x,burst.feet-94)
+  ctx.scale(d,1)
+  ctx.globalCompositeOperation='lighter'
+  ctx.globalAlpha=(1-t)**1.5
+  const light=ctx.createRadialGradient(6,0,2,6,0,r)
+  light.addColorStop(0,'#f6ffff')
+  light.addColorStop(.28,'#8bf6ffc5')
+  light.addColorStop(1,'#4d9dff00')
+  ctx.fillStyle=light
+  ctx.fillRect(6-r,-r,r*2,r*2)
+  for(let i=0;i<3;i++){
+    ctx.strokeStyle=i===0?'#e8ffff':'#89d9ff'
+    ctx.lineWidth=3.7-i*.85
+    ctx.beginPath()
+    ctx.ellipse(12+r*(.25+i*.22),0,r*(.63-i*.06),r*(.72-i*.08),0,-1.10,1.10)
+    ctx.stroke()
   }
+  ctx.restore()
 }
 
 function gradedSpriteFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL,fighter){
