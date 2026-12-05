@@ -1,0 +1,20 @@
+.presenter-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 38rem;
+  margin: .6em auto 0;
+  padding: .45em .75em;
+  border-inline-start: 2px solid #e79567;
+  background: #13121bec;
+  color: #e9d7c9;
+  font-size: clamp(.69rem, 2.75cqw, .9rem);
+  line-height: 1.28;
+  text-align: left;
+}
+.presenter-panel:empty { display: none; }
+.presenter-panel p { margin: 0; }
+.presenter-panel p + p { margin-top: .4em; }
+.presenter-panel strong { color: #ffc194; }
+.presenter-break { width: 79%; margin: 0 auto; align-self: center; z-index: 1; }
+.interval { grid-template-rows: auto minmax(0,1fr) auto auto minmax(0, .6fr); }
+.interval .sponsor { margin-block-end: 2%; }
