@@ -31,6 +31,7 @@ function enter(f,q={}){
 for(const [character,expected] of [
   ['nayla',['drum-roll','drum-roll','drum-roll','drum-kick','baqueta-burst','baqueta-burst','baqueta-burst']],
   ['joziel',['uppercut','blue-pillar','final-cry']],
+  ['black',['uppercut','blue-pillar','final-cry']],
   ['lore',['roundhouse','low-kick','sky-kick','sky-kick']],
 ]){
   test(character+' confirms the real grounded starter, stages ordered original poses and exits its power on both sides',()=>{
@@ -136,17 +137,33 @@ test('power assets contain only a short, chronological recipe with a release',()
   }
 })
 
-test('Aria closes her true grounded sequence through braid and gathered binary without dealing fake gather damage',()=>{
-  const f=fixture('aria',-1,'nayla')
-  enter(f)
-  assert.equal(f.match.powerSequence?.character,'aria')
-  for(let i=0;i<300&&f.match.powerSequence;i++)f.sample()
-  const e=f.events.find(e=>e.cue==='aria-binary-gather')
-  assert.ok(e)
-  assert.equal(e.damage,0)
-  assert.equal(e.hit,false)
-  assert.equal(f.events.find(e=>e.cue==='aria-binary-bomb').hit,true)
-  assert.ok(f.events.find(e=>e.cue==='aria-braid-snap').hit)
+test('Aria’s simple MAX power confirms three braid contacts, without portals or filler attacks',()=>{
+  for(const direction of [-1,1]){
+    const f=fixture('aria',direction,'nayla')
+    enter(f)
+    assert.equal(f.match.powerSequence?.character,'aria')
+    for(let i=0;i<300&&f.match.powerSequence;i++)f.sample()
+    const lashes=f.events.filter(e=>e.hit)
+    assert.deepEqual(lashes.map(e=>e.cue),['aria-braid-snap','aria-braid-recoil','aria-braid-snap'])
+    assert.ok(lashes.every(e=>e.contact.limb==='braid'))
+    assert.equal(f.a.combo.hits,3)
+    assert.equal(f.b.hp,71)
+    assert.equal(f.a.energy,0)
+  }
+})
+
+test('every playable fighter needs a literal MAX, not a rounded up fifth capsule',()=>{
+  for(const character of ['aria','joziel','black','nayla','lore']){
+    const f=fixture(character)
+    f.a.energy=99.9999
+    for(let i=0;i<50;i++)f.sample({power:true})
+    assert.equal(f.a.energy,99.9999)
+    assert.equal(f.b.hp,100)
+    f.a.energy=100
+    assert.equal(canStartPower(f.match,0),true)
+    enter(f)
+    assert.equal(f.a.energy,0)
+  }
 })
 
 test('Nayla still gets three real airborne hits near either wall without overlapping or teleporting fighters',()=>{
@@ -220,6 +237,7 @@ test('a blocked opener is ordinary guard contact and a pure binary gather is not
   assert.equal(blocked.contact.limb,'fist')
   assert.equal(blocked.contact.hitStop,.025)
   const f=fixture('aria')
+  f.match.practiceAriaVariant='charged'
   enter(f)
   let gather
   for(let i=0;i<350&&f.match.powerSequence;i++){
@@ -287,9 +305,9 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       const casts=f.events.filter(e=>e.kind==='power-cast')
       const damaging=f.events.filter(e=>e.hit).map(e=>e.cue)
       if(variant!=='charged'){
-        assert.deepEqual(damaging,['confirm','aria-jab','aria-kick','aria-punch','aria-braid-snap','aria-binary-bomb'])
-        assert.equal(f.b.hp,62)
-        assert.equal(damaging.length,6)
+        assert.deepEqual(damaging,['aria-braid-snap','aria-braid-recoil','aria-braid-snap'])
+        assert.equal(f.b.hp,71)
+        assert.equal(damaging.length,3)
         assert.equal(casts.length,0)
         assert.equal(samples.length,0)
         continue

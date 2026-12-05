@@ -201,13 +201,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
   const sequence=match.powerSequence
-  const lash=sequence?.variant==='charged'&&sequence.recipe.poses[sequence.pose]?.lash
+  const lash=sequence?.character==='aria'&&sequence.recipe.poses[sequence.pose]?.lash
   const lashTarget=lash?match.players[sequence.target]:null
   const aerialLash=lash==='aerial'
   const swingBeat=aerialLash?(sequence.time-ARIA_AERIAL_LASH_START)/ARIA_AERIAL_LASH_INTERVAL:0
   // On a contact hold use the exact counted beat, not a phase rounded a
   // few milliseconds past it by the physics step.
-  const lashImpact=aerialLash?match.powerEffects?.findLast(fx=>fx.cue==='aria-braid-aerial'&&fx.hit):null
+  const lashImpact=lash?match.powerEffects?.findLast(fx=>fx.hit&&fx.contact&&
+    (aerialLash?fx.cue==='aria-braid-aerial':fx.cue==='aria-braid-snap'||fx.cue==='aria-braid-recoil')):null
   const held=lashImpact&&match.hitStop>0
   const lastLash=ARIA_AERIAL_LASH_ZONES.length-1
   const clampLash=n=>Math.max(0,Math.min(lastLash,n))
@@ -225,7 +226,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       x:held?lashImpact.contact.x:lashTarget.x-p.facing*(aerialLash?targetHeight*.145*.44:8),
       y:held?lashImpact.contact.y:lashTarget.y+(match.flatArena?0:deckOffset(lashTarget.x))-targetHeight*band,
       reducedMotion,aerial:aerialLash,pulse,zone,index} : null
-    const reaction=lashImpact?.target===i&&lashImpact?.age<.156 ?
+    const reaction=aerialLash&&lashImpact?.target===i&&lashImpact?.age<.156 ?
       ariaLashReaction(lashImpact.contact.zone,lashImpact.age,p.facing,reducedMotion):null
     if(cloud&&closing>0){
       ctx.save()
@@ -932,6 +933,24 @@ function drawChargeAura(ctx,x,feet,time,strength,front) {
 
 // A contact fan at the push, rather than a flash over the whole screen.
 function drawBreakerSpark(ctx,burst,reducedMotion){
+  if(burst.type==='guard-cross'){
+    const life=.19
+    if(burst.age>=life)return
+    const t=burst.age/life
+    ctx.save()
+    const x=burst.x+(reducedMotion?0:burst.direction*37*t)
+    const y=burst.feet-43
+    ctx.globalCompositeOperation='screen'
+    ctx.globalAlpha=(1-t)*(reducedMotion?.42:.86)
+    const glow=ctx.createRadialGradient(x,y,0,x,y,29)
+    glow.addColorStop(0,'#e7fbff')
+    glow.addColorStop(.48,'#4cbffa99')
+    glow.addColorStop(1,'#4cbffa00')
+    ctx.fillStyle=glow
+    ctx.fillRect(x-29,y-29,58,58)
+    ctx.restore()
+    return
+  }
   const t=Math.min(1,burst.age/.34)
   const d=Math.sign(burst.direction)||1
   const r=(reducedMotion?37:23+79*t)

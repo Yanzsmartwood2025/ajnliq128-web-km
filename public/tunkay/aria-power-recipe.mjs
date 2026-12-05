@@ -1,24 +1,19 @@
 // Authored Aria atlas poses; timings are seconds within one confirmed combo.
+const binaryFinal={cue:'aria-binary-bomb',damage:15,launch:225,index:2,duration:.58}
 export const ARIA_POWER_COMBO = {
-  starter:'jab', reach:78, windup:.23, total:2.06,
+  starter:'braid', reach:78, windup:.23, total:1.22,
+  opening:7, openingCue:'aria-braid-snap',
   poses:[
-    {at:0,state:'melee-jab',frame:.04},
-    {at:.20,state:'melee-light-kick',frame:.04},
-    {at:.46,state:'melee-heavy-punch',frame:.07},
-    {at:.74,state:'melee-braid'},
-    {at:1.14,state:'charge',chargePose:6},
-    {at:1.46,state:'shoot'},
+    {at:0,state:'melee-braid',frame:.15,lash:'high'},
+    {at:.20,state:'melee-braid',frame:.035,lash:'low'},
+    {at:.55,state:'melee-braid',frame:.015,lash:'high'},
+    {at:.98,state:'ready'},
   ],
   beats:[
-    {at:.09,cue:'aria-jab',damage:3,index:0},
-    {at:.33,cue:'aria-kick',damage:4,index:0},
-    {at:.61,cue:'aria-punch',damage:5,index:0},
-    {at:.90,cue:'aria-braid-snap',damage:6,index:1},
-    {at:1.26,cue:'aria-binary-gather',damage:0,index:2,duration:.32},
-    {at:1.70,cue:'aria-binary-bomb',damage:15,launch:225,index:2,duration:.58},
+    {at:.37,cue:'aria-braid-recoil',damage:8,index:1},
+    {at:.75,cue:'aria-braid-snap',damage:14,index:2,push:27,duration:.32},
   ],
 }
-
 
 // The charged rehearsal keeps the original finisher's three airborne relaunches.
 const relayDelay=.64, gripHold=.17
@@ -30,7 +25,7 @@ const firstRiftExtension=.95
 const followup=relayDelay+firstRiftExtension
 export const ARIA_CHARGED_POWER_COMBO={
   ...ARIA_POWER_COMBO,starter:'throw',entry:'close-grab',reach:58,
-  windup:.48,chargeScreen:true,total:3.52+followup+gripHold,
+  windup:.48,opening:5,openingCue:'confirm',chargeScreen:true,total:3.52+followup+gripHold,
   poses:[
     {at:0,state:'melee-throw',frame:.145,rate:0},
     ...[
@@ -64,7 +59,7 @@ export const ARIA_CHARGED_POWER_COMBO={
       {at:1.17,cue:'aria-braid-snap',damage:3,index:1,duration:.30},
       {at:1.53,cue:'aria-braid-recoil',damage:2,index:1,duration:.34},
       {at:1.90,cue:'aria-binary-gather',damage:0,index:2,duration:.32},
-      {...ARIA_POWER_COMBO.beats.at(-1),at:1.70+relayDelay,damage:11,launch:350,push:56},
+      {...binaryFinal,at:1.70+relayDelay,damage:11,launch:350,push:56},
       {at:2.09+relayDelay,cue:'aria-portal-cast',index:0,damage:0,duration:1.12},
       ...ARIA_AERIAL_LASH_ZONES.map((_,index)=>({
         at:ARIA_AERIAL_LASH_START-gripHold+index*ARIA_AERIAL_LASH_INTERVAL,

@@ -1,30 +1,30 @@
 # Tunkay · poderes V1 con arte original
 
-Activación: **P**, **Poder** en pantalla táctil, **R3** en mando. Requiere 60
-de energía y un rival de pie a corta distancia. El golpe inicial debe conectar:
+Activación: **P**, **Poder** en pantalla táctil, **R3** en mando. Requiere MAX (100 puntos, cinco cápsulas llenas)
+y un rival de pie a corta distancia. El golpe inicial debe conectar:
 un bloqueo, un golpe al aire o un rango inválido no cobran la barra. Después
 solo se liberan los luchadores cuando termina la secuencia. Es independiente
 de la rodada, de Rechazo y de Breaker. PC vs. PC evalúa la misma autorización
 del motor y decide según la distancia, la guardia, la barra y el momento.
-Solo en exhibición, cada golpe cuerpo a cuerpo confirmado suma 4 de barra y
-cada bloqueo de contacto suma 3. No se regala energía por disparar ni por fallar.
+Solo en exhibición, cada golpe cuerpo a cuerpo confirmado suma 9 de barra y
+cada bloqueo de contacto suma 5. No se regala energía por disparar ni por fallar.
 
 | Luchador | Secuencia de la V1 | Próximo arte |
 | --- | --- | --- |
 | Nayla · Solo de tormenta | Redoble con golpes rítmicos, patada de lanzamiento y tres estallidos de baquetas, cada uno con mayor empuje. | 4–6 claves de baquetas contra el cuerpo; 4–6 claves para lanzamiento aéreo real y salida. |
 | Joziel · Flama ascendente | Gancho auténtico de su atlas, llama azul en pulsos ascendentes y descarga con el grito de carga. | Revisar la transición de gancho a carga en ambas direcciones antes de decidir si hacen falta 2–4 poses de enlace. |
 | Lore · Ráfaga perlada | Patadas circular, baja, alta y aérea con destello pegado al impacto. No arroja un proyectil como parte del poder. | 6–8 claves de patada helicóptero; 6–8 de suplex para Lore y 4–6 de presa, elevación y caída para cada complexión rival. |
-| Aria · Código explosivo | Puño, patada, puño, trenza y remate esférico de ceros y unos. El cruce aéreo de trenza es una jugada separada (`C+Z` en el aire, cuesta 20) sin salto instantáneo de posición. | 5–7 claves propias del balanceo con su trenza: tensión, suspensión, paso, soltura y aterrizaje. Los efectos binarios no requieren dibujos de personaje. |
+| Aria · Código explosivo | Tres latigazos azules; la variante cargada por separado conserva sus portales. El cruce aéreo de trenza es una jugada separada (`C+Z` en el aire, cuesta 20) sin salto instantáneo de posición. | 5–7 claves propias del balanceo con su trenza: tensión, suspensión, paso, soltura y aterrizaje. Los efectos binarios no requieren dibujos de personaje. |
 
 Mantener intactas las hojas originales. Las nuevas se revisan por separado para
 cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
 
 ## Aria · un poder, dos intensidades
 
-- **Simple, azul:** la pose y las dos manos iluminadas anuncian el primer golpe.
-  Conserva el combo de seis contactos y el estallido de ceros y unos. Los
-  impactos son puntuales y no usan rombos grandes.
-- **Cargado, blanco, agarre corto:** abre con el gesto completo de recarga y una campo de fuerza blanco, grito original y oleada de luz sobre el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. La primera abertura sostiene al rival en el aire mientras la trenza marca seis impactos legibles con pausas breves y reacciones específicas en cara, abdomen y piernas; la tercera amplía la descarga. El brillo blanco se sostiene durante la técnica.
+- **Simple, azul:** pose de carga y tres latigazos de trenza (alto, bajo,
+  alto). El primero confirma el poder al tocar; no hay patadas, puñetazos
+  extra ni portales. El último empuja más sin cambiar la silueta.
+- **Cargado, blanco, agarre corto:** abre con el gesto completo de recarga y un campo de fuerza blanco, grito original y oleada de luz sobre el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. La primera abertura sostiene al rival en el aire mientras la trenza marca seis impactos legibles con pausas breves y reacciones específicas en cara, abdomen y piernas; la tercera amplía la descarga. El brillo blanco se sostiene durante la técnica.
   Conserva el combo e incorpora tres lanzamientos visibles
   después del remate. Cada portal de 0 y 1 se abre bajo el rival al descender:
   debe volver a elevarlo y alejarlo más que el anterior. El tercero abre una
@@ -53,3 +53,22 @@ suelo. El combo azul y la cámara de partidas normales conservan su encuadre.
 
 Referencias de puesta en escena: [Manon en Street Fighter 6](https://www.youtube.com/watch?v=On9nmbUvCTw)
 y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fist-meets-fate-tekken-8-story-gameplay-reveal-trailer).
+
+
+## Regla común: cinco cápsulas, poder y defensa
+
+- Cada cápsula representa 20 puntos. Se muestran cinco por lado; el progreso
+  parcial se ve en la siguiente cápsula. **MAX** aparece solo con 100 puntos.
+- Cualquier poder de luchador requiere MAX y consume las cinco cápsulas
+  únicamente al confirmar la entrada. Black comparte por ahora la técnica
+  de Joziel. Beat sigue siendo una vista previa no jugable.
+- Breaker cuesta una cápsula: corta un combo confirmado de al menos dos golpes,
+  una vez por ronda. Rechazo tras bloquear también cuesta una y conserva su
+  función de empujar. Los dos respetan su distancia y enfriamiento.
+- Tras bloquear un golpe de cerca, pulsa Esquiva (X+B en teclado, □/X+R1/RB
+  en mando o Esquiva en pantalla). Si el rival sigue atacando y hay sitio
+  detrás, gastas una cápsula y cruzas en una rodada rápida con un destello azul.
+  El rival conserva su golpe y dirección; puedes contraatacar al terminar,
+  sin golpe automático. Si no hay sitio o falta energía no gasta nada.
+  La rodada normal fuera del bloqueo sigue siendo gratis.
+- Estas reglas aplican a controles manuales y CPU, en vertical y horizontal.

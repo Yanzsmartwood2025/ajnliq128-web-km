@@ -1,4 +1,4 @@
-import {FLOOR, POWER_COST, PROJECTILE_COST, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike} from './combat.mjs'
+import {FLOOR, POWER_COST, PROJECTILE_COST, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike} from './combat.mjs'
 import {authoredMeleeReach,MELEE_STEP_LIMIT} from './melee-contact.mjs'
 
 const WAIT = {move:0}
@@ -120,6 +120,11 @@ export function createOpponent(random = Math.random) {
     if (fighter.block > 0) {
       if (!consideredGuard && fighter.block <= .157) {
         consideredGuard=true
+        if(rollCooldown<=0&&availableGuardCross(fighter,target,character)&&random()<(exhibition?.48:.28)){
+          rollCooldown=1.15
+          movement=WAIT
+          return {move:direction,evade:true}
+        }
         const decision=random()
         const pressure=target.swing>.08 || target.cancelTime>0 || target.combo?.hits>=2
         if(breaker==='breaker' && pressure && decision<(exhibition?.64:.39)){
@@ -236,7 +241,7 @@ export function createOpponent(random = Math.random) {
       return attack({id:'uppercut',strike:'heavy-punch',down:true})
     }
     if(powerReady&&specialCooldown<=0&&attackCooldown<=0&&!target.block&&!LOW_GUARDS.has(target.state)&&target.state!=='guard-high'&&
-       roll<(urgent?.68:exhibition?.43:.29)){
+       roll<(urgent?.77:exhibition?.70:.29)){
       specialCooldown=2.9
       attackCooldown=.55
       movement=WAIT
@@ -265,7 +270,7 @@ export function createOpponent(random = Math.random) {
         return {move:0,charge:true,fire:true}
       }
       const hasBaqueta = character === 'nayla' && shots.some(shot => shot.owner === index && shot.baqueta)
-      const defensiveReserve=exhibition&&!urgent&&target.state!=='charge'?(powerKit&&roll>.56?POWER_COST:25):0
+      const defensiveReserve=exhibition&&!urgent&&target.state!=='charge'?(powerKit&&roll>.22?POWER_COST:25):0
       if (!hasBaqueta && fighter.energy >= PROJECTILE_COST+defensiveReserve && distance >= 142 && distance < 550 &&
         (target.state === 'charge' || roll < (distance > 210 ? .48 : .22))) {
         specialCooldown = 1.3 + random()*.85
@@ -274,7 +279,7 @@ export function createOpponent(random = Math.random) {
       }
     }
 
-    const canCharge = chargeCooldown <= 0 && fighter.energy < (powerKit&&exhibition&&roll<.48?POWER_COST+3:PROJECTILE_COST+9)
+    const canCharge = chargeCooldown <= 0 && fighter.energy < (powerKit&&exhibition&&roll<.48?POWER_COST:PROJECTILE_COST+9)
     if (!urgent && canCharge && distance > 225 && target.y === FLOOR && !THREATENING.has(target.state) && roll < .65) {
       chargeTime = .55 + random()*.75
       chargeCooldown = 3.5 + random()*1.7

@@ -8,8 +8,8 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
-import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS, availableBreaker, POWER_COST, canStartPower } from './combat.mjs'
-import { createOpponent } from './opponent.mjs?v=power-combos-1'
+import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
+import { createOpponent } from './opponent.mjs?v=max-capsules-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
@@ -885,9 +885,37 @@ function confirmFight(exhibition){
 $('confirm-versus').onclick=()=>confirmFight(false)
 $('confirm-exhibition').onclick=()=>confirmFight(true)
 const fireButton=document.querySelector('[data-action="fire"]')
+const evadeButton=document.querySelector('[data-action="evade"]')
+const energyMeters=[0,1].map(index=>{
+  const root=$('energy'+index)
+  const capsules=Array.from({length:ENERGY_CAPSULES},()=>{
+    const capsule=document.createElement('span')
+    capsule.className='energy-capsule'
+    capsule.setAttribute('aria-hidden','true')
+    return capsule
+  })
+  root.replaceChildren(...capsules)
+  return {root,capsules,max:root.nextElementSibling,prev:null}
+})
+function updateEnergyMeter(index,energy){
+  const meter=energyMeters[index]
+  // Show partial recovery inside the next capsule; MAX is never rounded up.
+  const value=energy>=POWER_COST?POWER_COST:Math.min(99,Math.floor(energy))
+  if(meter.prev===value)return
+  meter.prev=value
+  meter.root.setAttribute('aria-valuenow',String(value))
+  const full=value>=POWER_COST
+  meter.root.setAttribute('aria-valuetext',full?'MAX · cinco cápsulas llenas':value+' de '+POWER_COST)
+  meter.max.hidden=!full
+  for(const [slot,capsule] of meter.capsules.entries()){
+    const fraction=Math.max(0,Math.min(1,value/ENERGY_PER_CAPSULE-slot))
+    capsule.style.setProperty('--fill',fraction*100+'%')
+    capsule.dataset.filled=fraction===1?'yes':''
+  }
+}
 const breakerButton=document.querySelector('[data-action="breaker"]')
 const powerButton=document.querySelector('[data-action="power"]')
-const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
+const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',black:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
 const fightNotices=[0,1].map(i=>{
   const combo=$('combo'+i)
   return {host:$('fight-notices'+i),defense:$('defense-notice'+i),power:$('power-notice'+i),
@@ -1179,18 +1207,19 @@ function loop(now){
       }
     }
     for(const event of match.defenseEvents??[]){
-      if(event.type!=='breaker'&&event.type!=='combo-breaker')continue
+      if(!['breaker','combo-breaker','guard-cross'].includes(event.type))continue
+      const crossed=event.type==='guard-cross'
       const escaped=event.type==='combo-breaker'
       const panel=fightNotices[event.fighter]
       panel.defense.dataset.kind=escaped?'combo':'guard'
-      setFightNotice(panel.defense,escaped?'BREAKER':'RECHAZO')
+      setFightNotice(panel.defense,crossed?'CRUCE':escaped?'BREAKER':'RECHAZO')
       panel.defenseTime=.86
       if(Number.isFinite(event.x)&&Number.isFinite(event.feet)){
         match.breakerBursts??=[]
         match.breakerBursts.push({...event,age:0})
         nextDraw=0
       }
-      playLocalEffect(escaped?'spinShort':'punchShort',event.target,escaped?.56:.48,true)
+      playLocalEffect(crossed||escaped?'spinShort':'punchShort',crossed?event.fighter:event.target,crossed?.32:escaped?.56:.48,true)
       if(event.fighter===0)vibrate(.32,.50,95)
     }
     for(const beat of match.powerEvents??[]){
@@ -1201,6 +1230,7 @@ function loop(now){
         panel.power.dataset.character=beat.character
         setFightNotice(panel.power,powerNames[beat.character]??'Poder')
         panel.powerTime=1.8
+        if(beat.character==='aria'&&beat.cue==='aria-braid-snap')playPowerBeat(beat)
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
         playPowerBeat(beat)
@@ -1271,20 +1301,22 @@ function loop(now){
   syncDrumstickAudio(dt)
   if(!preserveInput)pressed.clear()
   for(const [i,p] of match.players.entries()){
-    const hp=$('hp'+i),energy=$('energy'+i)
+    const hp=$('hp'+i)
     if(hp.value!==p.hp)hp.value=p.hp
-    if(energy.value!==p.energy)energy.value=p.energy
+    updateEnergyMeter(i,p.energy)
     const legacyWins=$('wins'+i)
     if(legacyWins)setLabel(legacyWins,'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
     updateRoundPips(i)
   }
   updateFightNotices()
+  const crossReady=match.result===null&&countdown<=0&&availableGuardCross(match.players[0],match.players[1],match.fighters[0])?'cross':''
+  if(evadeButton.dataset.ready!==crossReady)evadeButton.dataset.ready=crossReady
   const defensive=match.result===null&&countdown<=0?availableBreaker(match.players[0],match.players[1]):null
   if(breakerButton.dataset.ready!==(defensive??''))breakerButton.dataset.ready=defensive??''
   powerButton.hidden=!powerNames[match.fighters?.[0]]
   const readyPower=!powerButton.hidden&&match.result===null&&countdown<=0&&canStartPower(match,0)?'yes':match.players[0].energy>=POWER_COST?'energy':''
   if(powerButton.dataset.ready!==readyPower)powerButton.dataset.ready=readyPower
-  const powerHint=readyPower==='yes'?'Poder listo':readyPower==='energy'?'Poder: acércate a un rival de pie':'Poder: requiere '+POWER_COST+' de energía'
+  const powerHint=readyPower==='yes'?'Poder listo':readyPower==='energy'?'Poder: acércate a un rival de pie':'Poder: requiere MAX, cinco cápsulas llenas'
   if(powerButton.getAttribute('aria-label')!==powerHint)powerButton.setAttribute('aria-label',powerHint)
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'

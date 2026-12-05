@@ -2,7 +2,9 @@ import {ARIA_POWER_COMBO,ARIA_CHARGED_POWER_COMBO} from './aria-power-recipe.mjs
 
 // Authored pose timing and effect cues only. Combat owns confirmation,
 // grounding, meters, damage, gravity, and release back to the round.
-export const POWER_COST=60
+export const ENERGY_CAPSULES=5
+export const ENERGY_PER_CAPSULE=20
+export const POWER_COST=ENERGY_CAPSULES*ENERGY_PER_CAPSULE
 const combos={
   aria:ARIA_POWER_COMBO,
   nayla:{
@@ -70,4 +72,5 @@ export function registerPowerCombo(character,recipe){
 
 export const powerComboFor=(character,practiceAriaVariant)=>
   character==='aria'&&practiceAriaVariant==='charged'?ARIA_CHARGED_POWER_COMBO:
+  character==='black'?combos.joziel:
   Object.hasOwn(combos,character)?combos[character]:null

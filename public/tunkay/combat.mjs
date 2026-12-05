@@ -1,7 +1,7 @@
 import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
 import {ariaPortalArc} from './aria-braid.mjs'
-import {POWER_COST,powerComboFor} from './power-combos.mjs'
-export {POWER_COST} from './power-combos.mjs'
+import {ENERGY_PER_CAPSULE,POWER_COST,powerComboFor} from './power-combos.mjs'
+export {ENERGY_CAPSULES,ENERGY_PER_CAPSULE,POWER_COST} from './power-combos.mjs'
 import {KO_SETTLE_TIME} from './ko-motion.mjs'
 import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs'
 import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
@@ -10,8 +10,11 @@ export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
-export const BREAKER_COST = 25
-export const COMBO_BREAKER_COST = 35
+export const BREAKER_COST = ENERGY_PER_CAPSULE
+export const COMBO_BREAKER_COST = ENERGY_PER_CAPSULE
+export const GUARD_CROSS_COST = ENERGY_PER_CAPSULE
+const GUARD_CROSS_TIME = .17
+const GUARD_CROSS_CLEARANCE = 56
 const COMBO_BREAKER_COOLDOWN = 1.3
 const COMBO_BREAKER_REACH = 145
 const COMBO_BREAKER_INVULNERABILITY = .10
@@ -82,6 +85,17 @@ export function availableBreaker(fighter, opponent){
     && dx*fighter.facing>0&&Math.abs(dx)<=BREAKER_REACH)return 'breaker'
   return null
 }
+// The paid cross is a guard cancel, not the free neutral roll. It needs a
+// recent real melee block, room behind the rival and their attack recovery.
+export function availableGuardCross(fighter,opponent,character){
+  if(!canStartEvade(fighter,character)||fighter.energy<GUARD_CROSS_COST||fighter.hp<=0||
+    opponent.hp<=0||fighter.hurt>0||fighter.downed||opponent.downed||fighter.portal||
+    opponent.portal||fighter.breakerAction>0||fighter.breakerRecoil>0||fighter.guardCross||
+    !(fighter.block>0)||!fighter.blockedMelee||opponent.y!==FLOOR||!(opponent.swing>0))return false
+  const dx=(opponent.x-fighter.x)*fighter.facing
+  const end=opponent.x+fighter.facing*GUARD_CROSS_CLEARANCE
+  return dx>0&&dx<=BREAKER_REACH&&end>=WALK_EDGE&&end<=WORLD_WIDTH-WALK_EDGE
+}
 const airStrike = strike => strike?.endsWith('kick') ? 'air-kick' : 'air-punch'
 
 function clearCancel(fighter) {
@@ -128,7 +142,7 @@ const NAYLA_FLASH_WINDUP = .82
 export const deckOffset = x => -47 * ((x-600)/490)**2
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 const avoidingContact = fighter => fighter.evadeTime > (fighter.evadeChord?ROLL_RECOVERY:.08)
-const crossing = fighter => fighter.evadeChord && avoidingContact(fighter) && fighter.evadeMove===fighter.evadeFacing
+const crossing = fighter => fighter.guardCross || fighter.evadeChord && avoidingContact(fighter) && fighter.evadeMove===fighter.evadeFacing
 
 function fighter(x, facing) {
   return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, comboBreakerUsed: false, powerCooldown: 0, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
@@ -246,7 +260,7 @@ export function canStartPower(match,index){
     match.powerSequence||match.time<=0||fighter.energy<POWER_COST||fighter.powerCooldown>0||
     fighter.hp<=0||target.hp<=0||fighter.y!==FLOOR||target.y!==FLOOR||
     fighter.downed||target.downed||fighter.hurt>0||fighter.block>0||fighter.swing>0||
-    fighter.evadeTime>0||fighter.breakerRecoil>0||fighter.breakerAction>0||fighter.slide>0||
+    fighter.evadeTime>0||fighter.guardCross||fighter.breakerRecoil>0||fighter.breakerAction>0||fighter.slide>0||
     fighter.portal||target.portal||fighter.state==='jump-prep')return false
   const distance=Math.abs(target.x-fighter.x)
   return distance>0&&distance<=recipe.reach
@@ -345,12 +359,13 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   target.frame=0
   setPose(target,target.impactPose)
   const dealt=powerDamage(match,sequence,recipe.opening??5)
+  const openingCue=recipe.openingCue??'confirm'
   const contact=dealt>0?buildImpactContact({
     source:attacker,target,character:sequence.character,defender:match.fighters[victim],
-    direction,move,zone,cue:'confirm',calibrated,snapshot,hitStop:.075,
+    direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:.075,
     deck:match.flatArena?undefined:deckOffset,
   }):null
-  publishPower(match,sequence,'power-start','confirm',dealt,{contact})
+  publishPower(match,sequence,'power-start',openingCue,dealt,{contact})
   if(contact)match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
   return true
 }
@@ -558,6 +573,8 @@ export function tick(match, commands, dt) {
   const breakers = []
   const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i],match.practiceAriaVariant):null)
   const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
+  const guardCrossStarts=match.players.map((p,i)=>!breakerModes[i]&&commands[i].evade&&availableGuardCross(p,match.players[1-i],match.fighters[i]))
+  const guardCrossProtected=new Set(match.players.filter((p,i)=>p.guardCross||guardCrossStarts[i]))
   const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
@@ -620,6 +637,36 @@ export function tick(match, commands, dt) {
       breakers.push({type:breaker,fighter:i,target:1-i,direction:p.facing})
       setPose(p,'melee-counter')
       if(p.guardThrustFrame!==null)p.frame=p.guardThrustFrame
+      return
+    }
+    if(guardCrossStarts[i]){
+      p.energy-=GUARD_CROSS_COST
+      p.guardCross={from:p.x,clock:0,direction:p.facing}
+      p.evadeCooldown=ROLL_COOLDOWN
+      p.block=0
+      p.blockedMelee=false
+      p.fireBuffer=0
+      p.slideBuffer=0
+      p.evadeTime=0
+      p.swing=0
+      p.strike=null
+      clearCancel(p)
+      setPose(p,'roll-forward')
+      match.defenseEvents.push({type:'guard-cross',fighter:i,target:1-i,direction:p.facing,x:p.x,feet:p.y+floorOffset(p.x)})
+    }
+    if(p.guardCross){
+      const cross=p.guardCross
+      cross.clock=Math.min(GUARD_CROSS_TIME,cross.clock+dt)
+      const progress=cross.clock/GUARD_CROSS_TIME
+      const end=clamp(other.x+cross.direction*GUARD_CROSS_CLEARANCE,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      p.x=cross.from+(end-cross.from)*(progress*progress*(3-2*progress))
+      setPose(p,'roll-forward')
+      p.frame=progress*.28
+      if(progress>=1){
+        p.guardCross=null
+        p.facing=-cross.direction
+        setPose(p,'idle')
+      }
       return
     }
     if(p.breakerAction>0){
@@ -973,6 +1020,7 @@ export function tick(match, commands, dt) {
     rival.slideBuffer=0
     rival.fireBuffer=0
     rival.evadeTime=0
+    rival.guardCross=null
     rival.binaryShot=false
     rival.baquetaPending=false
     rival.eyeFlashPending=false
@@ -1056,7 +1104,7 @@ export function tick(match, commands, dt) {
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
     if ((chainMove && breakers.some(event=>match.players[event.target]===attacker)) ||
-        target.breakerShield>0 ||
+        target.breakerShield>0 || (guardCrossProtected.has(target) && chainMove!=='throw') ||
         (avoidingContact(target) && (powerSpec?.entry==='close-grab' || chainMove!=='throw' || !target.evadeChord)) ||
         target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
@@ -1075,7 +1123,7 @@ export function tick(match, commands, dt) {
       target.blockedMelee=Boolean(chainMove)
       setPose(target, input.down ? 'guard-low' : 'guard-high')
       if(chainMove){
-        if(match.showcaseMeter)target.energy=Math.min(100,target.energy+3)
+        if(match.showcaseMeter)target.energy=Math.min(100,target.energy+5)
         impactFeedback(match,target,direction,zone,chainMove,damage,true,contact,impactBefore)
       }
       continue
@@ -1102,7 +1150,7 @@ export function tick(match, commands, dt) {
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
-    if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+4)
+    if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+9)
     target.meleeImpact=Boolean(chainMove)
     if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact,impactBefore)
     // Audio-only events, emitted after confirmed, unblocked damage.
@@ -1110,6 +1158,7 @@ export function tick(match, commands, dt) {
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
     }
     target.evadeTime = 0
+    target.guardCross=null
     target.breakerRecoil=0
     target.breakerAction=0
     target.slide = 0
