@@ -192,8 +192,8 @@ export function createBridge(target: HTMLElement) {
     stone(distant, i, x, y, -17 - (i % 8) * 4.13, 4.5 + i % 3 * 2.2, 5 + Math.abs(Math.sin(i * 1.5)) * 10.5, 5.8)
   }
   const waterBank = new T.MeshStandardMaterial({ color: "#344657", map: null, roughness: 1, flatShading: true })
-  stone(waterBank, 0, -3.5, 1.20, -21.6, 1.79, .47, .75)
-  stone(waterBank, 2, -4.1, -9.6, -22.3, 2.10, 10.9, .94)
+  stone(waterBank, 0, -3.6, -8.9, -22.15, 1.65, 11.9, .85)
+  stone(waterBank, 0, -4.25, -8.7, -22.47, .84, 10.7, .69)
 
   const photoTextures: T.Texture[] = []
   const films: T.Mesh[] = []
