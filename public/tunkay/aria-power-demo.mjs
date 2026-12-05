@@ -111,7 +111,7 @@ function note(event){
   const ordinal=(event.index??0)+1
   if(event.kind==='power-start')hadPower=true
   if(event.kind==='power-start'||event.kind==='power-beat'||event.kind==='power-cast'){
-    status.textContent=cast?'Lanzamiento '+ordinal+' de 3'
+    status.textContent=variant==='simple'&&event.cue.startsWith('aria-braid-')?'Latigazo '+String(match.players[0].combo.hits)+' de 3':cast?'Lanzamiento '+ordinal+' de 3'
       :burst?'Portal '+ordinal+' de 3 · impacto':event.cue==='aria-braid-aerial'?'Trenza '+ordinal+' / 6 · '+({face:'Cara',body:'Abdomen',low:'Piernas'}[event.contact?.zone]??'Aire'):event.cue==='confirm'&&variant==='charged'?'Agarre corto confirmado':caption[event.cue]??status.textContent
     if(burst&&event.hit){
       portalCount.textContent='PORTAL '+ordinal+' / 3'
@@ -194,7 +194,7 @@ function syncVariantUi(){
   document.querySelector('main').dataset.variant=variant
   situationLabel.hidden=variant!=='charged'
   for(const button of variantButtons)button.setAttribute('aria-pressed',String(button.dataset.variant===variant))
-  subtitle.textContent=variant==='charged'?'Explosive Code · carga blanca':'Explosive Code · versión simple'
+  subtitle.textContent=variant==='charged'?'Explosive Code · carga blanca':'Explosive Code · tres latigazos'
 }
 for(const button of variantButtons)button.addEventListener('click',()=>{
   if(variant===button.dataset.variant)return
@@ -205,7 +205,7 @@ for(const button of variantButtons)button.addEventListener('click',()=>{
   variant=button.dataset.variant
   syncVariantUi()
   reset()
-  status.textContent=variant==='charged'?'Pulsa «Ver poder» para ver el remate y los tres portales.':'Pulsa «Ver poder» para ver el combo simple.'
+  status.textContent=variant==='charged'?'Pulsa «Ver poder» para ver el remate y los tres portales.':'Pulsa «Ver poder» para ver los tres latigazos.'
   paint(.033)
 })
 situation.addEventListener('change',()=>{

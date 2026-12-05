@@ -105,6 +105,7 @@ test('CPU rolls towards a readable opening and respects legal cooldown and walls
 })
 test('CPU distinguishes a guard rejection from a genuine two-hit Breaker',()=>{
   const g=pressureFixture();Object.assign(g.f,{block:.15,blockedMelee:true,state:'guard-high'});g.t.swing=.26
+  g.ai=createOpponent(()=>.52)
   const guard=choose(g);assert.equal(guard.breaker,true);tick(g.m,[guard,wait],dt)
   assert.equal(g.m.defenseEvents[0].type,'breaker');assert.equal(g.f.hp,100)
   const c=pressureFixture();Object.assign(c.f,{frame:.075,hurt:.25,meleeImpact:true,energy:70,state:'hurt-body'})
@@ -175,11 +176,10 @@ test('two unscripted CPU opponents actually cross, reject a block, and escape a 
   }
 })
 
-test('the exhibition meter and live CPU decisions reach all four powers without forced inputs',()=>{
+test('the exhibition meter and live CPU decisions reach all playable fighters’ powers without forced inputs',()=>{
   const users=new Set(),sides=new Set()
-  let guardCount=0
-  // Seed 17 also supplies a natural Aria confirm after a defended windup.
-  for(const [seed,fighters] of [[1,['aria','joziel']],[2,['lore','nayla']],[8,['lore','nayla']],[17,['aria','joziel']]]){
+  let guardCount=0,crossCount=0
+  for(const seed of [1,2,4,8,11,17])for(const fighters of [['aria','joziel'],['lore','nayla'],['black','aria']]){
     const m=createMatch(60,'studio',true,1,true)
     m.fighters=fighters
     const bots=[createOpponent(randomFrom(seed)),createOpponent(randomFrom(seed+619))]
@@ -192,11 +192,15 @@ test('the exhibition meter and live CPU decisions reach all four powers without 
         users.add(event.character)
         sides.add(event.fighter)
       }
-      for(const event of m.defenseEvents??[])if(event.type==='breaker')guardCount++
+      for(const event of m.defenseEvents??[]){
+        if(event.type==='breaker')guardCount++
+        if(event.type==='guard-cross')crossCount++
+      }
     }
     assert.equal(isFightFinished(m),true)
   }
-  assert.deepEqual([...users].sort(),['aria','joziel','lore','nayla'])
+  assert.deepEqual([...users].sort(),['aria','black','joziel','lore','nayla'])
   assert.deepEqual([...sides].sort(),[0,1])
   assert.ok(guardCount>0)
+  assert.ok(crossCount>0)
 })

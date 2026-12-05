@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BREAKER_COST,COMBO_BREAKER_COST,availableBreaker,nextRound,createMatch,FLOOR,tick,WORLD_WIDTH,WALK_EDGE} from '../public/tunkay/combat.mjs'
+import {BREAKER_COST,COMBO_BREAKER_COST,GUARD_CROSS_COST,availableGuardCross,availableBreaker,nextRound,createMatch,FLOOR,tick,WORLD_WIDTH,WALK_EDGE} from '../public/tunkay/combat.mjs'
 import {readGamepad} from '../public/tunkay/gamepad.mjs'
 
 const blank={move:0,down:false,attack:false,jump:false,fire:false,charge:false}
@@ -245,4 +245,55 @@ test('R3 fires one power command without repeating or triggering a normal strike
   const released=readGamepad(pad,first.held)
   pad.buttons[11].pressed=true
   assert.equal(readGamepad(pad,released.held).command.power,true)
+})
+
+test('one capsule buys a fast guard cross for every playable fighter on either side; rival keeps swinging',()=>{
+  for(const character of ['aria','joziel','black','nayla','lore'])
+    for(const face of [-1,1])for(const index of [0,1])for(const dt of [1/120,1/60,1/30]){
+      const f=fight(face,index,60,600,dt)
+      f.match.fighters[index]=character
+      f.fighter.energy=100
+      // Block an actual attack, then cross while the opponent recovers.
+      f.tick({move:-face},{attack:true,strike:'heavy-punch'})
+      for(let i=0;i<45&&!f.fighter.block;i++)f.tick({move:-face})
+      assert.equal(f.fighter.hp,100)
+      assert.ok(availableGuardCross(f.fighter,f.rival,character))
+      const beforeSwing=f.rival.swing
+      f.tick({evade:true,move:-face})
+      assert.equal(f.fighter.energy,80)
+      assert.equal(f.match.defenseEvents[0].type,'guard-cross')
+      assert.ok(f.rival.swing>0&&f.rival.swing<beforeSwing)
+      for(let i=0;i<Math.ceil(.18/dt)&&f.fighter.guardCross;i++)f.tick()
+      assert.equal(f.fighter.guardCross,null)
+      assert.ok((f.fighter.x-f.rival.x)*face>=52)
+      assert.equal(f.fighter.facing,-face)
+      assert.equal(f.rival.facing,-face)
+      assert.equal(f.fighter.hp,100)
+      assert.equal(f.rival.hp,100)
+      f.tick({attack:true,strike:'jab'})
+      assert.equal(f.fighter.state,'melee-jab','can retaliate immediately without automatic damage')
+      for(let i=0;i<Math.ceil(.2/dt)&&f.rival.hp===100;i++)f.tick()
+      assert.ok(f.rival.hp<100,'counterattack can connect from behind')
+    }
+})
+
+test('guard cross requires energy, close melee pressure and clear space, and does not spend on failure',()=>{
+  assert.equal(GUARD_CROSS_COST,20)
+  assert.equal(BREAKER_COST,20)
+  assert.equal(COMBO_BREAKER_COST,20)
+  for(const setup of ['empty','corner','projectile','no-swing','far']){
+    const f=fight()
+    Object.assign(f.fighter,{block:.15,blockedMelee:true,state:'guard-high',energy:60})
+    f.rival.swing=.29
+    if(setup==='empty')f.fighter.energy=19.99
+    if(setup==='corner'){f.rival.x=WORLD_WIDTH-WALK_EDGE-10;f.fighter.x=f.rival.x-60}
+    if(setup==='projectile')f.fighter.blockedMelee=false
+    if(setup==='no-swing')f.rival.swing=0
+    if(setup==='far')f.rival.x=f.fighter.x+140
+    const energy=f.fighter.energy
+    assert.equal(availableGuardCross(f.fighter,f.rival,'joziel'),false)
+    f.tick({evade:true})
+    assert.equal(f.fighter.energy,energy)
+    assert.deepEqual(f.match.defenseEvents,[])
+  }
 })
