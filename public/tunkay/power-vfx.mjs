@@ -520,16 +520,29 @@ function ariaActorShell(ctx,match,compact,reducedMotion,feetOffset,front){
   if(!actor||!fx||fx.age>=fx.duration)return
   if(!final&&actor.state!=='aria-power-windup'&&!actor.strike?.powerSpec&&!match.powerSequence)return
   const time=clamp(fx.age/fx.duration)
-  const force=final?(1-time)**1.42:Math.min(1,time/.42)*(1-Math.max(0,(time-.57)/.43)**1.45)
+  const buildup=ease(clamp(time/.48))
+  const force=final?(1-time)**1.42:buildup*(1-Math.max(0,(time-.59)/.41)**1.35)
   const feet=actor.y+(feetOffset?.(actor.x)??0)
-  ariaForceShell(ctx,actor.x,feet-79,final?64:53,final?100:93,force*(reducedMotion?.52:1),time,{front,compact,reducedMotion})
+  ariaForceShell(ctx,actor.x,feet-79,final?64:56+buildup*9,final?100:93+buildup*13,force*(reducedMotion?.52:1),time,{front,compact,reducedMotion})
+  // Give the charge weight at her feet: one outward pressure wave, not a
+  // repeated white flash. The existing finale keeps its own silhouette.
+  if(final||!front||reducedMotion)return
+  const wave=clamp((time-.29)/.47)
+  if(wave<=0||wave>=1)return
+  const spread=30+86*ease(wave)
+  const pulse=Math.sin(Math.PI*wave)*(1-wave*.6)
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  stroke(ctx,'#d6dfed',5.6,pulse*.41,c=>c.ellipse(actor.x,feet-2,spread,spread*.20,0,0,TAU))
+  stroke(ctx,'#fff',1.7,pulse*.95,c=>c.ellipse(actor.x,feet-2,spread,spread*.20,0,0,TAU))
+  ctx.restore()
 }
 
 // One smooth light envelope, not repeated full-screen flashes. Behind fighters
 // and UI; reduced motion keeps a static wash without moving bands or particles.
 function drawAriaChargeSurge(ctx,fx,width,height,y,reduced,projection,actor){
   const t=clamp(fx.age/fx.duration)
-  const swell=envelope(t,.54)
+  const swell=reduced?envelope(t,.54):ease(clamp(t/.38))*(1-Math.max(0,(t-.52)/.48)**1.42)
   const hands=actor?ariaPowerHands(actor,projection?.feetOffset):[]
   const average=(key,fallback)=>hands.length?hands.reduce((sum,p)=>sum+p[key],0)/hands.length:fallback
   const x=projection ? width/2+(average('x',fx.sourceX)-projection.cameraX)*projection.scale : width/2
@@ -540,16 +553,17 @@ function drawAriaChargeSurge(ctx,fx,width,height,y,reduced,projection,actor){
   if(!reduced){
     const contrast=ctx.createRadialGradient(x,y,radius*.15,x,y,radius*.78)
     contrast.addColorStop(0,'rgba(9,12,28,0)')
-    contrast.addColorStop(1,'rgba(9,12,28,.72)')
+    contrast.addColorStop(.50,'rgba(9,12,28,.30)')
+    contrast.addColorStop(1,'rgba(9,12,28,.85)')
     ctx.globalAlpha=swell
     ctx.fillStyle=contrast
     ctx.fillRect(0,0,width,height)
   }
   ctx.globalCompositeOperation='screen'
-  ctx.globalAlpha=swell*(reduced?.35:.90)
+  ctx.globalAlpha=swell*(reduced?.35:1)
   const wash=ctx.createRadialGradient(x,y,0,x,y,radius)
   wash.addColorStop(0,'rgba(255,255,255,.83)')
-  wash.addColorStop(.21,'rgba(238,238,243,.38)')
+  wash.addColorStop(.21,'rgba(238,238,243,.48)')
   wash.addColorStop(.60,'rgba(222,226,237,.18)')
   wash.addColorStop(1,'rgba(222,226,237,0)')
   ctx.fillStyle=wash

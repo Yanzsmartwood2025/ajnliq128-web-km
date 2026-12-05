@@ -41,3 +41,15 @@ cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
 
 - **Agarre corto (probador de Aria):** alcance de 58 unidades entre centros, sin paso automático. Si el rival cubre la entrada de pie o abajo, se aparta o esquiva, no arranca el combo ni se gasta poder. El agarre normal del juego no cambia.
 - **Con impulso (diseño futuro):** otra entrada, con carrera visible y ventana para cubrirse o esquivar. Confirmar el contacto antes de gastar poder. No se añade esta carrera al cargado de Aria.
+
+### Cámara de la prueba cargada
+
+La carga combina contraste en el escenario, luz blanca en ambas manos y una
+sola onda de presión a ras del piso. El encuadre lateral hace un acercamiento
+breve con ambos cuerpos visibles **solo al confirmar el agarre**. Vuelve al
+encuadre de combate antes del lanzamiento. No usa un giro que enseñe la cara
+plana de los sprites. En movimiento reducido no hay acercamiento ni onda de
+suelo. El combo azul y la cámara de partidas normales conservan su encuadre.
+
+Referencias de puesta en escena: [Manon en Street Fighter 6](https://www.youtube.com/watch?v=On9nmbUvCTw)
+y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fist-meets-fate-tekken-8-story-gameplay-reveal-trailer).

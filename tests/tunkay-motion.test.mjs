@@ -69,3 +69,39 @@ test('camera frames both fighters in portrait, landscape and ultrawide', () => {
     }
   }
 })
+
+test('Aria rehearsal only tightens framing on a confirmed charged grab, then returns to the fight frame', () => {
+  for(const [w,h] of [[366,654],[820,270],[1280,720]]) {
+    const match=createMatch(99,'studio')
+    match.fighters=['aria','joziel']
+    match.flatArena=true
+    const [a,b]=match.players
+    a.x=575;b.x=631
+    const camera=makeCamera({ariaCinematic:true}), ordinary=makeCamera(), quiet=makeCamera({ariaCinematic:true})
+    const frame=(lens,reduced=false)=>frameFightCamera(lens,match,w,h,1/60,reduced)
+    const initial=frame(camera).scale
+    a.state='aria-power-windup'
+    assert.equal(frame(camera).scale,initial)
+    match.powerSequence={character:'aria',variant:'simple',time:0}
+    assert.equal(frame(camera).scale,initial)
+    match.powerSequence.variant='charged'
+    let tight
+    for(let i=0;i<13;i++){
+      match.powerSequence.time=i/60
+      tight=frame(camera)
+      const {scale,anchorY}=tight
+      for(const [index,p] of match.players.entries()){
+        const x=w/2+(p.x-camera.x)*scale
+        const head=anchorY-fighterStandingHeight(match.fighters[index])*scale
+        assert.ok(x>=w*.075&&x<=w*.925)
+        assert.ok(head>=h*.08&&anchorY<=h*.94)
+      }
+      assert.equal(frame(ordinary).scale,initial)
+      assert.equal(frame(quiet,true).scale,initial)
+    }
+    assert.ok(tight.scale>initial*1.12)
+    match.powerSequence.time=.45
+    for(let i=0;i<60;i++)tight=frame(camera)
+    assert.ok(Math.abs(tight.scale-initial)<.001)
+  }
+})
