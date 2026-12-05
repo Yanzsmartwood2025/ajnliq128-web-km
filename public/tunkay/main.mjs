@@ -1,3 +1,4 @@
+import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=liquid-hud-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
 import {createHudWear} from './hud-wear.mjs'
@@ -1059,10 +1060,8 @@ function shouldRun(){
 function resizeCanvas(){
   if(!resizeNeeded)return
   resizeNeeded=false
-  const width=canvas.clientWidth,height=canvas.clientHeight
-  const density=compact?Math.min(.86,1100/Math.max(width,1),640/Math.max(height,1)):1
-  const bufferWidth=Math.max(1,Math.round(width*density))
-  const bufferHeight=Math.max(1,Math.round(height*density))
+  const {width:bufferWidth,height:bufferHeight}=fightCanvasResolution(
+    canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio,compact,navigator.deviceMemory)
   if(canvas.width!==bufferWidth)canvas.width=bufferWidth
   if(canvas.height!==bufferHeight)canvas.height=bufferHeight
 }

@@ -1,3 +1,4 @@
+import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=liquid-hud-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
@@ -93,8 +94,7 @@ foregroundRope.addPath(new Path2D(
   'M1006 210 L1017 204 L1031 202 L1047 208 L1051 218 L1050 237 L1056 244 L1055 263 L1050 273 L1054 291 L1053 318 L1050 337 L1053 352 L1050 368 L1046 388 L1043 404 L1045 428 L1041 443 L1035 447 L1032 430 L1034 402 L1030 386 L1028 364 L1023 355 L1013 367 L1007 394 L1003 398 L1001 385 L1005 354 L1004 337 L1008 325 L1003 300 L1004 270 L997 263 L999 248 L1006 233 Z'
 ))
 const sprites=new Map()
-const darkFrames=new Map()
-const fighterGrade='brightness(1.055) contrast(1.04) saturate(1.025)'
+const gradedFrames=new Map()
 const SPRITE_TILE_BUDGET=48*SPRITE_CELL*SPRITE_CELL
 let tilePixels=0
 const previewRequests=new WeakMap()
@@ -104,8 +104,8 @@ export function fighterToneFilter(tone){
     'brightness('+(1-.24*amount)+') sepia('+(.45*amount)+') hue-rotate('+(-120*amount)+'deg)'
 }
 
-function costumeFrame(img,cell,sx,sy,tone,sourceCell){
-  return darkFrame(img,cell,sx,sy,tone??0,sourceCell)
+function costumeFrame(img,cell,sx,sy,tone,sourceCell,fighter){
+  return gradedSpriteFrame(img,cell,sx,sy,tone??0,sourceCell,fighter)
 }
 
 export async function previewCostume(canvas,fighter,tone){
@@ -117,7 +117,7 @@ export async function previewCostume(canvas,fighter,tone){
   ctx.clearRect(0,0,canvas.width,canvas.height)
   try{await sprite.decode()}catch{return}
   if(previewRequests.get(canvas)!==request)return
-  const tile=costumeFrame(sprite,0,0,0,tone)
+  const tile=costumeFrame(sprite,0,0,0,tone,SPRITE_CELL,fighter)
   const scale=fighterSpriteScale(fighter, fighter==='joziel'||fighter==='black'?'idle-gesture':'idle')
   const width=SPRITE_CELL*scale.x
   const height=SPRITE_CELL*scale.y
@@ -155,6 +155,8 @@ export function warmBattleArt(arena,fighters){
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null) {
   if(compact)warmMobileChargeFrame()
+  ctx.imageSmoothingEnabled=true
+  ctx.imageSmoothingQuality='medium'
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
@@ -441,7 +443,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
       const frame=strikeContactFrame('low-spin',p.frame)
       const left=p.facing<0
       const sx=frame*LOW_SPIN_CELL,sy=left?LOW_SPIN_CELL:0
-      const tile=costumeFrame(image,frame+(left?4:0),sx,sy,costume,LOW_SPIN_CELL)
+      const tile=costumeFrame(image,frame+(left?4:0),sx,sy,costume,LOW_SPIN_CELL,fighter)
       const scale=fighterSpriteScale(fighter)
       const w=SPRITE_CELL*scale.x,h=SPRITE_CELL*scale.y
       const offset=flatArena?0:deckOffset(p.x)
@@ -548,7 +550,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const bodyHeight=SPRITE_CELL*scale.y
   const left=p.x-bodyWidth/2
   const top=feetY-scale.soleRow*scale.y
-  const recolored=costumeFrame(img,cell,sx,sy,costume)
+  const recolored=costumeFrame(img,cell,sx,sy,costume,SPRITE_CELL,fighter)
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
@@ -879,27 +881,32 @@ function drawComboCounters(ctx,match,width,height,floor,cameraX,scale) {
   }
 }
 
-function darkFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL){
-  const key=img.src+':'+cell+':'+tone+':'+sourceCell
-  let frame=darkFrames.get(key)
+function gradedSpriteFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL,fighter){
+  const key=img.src+':'+cell+':'+tone+':'+sourceCell+':'+fighter
+  let frame=gradedFrames.get(key)
   if(frame){
-    darkFrames.delete(key)
-    darkFrames.set(key,frame)
+    gradedFrames.delete(key)
+    gradedFrames.set(key,frame)
     return frame
   }
   frame=document.createElement('canvas')
   frame.width=frame.height=sourceCell
-  const brush=frame.getContext('2d')
-  const tint=fighterToneFilter(tone)
-  brush.filter=tint==='none'?fighterGrade:tint+' '+fighterGrade
+  const brush=frame.getContext('2d',{willReadFrequently:true})
+  brush.filter=fighterToneFilter(tone)
   brush.drawImage(img,sx,sy,sourceCell,sourceCell,0,0,sourceCell,sourceCell)
-  while(tilePixels+sourceCell*sourceCell>SPRITE_TILE_BUDGET&&darkFrames.size){
-    const [oldKey,oldFrame]=darkFrames.entries().next().value
+  // Keep costume tint, source alpha and all animation geometry. Wear is drawn later.
+  try{
+    const pixels=brush.getImageData(0,0,sourceCell,sourceCell)
+    refineSpritePixels(pixels.data,sourceCell,sourceCell,fighter)
+    brush.putImageData(pixels,0,0)
+  }catch { /* If readback is blocked, the original tinted sprite still renders. */ }
+  while(tilePixels+sourceCell*sourceCell>SPRITE_TILE_BUDGET&&gradedFrames.size){
+    const [oldKey,oldFrame]=gradedFrames.entries().next().value
     tilePixels-=oldFrame.width*oldFrame.height
-    darkFrames.delete(oldKey)
+    gradedFrames.delete(oldKey)
   }
   tilePixels+=sourceCell*sourceCell
-  darkFrames.set(key,frame)
+  gradedFrames.set(key,frame)
   return frame
 }
 

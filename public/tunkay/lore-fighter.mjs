@@ -192,7 +192,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   const sourceCell=detailReady?DETAIL_CELL:SPRITE_CELL
   const sx=pose%ATLAS_COLUMNS*sourceCell
   const sy=Math.floor(pose/ATLAS_COLUMNS)*sourceCell
-  const tile=filteredFrame(image,pose,sx,sy,tone,sourceCell)
+  const tile=filteredFrame(image,pose,sx,sy,tone,sourceCell,'lore')
   const width=SPRITE_CELL*scale.x
   const height=SPRITE_CELL*scale.y
   const center=(scale.soleRow-SPRITE_CELL/2)*scale.y
