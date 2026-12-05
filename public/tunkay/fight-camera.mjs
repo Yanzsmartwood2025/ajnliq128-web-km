@@ -40,7 +40,7 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   const top = Math.min(feetA - firstHeight, feetB - secondHeight) - 14
   const bottom = Math.max(0, feetA, feetB)
   const cinematic = confirmedAriaFraming(camera, match, reducedMotion)
-  const sideMargin = SIDE_MARGIN - 51 * cinematic
+  const sideMargin = SIDE_MARGIN - 34 * cinematic
   const topSafe = TOP_SAFE - .06 * cinematic
   const bottomSafe = BOTTOM_SAFE + .08 * cinematic
   const safeSpan = bottomSafe - topSafe
@@ -49,7 +49,7 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   const aspect = width / height
   const fit = Math.min(aspect / (right - left), safeSpan / (bottom - top))
   // Leave a little lead room before enforcing the hard framing bounds.
-  const softFit = Math.min(aspect / (right - left + 36 - 19 * cinematic), safeSpan / (bottom - top + 24 - 14 * cinematic))
+  const softFit = Math.min(aspect / (right - left + 36 - 14 * cinematic), safeSpan / (bottom - top + 24 - 14 * cinematic))
   const impact = reducedMotion ? 0 : camera.impact
   const target = Math.min((1 + .075 * impact + .25 * cinematic) / DEFAULT_VIEW_HEIGHT, softFit)
   const initialized = camera.viewScale > 0
