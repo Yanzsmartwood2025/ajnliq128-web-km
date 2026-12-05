@@ -70,7 +70,6 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .option-choices legend{color:#ddeaf7;padding:0 6px}
 .option-choices button{min-height:37px}
 .option-choices button[aria-pressed="true"]{background:#cfe7f8;color:#12293e;border-color:white;font-weight:700}
-[data-arena="cloud"] .hud{padding:4px 9px;background:#1b314178;border-radius:12px}
 
 [hidden]{display:none!important}
 .versus-menu{position:absolute;inset:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(5px,1.8vmin,20px);padding:clamp(12px,4vmin,40px);background:linear-gradient(90deg,#080c18d0,#080d18a0 49%,#080a15d0),var(--versus-stage,url('./arena.webp')) center/cover}
@@ -220,8 +219,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 
 #arena:focus{outline:none}
 
-/* Keep round metadata available to assistive tech without text over the arena. */
-#round{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Arena selection is the third step regardless of which fighters were chosen. */
 .arena-picker{width:100%;display:grid;gap:clamp(10px,2.2vmin,20px)}
@@ -247,4 +244,61 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
   .versus-menu .versus-center > button{min-height:40px}
   .arena-cards span{font-size:clamp(10px,3.15vw,15px)}
   .arena-match-actions button{font-size:clamp(12px,4vw,16px)}
+}
+
+/* Keep contrast around each element; the arena remains visible between them. */
+.hud{inset-inline-start:max(2.8%,env(safe-area-inset-left));inset-inline-end:max(2.8%,env(safe-area-inset-right));top:max(7px,env(safe-area-inset-top));gap:clamp(5px,1.35vmin,15px);padding:0;background:none}
+.hud section{min-width:0}
+.hud .fighter-brand{gap:clamp(3px,1vmin,10px);margin:0}
+.hud .fighter-portrait{width:clamp(34px,11.5vmin,86px);height:clamp(37px,12.5vmin,88px)}
+.hud .hud-portrait-stack{filter:drop-shadow(0 1px 2px #060d15e0)}
+.hud .fighter-stats,.hud .rival .fighter-stats{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;justify-items:start;gap:1px}
+.hud .rival .fighter-stats{justify-items:end}
+.hud .fighter-stats progress{width:100%;min-width:0;grid-column:1;grid-row:1;margin-top:clamp(4px,1.1vmin,12px)}
+.hud .fighter-stats .joziel-wordmark,.hud .fighter-stats .black-wordmark{grid-column:1;grid-row:2;max-width:100%}
+.hud .joziel-wordmark{width:clamp(44px,14.2vmin,116px);height:clamp(21px,6vmin,45px);mix-blend-mode:normal;filter:drop-shadow(0 1px 1px #03050d) drop-shadow(0 0 4px #030912)}
+.hud .black-wordmark{padding:0;font-size:clamp(17px,5vmin,34px);text-shadow:0 1px 3px #000,0 0 5px #05050e,0 0 8px #020710}
+.hud-screen-reader{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hud progress,.meters progress{appearance:none;-webkit-appearance:none;display:block;overflow:hidden;border:1px solid var(--meter-rim);border-radius:4px;background:var(--meter-track);box-shadow:0 1px 4px #02060bdc,inset 0 0 0 1px #05070b6b}
+.hud progress{--meter-rim:#95bead;--meter-track:linear-gradient(#141b1c,#26342e);--meter-fill:linear-gradient(#e1ffd9 0%,#a8ed92 37%,#549547 51%,#2d6636 90%,#4b9751);height:clamp(8px,1.7vmin,13px)}
+.hud progress::-webkit-progress-bar,.meters progress::-webkit-progress-bar{background:transparent}
+.hud progress::-webkit-progress-value,.meters progress::-webkit-progress-value{background:var(--meter-fill);border-radius:2px}
+.hud progress::-moz-progress-bar,.meters progress::-moz-progress-bar{background:var(--meter-fill);border-radius:2px}
+.hud .clock{min-width:clamp(50px,14vmin,106px)}
+.clock button{padding:0 3px;min-height:clamp(31px,8.5vmin,48px)}
+.clock strong{font-size:clamp(23px,7vmin,44px)}
+.clock .timer-flame,.clock .timer-flame-still{width:clamp(62px,16vmin,116px);opacity:.42;top:42%}
+.hud #round{font:700 clamp(8px,2.15vmin,12px)/1.15 system-ui,sans-serif;text-shadow:0 1px 3px #01030a,0 0 6px #01030a;white-space:nowrap}
+#breaker-cue{top:calc(100% + 3px)}
+.round-pips{grid-row:3;grid-column:1;display:flex;align-items:center;gap:clamp(3px,.75vmin,6px);min-height:7px;padding:0 1px}
+.hud .rival .round-pips{flex-direction:row-reverse}
+.round-pips [data-state]{width:clamp(5px,1.6vmin,9px);height:clamp(5px,1.6vmin,9px);border:1px solid #afc3d4b7;border-radius:50%;background:#0a1521bb;box-shadow:0 1px 3px #02050b}
+.round-pips [data-state=win]{background:#f3dd8f;border-color:#fff1ba;box-shadow:0 0 5px #ffd36ed0,0 1px 3px #02050b}
+.round-pips [data-state=loss],.round-pips [data-state=draw]{background:#202b37;border-color:#768594}
+
+.meters{left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + (clamp(44px,12.7vmin,73px) + 6px)*2 + clamp(28px,9vmin,42px) + 11px);align-items:center}
+[data-control=cpu] .meters,[data-control=gamepad] .meters,[data-control=live] .meters{bottom:max(7%,calc(env(safe-area-inset-bottom) + 12px));left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right))}
+.energy-shell{width:clamp(80px,40%,420px);min-width:0;display:flex;align-items:center;gap:clamp(3px,1vmin,9px)}
+.energy-shell.energy-rival{flex-direction:row-reverse}
+.energy-emblem{flex:none;width:clamp(14px,3.9vmin,25px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #84d8ff;border-radius:5px;background:linear-gradient(#184363,#071a2b);box-shadow:0 1px 5px #061220}
+.energy-emblem::before{content:"";width:49%;height:73%;background:#b6f0ff;clip-path:polygon(53% 0,95% 0,64% 38%,98% 38%,19% 100%,36% 54%,3% 54%);filter:drop-shadow(0 0 3px #7ceaff)}
+.energy-shell progress,.meters .energy-shell progress{width:100%;min-width:0;flex:1;height:clamp(9px,2.35vmin,17px);transform:none;--meter-rim:#73bde9;--meter-track:linear-gradient(#032039,#10283e 53%,#13324b);--meter-fill:linear-gradient(#dcfaff 0%,#86dcff 20%,#35acff 40%,#1263c6 56%,#186ddd 83%,#50aafa 100%)}
+.meters .energy-rival progress{transform:scaleX(-1)}
+.arena-rounds{width:100%;margin:0;padding:4px 6px 6px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.arena-rounds legend{font-size:clamp(10px,2.6vmin,13px)}
+.arena-rounds button{min-width:0;min-height:clamp(27px,8.7vmin,41px);padding:0;font:650 clamp(11px,3vmin,15px)/1 system-ui,sans-serif}
+@media(orientation:portrait){
+  .hud .fighter-portrait{width:clamp(29px,10.8vmin,56px);height:clamp(35px,11.6vmin,63px)}
+  .versus-menu[data-step=arena] .versus-portrait{height:min(30dvh,300px)}
+}
+/* In landscape touch mode the bottom centres are empty: fit both bars there,
+   between the stick and buttons, instead of placing them over the fighters. */
+@media(orientation:landscape){
+  main[data-control=touch] .meters{
+    left:calc(max(4%,env(safe-area-inset-left)) + clamp(86px,23vmin,152px) + 8px);
+    right:calc(max(4%,env(safe-area-inset-right)) + 3*clamp(44px,12.7vmin,73px) + 20px);
+    bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(8px,2.6vmin,20px));
+    gap:6px;
+  }
+  main[data-control=touch] .energy-shell{width:47%;min-width:0}
 }

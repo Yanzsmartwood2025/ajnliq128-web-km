@@ -106,10 +106,12 @@ function fighter(x, facing) {
   return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
-export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = null) {
+export const DEFAULT_MATCH_ROUNDS = 3
+
+export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = DEFAULT_MATCH_ROUNDS) {
   const flatArena = arena !== 'bridge'
-  const limit=exhibition?1:(Number.isInteger(roundLimit)?clamp(roundLimit,1,6):null)
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:limit===null?2:Math.floor(limit/2)+1, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
+  const limit=Number.isInteger(roundLimit)?clamp(roundLimit,1,6):DEFAULT_MATCH_ROUNDS
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:Math.floor(limit/2)+1, time: seconds, round: 1, roundResults: [], result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
 }
 
 function decidedAfterRound(match, winner=null){
@@ -137,6 +139,7 @@ export function nextRound(match) {
   fresh.costumes = match.costumes
   if (isFightFinished(match)) return fresh
   fresh.round = match.round + 1
+  fresh.roundResults = [...match.roundResults]
   fresh.players.forEach((p, i) => {
     p.wins = match.players[i].wins
     if (match.resetPositions) {
@@ -235,6 +238,7 @@ export function tick(match, commands, dt) {
       p.finalKO || p.hp === 0 ? p.state.endsWith('-down') : p.y === FLOOR)) {
       const [a, b] = match.players
       match.result = a.hp === b.hp ? 'draw' : a.hp > b.hp ? 0 : 1
+      match.roundResults[match.round-1] = match.result
       if (match.result !== 'draw') match.players[match.result].wins++
     }
     return
