@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { stageFrame, createStageDepth } from '../public/tunkay/stage-depth.mjs'
+
+test('render budget downscales the view, floor and scale consistently, preserving world camera center',()=>{
+  for(const [w,h] of [[390,844],[844,390],[2160,3840],[3840,2160]]){
+    const f=stageFrame(w,h,1.2,610,h*.75,21,true)
+    assert.ok(f.width<=1050 && f.height<=1050 && f.width*f.height<=561000)
+    assert.ok(Math.abs(f.scale/1.2 - f.floor/(h*.75))<1e-8)
+    assert.equal(f.center,610)
+    assert.equal(f.reducedMotion,true)
+  }
+})
+
+test('one same-origin stage at a time; absent, mismatched and lost stages fall back without touching combat',()=>{
+  const nodes=[]
+  const doc={
+    documentElement:{dataset:{}},
+    body:{appendChild(el){nodes.push(el)}},
+    createElement(){return {style:{},setAttribute(){},addEventListener(){},contentWindow:{},remove(){this.removed=true}}},
+  }
+  const ctx={canvas:{width:390,height:844},drawImage(img,x,y,w,h){this.drawn=[img,x,y,w,h]}}
+  const d=createStageDepth(doc)
+  const f=stageFrame(390,844,1,600,700,10)
+  assert.equal(d.draw(ctx,'untrusted',f),false)
+  assert.equal(nodes.length,0)
+  assert.equal(d.draw(ctx,'bridge',f),false)
+  const bridge=nodes[0]
+  assert.equal(bridge.src,'/juegos/tunkay/escena-3d?arena=bridge')
+  const sprite={width:390,height:844}
+  bridge.contentWindow.__tunkayStageHost={arena:'bridge',draw(frame,pass){return pass==='back'?sprite:null}}
+  assert.equal(d.draw(ctx,'bridge',f),true)
+  assert.deepEqual(ctx.drawn,[sprite,0,0,390,844])
+  assert.equal(d.draw(ctx,'bridge',f,'front'),false)
+  assert.equal(d.active(),true)
+  assert.equal(d.draw(ctx,'studio',f),false)
+  assert.equal(bridge.removed,true)
+  nodes[1].contentWindow.__tunkayStageHost={arena:'studio',draw(){throw Error('lost WebGL')}}
+  assert.equal(d.draw(ctx,'studio',f),false)
+  assert.equal(d.active(),false)
+  d.setEnabled(false)
+  assert.equal(nodes[1].removed,true)
+  assert.equal(d.draw(ctx,'cloud',f),false)
+  d.dispose()
+  assert.equal(nodes.length,2)
+})

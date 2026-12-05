@@ -1,0 +1,78 @@
+// Same-origin renderer for the stage only. The combat, sprites and inputs stay in Canvas 2D.
+const arenas = new Set(['bridge','cloud','studio'])
+export function stageFrame(width,height,scale,center,floor,time,reducedMotion=false){
+  const factor=Math.min(1, 1050/Math.max(width,height), Math.sqrt(560_000/(width*height)))
+  return {
+    width:Math.max(1,Math.round(width*factor)),
+    height:Math.max(1,Math.round(height*factor)),
+    scale:scale*factor,
+    center,
+    floor:floor*factor,
+    time,
+    reducedMotion,
+  }
+}
+
+export function createStageDepth(doc, {onChange}={}) {
+  let enabled=true, current=null, requested=null, destroyed=false, retryAfter=0
+  const metrics=doc.documentElement.dataset
+  function clear() {
+    current?.remove()
+    current=null
+    requested=null
+    metrics.stageRenderer='classic'
+    metrics.stageArena=''
+  }
+  function select(arena) {
+    if(!enabled || destroyed || !arenas.has(arena))return
+    if(requested===arena)return
+    clear()
+    retryAfter=Date.now()+7000
+    requested=arena
+    metrics.stageArena=arena
+    const frame=doc.createElement('iframe')
+    frame.title='Render de escenario 3D'
+    frame.setAttribute('aria-hidden','true')
+    frame.tabIndex=-1
+    frame.style.cssText='position:fixed;bottom:0;left:-100vw;width:100vw;height:100dvh;border:0;pointer-events:none;opacity:0'
+    frame.addEventListener('load',()=>{if(frame===current)onChange?.()},{passive:true})
+    current=frame
+    frame.src='/juegos/tunkay/escena-3d?arena='+arena
+    doc.body.appendChild(frame)
+  }
+  return {
+    select,
+    setEnabled(value) {
+      const next=Boolean(value)
+      if(next===enabled)return
+      enabled=next
+      if(!enabled)clear()
+      onChange?.()
+    },
+    draw(ctx,arena,frame,pass='back') {
+      if(!enabled||destroyed||!arenas.has(arena))return false
+      if(pass==='back')select(arena)
+      if(arena!==requested||!current)return false
+      try {
+        const stage=current.contentWindow?.__tunkayStageHost
+        if(!stage || stage.arena!==arena){
+          if(pass==='back' && Date.now()>retryAfter)metrics.stageRenderer='classic'
+          return false
+        }
+        const canvas=stage.draw(frame,pass)
+        if(!canvas || !canvas.width || !canvas.height){
+          if(pass==='back')metrics.stageRenderer='classic'
+          return false
+        }
+        ctx.drawImage(canvas,0,0,ctx.canvas.width,ctx.canvas.height)
+        if(pass==='back'&&metrics.stageRenderer!=='3d')metrics.stageRenderer='3d'
+        return true
+      } catch {
+        if(pass==='back')metrics.stageRenderer='classic'
+        return false
+      }
+    },
+    active(){return enabled && metrics.stageRenderer==='3d'},
+    dispose(){destroyed=true;clear()},
+  }
+}

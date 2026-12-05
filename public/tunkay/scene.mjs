@@ -1,3 +1,4 @@
+import { stageFrame } from './stage-depth.mjs?v=1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
@@ -153,7 +154,7 @@ export function warmBattleArt(arena,fighters){
   }
 }
 
-export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null) {
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null, depth = null) {
   if(compact)warmMobileChargeFrame()
   ctx.imageSmoothingEnabled=true
   ctx.imageSmoothingQuality='medium'
@@ -174,7 +175,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const backdropFollow = studio ? .46 : cloud ? .27 : 1
   const artX = Math.min(0, Math.max(width - w, (width - w) / 2 - cameraPan * backdropFollow))
   const artY = anchorY - h * artFloor
-  if (hasBackdrop) {
+  const arena3d=match.arena??'bridge'
+  const stage=depth ? stageFrame(width,height,scale,camera.x,anchorY,elapsed,reducedMotion) : null
+  const drawn3d=stage && depth.draw(ctx,arena3d,stage,'back')
+  if (!drawn3d && hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
     ctx.drawImage(backdrop, artX, artY, w, h)
     ctx.filter = 'none'
@@ -182,7 +186,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const layers=arenaLayers[match.arena]??arenaLayers.bridge
   const frame={width,height,anchorY,cameraPan,elapsed,reducedMotion,effects,closing,
     backdrop,hasBackdrop,artX,artY,w,h,compact}
-  drawArenaLayers(ctx,layers.behind,frame)
+  if (!drawn3d) drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
   const freshImpact=(match.hitBursts??[]).reduce((max,b)=>Math.max(max,b.age<.13?b.strength*(1-b.age/.13):0),0)
   const shake=reducedMotion?0:Math.min(3.5,height*.006)*freshImpact
@@ -253,7 +257,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[])drawContactSpark(ctx,burst,match,compact,reducedMotion)
   ctx.restore()
-  drawArenaLayers(ctx,layers.front,frame)
+  if (drawn3d) {
+    depth.draw(ctx,arena3d,stage,'front')
+    if (cloud && closing>0) drawCloudClosing(ctx,frame)
+  } else drawArenaLayers(ctx,layers.front,frame)
   if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
 }
 
