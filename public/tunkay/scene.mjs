@@ -2,11 +2,12 @@ import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=liquid-hud-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
+import {victoryPoseIndex} from './victory-motion.mjs'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
-import {JUMP_PREP_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
@@ -142,7 +143,7 @@ export function warmBattleArt(arena,fighters){
       'hurt-front','hurt-back','ko','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
       'crouch','jump','jump-keys','hop','double-jump','landing'])fighterSprite(stem,side)
     if(fighters?.includes('aria')){
-      for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko'])fighterSprite(stem,side,'aria')
+      for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory'])fighterSprite(stem,side,'aria')
     }
   }
   ray ??= picture('./vfx/projectile.webp')
@@ -433,18 +434,6 @@ const ariaTracks={
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
   shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
-const jozielJump=[
-  {stem:'jump-keys',frames:[0]},
-  {stem:'double-jump',frames:[0]},
-  {stem:'jump-keys',frames:[1]},
-  {stem:'jump',frames:[5]}
-]
-const ariaJump=[
-  {stem:'jump-extended',frames:[1]},
-  {stem:'jump',frames:[3]},
-  {stem:'jump',frames:[2]},
-  {stem:'jump',frames:[3]}
-]
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
@@ -471,7 +460,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const forwardFlip=firstJumpSomersault(p,fighter)
   const rotation=forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
-    : 0)
+    : jumpFollowThrough(p))
   if(fighter==='nayla'){
     drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation,wear)
     return
@@ -491,9 +480,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   const isAria=fighter==='aria'
 
-  const phase=jumpPhase(p.vy,p.state==='short-hop')
-  const track=forwardFlip ? {stem:forwardFlip.stem,frames:[forwardFlip.frame]}
-    : p.state==='jump' ? (isAria ? ariaJump : jozielJump)[phase]
+  const aerial=forwardFlip??airJumpKey(p,fighter)
+  const track=aerial ? {stem:aerial.stem,frames:[aerial.frame]}
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const side=jumpFacing(p)<0?'left':'right'
@@ -508,6 +496,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     const braced=frames[frames.length-1]
     clipFrame=p.block>.09?braced:p.state==='guard-low'&&p.frame>.06?frames[1]:frames[0]
   }
+  if(p.state==='victory')clipFrame=frames[victoryPoseIndex(fighter,p.frame)??0]
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
@@ -516,7 +505,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
   }
   if(isAria&&p.state==='shoot')clipFrame=p.frame<.06?0:p.frame<.17?1:p.frame<.36?2:3
-  if(p.state==='short-hop')clipFrame=phase===0?1:phase===3?3:2
+  if(p.state==='landing')clipFrame=landingKey(p.frame,fighter)
   const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
@@ -564,7 +553,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
   if(rotation && ready){
-    const pivotY=top+bodyHeight/2
+    const pivotY=p.state==='landing'||p.state==='jump-prep'?feetY:top+bodyHeight/2
     ctx.save()
     ctx.translate(p.x,pivotY)
     ctx.rotate(rotation)

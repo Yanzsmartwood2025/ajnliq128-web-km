@@ -1,4 +1,5 @@
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=liquid-hud-1'
+import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
 import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
@@ -1014,7 +1015,7 @@ function loop(now){
   setLabel($('clock'),String(Math.ceil(match.time)))
   setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round+' / '+match.roundLimit)
   const finished=isMatchFinished()
-  const hideResult=!finished||endIdle<1.15
+  const hideResult=!finished||endIdle<VICTORY_BANNER_AT
   if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
   if(finished){
@@ -1053,7 +1054,7 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<2.3)
+  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
