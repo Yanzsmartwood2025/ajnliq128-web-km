@@ -41,8 +41,11 @@ test('one same-origin stage at a time; absent, mismatched and lost stages fall b
   d.setEnabled(false)
   assert.equal(nodes[1].removed,true)
   assert.equal(d.draw(ctx,'cloud',f),false)
+  d.setEnabled(true)
+  assert.equal(d.draw(ctx,'cloud',f),false)
+  assert.equal(nodes[2].src,'/juegos/tunkay/escena-3d?arena=cloud&v=solid-racks-1')
   d.dispose()
-  assert.equal(nodes.length,2)
+  assert.equal(nodes.length,3)
 })
 
 test('only the active bridge iframe can report a thunder cue',()=>{

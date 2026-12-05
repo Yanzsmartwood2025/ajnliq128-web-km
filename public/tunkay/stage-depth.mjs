@@ -43,7 +43,7 @@ export function createStageDepth(doc, {onChange, bridgeMotion, onBridgeLightning
       onChange?.()
     },{passive:true})
     current=frame
-    frame.src='/juegos/tunkay/escena-3d?arena='+arena
+    frame.src='/juegos/tunkay/escena-3d?arena='+arena+(arena==='cloud'?'&v=solid-racks-1':'')
     doc.body.appendChild(frame)
   }
   return {

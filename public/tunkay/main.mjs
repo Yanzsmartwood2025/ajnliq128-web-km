@@ -1,4 +1,4 @@
-import { createStageDepth } from './stage-depth.mjs?v=3'
+import { createStageDepth } from './stage-depth.mjs?v=solid-racks-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
