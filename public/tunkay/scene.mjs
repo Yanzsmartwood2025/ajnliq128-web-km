@@ -1,5 +1,6 @@
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=limb-contact-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-code-rifts-1'
+import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
@@ -189,6 +190,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const frame={width,height,anchorY,cameraPan,elapsed,reducedMotion,effects,closing,
     backdrop,hasBackdrop,artX,artY,w,h,compact}
   if (!drawn3d) drawArenaLayers(ctx,layers.behind,frame)
+  drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion)
   ctx.save()
   const freshImpact=(match.hitBursts??[]).reduce((max,b)=>Math.max(max,b.age<.13?b.strength*(1-b.age/.13):0),0)
   const shake=reducedMotion?0:Math.min(3.5,height*.006)*freshImpact
@@ -416,6 +418,8 @@ const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
 const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
 const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
 const ariaTracks={
+  'aria-power-windup':{stem:'charge',frames:[0],fps:1,once:true},
+  'aria-portal-cast':{stem:'cast',frames:[0,1,2,3],fps:12,once:true},
   'melee-braid':{stem:'spin',frames:[0,1,0,3],fps:10,once:true},
   'portal-swing':{stem:'airhit',frames:[0,3],fps:4,once:true},
   'air-hit':{stem:'airhit',frames:[1, 2, 3],fps:14,once:true},
@@ -541,9 +545,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(p.state==='double-jump'){
     clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
   }
-  if(isAria&&p.state==='shoot')clipFrame=p.frame<.06?0:p.frame<.17?1:p.frame<.36?2:3
+  if(isAria&&(p.state==='shoot'||p.state==='aria-portal-cast'))clipFrame=ariaCastCell(p.frame)
   if(p.state==='landing')clipFrame=landingKey(p.frame,fighter)
-  const frame=isAria ? (p.state.startsWith('charge') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
+  const frame=isAria ? ((p.state.startsWith('charge')||p.state==='aria-power-windup') ? Math.round((p.chargePose??0)/2) : clipFrame) : guarding ? guardFrame : p.state.startsWith('charge') ? p.chargePose ?? 0 : clipFrame
   ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)

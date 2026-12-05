@@ -1,4 +1,4 @@
-import {powerLimbPoints} from './limb-light.mjs'
+import {ariaPowerHands,powerLimbPoints} from './limb-light.mjs?v=aria-code-rifts-1'
 
 // Render only: the engine owns trigger, contact, damage and timing. Coordinates
 // are already in world space; never spawn a new hit or move either fighter here.
@@ -9,6 +9,9 @@ const PALETTE=Object.freeze({
   lore:{outer:'#abbaf2',mid:'#e1e7ff',core:'#fffafa',haze:'rgba(215,230,255,0)'},
   aria:{outer:'#56cfff',mid:'#b6e6ff',core:'#f4fdff',haze:'rgba(65,183,255,0)'},
 })
+const ARIA_RED={outer:'#fa4868',mid:'#ff8c94',core:'#fff0e8',haze:'rgba(255,54,94,0)'}
+const ariaCharged=variant=>variant==='charged'||variant==='charged-portal'
+const ariaPalette=variant=>ariaCharged(variant)?ARIA_RED:PALETTE.aria
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 const ease=t=>1-(1-t)**3
 const envelope=(t,rise=.13)=>Math.min(1,t/rise)*(1-t)**1.34
@@ -187,80 +190,117 @@ function lore(ctx,fx,t,pal,budget){
   stroke(ctx,pal.core,1.15,a*.72,c=>{c.moveTo(-9,6);c.quadraticCurveTo(2,-3,12,-5)})
   embers(ctx,t,pal,budget,r*1.33,false,2)
 }
-function code(ctx,t,pal,count,span,alpha){
-  ctx.font='700 9px monospace'
+function binaryStreaks(ctx,pal,alpha,{count=4,run=19,slant=-.31,phase=0,font=9}={}){
+  if(alpha<.005)return
+  ctx.save()
+  ctx.rotate(slant)
+  ctx.font=`700 ${font}px monospace`
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  for(let i=0;i<count;i++){
+    const x=(i-(count-1)/2)*run/count, y=(i%2?4:-4)-phase*6
+    stroke(ctx,i%2?pal.mid:pal.outer,.85,alpha*.61,c=>{c.moveTo(x-run*.26,y);c.lineTo(x-2,y)})
+    ctx.fillStyle=pal.core
+    ctx.globalAlpha=alpha*(i%2?.81:1)
+    ctx.fillText(String(i%2),x+3,y)
+  }
+  ctx.restore()
+}
+
+function aria(ctx,fx,t,pal,budget,reducedMotion){
+  if(fx.cue==='aria-binary-gather'){
+    const a=envelope(t,.16)*(reducedMotion?.55:1)
+    sphere(ctx,0,0,13,pal,a*.21)
+    binaryStreaks(ctx,pal,a*.69,{count:reducedMotion?2:4,run:28,phase:reducedMotion?0:t})
+    return
+  }
+  const braid=fx.cue==='aria-braid-snap',finisher=fx.cue==='aria-binary-bomb'
+  const a=(1-t)**1.55*(reducedMotion?.52:1)
+  const radius=finisher?21+10*ease(t):braid?17:12
+  sphere(ctx,0,0,radius,pal,a*(finisher?.63:.37))
+  binaryStreaks(ctx,pal,a*.80,{count:reducedMotion?2:finisher?6:3,run:radius*1.9,slant:braid?-.55:-.25,phase:reducedMotion?0:t,font:finisher?9:8})
+  if(braid&&!reducedMotion)stroke(ctx,pal.mid,1.25,a*.54,c=>{c.moveTo(-17,8);c.quadraticCurveTo(-4,-13,15,-6)})
+  if(finisher&&!reducedMotion){
+    stroke(ctx,pal.mid,1.15,a*.67,c=>{c.moveTo(-radius,.5);c.lineTo(-6,.5);c.lineTo(0,-4);c.lineTo(5,-.5);c.lineTo(radius,-.5)})
+    embers(ctx,t,pal,compactBudget(budget),radius*1.15,false,4)
+  }
+}
+
+const compactBudget=budget=>Math.max(3,Math.min(7,budget))
+
+function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
+  const x=fx.portalX,y=fx.portalY
+  if(![x,y].every(Number.isFinite))return
+  const burst=fx.cue==='aria-portal-burst'
+  const index=clamp(Number(fx.index)||0,0,2)
+  const t=clamp(fx.age/fx.duration)
+  const pal=ariaPalette(fx.variant??'charged')
+  const alpha=(burst?(1-t)**1.25:(.56+.40*ease(t)))*(reducedMotion?.69:1)
+  const width=(15+index*5)*(compact?.93:1)+(!reducedMotion&&burst?5*ease(t):0)
+  const height=width*.35
+  if(!burst&&!reducedMotion){
+    const point=ariaPowerHands(match.players?.[fx.fighter],feetOffset,true)[0]
+    const sx=point?.x??fx.sourceX,sy=point?.y??fx.sourceY
+    if([sx,sy].every(Number.isFinite)){
+      const dx=x-sx,dy=y-sy,take=ease(Math.min(1,t*1.44))
+      const route=q=>[sx+dx*q,sy+dy*q-23*4*q*(1-q)]
+      const prev=route(Math.max(0,take-.21)),next=route(take)
+      ctx.save()
+      ctx.globalCompositeOperation='screen'
+      stroke(ctx,pal.outer,1.0,alpha*.63,c=>{c.moveTo(...prev);c.lineTo(...next)})
+      ctx.translate(...next)
+      binaryStreaks(ctx,pal,alpha*.80,{count:2,run:12,phase:t})
+      ctx.restore()
+    }
+  }
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalCompositeOperation='screen'
+  const g=ctx.createRadialGradient(0,0,0,0,0,width)
+  g.addColorStop(0,pal.outer+'78')
+  g.addColorStop(.75,pal.outer+'35')
+  g.addColorStop(1,pal.haze)
+  ctx.save()
+  ctx.scale(1,height/width)
+  ctx.globalAlpha=alpha
+  ctx.fillStyle=g
+  ctx.fillRect(-width,-width,2*width,2*width)
+  ctx.restore()
+  stroke(ctx,pal.outer,1.8,alpha*.86,c=>c.ellipse(0,0,width,height,0,0,TAU))
+  stroke(ctx,pal.core,.9,alpha*.88,c=>c.ellipse(0,0,width*.84,height*.67,0,.11,Math.PI*1.73))
+  ctx.font=`700 ${compact?8:9}px monospace`
   ctx.textAlign='center'
   ctx.textBaseline='middle'
   ctx.fillStyle=pal.core
-  ctx.globalAlpha=alpha
-  for(let i=0;i<count;i++){
-    const angle=i*TAU/count-.51
-    ctx.fillText(String(i%2),Math.cos(angle)*span,Math.sin(angle)*span*.77-t*9)
+  const amount=reducedMotion?4:6+index
+  for(let i=0;i<amount;i++){
+    const angle=i*TAU/amount+(reducedMotion?0:t*.80)
+    ctx.globalAlpha=alpha*(Math.sin(angle)>0?.93:.62)
+    ctx.fillText(String((i+index)%2),Math.cos(angle)*width*.94,Math.sin(angle)*height*1.27)
   }
-}
-function binaryCloud(ctx,t,r,pal,budget,alpha,spinning=true){
-  const rows=budget>4?3:2
-  for(let i=0;i<rows;i++){
-    const pitch=(i-(rows-1)*.5)*.57
-    const slice=Math.sqrt(1-pitch*pitch)
-    ctx.save()
-    ctx.translate(Math.sin(t*3+i)*r*.085,pitch*r*.63)
-    ctx.scale(1,slice*.27+.15)
-    circle(ctx,i%2?pal.mid:pal.outer,r*slice,1.35,alpha*.51,-.21,TAU-.15)
-    ctx.restore()
-    if(!spinning)continue
-    const dots=budget+1
-    ctx.fillStyle=pal.core
-    ctx.font='700 10px monospace'
-    ctx.textAlign='center';ctx.textBaseline='middle'
-    for(let j=0;j<dots;j++){
-      const phase=j*TAU/dots+t*(i%2?-1.9:2.4)+i*.93
-      const back=(Math.sin(phase)+1)*.5
-      ctx.globalAlpha=alpha*(.16+back*.64)
-      ctx.fillText(String((i+j)%2),Math.cos(phase)*r*slice,Math.sin(phase)*r*.22+pitch*r*.63)
-    }
+  // A brief upward seam links the rift to the exact physics contact. The
+  // closing portal stays on its cast coordinate; it never follows knees.
+  if(burst&&!reducedMotion&&fx.contact){
+    const dx=fx.contact.x-x,dy=fx.contact.y-y
+    const a=alpha*.81
+    stroke(ctx,pal.outer,1.5,a,c=>{c.moveTo(0,-2);c.quadraticCurveTo(dx*.51+4,dy*.55,dx,dy)})
+    stroke(ctx,pal.core,1.05,a*.85,c=>{c.moveTo(-1,-1);c.lineTo(dx*.69,dy*.75)})
   }
-}
-function aria(ctx,fx,t,pal,budget,reducedMotion){
-  const a=envelope(t,.105), r=12+ease(t)*29
-  if(fx.cue==='aria-binary-gather'){
-    const radius=27-10*ease(t)
-    sphere(ctx,0,0,radius*.73,pal,a*.38)
-    binaryCloud(ctx,t,radius,pal,budget,a*.73,!reducedMotion)
-    return
-  }
-  if(fx.cue==='aria-binary-bomb'){
-    const radius=14+ease(t)*47
-    sphere(ctx,0,0, radius*.75,pal,a*.55)
-    binaryCloud(ctx,t,radius,pal,budget,a,!reducedMotion)
-    circle(ctx,pal.mid,radius*.97,1.9-t,a*.63)
-    stroke(ctx,pal.core,1.75,a*.80,c=>{
-      c.moveTo(-radius*.50,0);c.lineTo(0,-radius*.35);c.lineTo(radius*.50,0);c.lineTo(0,radius*.35);c.closePath()
-    })
-    embers(ctx,t,pal,budget+1,radius*1.28,false,4)
-    return
-  }
-  sphere(ctx,0,0,fx.cue==='aria-braid-snap'?28:20,pal,a*.38)
-  if(fx.cue==='aria-braid-snap'){
-    stroke(ctx,pal.outer,2.0-t,a*.80,c=>{c.moveTo(-22,r*.21);c.quadraticCurveTo(-4,-r*.70,23,3)})
-    code(ctx,t,pal,budget+1,r*.77,a*.59)
-  }else{
-    stroke(ctx,pal.mid,1.45,a*.63,c=>{
-      c.moveTo(-r*.55,0);c.lineTo(0,-r*.42);c.lineTo(r*.55,0);c.lineTo(0,r*.42);c.closePath()
-    })
-  }
+  ctx.restore()
 }
 
 function actorAccent(ctx,match,compact,reducedMotion,feetOffset){
   for(const point of powerLimbPoints(match,feetOffset)){
-    const pal=PALETTE[point.char]
+    const pal=point.char==='aria'?ariaPalette(point.variant):PALETTE[point.char]
     if(!pal)continue
     ctx.save()
     ctx.translate(point.x,point.y)
     ctx.globalCompositeOperation='screen'
     const strength=point.strength*(reducedMotion?.40:.76)
     sphere(ctx,0,0,compact?11:13,pal,strength*.62)
-    diamond(ctx,point.warm?pal.mid:pal.core,0,0,1.6,strength)
+    if(point.char==='aria'){
+      binaryStreaks(ctx,pal,strength,{count:reducedMotion?2:3,run:14,slant:(point.side??1)*-.42,font:8})
+    }else diamond(ctx,point.warm?pal.mid:pal.core,0,0,1.6,strength)
     ctx.restore()
   }
 }
@@ -269,11 +309,11 @@ const CONTACT_HIT={outer:'#b37d52',mid:'#ffddbb',core:'#fff5dc',haze:'#b37d5200'
 const CONTACT_BLOCK={outer:'#527bb3',mid:'#b5e2ff',core:'#e0f5ff',haze:'#527bb300'}
 
 /** A short limb/contact pair; no inferred second hit or full-sprite flash. */
-export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=false,reducedMotion=false}={}){
+export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=false,reducedMotion=false,tint=null}={}){
   if(!contact||![contact.x,contact.y,age,duration].every(Number.isFinite)||age<0||duration<=0||age>=duration)return
   const fade=(1-age/duration)**1.7
   const guard=contact.kind==='block',dir=contact.direction<0?-1:1
-  const pal=guard?CONTACT_BLOCK:CONTACT_HIT
+  const pal=guard?CONTACT_BLOCK:tint??CONTACT_HIT
   const x=contact.x,y=contact.y
   ctx.save()
   ctx.globalCompositeOperation='screen'
@@ -281,13 +321,16 @@ export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=
     const d=Math.hypot(contact.sourceX-x,contact.sourceY-y)
     if(d>2&&d<105){
       sphere(ctx,contact.sourceX,contact.sourceY,guard?8:9,pal,fade*(reducedMotion?.17:.40))
-      if(!reducedMotion)diamond(ctx,pal.mid,contact.sourceX,contact.sourceY,1.25,fade*.66)
+      if(!reducedMotion&&!tint)diamond(ctx,pal.mid,contact.sourceX,contact.sourceY,1.25,fade*.66)
     }
   }
   if(power||guard){
     ctx.translate(x,y)
     sphere(ctx,0,0,compact?12:15,pal,fade*(reducedMotion?.24:.58))
-    diamond(ctx,pal.core,0,0,reducedMotion?1.4:2.1,fade*.80)
+    if(tint){
+      let r=reducedMotion?2.1:3.25
+      stroke(ctx,pal.core,1.25,fade*.88,c=>{c.moveTo(-dir*r,1);c.lineTo(dir*r,-1)})
+    }else diamond(ctx,pal.core,0,0,reducedMotion?1.4:2.1,fade*.80)
     if(!reducedMotion)stroke(ctx,pal.mid,1.3,fade*.68,c=>{
       if(guard){
         const heading=dir<0?Math.PI:0
@@ -302,6 +345,37 @@ export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=
   ctx.restore()
 }
 
+export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=false){
+  const actorIndex=match.players?.findIndex(p=>p.state==='aria-power-windup')??-1
+  const actor=match.players?.[actorIndex]
+  let amount=actor?.frame>=0?Math.min(1,actor.frame/.16)*.76:0
+  let variant=actor?.powerVariant??actor?.ariaPowerVariant??match.practiceAriaVariant
+  for(const fx of match.powerEffects??[]){
+    if(fx.character!=='aria'||!Number.isFinite(fx.age))continue
+    if(fx.cue==='aria-power-windup'&&actor?.state==='aria-power-windup')variant=fx.variant??variant
+    if(!['aria-binary-bomb','aria-portal-burst'].includes(fx.cue))continue
+    const t=clamp(fx.age/Math.min(.52,fx.duration))
+    const strength=(.42+.58*Math.min(1,t/.13))*(1-t)**1.46*(fx.index===2?1:.64)
+    if(strength>amount){amount=strength;variant=fx.variant??(fx.cue==='aria-portal-burst'?'charged':variant)}
+  }
+  if(amount<.01)return
+  const pal=ariaPalette(variant)
+  const edge=Math.min(width*(reducedMotion?.32:.37),height*(reducedMotion?.43:.47))
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  ctx.globalAlpha=amount*(reducedMotion?.37:.90)
+  for(const x of [0,width]){
+    const y=anchorY-height*(reducedMotion?.15:.21)
+    const g=ctx.createRadialGradient(x,y,0,x,y,edge)
+    g.addColorStop(0,pal.outer+'be')
+    g.addColorStop(.48,pal.outer+'45')
+    g.addColorStop(1,pal.haze)
+    ctx.fillStyle=g
+    ctx.fillRect(x-edge,y-edge,edge*2,edge*2)
+  }
+  ctx.restore()
+}
+
 /**
  * Draw inside the game's existing world transform. Casts go behind fighters;
  * confirmed impact details are separate, short and local.
@@ -311,19 +385,24 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
   const budget=reducedMotion?3:compact?4:7
   const list=match.powerEffects??[]
   for(let i=Math.max(0,list.length-12);i<list.length;i++){
-    const fx=list[i],isCast=fx.kind==='power-start',isGather=fx.kind==='power-beat'&&fx.cue==='aria-binary-gather'
+    const fx=list[i],isCast=fx.kind==='power-start',isGather=fx.cue==='aria-binary-gather'
+    const isRift=fx.cue==='aria-portal-cast'||fx.cue==='aria-portal-burst'
     const contact=fx.contact
+    if(![fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue
+    if(isRift&&pass==='back'){
+      ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset})
+      continue
+    }
     if(pass==='back'?!isGather:isGather)continue
     if(!isGather&&(!contact||fx.hit===false||(!isCast&&fx.kind!=='power-beat')))continue
-    if(![fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue
     const char=fx.character==='black'?'joziel':fx.character
-    const pal=PALETTE[char]
+    const pal=char==='aria'?ariaPalette(fx.variant):PALETTE[char]
     if(!pal)continue
     if(!isGather){
-      drawPairedContact(ctx,contact,fx.age,Math.min(fx.duration,.155),{power:true,compact,reducedMotion})
+      drawPairedContact(ctx,contact,fx.age,Math.min(fx.duration,.155),{power:true,compact,reducedMotion,tint:char==='aria'?pal:null})
       if(isCast||contact.kind==='block')continue
     }
-    const gatherPoint=isGather?powerLimbPoints(match,feetOffset)[0]:null
+    const gatherPoint=isGather?ariaPowerHands(match.players?.[fx.fighter],feetOffset)[0]:null
     const groundPillar=fx.cue==='blue-pillar'&&contact?.sourceMode==='effect'
     const x=gatherPoint?.x??(isGather?fx.sourceX:contact.x)
     // Plant the blue pillar at the receiving fighter's foot, not at midair.
@@ -337,7 +416,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
     ctx.lineCap='round'
     ctx.lineJoin='round'
     ctx.globalCompositeOperation=reducedMotion?'screen':'lighter'
-    if(reducedMotion&&!isGather)sphere(ctx,0,0,16,pal,envelope(t)*.24)
+    if(reducedMotion&&!isGather&&char!=='aria')sphere(ctx,0,0,16,pal,envelope(t)*.24)
     else if(char==='joziel')joziel(ctx,effect,t,pal,budget)
     else if(char==='nayla')nayla(ctx,effect,t,pal,budget)
     else if(char==='lore')lore(ctx,effect,t,pal,budget)

@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 html{color-scheme:dark;background:#070b14;color:#f0f7ff;font-family:system-ui,sans-serif}
 body{margin:0;min-height:100dvh}
-main{width:min(100%,1120px);min-height:100dvh;margin:auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-rows:auto minmax(180px,1fr) auto;gap:10px}
+main{width:min(100%,1120px);min-height:100dvh;margin:auto;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto;gap:10px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .eyebrow{color:#79dfd4;font-size:clamp(10px,2.6vmin,13px);font-weight:750;letter-spacing:.14em}
 h1{font-size:clamp(18px,5vmin,34px);line-height:1.12;margin:3px 0}
@@ -20,3 +20,14 @@ button{border:1px solid #44687a;border-radius:7px;padding:7px 16px;min-height:44
 button:focus-visible,a:focus-visible{outline:2px solid #aaf7e4;outline-offset:3px}
 #status{min-height:2.4em}
 @media(orientation:landscape) and (max-height:500px){main{gap:5px;padding-top:5px;padding-bottom:5px}header div p{display:none}footer{grid-template-columns:auto 1fr;align-items:center;gap:10px}#status{min-height:0}}
+
+.variants{display:flex;gap:6px;align-items:center}
+.variants button{background:#0b1523;color:#b7c7da;font-weight:700;min-height:38px}
+.variants button[aria-pressed=true]{border-color:#80e8d3;background:#18363e;color:#dcfff5}
+.portal-count{left:auto;right:10px;border-left:0;border-right:2px solid #80e8d3;font-weight:850}
+@media(orientation:landscape) and (max-height:430px){.variants button{min-height:32px;padding-block:3px}}
+.variants button[data-variant=simple][aria-pressed=true]{border-color:#80cfff;background:#122f4a;color:#e1f4ff}
+.variants button[data-variant=charged][aria-pressed=true]{border-color:#ff818c;background:#411d2c;color:#fff0f1}
+main[data-variant=charged] .eyebrow{color:#ff9eaa}
+main[data-variant=charged] #play{color:#361321;background:#ff9caa;border-color:#ff9caa}
+main[data-variant=charged] .portal-count{color:#ffe3e6;border-color:#ff8797}

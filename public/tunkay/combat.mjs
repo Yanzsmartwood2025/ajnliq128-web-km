@@ -241,7 +241,7 @@ function advanceRoundIntermission(match,dt){
 
 export function canStartPower(match,index){
   const fighter=match.players?.[index], target=match.players?.[1-index]
-  const recipe=powerComboFor(match.fighters?.[index])
+  const recipe=powerComboFor(match.fighters?.[index],match.practiceAriaVariant)
   if(!recipe||!STRIKES[recipe.starter]||!fighter||!target||match.result!==null||match.ending>0||
     match.powerSequence||match.time<=0||fighter.energy<POWER_COST||fighter.powerCooldown>0||
     fighter.hp<=0||target.hp<=0||fighter.y!==FLOOR||target.y!==FLOOR||
@@ -282,12 +282,15 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
   const floorOffset=match.flatArena?0:deckOffset(b.x)
   const event={
     kind,character,fighter,target,cue,direction,
+    ...(character==='aria'?{variant:match.practiceAriaVariant==='charged'?'charged':'simple'}:{}),
     x:b.x,y:b.y+floorOffset-94,feet:b.y+floorOffset,
     sourceX:a.x,sourceY:a.y+(match.flatArena?0:deckOffset(a.x))-92,
     damage,hit:damage>0,blocked:false,beat:sequence.step,index:meta.index??sequence.step,
     contact:meta.contact??null,hitStop:meta.contact?.hitStop??0,
     duration:meta.duration??.34,
+    ...(meta.portal?{portalX:meta.portal.x,portalY:meta.portal.y,descending:meta.descending}:{}),
   }
+  if(meta.portal&&meta.contact){event.x=meta.contact.x;event.y=meta.contact.y}
   match.powerEvents.push(event)
   if(kind!=='power-end'){
     match.powerEffects.push({...event,age:0})
@@ -377,6 +380,11 @@ function advancePowerSequence(match,dt){
     const beat=recipe.beats[sequence.step]
     const final=sequence.step===recipe.beats.length-1
     const snapshot=poseSnapshot(a,b,FLOOR)
+    const descending=b.vy>0&&snapshot.targetAirborne
+    const portal=beat.cue==='aria-portal-cast'||beat.cue==='aria-portal-burst'
+      ? {x:clamp(b.x+direction*Math.min(14,b.vy*.08),WALK_EDGE,WORLD_WIDTH-WALK_EDGE),
+         y:b.y+(match.flatArena?0:deckOffset(b.x))+35}
+      : null
     sequence.step++
     if(beat.launch)b.vy=-beat.launch
     if(beat.actorLaunch)a.vy=-beat.actorLaunch
@@ -393,7 +401,13 @@ function advancePowerSequence(match,dt){
       zone:profile?.zone??'body',profile,snapshot,hitStop:profile?.pause??.043,
       deck:match.flatArena?undefined:deckOffset,
     }):null
-    publishPower(match,sequence,'power-beat',beat.cue,dealt,{...beat,contact})
+    if(portal&&contact){
+      contact.sourceX=portal.x
+      contact.sourceY=portal.y
+      contact.sourceMode='effect'
+    }
+    publishPower(match,sequence,beat.cue==='aria-portal-cast'?'power-cast':'power-beat',beat.cue,dealt,
+      {...beat,contact,portal,descending})
     if(contact){
       match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
       freshImpact=true
@@ -509,7 +523,7 @@ export function tick(match, commands, dt) {
   const [a, b] = match.players
   const hits = []
   const breakers = []
-  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i]):null)
+  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i],match.practiceAriaVariant):null)
   const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
   const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
@@ -678,7 +692,13 @@ export function tick(match, commands, dt) {
       clearCancel(p)
       state='melee-'+followup
     }
+    else if(p.swing>0&&p.state==='aria-power-windup'&&p.strike&&p.swing>STRIKES[p.strike.move].duration+1e-8){
+      const progress=1-(p.swing-STRIKES[p.strike.move].duration)/p.strike.powerSpec.windup
+      p.chargePose=progress<.34?2:progress<.70?4:6
+      state='aria-power-windup'
+    }
     else if (p.swing) {
+      if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
       if(p.strike&&!p.strike.powered){
         const {target,direction,stats,move}=p.strike
@@ -751,10 +771,16 @@ export function tick(match, commands, dt) {
       const move=powerStarter.starter,stats=STRIKES[move]
       p.facing=Math.sign(other.x-p.x)||p.facing
       clearCancel(p)
-      p.swing=stats.duration
+      const windup=powerStarter.windup??0
+      p.swing=stats.duration+windup
       p.strike={target:other,direction:p.facing,stats,move,beat:0,powerSpec:powerStarter}
-      p.powerCooldown=.68
-      state='melee-'+move
+      p.powerCooldown=.68+windup
+      state=windup?'aria-power-windup':'melee-'+move
+      if(windup){
+        p.chargePose=2
+        publishPower(match,{fighter:i,target:1-i,character:match.fighters[i],direction:p.facing,step:0},
+          'power-windup','aria-power-windup',0,{duration:windup})
+      }
     }
     else if (braidSpecial && p.y < FLOOR && p.energy>=20) {
       const dir=other.x>=p.x?1:-1

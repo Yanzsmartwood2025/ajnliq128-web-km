@@ -1,4 +1,4 @@
-import {ARIA_POWER_COMBO} from './aria-power-recipe.mjs'
+import {ARIA_POWER_COMBO,ARIA_CHARGED_POWER_COMBO} from './aria-power-recipe.mjs'
 
 // Authored pose timing and effect cues only. Combat owns confirmation,
 // grounding, meters, damage, gravity, and release back to the round.
@@ -68,4 +68,6 @@ export function registerPowerCombo(character,recipe){
   return true
 }
 
-export const powerComboFor=character=>Object.hasOwn(combos,character)?combos[character]:null
+export const powerComboFor=(character,practiceAriaVariant)=>
+  character==='aria'&&practiceAriaVariant==='charged'?ARIA_CHARGED_POWER_COMBO:
+  Object.hasOwn(combos,character)?combos[character]:null
