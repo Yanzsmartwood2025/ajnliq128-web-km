@@ -58,7 +58,12 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   const scale = camera.viewScale * height
   const halfView = width / (2 * scale)
 
-  const center = (a.x + b.x) / 2
+  const aria = match.players[match.powerSequence?.fighter ?? 0]
+  const rival = aria === a ? b : a
+  // Aria plants her trailing boot far behind her during the original grab.
+  // Give that end of the two-shot a little more room on narrow streams.
+  const leadRoom = aspect < .88 ? 17 * cinematic * Math.sign(aria.x - rival.x) : 0
+  const center = (a.x + b.x) / 2 + leadRoom
   const panEase = ease(8, step)
   const deadBand = reducedMotion ? 0 : Math.min(14, halfView * .035)
   const deltaX = center - camera.x
