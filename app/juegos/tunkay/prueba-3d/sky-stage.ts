@@ -1,5 +1,5 @@
 import * as T from "three"
-import { createSkyWeather, skyFloorPhoto } from "./sky-weather"
+import { createSkyWeather, SKY_BATTLE_PITCH, skyFloorPhoto } from "./sky-weather"
 
 type Orbit = { yaw:number, pitch:number }
 type BattleFrame = { width:number, height:number, scale:number, center:number, floor:number, time:number, reducedMotion?:boolean, atmosphere?:boolean }
@@ -246,9 +246,9 @@ export function createSkyStage(target:HTMLElement) {
       rotor.rotation.y=!still?(time*.065)%(Math.PI*2):0
       canvas.dataset.skyTime=(still?0:time).toFixed(2)
       const gain=BATTLE_UNITS*frame.scale
-      const pitch=.16
+      const pitch=SKY_BATTLE_PITCH
       const centerX=(frame.center-600)/BATTLE_UNITS
-      weather.update(time,still,{center:centerX,halfWidth:w/(2*gain)})
+      weather.update(time,still,{center:centerX,halfWidth:w/(2*gain),aspect:w/h})
       const centerY=DECK_Y+(frame.floor-h/2)/(gain*Math.cos(pitch))
       battleCamera.left=-w/(2*gain)
       battleCamera.right=w/(2*gain)

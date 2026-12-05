@@ -274,7 +274,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .round-pips{grid-row:3;grid-column:1;display:flex;align-items:center;gap:clamp(3px,.75vmin,6px);min-height:7px;padding:0 1px}
 .hud .rival .round-pips{flex-direction:row-reverse}
 .round-pips [data-state]{width:clamp(5px,1.6vmin,9px);height:clamp(5px,1.6vmin,9px);border:1px solid #afc3d4b7;border-radius:50%;background:#0a1521bb;box-shadow:0 1px 3px #02050b}
-.round-pips [data-state=win]{background:#f3dd8f;border-color:#fff1ba;box-shadow:0 0 5px #ffd36ed0,0 1px 3px #02050b}
+.round-pips [data-state=win]{background:radial-gradient(circle at 42% 37%,#b9f6ac 0%,#8edb83 55%,#62ac70 100%);border-color:#b4f4a5;box-shadow:0 0 4px #87dc8259,0 1px 3px #02050b}
 .round-pips [data-state=loss],.round-pips [data-state=draw]{background:#202b37;border-color:#768594}
 
 .meters{left:max(3%,env(safe-area-inset-left));right:max(3%,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + (clamp(44px,12.7vmin,73px) + 6px)*2 + clamp(28px,9vmin,42px) + 11px);align-items:center}
