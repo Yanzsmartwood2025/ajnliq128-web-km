@@ -1,10 +1,11 @@
+import {koContactFrame} from './ko-motion.mjs'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
-import {strikeContactFrame} from './strike-motion.mjs'
+import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const LOW_SPIN_CELL = 384
 
@@ -132,10 +133,10 @@ export function warmBattleArt(arena,fighters){
   }
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
-      'hurt-front','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
+      'hurt-front','hurt-back','ko','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
       'crouch','jump','jump-keys','hop','double-jump','landing'])fighterSprite(stem,side)
     if(fighters?.includes('aria')){
-      for(const stem of ['crouch','jump','jump-extended','hop','flip','landing'])fighterSprite(stem,side,'aria')
+      for(const stem of ['crouch','jump','jump-extended','hop','flip','landing','ko'])fighterSprite(stem,side,'aria')
     }
   }
   ray ??= picture('./vfx/projectile.webp')
@@ -151,18 +152,18 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
     studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : (bridgeBackdrop ??= picture('./arena.webp'))
-  const {scale,anchorY}=frameFightCamera(camera,match,width,height,dt)
+  const {scale,anchorY}=frameFightCamera(camera,match,width,height,dt,reducedMotion)
   const artFloor = cloud ? .66 : studio ? .73 : .615
   ctx.fillStyle=cloud?'#cedbeb':'#050b16'
   ctx.fillRect(0,0,width,height)
   const hasBackdrop = backdrop.complete && backdrop.naturalWidth
-  // The studio backdrop sits behind the fight plane, so instruments stay visible in close shots.
-  const w = Math.max(width, scale * 1500 * (studio ? .84 : 1))
-  const h = hasBackdrop ? Math.max(w * backdrop.height / backdrop.width,
-    anchorY / artFloor, (height-anchorY) / (1-artFloor)) : 0
-  const artCenter = studio ? (width-w)/2-(camera.x-WORLD_WIDTH/2)*scale*.46
-    : width/2-(camera.x+150)*scale
-  const artX = Math.min(0,Math.max(width-w,artCenter))
+  const aspect = hasBackdrop ? backdrop.naturalWidth / backdrop.naturalHeight : 1
+  const floorCover = Math.max(anchorY / artFloor, (height - anchorY) / (1 - artFloor))
+  const w = Math.max(width, floorCover * aspect, scale * 1500 * (studio ? .84 : cloud ? .76 : 1))
+  const h = w / aspect
+  const cameraPan = (camera.x - WORLD_WIDTH / 2) * scale
+  const backdropFollow = studio ? .46 : cloud ? .27 : 1
+  const artX = Math.min(0, Math.max(width - w, (width - w) / 2 - cameraPan * backdropFollow))
   const artY = anchorY - h * artFloor
   if (hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
@@ -170,7 +171,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.filter = 'none'
   }
   const layers=arenaLayers[match.arena]??arenaLayers.bridge
-  const frame={width,height,anchorY,cameraX:camera.x,elapsed,effects,closing,
+  const frame={width,height,anchorY,cameraPan,elapsed,reducedMotion,effects,closing,
     backdrop,hasBackdrop,artX,artY,w,h,compact}
   drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
@@ -293,12 +294,12 @@ const arenaLayers = {
   bridge: {behind:[drawBridgeWeather],front:[drawBridgeRope]},
   cloud: {
     behind:[
-      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,0),
-      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,1),
-      (ctx,f)=>f.effects!=='off'&&drawCloudLights(ctx,f.width,f.height,f.cameraX,f.elapsed),
-      (ctx,f)=>f.effects!=='off'&&drawBinary(ctx,f.width,f.height,f.elapsed,0)
+      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,0,f.compact),
+      (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,1,f.compact),
+      (ctx,f)=>f.effects!=='off'&&drawCloudLights(ctx,f.width,f.height,f.cameraPan,f.reducedMotion?0:f.elapsed),
+      (ctx,f)=>f.effects!=='off'&&!f.reducedMotion&&drawBinary(ctx,f.width,f.height,f.elapsed,0)
     ],
-    front:[(ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraX,f.elapsed,2),drawCloudClosing]
+    front:[(ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,2,f.compact),drawCloudClosing]
   },
   studio: {behind:[drawStudioSmokeLayer,drawStudioLightLayer],front:[]}
 }
@@ -311,11 +312,12 @@ function drawCloudClosing(ctx,{width,height,elapsed,closing}) {
   if(closing>0)drawBinary(ctx,width,height,elapsed,closing)
 }
 
-function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,effects,hasBackdrop,artX,artY,w,h}) {
+function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,reducedMotion,effects,hasBackdrop,artX,artY,w,h}) {
   if(!effects||effects==='off')return
 
-  if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, elapsed)
-  drawWeather(ctx, width, height, anchorY, elapsed)
+  if (hasBackdrop) drawFalls(ctx, artX, artY, w, h, reducedMotion?0:elapsed)
+  drawWeather(ctx, width, height, anchorY, reducedMotion?0:elapsed)
+  if (reducedMotion) return
   const flash=elapsed%12
   if (flash>10.6 && flash<10.73) {
     ctx.fillStyle='rgba(150,188,255,.22)'
@@ -338,7 +340,7 @@ function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,effects,hasBackdrop
   }
 }
 
-function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,backdrop}) {
+function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,reducedMotion,backdrop}) {
   if(!hasBackdrop)return
 
   ctx.save()
@@ -348,7 +350,7 @@ function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,backdrop}
   if (effects === 'night') ctx.filter = 'brightness(.68)'
   ctx.drawImage(backdrop, 0, 0, 1160, 653)
   const flash = elapsed % 12
-  if (effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
+  if (!reducedMotion && effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
     ctx.filter = 'none'
     ctx.fillStyle = 'rgba(150,188,255,.22)'
     ctx.fillRect(0, 0, 1160, 653)
@@ -357,11 +359,11 @@ function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,backdrop}
 }
 
 function drawStudioSmokeLayer(ctx,f) {
-  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'smoke',f.compact)
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX-Math.max(-f.w*.035,Math.min(f.w*.035,f.cameraPan*.12)),f.artY,f.w,f.h,f.reducedMotion?0:f.elapsed,'smoke',f.compact)
 }
 
 function drawStudioLightLayer(ctx,f) {
-  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.elapsed,'lights',f.compact)
+  if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.reducedMotion?0:f.elapsed,'lights',f.compact)
 }
 
 const ariaIdle={stem:'idle',frames:[0,1,2,3],fps:3}
@@ -489,6 +491,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
+  if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')clipFrame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='double-jump'){
@@ -729,7 +733,7 @@ function drawStudioAtmosphere(ctx,x,y,width,height,time,layer,compact) {
 const cloudDepths = [
   {count:5, speed:8,  follow:.07, width:.40, altitude:-.30, alpha:.36, tone:'#c9deee'},
   {count:5, speed:17, follow:.18, width:.48, altitude:-.12, alpha:.44, tone:'#e9f3fb'},
-  {count:4, speed:31, follow:.36, width:.58, altitude:.105, alpha:.63, tone:'#e4eef7'}
+  {count:4, speed:31, follow:.36, width:.58, altitude:.065, alpha:.48, tone:'#e4eef7'}
 ]
 let cloudStamps
 
@@ -759,15 +763,17 @@ function makeCloudStamp(seed,tone) {
   return sprite
 }
 
-function drawCloudLayer(ctx,width,height,floor,cameraX,time,depth) {
+function drawCloudLayer(ctx,width,height,floor,cameraPan,time,depth,compact=false) {
   cloudStamps ??= cloudDepths.map((layer,i)=>[0,1,2].map(seed=>makeCloudStamp(seed+i*3,layer.tone)))
   const layer=cloudDepths[depth]
   const size=width*layer.width
   const span=width+size*2
+  const count=compact ? Math.max(2, layer.count - 1) : layer.count
+  const pan=Math.max(-width*.27,Math.min(width*.27,cameraPan*layer.follow))
   ctx.save()
   ctx.globalAlpha=layer.alpha
-  for(let i=0;i<layer.count;i++){
-    const motion=time*layer.speed*(1+i*.05)+(i+.21*depth)*span/layer.count-(cameraX-WORLD_WIDTH/2)*layer.follow
+  for(let i=0;i<count;i++){
+    const motion=time*layer.speed*(1+i*.05)+(i+.21*depth)*span/count-pan
     const x=(motion%span+span)%span-size
     const y=floor+height*layer.altitude+Math.sin(i*1.8+time*.24)*height*.031
     ctx.drawImage(cloudStamps[depth][i%3],x,y,size,size*.34)
@@ -775,11 +781,11 @@ function drawCloudLayer(ctx,width,height,floor,cameraX,time,depth) {
   ctx.restore()
 }
 
-function drawCloudLights(ctx,width,height,cameraX,time) {
+function drawCloudLights(ctx,width,height,cameraPan,time) {
   ctx.save()
   ctx.globalCompositeOperation='screen'
   for(let i=0;i<2;i++){
-    const x=width*(i===0?.27:.76)-(cameraX-WORLD_WIDTH/2)*.13+Math.sin(time*.43+i*2)*width*.085
+    const x=width*(i===0?.27:.76)-Math.max(-width*.15,Math.min(width*.15,cameraPan*.13))+Math.sin(time*.43+i*2)*width*.085
     const y=height*(.17+i*.12)+Math.cos(time*.31+i)*height*.062
     const radius=width*(.18+i*.04)
     const light=ctx.createRadialGradient(x,y,0,x,y,radius)

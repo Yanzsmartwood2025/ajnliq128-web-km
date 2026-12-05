@@ -1,8 +1,9 @@
+import {koContactFrame} from './ko-motion.mjs'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
-import {strikeContactFrame} from './strike-motion.mjs'
+import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
   walk:'walk',run:'run','run-stop':'brake',backstep:'backwalk',backdash:'backdash',
@@ -16,7 +17,7 @@ const tracks={
   hurt:'hurt-body','hurt-body':'hurt-body','hurt-face':'hurt-face','air-hit':'air-hit',
   'front-fall':'front-knockdown','front-down':'front-knockdown','front-rise':'front-recovery',
   'back-air':'air-hit','back-fall':'back-knockdown','back-down':'back-knockdown','back-rise':'back-recovery',
-  'ko-fall':'ko','ko-down':'ko',ko:'ko',intro:'intro',ready:'combat-ready',victory:'victory',
+  intro:'intro',ready:'combat-ready',victory:'victory',
   charge:'energy-charge','charge-release':'energy-charge','eye-flash':'energy-charge',shoot:'drumstick-throw',
   'idle-stick':'stick-trick','idle-hair':'hair-adjustment'
 }
@@ -38,13 +39,16 @@ export function warmNayla(){
 }
 
 export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
-  const move=tracks[p.state]??'idle'
+  const isKO=p.state==='ko'||p.state.startsWith('ko-')
+  const move=isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle'
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
+  if(isTimedNormal(p.state))frame=strikeContactFrame(p.state.slice(6),p.frame)
   if(p.state==='melee-uppercut')frame=strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')frame=strikeContactFrame('low-spin',p.frame)
-  if(p.state.endsWith('-down')||p.state==='ko')frame=3
+  if(isKO)frame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
+  else if(p.state.endsWith('-down'))frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
   if(p.state==='crouch-rise')frame=[3,1,0][Math.min(2,Math.floor(p.frame*20))]
   if(p.state==='jump-prep')frame=p.frame<JUMP_PREP_TIME/2?1:2

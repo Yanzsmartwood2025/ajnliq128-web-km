@@ -1,3 +1,4 @@
+import {KO_SETTLE_TIME} from './ko-motion.mjs'
 import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
 
 export const ROUND_SECONDS = 99
@@ -119,7 +120,7 @@ export function tick(match, commands, dt) {
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
         if (match.result===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')) setPose(p,'victory',dt)
-        else if((fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore') && p.hp===0) setPose(p,'ko',dt)
+        else if (match.result!==i && (p.finalKO || p.hp===0)) setPose(p,'ko',dt)
       })
       return
     }
@@ -161,7 +162,8 @@ export function tick(match, commands, dt) {
         }
       } else setPose(p,'idle',dt)
     })
-    if (match.ending >= .75 && match.players.every(p => p.hp > 0 ? p.y === FLOOR : p.state.endsWith('-down'))) {
+    if (match.ending >= .75 && match.players.every(p =>
+      p.finalKO || p.hp === 0 ? p.state.endsWith('-down') : p.y === FLOOR)) {
       const [a, b] = match.players
       match.result = a.hp === b.hp ? 'draw' : a.hp > b.hp ? 0 : 1
       if (match.result !== 'draw') match.players[match.result].wins++
@@ -558,7 +560,8 @@ export function tick(match, commands, dt) {
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       }
       target.recovery = 0
-      target.finalKO = customFall && target.hp===0 && attacker.wins===1
+      target.finalKO = target.hp === 0 && attacker.wins === 1
+      target.koLandedFromAir = false
       setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = stun??(canChain?.42:.32)
@@ -570,6 +573,18 @@ export function tick(match, commands, dt) {
     }
   }
   if (match.time === 0 || a.hp === 0 || b.hp === 0) {
+    // A decisive time-out still has a defeated fighter, without changing health.
+    if (match.time === 0 && a.hp > 0 && b.hp > 0 && a.hp !== b.hp) {
+      const [winner, loser] = a.hp > b.hp ? [a,b] : [b,a]
+      if (winner.wins === 1) {
+        const airborne = loser.y < FLOOR
+        loser.fall = airborne ? 'back' : 'front'
+        loser.finalKO = loser.downed = true
+        loser.koLandedFromAir = false
+        loser.knockback = loser.recovery = 0
+        setPose(loser, airborne ? 'back-air' : 'ko-fall')
+      }
+    }
     match.ending = Number.EPSILON
     match.shots = []
   }
@@ -586,11 +601,16 @@ function advanceFall(p, dt, betweenRounds = false) {
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     p.vy = p.y === FLOOR ? 0 : p.vy
+    if (p.finalKO && p.y === FLOOR) {
+      p.koLandedFromAir = true
+      setPose(p,'ko-fall')
+      return
+    }
     setPose(p,p.state==='air-hit' && p.frame+dt<.21?'air-hit':p.fall+'-air',dt)
     return
   }
   p.recovery += dt
-  if (p.finalKO && !betweenRounds && p.recovery < .40) setPose(p,'ko-fall',dt)
+  if (p.finalKO && !betweenRounds && p.recovery < KO_SETTLE_TIME) setPose(p,'ko-fall',dt)
   else if (p.finalKO && !betweenRounds) setPose(p,'ko-down',dt)
   else if (p.fall === 'front' && p.recovery < .29) setPose(p, 'front-fall', dt)
   else if (p.hp === 0 && !betweenRounds || p.recovery < .24) setPose(p, p.fall + '-down', dt)
