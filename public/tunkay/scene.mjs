@@ -85,14 +85,10 @@ function picture(url) {
   return img
 }
 let ray,batFrames,chargeAuraSprite,bridgeBackdrop,cloudBackdrop,studioBackdrop
-// Foreground rope and timber uprights, aligned to the 1160 × 653 bridge photo.
-const foregroundRope = new Path2D(
-  'M198 312 Q234 325 274 337 L271 332 L280 333 L284 340 Q354 351 424 356 L425 351 L434 352 L437 358 Q491 362 538 364 L538 356 L548 356 L551 364 Q618 364 701 360 L703 352 L713 351 L717 360 Q764 357 808 351 L809 345 L820 345 L824 349 Q877 341 914 328 L917 320 L926 319 L929 324 Q968 310 1007 284 L1012 291 Q977 314 925 334 L923 378 L915 379 L914 338 Q868 350 823 358 L820 401 L811 405 L810 359 Q761 366 714 368 L711 407 L702 407 L702 369 Q628 373 549 374 L550 408 L539 409 L538 373 Q483 372 434 367 L430 402 L423 403 L424 365 Q346 360 280 347 L279 382 L272 384 L271 346 Q232 337 195 320 Z'
-)
-foregroundRope.addPath(new Path2D(
-  'M161 189 L172 185 L189 187 L204 193 L203 221 L210 225 L216 247 L222 264 L217 279 L211 282 L204 269 L201 302 L209 313 L207 331 L201 337 L201 363 L199 383 L204 407 L203 443 L197 447 L193 434 L193 397 L185 379 L177 388 L168 385 L164 350 L158 349 L156 333 L150 328 L149 307 L152 298 L153 271 L149 254 L152 240 L152 226 L161 218 Z ' +
-  'M1006 210 L1017 204 L1031 202 L1047 208 L1051 218 L1050 237 L1056 244 L1055 263 L1050 273 L1054 291 L1053 318 L1050 337 L1053 352 L1050 368 L1046 388 L1043 404 L1045 428 L1041 443 L1035 447 L1032 430 L1034 402 L1030 386 L1028 364 L1023 355 L1013 367 L1007 394 L1003 398 L1001 385 L1005 354 L1004 337 L1008 325 L1003 300 L1004 270 L997 263 L999 248 L1006 233 Z'
-))
+// This lossless cutout is registered pixel-for-pixel to arena.webp. It
+// contains the near rope and its woodwork, not any blue gaps or planks.
+let bridgeForeground
+const bridgeForegroundFlashes = new Map()
 const sprites=new Map()
 const gradedFrames=new Map()
 const SPRITE_TILE_BUDGET=48*SPRITE_CELL*SPRITE_CELL
@@ -150,7 +146,10 @@ export function warmBattleArt(arena,fighters){
   chargeAuraSprite ??= picture('./vfx/charge-aura.webp')
   if(arena==='cloud')cloudBackdrop ??=picture('./aria-cloud.webp')
   else if(arena==='studio')studioBackdrop ??=picture('./nayla-studio.webp')
-  else bridgeBackdrop ??=picture('./arena.webp')
+  else {
+    bridgeBackdrop ??=picture('./arena.webp')
+    bridgeForeground ??=picture('./arena-foreground.webp')
+  }
 }
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null) {
@@ -351,20 +350,35 @@ function drawBridgeWeather(ctx,{width,height,anchorY,elapsed,reducedMotion,effec
   }
 }
 
-function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,reducedMotion,backdrop}) {
+function drawBridgeRope(ctx,{hasBackdrop,artX,artY,w,h,effects,elapsed,reducedMotion}) {
   if(!hasBackdrop)return
-
+  const layer=bridgeForeground ??= picture('./arena-foreground.webp')
+  if(!layer.complete||!layer.naturalWidth)return
+  const night=effects==='night'
+  const phase=elapsed%12
+  const flashes=!reducedMotion&&effects&&effects!=='off'&&phase>10.6&&phase<10.73
   ctx.save()
-  ctx.translate(artX, artY)
-  ctx.scale(w / 1160, h / 653)
-  ctx.clip(foregroundRope)
-  if (effects === 'night') ctx.filter = 'brightness(.68)'
-  ctx.drawImage(backdrop, 0, 0, 1160, 653)
-  const flash = elapsed % 12
-  if (!reducedMotion && effects && effects !== 'off' && flash > 10.6 && flash < 10.73) {
-    ctx.filter = 'none'
-    ctx.fillStyle = 'rgba(150,188,255,.22)'
-    ctx.fillRect(0, 0, 1160, 653)
+  if(flashes){
+    // Keep the lightning tint inside the original alpha, including thin cords.
+    let lit=bridgeForegroundFlashes.get(night)
+    if(!lit){
+      lit=document.createElement('canvas')
+      lit.width=layer.naturalWidth
+      lit.height=layer.naturalHeight
+      const brush=lit.getContext('2d')
+      brush.filter=night?'brightness(.68)':'none'
+      brush.drawImage(layer,0,0)
+      brush.filter='none'
+      brush.globalCompositeOperation='source-atop'
+      brush.fillStyle='rgba(150,188,255,.22)'
+      brush.fillRect(0,0,lit.width,lit.height)
+      bridgeForegroundFlashes.set(night,lit)
+    }
+    ctx.drawImage(lit,artX,artY,w,h)
+  }else{
+    if(night)ctx.filter='brightness(.68)'
+    // Same destination rectangle as the original bridge background.
+    ctx.drawImage(layer,artX,artY,w,h)
   }
   ctx.restore()
 }
@@ -444,7 +458,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
       const left=p.facing<0
       const sx=frame*LOW_SPIN_CELL,sy=left?LOW_SPIN_CELL:0
       const tile=costumeFrame(image,frame+(left?4:0),sx,sy,costume,LOW_SPIN_CELL,fighter)
-      const scale=fighterSpriteScale(fighter)
+      const scale=fighterSpriteScale(fighter,'low-spin')
       const w=SPRITE_CELL*scale.x,h=SPRITE_CELL*scale.y
       const offset=flatArena?0:deckOffset(p.x)
       ctx.fillStyle='rgba(0,0,0,.35)'

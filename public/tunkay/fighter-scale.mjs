@@ -20,6 +20,10 @@ const fighters = {
   black: joziel,
   aria: {
     cm: 175, standingPixels: 156, soleRow: 191, widthRatio: 218 / 178,
+    soleRows: {'low-spin': 190},
+    // These low silhouettes fill more of their sheets than the standing/walking art.
+    // Use one uniform correction per whole sheet, shared by both directional rows.
+    visualScales: {slide: .90, 'low-spin': .88},
     referencePixels: {walk: 152, backwalk: 149, intro: 149, ready: 149, victory: 150, charge: 142}
   },
   nayla: {cm: 178, standingPixels: 166, soleRow: 184, widthRatio: 200 / 192},
@@ -38,6 +42,6 @@ export function fighterStandingHeight(fighter) {
 export function fighterSpriteScale(fighter, sheet) {
   const profile = fighters[fighter] ?? joziel
   const reference = profile.referencePixels?.[sheet] ?? profile.standingPixels
-  const y = profile.cm * WORLD_UNITS_PER_CM / reference
+  const y = profile.cm * WORLD_UNITS_PER_CM / reference * (profile.visualScales?.[sheet] ?? 1)
   return {x: y * profile.widthRatio, y, soleRow: profile.soleRows?.[sheet] ?? profile.soleRow}
 }
