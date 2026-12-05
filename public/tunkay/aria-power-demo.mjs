@@ -1,0 +1,138 @@
+// This rehearsal uses the same power command, recipe, contacts, sprites, and
+// renderer as the normal game. Only the starting positions and rival inputs
+// are scripted; no test state or training privilege leaks into regular play.
+import {createMatch,tick,POWER_COST} from './combat.mjs'
+import {makeCamera} from './fight-camera.mjs'
+import {renderFrame,warmBattleArt} from './scene.mjs'
+import {fightCanvasResolution} from './fighter-clarity.mjs'
+
+const arena=document.getElementById('arena')
+const ctx=arena.getContext('2d',{alpha:false})
+const play=document.getElementById('play')
+const slow=document.getElementById('slow')
+const status=document.getElementById('status')
+const hits=document.getElementById('hits')
+const compact=matchMedia('(pointer:coarse)')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const HOLD={move:0}
+const QUANTUM=1/60
+const caption={
+  confirm:'Primer golpe confirmado',
+  'aria-jab':'Puño corto',
+  'aria-kick':'Patada',
+  'aria-punch':'Puño fuerte',
+  'aria-braid-snap':'Golpe de trenza',
+  'aria-binary-gather':'Carga de ceros y unos',
+  'aria-binary-bomb':'Estallido binario',
+}
+const clips={
+  hit:new Audio('./audio/sfx-candidates/universfield-punch-04-383965.mp3'),
+  kick:new Audio('./audio/sfx-candidates/khoamthanh-kick-bright-medium-504170.mp3'),
+  braid:new Audio('./audio/sfx-candidates/freesound_community-whips01-94043.mp3'),
+}
+for(const a of Object.values(clips))a.preload='auto'
+let match,camera,request=0,previous=0,drawTime=0,accumulator=0,startRequested=false,
+  demoTime=0,endedAt=null,hadPower=false,slowOn=false,audio
+function scene(){
+  const m=createMatch(99,'studio',false,1)
+  m.fighters=['aria','joziel']
+  m.costumes=[0,0]
+  const [a,b]=m.players
+  a.x=575;b.x=631
+  a.energy=POWER_COST+5;b.energy=0
+  return m
+}
+function reset(){
+  match=scene()
+  camera=makeCamera()
+  previous=0
+  drawTime=0
+  accumulator=0
+  demoTime=0
+  endedAt=null
+  hadPower=false
+  hits.textContent='0'
+  hits.parentElement.hidden=true
+}
+function paint(dt){
+  const size=fightCanvasResolution(arena.clientWidth,arena.clientHeight,devicePixelRatio,compact.matches,navigator.deviceMemory)
+  if(arena.width!==size.width)arena.width=size.width
+  if(arena.height!==size.height)arena.height=size.height
+  renderFrame(ctx,arena.width,arena.height,camera,match,demoTime,dt,'off',0,compact.matches,reduced.matches)
+}
+function note(event){
+  if(event.kind==='power-start')hadPower=true
+  if(event.kind==='power-start'||event.kind==='power-beat'){
+    status.textContent=caption[event.cue]??''
+    if(event.hit){
+      hits.parentElement.hidden=false
+      hits.textContent=String(match.players[0].combo.hits)
+      const clip=event.cue==='aria-kick'?clips.kick:event.cue==='aria-braid-snap'?clips.braid:clips.hit
+      clip.volume=.45
+      try{clip.currentTime=0}catch{}
+      void clip.play().catch(()=>{})
+    }
+    if(event.cue==='aria-binary-bomb'&&audio?.state==='running'){
+      const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
+      o.type='triangle';o.frequency.setValueAtTime(232,at);o.frequency.exponentialRampToValueAtTime(53,at+.26)
+      g.gain.setValueAtTime(.20,at);g.gain.exponentialRampToValueAtTime(.001,at+.29)
+      o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()}
+      o.start(at);o.stop(at+.30)
+    }
+  }
+  if(event.kind==='power-end')endedAt=demoTime
+}
+function step(){
+  demoTime+=QUANTUM
+  match.hitBursts=(match.hitBursts??[]).filter(b=>(b.age+=QUANTUM)<b.duration)
+  if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-QUANTUM);return}
+  tick(match,[startRequested?{move:0,power:true}:HOLD,HOLD],QUANTUM)
+  startRequested=false
+  for(const e of match.powerEvents??[])note(e)
+}
+function finish(text){
+  paint(.033)
+  status.textContent=text
+  play.removeAttribute('data-running')
+  play.textContent='Repetir poder'
+}
+function loop(now){
+  request=0
+  if(document.hidden)return
+  const dt=Math.max(0,Math.min(.05,(now-(previous||now))/1000))
+  previous=now
+  accumulator+=dt*(slowOn?.5:1)
+  while(accumulator>=QUANTUM){step();accumulator-=QUANTUM}
+  if(!hadPower&&demoTime>1.4){finish('El poder no se inició. Pulsa «Repetir poder» para volver a probar.');return}
+  if(endedAt!==null&&demoTime-endedAt>1){finish('Listo. Puedes repetirlo o verlo en cámara lenta.');return}
+  if(!drawTime||now-drawTime>=1000/(compact.matches?30:60)-1){
+    paint(dt);drawTime=now
+  }
+  request=requestAnimationFrame(loop)
+}
+function begin(){
+  if(request)cancelAnimationFrame(request)
+  try{ audio??=new (window.AudioContext||window.webkitAudioContext)();void audio.resume().catch(()=>{}) }catch{}
+  reset()
+  startRequested=true
+  status.textContent='Preparando el primer golpe…'
+  play.dataset.running=''
+  play.textContent='Volver a empezar'
+  request=requestAnimationFrame(loop)
+}
+play.addEventListener('click',begin)
+slow.addEventListener('click',()=>{
+  slowOn=!slowOn
+  slow.setAttribute('aria-pressed',String(slowOn))
+})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&request){cancelAnimationFrame(request);request=0}
+  else if(!document.hidden&&play.hasAttribute('data-running')&&!request){previous=0;request=requestAnimationFrame(loop)}
+})
+const observer=new ResizeObserver(()=>paint(.033))
+observer.observe(arena)
+warmBattleArt('studio',['aria','joziel'])
+reset()
+paint(.033)
+// Decode the initial neutral sprites without requiring a user gesture.
+setTimeout(()=>{if(!play.hasAttribute('data-running'))paint(.033)},500)
