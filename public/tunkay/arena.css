@@ -315,3 +315,10 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 [data-action=breaker][data-ready=breaker]{border-color:#e5bd7e;text-shadow:0 0 5px #ffce89}
 [data-action=breaker][data-ready=combo-breaker]{border-color:#a8f1ff;background:#103954;box-shadow:0 0 8px #8df0ff9c}
 #breaker-cue[data-kind=combo]{color:#d8fbff;text-shadow:0 2px 3px #080f1a,0 0 13px #2586bd}
+
+/* The first visible fight frame and the announcer both wait for the chosen 3D stage. */
+main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
+.stage-loading{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;outline:none;background:radial-gradient(ellipse at 50% 42%,#13283d,#050914 74%)}
+.stage-loading p{margin:0;color:#edf6ff;font:700 clamp(20px,5vmin,38px)/1.2 Georgia,serif}
+.stage-loading-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.stage-loading-actions button{background:#0a1727;border-color:#527391;color:#e0ecff}

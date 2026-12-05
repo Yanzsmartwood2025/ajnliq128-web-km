@@ -43,11 +43,12 @@ export function createStageDepth(doc, {onChange, bridgeMotion, onBridgeLightning
       onChange?.()
     },{passive:true})
     current=frame
-    frame.src='/juegos/tunkay/escena-3d?arena='+arena+(arena==='cloud'?'&v=stable-sky-1':'')
+    frame.src='/juegos/tunkay/escena-3d?arena='+arena+'&v=sky-start-1'
     doc.body.appendChild(frame)
   }
   return {
     select,
+    retry(arena){clear();select(arena)},
     // Stage selection prewarms the iframe. Only the pre-Fight window may
     // promote a late result from classic to depth without an explicit toggle.
     beginRound(){promotionClosed=false},

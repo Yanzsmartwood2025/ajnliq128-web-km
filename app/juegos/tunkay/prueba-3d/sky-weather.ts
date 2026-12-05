@@ -235,12 +235,14 @@ export function createSkyWeather(scene:T.Scene) {
   const rack=new T.Group()
   scene.add(rack)
   const cityTiers=[
-    { z:-49,base:-.78,width:.38,height:1.55,depth:.38,order:-7,
-      towers:[[-6.9,.84],[-5.7,1.22],[-4.75,.91],[-3.50,1.07],[-2.08,.87],[-.91,1.02],[.48,.84],[1.14,.98],[2.04,1.06],[3.38,.84],[4.42,1.15],[5.61,.91],[6.48,1.27]] },
-    { z:-39,base:-1.29,width:.55,height:2.20,depth:.60,order:-6,
-      towers:[[-5.9,.98],[-3.69,1.04],[-1.67,.93],[1.56,.96],[3.72,1.03],[5.57,.96]] },
-    { z:-29,base:-1.53,width:.72,height:2.47,depth:.74,order:-5,
-      towers:[[-3.06,1.05],[3.64,.95]] },
+    // Asymmetric streets of open sky instead of an uninterrupted row of towers.
+    // Stagger the peaks between the rows so they still separate when the view pans.
+    { z:-56,base:-.77,width:.36,height:1.46,depth:.36,order:-7,
+      towers:[[-7.65,.76],[-5.43,1.38],[-3.72,.61],[-.73,1.18],[2.58,.69],[4.02,1.36],[6.78,.81]] },
+    { z:-41,base:-1.25,width:.50,height:2.04,depth:.58,order:-6,
+      towers:[[-6.24,.76],[-1.66,1.27],[3.89,.78],[6.38,1.13]] },
+    { z:-27,base:-1.56,width:.66,height:2.41,depth:.72,order:-5,
+      towers:[[-5.37,1.12],[1.56,1.28]] },
   ] as const
   type Building={body:T.Group}
   const crossingBanks:Array<{

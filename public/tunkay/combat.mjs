@@ -15,6 +15,9 @@ const BREAKER_REACH = 106
 const BREAKER_RECOVERY = .36
 const BREAKER_COOLDOWN = .90
 const BREAKER_RECOIL = .26
+const GUARD_PUSH_SPEED = 625
+const COMBO_PUSH_SPEED = 460
+const GUARD_THRUST_HOLD = .105
 const ROLL_TIME = .36
 const ROLL_RECOVERY = .10
 const ROLL_COOLDOWN = .72
@@ -341,6 +344,9 @@ export function tick(match, commands, dt) {
       p.energy-=combo?COMBO_BREAKER_COST:BREAKER_COST
       p.breakerCooldown=combo?COMBO_BREAKER_COOLDOWN:BREAKER_COOLDOWN
       p.breakerAction=BREAKER_RECOVERY
+      // All guard counters have an authored extension at cell three.
+      // Keep the actual hand push visible under the contact flash/hit stop.
+      p.guardThrustFrame=combo?null:(nayla?2/11:2/14)+.004
       p.block=0
       p.blockedMelee=false
       p.swing=0
@@ -364,12 +370,16 @@ export function tick(match, commands, dt) {
       }
       breakers.push({type:breaker,fighter:i,target:1-i,direction:p.facing})
       setPose(p,'melee-counter')
+      if(p.guardThrustFrame!==null)p.frame=p.guardThrustFrame
       return
     }
     if(p.breakerAction>0){
       p.breakerAction=Math.max(0,p.breakerAction-dt)
       if(p.y<FLOOR)advanceBreakerGravity(p,dt)
       setPose(p,'melee-counter',dt)
+      if(Number.isFinite(p.guardThrustFrame)){
+        p.frame=p.guardThrustFrame+Math.max(0,BREAKER_RECOVERY-p.breakerAction-GUARD_THRUST_HOLD)
+      }
       return
     }
     if (p.downed) {
@@ -378,7 +388,7 @@ export function tick(match, commands, dt) {
     }
     if(p.breakerRecoil>0){
       const remaining=Math.max(0,p.breakerRecoil-dt)
-      p.x=clamp(p.x+p.breakerDirection*460*(remaining/BREAKER_RECOIL)*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      p.x=clamp(p.x+p.breakerDirection*(p.breakerPushSpeed??COMBO_PUSH_SPEED)*(remaining/BREAKER_RECOIL)*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       p.breakerRecoil=remaining
       if(p.y<FLOOR)advanceBreakerGravity(p,dt)
       setPose(p,p.breakerPose,dt)
@@ -701,6 +711,7 @@ export function tick(match, commands, dt) {
       rival.vy=Math.max(0,rival.vy)
     }
     rival.breakerDirection=event.direction
+    rival.breakerPushSpeed=event.type==='breaker'?GUARD_PUSH_SPEED:COMBO_PUSH_SPEED
     rival.breakerRecoil=BREAKER_RECOIL
     rival.breakerPose=match.fighters?.[event.target]==='aria'?'hurt-light':'hurt-body'
     rival.facing=-event.direction

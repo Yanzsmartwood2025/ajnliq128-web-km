@@ -70,8 +70,8 @@ test('a complete CPU duel can finish in a natural tie after all 60 seconds',()=>
   const match=createMatch(60,'studio',true,1)
   match.fighters=['joziel','nayla']
   const [a,b]=match.players
-  // This deterministic pair reaches an unforced 11–11 timeout.
-  const bots=[createOpponent(randomFrom(55)),createOpponent(randomFrom(674))]
+  // This deterministic pair reaches an unforced 20–20 timeout.
+  const bots=[createOpponent(randomFrom(62)),createOpponent(randomFrom(681))]
   for(let i=0;i<8800&&!isFightFinished(match);i++){
     if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
     tick(match,[
@@ -142,4 +142,35 @@ test('complete PC duels actually cross and use both context-legal Breaker types'
   assert.ok(totals.cross>0)
   assert.ok(totals.guard>0)
   assert.ok(totals.combo>0)
+})
+
+test('two unscripted CPU opponents actually cross, reject a block, and escape a combo in one exhibition',()=>{
+  const match=createMatch(60,'studio',true,1)
+  match.fighters=['joziel','nayla']
+  const bots=[createOpponent(randomFrom(115)),createOpponent(randomFrom(734))]
+  const roll=[false,false], startingSide=[0,0]
+  const events=[]
+  let crossings=0
+  for(let f=0;f<5000&&!isFightFinished(match);f++){
+    if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
+    const input=match.players.map((p,i)=>bots[i](
+      match.players[1-i],p,dt,match.shots,i,match.fighters[i],true,match.time,match.fighters[1-i]))
+    tick(match,input,dt)
+    for(const e of match.defenseEvents)events.push({...e,time:match.time})
+    for(const [i,p] of match.players.entries()){
+      const side=Math.sign(match.players[1-i].x-p.x)
+      if(p.state!=='roll-forward'){roll[i]=false;continue}
+      if(!roll[i]){roll[i]=true;startingSide[i]=side}
+      if(startingSide[i]&&side===-startingSide[i]){crossings++;startingSide[i]=0}
+    }
+  }
+  assert.ok(isFightFinished(match))
+  assert.ok(crossings>0&&crossings<=20)
+  assert.ok(events.some(e=>e.type==='breaker'))
+  assert.ok(events.some(e=>e.type==='combo-breaker'))
+  for(const i of [0,1]){
+    assert.ok(events.filter(e=>e.type==='combo-breaker'&&e.fighter===i).length<=1)
+    const playerEvents=events.filter(e=>e.fighter===i)
+    assert.ok(playerEvents.every((e,j)=>j===0||playerEvents[j-1].time-e.time>=.9))
+  }
 })

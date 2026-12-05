@@ -887,6 +887,35 @@ function drawBreakerSpark(ctx,burst,reducedMotion){
   ctx.scale(d,1)
   ctx.globalCompositeOperation='lighter'
   ctx.globalAlpha=(1-t)**1.5
+  if(burst.type==='breaker'){
+    // Rechazo is a short directional pulse from the extended hand, not a
+    // second full-body combo-breaker flash. Keep low-motion art stationary.
+    const travel=reducedMotion?8:5+46*t
+    const length=reducedMotion?39:42+28*t
+    const thrust=ctx.createLinearGradient(-22,0,travel+length,0)
+    thrust.addColorStop(0,'#ffb96400')
+    thrust.addColorStop(.22,'#ffdb8e92')
+    thrust.addColorStop(.64,'#fff8cdec')
+    thrust.addColorStop(1,'#ffc26000')
+    ctx.strokeStyle=thrust
+    ctx.lineCap='round'
+    for(let i=-1;i<=1;i++){
+      const y=i*(9+12*t)
+      ctx.lineWidth=i===0?6:2.6
+      ctx.beginPath()
+      ctx.moveTo(-22+i*i*8,y*.32)
+      ctx.quadraticCurveTo(travel,y*.58,travel+length-i*i*13,y)
+      ctx.stroke()
+    }
+    const wake=ctx.createRadialGradient(travel*.55,0,1,travel*.55,0,reducedMotion?27:33+29*t)
+    wake.addColorStop(0,'#fff8cb')
+    wake.addColorStop(.26,'#ffd179ac')
+    wake.addColorStop(1,'#ffba5300')
+    ctx.fillStyle=wake
+    ctx.fillRect(-58,-62,161,124)
+    ctx.restore()
+    return
+  }
   const light=ctx.createRadialGradient(6,0,2,6,0,r)
   light.addColorStop(0,'#f6ffff')
   light.addColorStop(.28,'#8bf6ffc5')

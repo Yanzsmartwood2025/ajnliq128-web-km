@@ -47,7 +47,7 @@ export function createOpponent(random = Math.random) {
   let breakerCooldown = 0
   let rollCooldown = 0
   let consideredGuard = false
-  let consideredCombo = false
+  let consideredComboHits = 0
   let chargeTime = 0
   let lastAttack
   let movement = WAIT
@@ -94,11 +94,15 @@ export function createOpponent(random = Math.random) {
     const groundKit=hasFullFightKit(character)
     const breaker = groundKit && breakerCooldown<=0 ? availableBreaker(fighter,target) : null
     const inRecoil=fighter.hurt>0 || (fighter.downed && !grounded)
-    if(!inRecoil)consideredCombo=false
+    if(!inRecoil)consideredComboHits=0
     if(!fighter.block)consideredGuard=false
-    if(breaker==='combo-breaker' && !consideredCombo && fighter.frame>=.035){
-      consideredCombo=true
-      if(random()<(exhibition?.86:.55)) {
+    if(breaker==='combo-breaker' && (target.combo?.hits??0)>consideredComboHits && fighter.frame>=.035){
+      consideredComboHits=target.combo.hits
+      // Don't immediately empty the full starting meter at the first light
+      // two-hit pressure. Reconsider if an actual combo adds a third hit.
+      const dangerous=fighter.downed||fighter.hp<=56||retreatSpace<100||target.combo.hits>=3
+      const escapeChance=dangerous?(exhibition?.90:.67):(exhibition?.48:.29)
+      if(random()<escapeChance) {
         breakerCooldown=1.3+random()*.5
         movement=WAIT
         return {move:0,breaker:true}
