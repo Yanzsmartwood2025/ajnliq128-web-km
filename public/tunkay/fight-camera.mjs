@@ -7,11 +7,24 @@ const TOP_SAFE = .14
 const BOTTOM_SAFE = .86
 // 285 world units put the 175 cm fighter at about 58% of the screen.
 const DEFAULT_VIEW_HEIGHT = 285
+// A tight portrait frame loses proportionally more space to idle lead room.
+const PORTRAIT_REST_LEAD = 6
+const PORTRAIT_MAX_EXTRA_LEAD = 22
+const PORTRAIT_SEPARATION_LOOKAHEAD = .055
+// The original Joziel sheets peak at about 76 world units from center
+// (low spin, both directions checked); leave 11 units of breathing room.
+const wideAriaPoses = /^(?:ko|back-fall|back-rise|back-down|front-fall|front-rise|front-down|runstop|slide|melee-spin)/
+function portraitRadius(fighter, player){
+  if(fighter==='joziel'||fighter==='black')return 87
+  // A few wide poses exceed the otherwise conservative legacy guard.
+  if(fighter==='aria' && (wideAriaPoses.test(player.state)||player.downed))return 126
+  return SIDE_MARGIN
+}
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 
 export function makeCamera() {
-  return {x: WORLD_WIDTH / 2, viewScale: 0, floor: 0, impact: 0}
+  return {x: WORLD_WIDTH / 2, viewScale: 0, floor: 0, impact: 0, separation: null, separationSpeed: 0}
 }
 
 export function cueCameraImpact(camera, strength) {
@@ -29,17 +42,37 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   // Keep the floor and room above a raised arm or an airborne rotation in view.
   const top = Math.min(feetA - firstHeight, feetB - secondHeight) - 14
   const bottom = Math.max(0, feetA, feetB)
-  const left = Math.min(a.x, b.x) - SIDE_MARGIN
-  const right = Math.max(a.x, b.x) + SIDE_MARGIN
   const aspect = width / height
+  const portrait = aspect < 1
+  const radiusA = portrait ? portraitRadius(first, a) : SIDE_MARGIN
+  const radiusB = portrait ? portraitRadius(second, b) : SIDE_MARGIN
+  const left = Math.min(a.x - radiusA, b.x - radiusB)
+  const right = Math.max(a.x + radiusA, b.x + radiusB)
   const fit = Math.min(aspect / (right - left), (BOTTOM_SAFE - TOP_SAFE) / (bottom - top))
-  // Leave a little lead room before enforcing the hard framing bounds.
-  const softFit = Math.min(aspect / (right - left + 36), (BOTTOM_SAFE - TOP_SAFE) / (bottom - top + 24))
+  const separation = Math.abs(a.x - b.x)
+  let horizontalLead = 36
+  if (portrait) {
+    // Track sustained separation, not sprite frames, facing or individual feints.
+    // Use motion lead only when retreating and never relax the hard edge guard.
+    const rate = camera.separation != null && step > 0
+      ? clamp((separation - camera.separation) / step, -850, 850) : 0
+    camera.separationSpeed += (rate - camera.separationSpeed) * ease(8, step)
+    horizontalLead = PORTRAIT_REST_LEAD + clamp(
+      camera.separationSpeed * PORTRAIT_SEPARATION_LOOKAHEAD, 0, PORTRAIT_MAX_EXTRA_LEAD)
+  } else {
+    camera.separationSpeed = 0
+  }
+  camera.separation = separation
+  const softFit = Math.min(aspect / (right - left + horizontalLead), (BOTTOM_SAFE - TOP_SAFE) / (bottom - top + 24))
   const impact = reducedMotion ? 0 : camera.impact
-  const target = Math.min((1 + .075 * impact) / DEFAULT_VIEW_HEIGHT, softFit)
+  const target = Math.min((1 + (portrait ? 0 : .075 * impact)) / DEFAULT_VIEW_HEIGHT, softFit)
   const initialized = camera.viewScale > 0
-  const zoomRate = target < camera.viewScale ? 11 : impact > .01 ? 12 : 4
-  camera.viewScale = Math.min(fit, initialized ? camera.viewScale + (target - camera.viewScale) * ease(zoomRate, step) : target)
+  const zoomRate = portrait ? (target < camera.viewScale ? 9 : 3.5)
+    : (target < camera.viewScale ? 11 : impact > .01 ? 12 : 4)
+  const stableTarget = portrait && initialized && Math.abs(target - camera.viewScale) < camera.viewScale * .008
+    ? camera.viewScale : target
+  camera.viewScale = Math.min(fit, initialized
+    ? camera.viewScale + (stableTarget - camera.viewScale) * ease(zoomRate, step) : target)
   const scale = camera.viewScale * height
   const halfView = width / (2 * scale)
 
