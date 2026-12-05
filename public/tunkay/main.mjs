@@ -7,7 +7,6 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
-import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
@@ -41,7 +40,7 @@ let endIdle=0
 let opponent=createOpponent(), audio, cues={}
 const roundVoice=new Audio()
 roundVoice.preload='auto'
-roundVoice.volume=.9
+roundVoice.volume=1
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
 let liveRematch=0, breakerTime=0
@@ -159,13 +158,15 @@ function vibrate(strong,weak,duration){
   if(!inExhibition()&&controlMode.value==='gamepad'&&rumbleOption.checked)rumble(pad,strong,weak,duration)
 }
 let countdown=0
+let roundGreeting=0
+const ROUND_GREETING_SECONDS=.82
 let displayGo=0
 let voicePlaying=false
 let roundCue=roundAnnouncement(1)
 let voiceRequest=0
 function syncRoundVoice(){
   const request=++voiceRequest
-  if(paused||document.hidden||countdown<=0&&displayGo<=0){
+  if(paused||document.hidden||roundGreeting>0||countdown<=0&&displayGo<=0){
     roundVoice.pause()
     return
   }
@@ -479,10 +480,10 @@ async function fullscreen() {
     await screen.orientation?.lock?.('landscape')
   } catch { /* The layout still works when browser controls stay visible. */ }
 }
-const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3'
+const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3?v=clear-cues-1'
 const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
 const selectionVoice=new Audio()
-selectionVoice.volume=.85
+selectionVoice.volume=.95
 let activeAnnouncements=[]
 
 function announceSelection(fighter){
@@ -495,15 +496,20 @@ function announceSelection(fighter){
 }
 
 async function announceResult(matchAtResult,ids){
-  const clips=await Promise.all(ids.map(id=>cues[id]))
+  const clips=await Promise.all(ids.map(async id=>({id,clip:await cues[id]})))
   if(!audio||match!==matchAtResult)return
-  const available=clips.filter(Boolean)
-  duckMusic(available.reduce((duration,clip)=>duration+clip.duration+.14,0))
+  const available=clips.filter(({clip})=>clip)
+  duckMusic(available.reduce((duration,{clip})=>duration+clip.duration+.14,0))
   let when=audio.currentTime
-  for(const clip of available){
+  for(const {id,clip} of available){
     const source=audio.createBufferSource()
     source.buffer=clip
-    source.connect(mix?.voice??audio.destination)
+    const output=mix?.voice??audio.destination
+    if(id==='you-lose'){
+      const level=audio.createGain()
+      level.gain.value=.71
+      source.connect(level).connect(output)
+    }else source.connect(output)
     activeAnnouncements.push(source)
     source.onended=()=>{activeAnnouncements=activeAnnouncements.filter(item=>item!==source)}
     source.start(when)
@@ -742,7 +748,7 @@ function startRound(previousWear = null) {
   $('result').hidden=true
   match.hitStop=0
   match.hitBursts=[]
-  Object.assign(camera,makeCamera())
+  if(match.round===1)Object.assign(camera,makeCamera())
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
   updateFighterHud()
@@ -759,13 +765,14 @@ function startRound(previousWear = null) {
   clear()
   roundCue=roundAnnouncement(match.round,match.roundLimit)
   countdown=roundCue.fightAt
+  roundGreeting=match.round>1?ROUND_GREETING_SECONDS:0
   displayGo=0
   voicePlaying=false
   roundVoice.pause()
-  const src='./audio/announcer/'+roundCue.file+'.mp3'
+  const src=announcerAudioPath(roundCue.file)
   if(roundVoice.getAttribute('src')!==src)roundVoice.src=src
   else roundVoice.currentTime=0
-  counter.textContent=roundCue.label
+  counter.textContent=roundGreeting>0?'':roundCue.label
   syncRoundVoice()
   syncActivity()
 }
@@ -781,7 +788,7 @@ function confirmFight(exhibition){
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
     cues=Object.fromEntries(['ko','time','fight','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
-      fetch(id==='fight'?announcerAudioPath(id):(announcerClips[id]??announcerAudioPath(id)))
+      fetch(announcerAudioPath(id))
         .then(r=>r.ok?r.arrayBuffer():Promise.reject())
         .then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
@@ -964,14 +971,33 @@ function loop(now){
       void batCall.play().catch(()=>{})
     }
     batBeat=currentBatBeat
-    if(countdown>0){
+    if(roundGreeting>0){
+      roundGreeting=Math.max(0,roundGreeting-dt)
+      const gesture=ROUND_GREETING_SECONDS-roundGreeting
+      match.players.forEach((p,i)=>{
+        const fighter=match.fighters?.[i]
+        if(!['aria','joziel','black','nayla','lore'].includes(fighter))return
+        // Between rounds use only planted artwork. Aria's original wave
+        // starts on the third entry cell; the other entry tracks are walks.
+        p.state=fighter==='aria'?'intro':'ready'
+        p.frame=fighter==='aria'?.50+gesture*.67
+          :fighter==='lore'?gesture*.49
+          :fighter==='nayla'?.03+gesture*.31
+          :.125+gesture*.36
+      })
+      if(roundGreeting===0){
+        counter.textContent=roundCue.label
+        syncRoundVoice()
+      }
+    }else if(countdown>0){
       const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : roundCue.fightAt-countdown+dt
       countdown=Math.max(0,roundCue.fightAt-position)
       counter.textContent=countdown===0?'FIGHT!':roundCue.label
       match.players.forEach((p,i)=>{
         if(!['aria','joziel','black','nayla','lore'].includes(match.fighters?.[i]))return
-        p.state=countdown===0?'idle':countdown>.52?'intro':'ready'
-        p.frame=countdown===0?0:countdown>.52?position:.52-countdown
+        const between=match.round>1
+        p.state=countdown===0?'idle':between||countdown<=.52?'ready':'intro'
+        p.frame=countdown===0?0:between?position+.40:countdown>.52?position:.52-countdown
       })
       if(countdown===0){
         displayGo=.65
@@ -1153,11 +1179,15 @@ function updateRoundPips(fighterIndex){
     }))
   }
   const tally={win:0,loss:0,draw:0,pending:0}
-  for(const [index,dot] of Array.from(host.children).entries()){
+  for(let index=0;index<limit;index++){
     const result=match.roundResults[index]
-    const state=result===undefined?'pending':result==='draw'?'draw':result===fighterIndex?'win':'loss'
+    tally[result===undefined?'pending':result==='draw'?'draw':result===fighterIndex?'win':'loss']++
+  }
+  // Fill from each portrait inward. A defeat or draw never interrupts or
+  // clears a win already earned in this series.
+  for(const [index,dot] of Array.from(host.children).entries()){
+    const state=index<tally.win?'win':index<tally.win+tally.loss?'loss':index<limit-tally.pending?'draw':'pending'
     if(dot.dataset.state!==state)dot.dataset.state=state
-    tally[state]++
   }
   const title=fighterNames[match.fighters?.[fighterIndex]]??(fighterIndex===0?'Jugador 1':'Jugador 2')
   const unplayed=isMatchFinished()?'sin jugar':'pendientes'

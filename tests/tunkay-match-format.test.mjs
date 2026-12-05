@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,isFightFinished,matchChampion,nextRound,tick} from '../public/tunkay/combat.mjs'
+import {createMatch,isFightFinished,matchChampion,nextRound,tick,FLOOR,WORLD_WIDTH,WALK_EDGE,ROUND_RESET_GAP,ROUND_RESET_WALK_SPEED} from '../public/tunkay/combat.mjs'
 import {roundAnnouncement} from '../public/tunkay/round-announcer.mjs'
 import {createFightChords} from '../public/tunkay/fight-chords.mjs'
 
@@ -83,6 +83,80 @@ test('real timeout rounds auto-ready with cumulative score, then finish with a c
     assert.equal(matchChampion(match),secondWinner===1?'draw':0)
     tick(match,[neutral,neutral],dt)
     assert.equal(match.players[0].state==='victory',secondWinner!==1)
+  }
+})
+
+const dt=1/60
+const rest={move:0}
+function stepMatch(match,commands=[rest,rest]){
+  if(match.hitStop>0)match.hitStop=Math.max(0,match.hitStop-dt)
+  else tick(match,commands,dt)
+}
+
+test('after an airborne first-round KO, the loser finishes getting up before either fighter backs away at walking pace',()=>{
+  for(const direction of [1,-1]){
+    const match=createMatch(99,'studio',true,3)
+    match.fighters=['joziel','lore']
+    const [winner,loser]=match.players
+    winner.x=direction>0?560:616
+    loser.x=direction>0?616:560
+    winner.facing=direction
+    loser.facing=-direction
+    loser.hp=1
+    stepMatch(match,[{...rest,attack:true,down:true,strike:'heavy-punch'},rest])
+    let winnerBeforeWalk, walked=false, recovered=false, sawRise=false
+    for(let i=0;i<300&&!match.roundReady;i++){
+      const before=match.players.map(p=>({x:p.x,y:p.y,downed:p.downed}))
+      stepMatch(match)
+      if(match.result===0&&winnerBeforeWalk===undefined)winnerBeforeWalk=winner.x
+      sawRise ||= loser.state==='back-rise'
+      if(match.result===0&&!loser.downed)recovered=true
+      if(match.result===0&&loser.downed)assert.equal(winner.x,winnerBeforeWalk)
+      for(const [j,p] of match.players.entries()){
+        if(p.state!=='backstep')continue
+        walked=true
+        assert.ok(recovered)
+        assert.equal(p.y,FLOOR)
+        assert.ok(Math.abs(p.x-before[j].x)<=ROUND_RESET_WALK_SPEED*dt+1e-8)
+        assert.ok((p.x-before[j].x)*p.facing<0,'retreat while facing the opponent')
+      }
+      if(match.result===0)assert.ok(match.players.every(p=>p.state!=='run'))
+    }
+    assert.ok(sawRise&&walked&&match.roundReady)
+    assert.equal(isFightFinished(match),false)
+    assert.ok(Math.abs(winner.x-loser.x)>=ROUND_RESET_GAP-1e-8)
+    const next=nextRound(match)
+    assert.equal(next.round,2)
+    assert.deepEqual(next.players.map(p=>p.x),match.players.map(p=>p.x))
+    assert.deepEqual(next.players.map(p=>p.facing),[direction,-direction])
+    assert.deepEqual(next.players.map(p=>[p.hp,p.wins]),[[100,1],[100,0]])
+  }
+})
+
+test('near corners, drawn rounds or a cornered winner still leave safe room without sprinting or side-swapping',()=>{
+  for(const [positions,outcome] of [
+    [[WALK_EDGE,WALK_EDGE+52],0],[[WORLD_WIDTH-WALK_EDGE,WORLD_WIDTH-WALK_EDGE-52],0],
+    [[WALK_EDGE+58,WALK_EDGE+12],'draw'],[[WALK_EDGE,WORLD_WIDTH-WALK_EDGE],0],
+  ]){
+    const match=createMatch(60,'bridge',false,4)
+    const left=positions[0]<positions[1]?0:1
+    match.players.forEach((p,i)=>{p.x=positions[i]})
+    award(match,outcome)
+    for(let i=0;i<300&&!match.roundReady;i++){
+      stepMatch(match)
+      match.players.forEach((p,j)=>{
+        assert.notEqual(p.state,'run')
+        assert.ok(p.x>=WALK_EDGE&&p.x<=WORLD_WIDTH-WALK_EDGE)
+        assert.ok(j===left?p.x<=positions[j]:p.x>=positions[j])
+      })
+    }
+    assert.ok(match.roundReady)
+    assert.ok(match.players[1-left].x-match.players[left].x>=ROUND_RESET_GAP-1e-8)
+    if(positions[0]===WALK_EDGE&&positions[1]===WORLD_WIDTH-WALK_EDGE)
+      assert.deepEqual(match.resetPositions,positions)
+    const next=nextRound(match)
+    assert.equal(next.players[left].facing,1)
+    assert.equal(next.players[1-left].facing,-1)
   }
 })
 

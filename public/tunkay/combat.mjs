@@ -107,11 +107,16 @@ function fighter(x, facing) {
 }
 
 export const DEFAULT_MATCH_ROUNDS = 3
+export const ROUND_RESET_GAP = 204
+export const ROUND_RESET_WALK_SPEED = 102
+const ROUND_WINNER_STEP = 48
+const ROUND_RECOVERY_BEAT = .10
+const ROUND_PLANT_BEAT = .14
 
 export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = DEFAULT_MATCH_ROUNDS) {
   const flatArena = arena !== 'bridge'
   const limit=Number.isInteger(roundLimit)?clamp(roundLimit,1,6):DEFAULT_MATCH_ROUNDS
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:Math.floor(limit/2)+1, time: seconds, round: 1, roundResults: [], result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:Math.floor(limit/2)+1, time: seconds, round: 1, roundResults: [], result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, resetWalkAt: 0, resetSettle: 0, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
 }
 
 function decidedAfterRound(match, winner=null){
@@ -144,10 +149,65 @@ export function nextRound(match) {
     p.wins = match.players[i].wins
     if (match.resetPositions) {
       p.x = match.resetPositions[i]
-      p.facing = p.x < WORLD_WIDTH / 2 ? 1 : -1
+      p.facing = match.resetPositions[i] <= match.resetPositions[1-i] ? 1 : -1
     }
   })
   return fresh
+}
+
+// Preserve which side each fighter ended on. Give a winner a small backward
+// walk, then share only the extra distance needed for a clean next-round start.
+function roundRetreatPositions(players,result){
+  const targets=players.map(p=>p.x)
+  const left=targets[0]<=targets[1]?0:1
+  const right=1-left
+  const gap=()=>targets[right]-targets[left]
+  const retreat=(i,distance)=>{
+    targets[i]=i===left ? Math.max(WALK_EDGE,targets[i]-distance)
+      : Math.min(WORLD_WIDTH-WALK_EDGE,targets[i]+distance)
+  }
+  if(result===0||result===1){
+    // When they finished across the arena, a further retreat has no purpose.
+    if(gap()<550)retreat(result,ROUND_WINNER_STEP)
+  }
+  const share=Math.max(0,ROUND_RESET_GAP-gap())/2
+  retreat(left,share)
+  retreat(right,share)
+  // If the loser or winner was cornered, the other fighter makes the room.
+  retreat(left,Math.max(0,ROUND_RESET_GAP-gap()))
+  retreat(right,Math.max(0,ROUND_RESET_GAP-gap()))
+  return targets
+}
+
+function advanceRoundIntermission(match,dt){
+  match.intermission+=dt
+  for(const p of match.players){
+    if(p.downed&&match.intermission>=.43)advanceFall(p,dt,true)
+  }
+  if(match.intermission<.55||match.players.some(p=>p.downed))return
+  if(!match.resetPositions){
+    match.resetPositions=roundRetreatPositions(match.players,match.result)
+    match.resetWalkAt=match.intermission+ROUND_RECOVERY_BEAT
+  }
+  if(match.intermission<match.resetWalkAt)return
+  const move=ROUND_RESET_WALK_SPEED*dt
+  const left=match.resetPositions[0]<=match.resetPositions[1]?0:1
+  match.players.forEach((p,i)=>{
+    const destination=match.resetPositions[i]
+    const distance=destination-p.x
+    p.facing=i===left?1:-1
+    if(Math.abs(distance)<=move){
+      p.x=destination
+      setPose(p,'idle',dt)
+    }else{
+      p.x+=Math.sign(distance)*move
+      setPose(p,'backstep',dt)
+    }
+  })
+  if(match.players.every((p,i)=>p.x===match.resetPositions[i])){
+    match.resetSettle+=dt
+    match.roundReady=match.resetSettle>=ROUND_PLANT_BEAT
+  }
 }
 
 // Contact feedback has no effect on damage, hit boxes or combo windows.
@@ -196,29 +256,7 @@ export function tick(match, commands, dt) {
       })
       return
     }
-    match.intermission += dt
-    for (const p of match.players) {
-      if (p.downed && match.intermission >= .43) advanceFall(p, dt, true)
-    }
-    if (match.intermission < .55 || match.players.some(p => p.downed)) return
-    if (!match.resetPositions) {
-      const [a, b] = match.players
-      match.resetPositions = a.x <= b.x ? [420, 780] : [780, 420]
-    }
-    match.players.forEach((p, i) => {
-      const destination = match.resetPositions[i]
-      const distance = destination - p.x
-      if (Math.abs(distance) <= 215 * dt) {
-        p.x = destination
-        p.facing = p.x < WORLD_WIDTH / 2 ? 1 : -1
-        setPose(p, 'idle', dt)
-      } else {
-        p.facing = Math.sign(distance)
-        p.x += p.facing * 215 * dt
-        setPose(p, 'run', dt)
-      }
-    })
-    match.roundReady = match.players.every((p, i) => p.x === match.resetPositions[i])
+    advanceRoundIntermission(match,dt)
     return
   }
   if (match.ending > 0) {
