@@ -73,7 +73,7 @@ function fighter(x, facing) {
 
 export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge') {
   const flatArena = arena !== 'bridge'
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
 }
 
 export function nextRound(match) {
@@ -90,6 +90,24 @@ export function nextRound(match) {
     }
   })
   return fresh
+}
+
+// Contact feedback has no effect on damage, hit boxes or combo windows.
+export function impactFeedback(match,target,direction,zone,move,damage,blocked=false){
+  const knockout=!blocked&&target.hp<=0
+  const pause=blocked?.025:knockout?.15:move==='uppercut'?.10:
+    ['heavy-kick','air-kick','low-spin','spin'].includes(move)?.09:
+    damage>=14?.08:.04
+  match.hitStop=Math.max(match.hitStop??0,pause)
+  const bursts=match.hitBursts??(match.hitBursts=[])
+  bursts.push({
+    x:target.x-direction*15,
+    feet:target.y+(match.flatArena?0:deckOffset(target.x)),
+    target:match.players.indexOf(target),direction,zone,move,
+    strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
+    blocked,knockout,age:0,duration:pause+.17
+  })
+  if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
 
 export function tick(match, commands, dt) {
@@ -280,7 +298,7 @@ export function tick(match, commands, dt) {
       state = 'slide'
       if (!p.slideHit && Math.abs(p.x-other.x) < 77 && Math.abs(p.y-other.y) < 45) {
         p.slideHit = true
-        hits.push({target:other,damage:6,zone:'low',direction:p.facing})
+        hits.push({target:other,damage:6,zone:'low',direction:p.facing,chainMove:'slide'})
       }
     }
     else if (braidSpecial && p.y < FLOOR && p.energy>=20) {
@@ -292,7 +310,7 @@ export function tick(match, commands, dt) {
     }
     else if (braidSpecial && p.y===FLOOR) {
       p.swing=STRIKES.braid.duration
-      p.strike={target:other,direction:p.facing,stats:STRIKES.braid}
+      p.strike={target:other,direction:p.facing,stats:STRIKES.braid,move:'braid',beat:0}
       state='melee-braid'
     }
     else if (eyeSpecial && p.energy>=PROJECTILE_COST) {
@@ -482,6 +500,7 @@ export function tick(match, commands, dt) {
       target.facing = -direction
       target.block = .2
       setPose(target, input.down ? 'guard-low' : 'guard-high')
+      if(chainMove)impactFeedback(match,target,direction,zone,chainMove,damage,true)
       continue
     }
     const dealt=Math.min(target.hp,juggling?Math.max(1,Math.round(damage*(1-.18*(target.juggleHits??0)))):damage)
@@ -499,6 +518,8 @@ export function tick(match, commands, dt) {
     target.chainBufferTime=0
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    target.meleeImpact=Boolean(chainMove)
+    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage)
     // Audio-only events, emitted after confirmed, unblocked damage.
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})

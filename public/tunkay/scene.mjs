@@ -1,6 +1,6 @@
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
-import { SPRITE_CELL, fighterSpriteScale } from './fighter-scale.mjs'
+import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
@@ -145,7 +145,7 @@ export function warmBattleArt(arena,fighters){
   else bridgeBackdrop ??=picture('./arena.webp')
 }
 
-export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false) {
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false) {
   if(compact)warmMobileChargeFrame()
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
@@ -174,7 +174,9 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     backdrop,hasBackdrop,artX,artY,w,h,compact}
   drawArenaLayers(ctx,layers.behind,frame)
   ctx.save()
-  ctx.translate(width/2,anchorY)
+  const freshImpact=(match.hitBursts??[]).reduce((max,b)=>Math.max(max,b.age<.13?b.strength*(1-b.age/.13):0),0)
+  const shake=reducedMotion?0:Math.min(3.5,height*.006)*freshImpact
+  ctx.translate(width/2+Math.sin(elapsed*118)*shake,anchorY+Math.cos(elapsed*91)*shake*.55)
   ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
   for(const [i,p] of match.players.entries()){
@@ -237,9 +239,54 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
+  for(const burst of match.hitBursts??[])drawContactSpark(ctx,burst,match,compact,reducedMotion)
   ctx.restore()
   drawArenaLayers(ctx,layers.front,frame)
   if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
+}
+
+// Small, localized silver-white contact effects; all fighters keep their original poses.
+function drawContactSpark(ctx,b,match,compact,reducedMotion){
+  const t=Math.min(1,b.age/b.duration)
+  const fade=(1-t)**1.6
+  const id=match.fighters?.[b.target]
+  const h=fighterStandingHeight(id)
+  const y=b.feet-h*(b.zone==='face'?.86:b.zone==='low'?.23:.56)
+  const radius=9+b.strength*13
+  const upward=b.move==='uppercut'
+  ctx.save()
+  ctx.translate(b.x,y)
+  ctx.globalCompositeOperation='lighter'
+  const glow=ctx.createRadialGradient(0,0,0,0,0,radius*(1+t*.7))
+  glow.addColorStop(0,'rgba(255,255,255,.82)')
+  glow.addColorStop(.28,'rgba(225,241,255,.38)')
+  glow.addColorStop(1,'rgba(200,225,245,0)')
+  ctx.globalAlpha=fade*(reducedMotion?.45:.85)
+  ctx.fillStyle=glow
+  ctx.fillRect(-radius*2,-radius*2,radius*4,radius*4)
+  if(!reducedMotion){
+    ctx.globalAlpha=fade*.7
+    ctx.strokeStyle='#ecf5ff'
+    ctx.lineWidth=1.1
+    ctx.beginPath()
+    ctx.ellipse(b.direction*t*8,upward?-t*14:0,radius*(.6+t*1.4),radius*(.42+t),upward?-.6*b.direction:0,0,Math.PI*2)
+    ctx.stroke()
+    const count=compact?5:9
+    for(let i=0;i<count;i++){
+      const angle=(i/count-.5)*2.5
+      const dx=Math.cos(angle)*b.direction
+      const dy=Math.sin(angle)-(upward?.9:0)
+      const distance=radius*(.24+t*(1.1+(i%3)*.25))
+      ctx.globalAlpha=fade*(.48+(i%3)*.14)
+      ctx.strokeStyle=i%3===0?'#fff':'#c7dbe9'
+      ctx.lineWidth=i%3===0?1.6:.9
+      ctx.beginPath()
+      ctx.moveTo(dx*distance,dy*distance)
+      ctx.lineTo(dx*(distance+radius*.42*(1-t)),dy*(distance+radius*.42*(1-t)))
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
 }
 
 const arenaLayers = {
@@ -520,7 +567,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     if(p.state==='melee-braid')drawBraid(ctx,p.x,p.y+offset,p.facing,p.frame)
     if(p.portal)drawBraid(ctx,p.x,feetY,p.facing,p.frame,p.portal)
   }else if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
-  if (p.state.startsWith('hurt') && p.frame<.14) {
+  if (p.state.startsWith('hurt') && p.frame<.14 && !p.meleeImpact) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
     ctx.strokeStyle='#e0f3ff'

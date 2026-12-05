@@ -31,6 +31,7 @@ roundVoice.volume=.9
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
 let liveRematch=0, endEffect=0
+let frozenPadInput=null
 const controlMode=$('control-mode')
 const controlHost=document.querySelector('main')
 const rumbleOption=$('rumble')
@@ -539,6 +540,8 @@ $('versus-back').onclick=()=>{
 }
 function startRound() {
   $('result').hidden=true
+  match.hitStop=0
+  match.hitBursts=[]
   Object.assign(camera,makeCamera())
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
@@ -634,7 +637,7 @@ function stopCharge(index){
   fighterAudio[index].charge.pause()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCharge()})
-function clear(){keys.clear();pressed.clear();resetStick();stopCharge()}
+function clear(){keys.clear();pressed.clear();frozenPadInput=null;resetStick();stopCharge()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
 addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
 addEventListener('keyup',e=>input(actions[e.code],false))
@@ -714,7 +717,9 @@ function loop(now){
   if(!shouldRun())return
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
+  let preserveInput=false
   if(!paused&&!document.hidden){
+    match.hitBursts=(match.hitBursts??[]).filter(burst=>(burst.age+=dt)<burst.duration)
     elapsed+=dt
     updateMusicMix()
     const beat=Math.floor((elapsed+1.15)/12)
@@ -743,6 +748,18 @@ function loop(now){
         roundVoice.pause()
         void announceResult(match,['fight'])
       }
+    }else if(match.hitStop>0){
+      // Freeze the combat clock, physics, poses and AI together. Keep input edges for combos.
+      match.hitStop=Math.max(0,match.hitStop-dt)
+      preserveInput=true
+      if(gamepadCommand){
+        frozenPadInput={
+          jump:Boolean(frozenPadInput?.jump||gamepadCommand.jump),
+          fire:Boolean(frozenPadInput?.fire||gamepadCommand.fire),
+          attack:Boolean(frozenPadInput?.attack||gamepadCommand.attack),
+          strike:gamepadCommand.strike??frozenPadInput?.strike
+        }
+      }
     }else{
     if(displayGo>0){
       displayGo=Math.max(0,displayGo-dt)
@@ -757,11 +774,22 @@ function loop(now){
       move:stickX || (Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')))*(keys.has('walk')?.55:1),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),shortHop:pressed.has('short-hop'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
     }
+    const bufferedPad=gamepadCommand&&frozenPadInput?{
+      ...gamepadCommand,
+      jump:gamepadCommand.jump||frozenPadInput.jump,
+      fire:gamepadCommand.fire||frozenPadInput.fire,
+      attack:gamepadCommand.attack||frozenPadInput.attack,
+      strike:gamepadCommand.strike??frozenPadInput.strike
+    }:gamepadCommand
+    frozenPadInput=null
     const selected=controlMode.value==='live'
       ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena)
-      : gamepadCommand??human
+      : bufferedPad??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena)],dt)
     if(wasActive){
+      const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
+      if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
+      if(newBursts.length)nextDraw=0
       const projectileImpact=match.impacts>impacts
       const punchContacts=match.punchContacts??[]
       for(const contact of punchContacts)playPunchContact(contact)
@@ -801,7 +829,7 @@ function loop(now){
     }
   }
   }
-  pressed.clear()
+  if(!preserveInput)pressed.clear()
   for(const [i,p] of match.players.entries()){
     const hp=$('hp'+i),energy=$('energy'+i)
     if(hp.value!==p.hp)hp.value=p.hp
@@ -833,7 +861,7 @@ function loop(now){
     resizeCanvas()
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
-      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact)
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact,reduceCameraMotion.matches)
     }
     lastDraw=now
     nextDraw=compact?Math.max(now,nextDraw+1000/30)-1:now

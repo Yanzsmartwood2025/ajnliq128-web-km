@@ -1,0 +1,3 @@
+# Contact feedback — La Flama Blanca
+
+Preserve existing sprite sheets and damage/fall animations. Confirmed melee contact emits a world-space spark based on target height and hit zone, then freezes simulation (not audio or ambient rendering) for 40 ms light, 80 ms strong, 90 ms strong/spinning kick, 100 ms uppercut, 150 ms KO. Guard contact is 25 ms. Input edges survive the pause, so combo windows remain measured in simulation time. No new images. Reduced-motion preferences disable added shake and particles. Hit geometry, damage, existing recovery and projectiles are unchanged. Camera and effect timing need playtesting on phone and desktop.
