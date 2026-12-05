@@ -2,7 +2,7 @@ import {koContactFrame} from './ko-motion.mjs'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
@@ -40,13 +40,17 @@ export function warmNayla(){
 
 export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
-  const move=isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle'
+  const forwardFlip=firstJumpSomersault(p,'nayla')
+  const move=forwardFlip?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
   if(isTimedNormal(p.state))frame=strikeContactFrame(p.state.slice(6),p.frame)
   if(p.state==='melee-uppercut')frame=strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')frame=strikeContactFrame('low-spin',p.frame)
+  if(p.state==='guard-high'||p.state==='guard-low'){
+    frame=p.block>.09?2:p.block>0?3:p.frame<.055?0:1
+  }
   if(isKO)frame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   else if(p.state.endsWith('-down'))frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
@@ -61,12 +65,14 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
   if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
+  if(forwardFlip)frame=forwardFlip.frame
   const left=jumpFacing(p)<0
   const flipRow=left?SPRITE_CELL:0
   if(!image.complete||!image.naturalWidth){
     image=naylaSheet('idle')
     if(!image.complete||!image.naturalWidth)return
     frame=0
+    rotation=0
   }
   const charge=p.state==='charge'?Math.min(1,.22+p.frame*2.6):
     p.state==='charge-release'?Math.max(0,1-p.frame/.33)*(p.releasePose??0)/6:0

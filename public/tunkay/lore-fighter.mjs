@@ -1,6 +1,6 @@
 import {koContactFrame} from './ko-motion.mjs'
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, LANDING_MOVING_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, LANDING_MOVING_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
@@ -150,7 +150,8 @@ export function lorePose(player) {
 
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
   const {state,frame,vy,shortHop} = player
-  const detailState = state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state
+  const forwardFlip=firstJumpSomersault(player,'lore')
+  const detailState = forwardFlip?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
   const detail = Object.hasOwn(detailFiles, detailState) ? loreDetailAtlas(detailState) : null
   const detailReady = detail?.complete && detail.naturalWidth
   const cell=movementCell(player,round)
@@ -159,11 +160,12 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
   const image=detailReady?detail:directional?movement:loreAtlas()
   if(!image.complete||!image.naturalWidth)return
   let pose=directional?cell:lorePose(player)
-  let rotation=angle
+  let rotation=forwardFlip&&!detailReady?0:angle
   let lift=0
   if(detailReady){
     let column=0
-    if(state==='double-jump'){
+    if(forwardFlip) column=forwardFlip.frame
+    else if(state==='double-jump'){
       if(frame>=.42){
         column=3
         lift=18*Math.max(0,1-(frame-.42)/.16)
@@ -193,6 +195,12 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
   ctx.save()
   ctx.translate(player.x,feet-center-lift*scale.y)
   if(rotation)ctx.rotate(rotation)
+  // Lore's original guard has one authored pose. Add a brief planted recoil at contact.
+  if(state.startsWith('guard-')&&player.block>0){
+    ctx.translate(0,center)
+    ctx.rotate(-player.facing*.055*Math.min(1,player.block/.14))
+    ctx.translate(0,-center)
+  }
   if(!directional)ctx.scale(jumpFacing(player),1)
   ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,sourceCell,sourceCell,-width/2,-height/2,width,height)
   ctx.restore()

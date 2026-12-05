@@ -49,9 +49,9 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .rival .fighter-stats small{grid-column:1;grid-row:2}
 .meters{bottom:15%;left:21%;right:21%;pointer-events:none}
 .meters progress{width:31%}
-[data-control="gamepad"] .fight-controls,[data-control="live"] .fight-controls{display:none}
-[data-control="gamepad"] .meters,[data-control="live"] .meters{bottom:max(8%,env(safe-area-inset-bottom));left:18%;right:18%}
-[data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:36%}
+[data-control="cpu"] .fight-controls,[data-control="gamepad"] .fight-controls,[data-control="live"] .fight-controls{display:none}
+[data-control="cpu"] .meters,[data-control="gamepad"] .meters,[data-control="live"] .meters{bottom:max(8%,env(safe-area-inset-bottom));left:18%;right:18%}
+[data-control="cpu"] .meters progress,[data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:36%}
 #options{max-height:90dvh;overflow:auto}
 #pad-status:empty{display:none}
 

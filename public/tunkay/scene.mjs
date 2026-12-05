@@ -3,7 +3,7 @@ import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs'
-import {JUMP_PREP_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
@@ -253,14 +253,14 @@ function drawContactSpark(ctx,b,match,compact,reducedMotion){
   const id=match.fighters?.[b.target]
   const h=fighterStandingHeight(id)
   const y=b.feet-h*(b.zone==='face'?.86:b.zone==='low'?.23:.56)
-  const radius=9+b.strength*13
+  const radius=b.blocked?9+b.strength*9:9+b.strength*13
   const upward=b.move==='uppercut'
   ctx.save()
   ctx.translate(b.x,y)
   ctx.globalCompositeOperation='lighter'
   const glow=ctx.createRadialGradient(0,0,0,0,0,radius*(1+t*.7))
   glow.addColorStop(0,'rgba(255,255,255,.82)')
-  glow.addColorStop(.28,'rgba(225,241,255,.38)')
+  glow.addColorStop(.28,b.blocked?'rgba(141,189,239,.32)':'rgba(225,241,255,.38)')
   glow.addColorStop(1,'rgba(200,225,245,0)')
   ctx.globalAlpha=fade*(reducedMotion?.45:.85)
   ctx.fillStyle=glow
@@ -457,9 +457,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     }
   }
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
-  const rotation=p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
+  const forwardFlip=firstJumpSomersault(p,fighter)
+  const rotation=forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
-    : 0
+    : 0)
   if(fighter==='nayla'){
     drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation)
     return
@@ -480,7 +481,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const isAria=fighter==='aria'
 
   const phase=jumpPhase(p.vy,p.state==='short-hop')
-  const track=p.state==='jump' ? (isAria ? ariaJump : jozielJump)[phase]
+  const track=forwardFlip ? {stem:forwardFlip.stem,frames:[forwardFlip.frame]}
+    : p.state==='jump' ? (isAria ? ariaJump : jozielJump)[phase]
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const side=jumpFacing(p)<0?'left':'right'
@@ -491,6 +493,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const guarding=p.state.startsWith('guard-')
   const guardFrame=p.block>.085?2:p.block>0?3:p.frame<.065?0:1
   let clipFrame=frames[track.once ? Math.min(step,frames.length-1) : step%frames.length]
+  if(isAria&&guarding){
+    const braced=frames[frames.length-1]
+    clipFrame=p.block>.09?braced:p.state==='guard-low'&&p.frame>.06?frames[1]:frames[0]
+  }
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
@@ -546,7 +552,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
-  if(rotation){
+  if(rotation && ready){
     const pivotY=top+bodyHeight/2
     ctx.save()
     ctx.translate(p.x,pivotY)
@@ -555,7 +561,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,bodyHeight)
   else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
-  if(rotation)ctx.restore()
+  if(rotation && ready)ctx.restore()
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73

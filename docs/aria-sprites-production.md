@@ -23,7 +23,7 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 07. Agacharse y levantarse (Crouch).
 - [x] 08. Salto normal (Jump). Usa la flexión para preparar, la extensión para despegar y las rodillas recogidas cerca del punto alto.
 - [x] 09. Salto corto de combate (Short Hop).
-- [x] 10. Doble salto con voltereta (Double Jump).
+- [x] 10. Doble salto con voltereta (Double Jump). El primer salto hacia delante reutiliza las poses direccionales originales de esta voltereta; el salto vertical y el corto permanecen distintos.
 - [x] 11. Aterrizaje (Landing).
 
 ## Fase II · Ataques físicos

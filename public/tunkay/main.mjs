@@ -1,7 +1,7 @@
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
-import { createMatch, nextRound, tick, PROJECTILE_COST } from './combat.mjs'
+import { createMatch, nextRound, isFightFinished, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
@@ -38,6 +38,13 @@ let liveOpponent=createOpponent()
 let liveRematch=0, endEffect=0
 let frozenPadInput=null
 const controlMode=$('control-mode')
+const durationChoice=$('duration')
+let previousControl=controlMode.value, regularDuration=99, cpuDuration=60
+const bothCpu=()=>controlMode.value==='cpu'||controlMode.value==='live'
+durationChoice.addEventListener('change',()=>{
+  if(controlMode.value==='cpu')cpuDuration=Number(durationChoice.value)
+  else regularDuration=Number(durationChoice.value)
+})
 const controlHost=document.querySelector('main')
 const rumbleOption=$('rumble')
 rumbleOption.checked=true
@@ -53,7 +60,7 @@ function updateControlDisplay(){
   const status=mode==='gamepad'
     ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
-    : mode==='live'?'La IA controla a ambos luchadores elegidos.':''
+    : mode==='cpu'?'Exhibición: ambos luchadores son IA. Empate si la vida queda igual al agotarse el tiempo.':mode==='live'?'La IA controla a ambos luchadores elegidos.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
   $('rumble-setting').hidden=mode!=='gamepad'
 }
@@ -423,7 +430,7 @@ const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
 function prepareFight(){
-  const fight=createMatch(Number($('duration').value),selectedArena.value)
+  const fight=createMatch(Number(durationChoice.value),selectedArena.value,controlMode.value==='cpu')
   fight.fighters=[selectedFighter,selectedRival]
   fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
   return fight
@@ -759,6 +766,16 @@ $('choose-fighters').onclick=()=>{
   openRoster()
 }
 controlMode.onchange=()=>{
+  const changedExhibition=(previousControl==='cpu')!==(controlMode.value==='cpu')
+  previousControl=controlMode.value
+  if(changedExhibition){
+    const duration=controlMode.value==='cpu'?cpuDuration:regularDuration
+    durationChoice.querySelector('[data-value="'+duration+'"]').click()
+    if($('intro').hidden&&versusMenu.hidden&&selectedRival){
+      match=prepareFight()
+      startRound()
+    }
+  }
   clear()
   pad=null
   padIndex=null
@@ -844,10 +861,11 @@ function loop(now){
       strike:gamepadCommand.strike??frozenPadInput.strike
     }:gamepadCommand
     frozenPadInput=null
-    const selected=controlMode.value==='live'
-      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena)
+    const exhibition=controlMode.value==='cpu'
+    const selected=bothCpu()
+      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
       : bufferedPad??human
-    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena)],dt)
+    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
     if(wasActive){
       const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
       if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
@@ -886,7 +904,7 @@ function loop(now){
         else if(isMatchFinished()){
           const winner=(match.fighters??['joziel','black'])[match.result]
           if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
-          if(match.result===1&&controlMode.value!=='live')ids.push('you-lose')
+          if(match.result===1&&!bothCpu())ids.push('you-lose')
         }
         void announceResult(match,ids)
       }
@@ -909,7 +927,7 @@ function loop(now){
     const hp=$('hp'+i),energy=$('energy'+i)
     if(hp.value!==p.hp)hp.value=p.hp
     if(energy.value!==p.energy)energy.value=p.energy
-    setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(2-p.wins))
+    setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
   }
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
@@ -917,7 +935,7 @@ function loop(now){
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
-  setLabel($('round'),'Ronda '+match.round)
+  setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round)
   const finished=isMatchFinished()
   const hideResult=!finished || match.arena==='cloud' && endEffect<1
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
@@ -957,7 +975,7 @@ let lastDraw=0
 let nextDraw=0
 let resizeNeeded=true
 function isMatchFinished(){
-  return match.result!==null && match.players.some(p=>p.wins>=2)
+  return isFightFinished(match)
 }
 function shouldRun(){
   return !paused && !document.hidden && (controlMode.value==='live' || !isMatchFinished() || endIdle<1.6)
