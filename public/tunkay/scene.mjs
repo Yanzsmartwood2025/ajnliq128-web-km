@@ -1,3 +1,5 @@
+import {drawFightWear} from './fight-wear.mjs'
+import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
@@ -146,7 +148,7 @@ export function warmBattleArt(arena,fighters){
   else bridgeBackdrop ??=picture('./arena.webp')
 }
 
-export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false) {
+export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null) {
   if(compact)warmMobileChargeFrame()
   const cloud=match.arena==='cloud'
   const studio=match.arena==='studio'
@@ -180,11 +182,12 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.translate(width/2+Math.sin(elapsed*118)*shake,anchorY+Math.cos(elapsed*91)*shake*.55)
   ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
+  if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   for(const [i,p] of match.players.entries()){
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i])
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -199,7 +202,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i])
   }
   for(const p of match.players){
     if(!p.eyeStun)continue
@@ -437,7 +440,7 @@ const ariaJump=[
   {stem:'jump',frames:[2]},
   {stem:'jump',frames:[3]}
 ]
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -452,7 +455,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
       ctx.beginPath()
       ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
       ctx.fill()
-      ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,LOW_SPIN_CELL,LOW_SPIN_CELL,p.x-w/2,p.y+offset-scale.soleRow*scale.y,w,h)
+      const leftX=p.x-w/2, topY=p.y+offset-scale.soleRow*scale.y
+      ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,LOW_SPIN_CELL,LOW_SPIN_CELL,leftX,topY,w,h)
+      const marks=fighterWearOverlay(image,sx,sy,LOW_SPIN_CELL,wear,fighter,p.facing,false)
+      if(marks)ctx.drawImage(marks,leftX,topY,w,h)
       return
     }
   }
@@ -462,7 +468,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
     : 0)
   if(fighter==='nayla'){
-    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation)
+    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation,wear)
     return
   }
   const offset = flatArena ? 0 : deckOffset(p.x)
@@ -474,7 +480,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
     ctx.fill()
     if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
-    drawLore(ctx,p,feetY,costume,costumeFrame,rotation,round)
+    drawLore(ctx,p,feetY,costume,costumeFrame,rotation,round,wear)
     if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
     return
   }
@@ -561,6 +567,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,bodyHeight)
   else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
+  const marks=fighterWearOverlay(img,sx,sy,w,wear,fighter,side==='left'?-1:1,!forwardFlip&&p.state!=='double-jump')
+  if(marks)ctx.drawImage(marks,left,top,bodyWidth,bodyHeight)
   if(rotation && ready)ctx.restore()
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){

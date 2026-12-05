@@ -1,3 +1,4 @@
+import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, LANDING_MOVING_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
@@ -148,7 +149,7 @@ export function lorePose(player) {
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
 }
 
-export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
+export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null){
   const {state,frame,vy,shortHop} = player
   const forwardFlip=firstJumpSomersault(player,'lore')
   const detailState = forwardFlip?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
@@ -203,5 +204,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
   }
   if(!directional)ctx.scale(jumpFacing(player),1)
   ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,sourceCell,sourceCell,-width/2,-height/2,width,height)
+  const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,'lore',directional?jumpFacing(player):1,!forwardFlip&&state!=='double-jump')
+  if(marks)ctx.drawImage(marks,-width/2,-height/2,width,height)
   ctx.restore()
 }

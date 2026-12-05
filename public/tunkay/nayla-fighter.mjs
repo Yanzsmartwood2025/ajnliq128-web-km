@@ -1,3 +1,4 @@
+import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
@@ -38,7 +39,7 @@ export function warmNayla(){
   void loadFlyingBaqueta().catch(()=>{})
 }
 
-export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
+export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
   const forwardFlip=firstJumpSomersault(p,'nayla')
   const move=forwardFlip?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
@@ -86,6 +87,8 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0){
   ctx.translate(-center,-center)
   const sx=tile?0:frame*SPRITE_CELL,sy=tile?0:flipRow
   ctx.drawImage(tile??image,sx,sy,SPRITE_CELL,SPRITE_CELL,0,0,SPRITE_CELL,SPRITE_CELL)
+  const marks=fighterWearOverlay(image,frame*SPRITE_CELL,flipRow,SPRITE_CELL,wear,'nayla',left?-1:1,!forwardFlip&&p.state!=='double-jump')
+  if(marks)ctx.drawImage(marks,0,0,SPRITE_CELL,SPRITE_CELL)
   drawStowedBaquetas(ctx,move,frame,left)
   if(move==='stick-trick')drawBaquetaFlourish(ctx,p.frame*1000,left)
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')

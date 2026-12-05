@@ -1,3 +1,4 @@
+import {createFightWear,updateFightWear} from './fight-wear.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
@@ -46,6 +47,21 @@ durationChoice.addEventListener('change',()=>{
   else regularDuration=Number(durationChoice.value)
 })
 const controlHost=document.querySelector('main')
+const wearToggle=$('fight-wear')
+let showFightWear=true
+try{showFightWear=localStorage.getItem('tunkay-fight-wear')!=='off'}catch{}
+function updateWearLabel(){
+  wearToggle.setAttribute('aria-pressed',String(showFightWear))
+  wearToggle.textContent=showFightWear?'Marcas de combate activadas':'Marcas de combate desactivadas'
+}
+wearToggle.onclick=()=>{
+  showFightWear=!showFightWear
+  updateWearLabel()
+  try{localStorage.setItem('tunkay-fight-wear',showFightWear?'on':'off')}catch{}
+  resizeNeeded=true
+  syncActivity()
+}
+updateWearLabel()
 const rumbleOption=$('rumble')
 rumbleOption.checked=true
 rumbleOption.onclick=()=>{
@@ -607,7 +623,8 @@ $('versus-back').onclick=()=>{
   $('intro').hidden=false
   $('play').focus()
 }
-function startRound() {
+function startRound(previousWear = null) {
+  match.wear=previousWear??createFightWear()
   $('result').hidden=true
   match.hitStop=0
   match.hitBursts=[]
@@ -846,7 +863,7 @@ function loop(now){
     }
     const [p,rival]=match.players
     const wasActive=match.result===null
-    const before=match.players.map(({state,frame,hp})=>({state,frame,hp}))
+    const before=match.players.map(({state,frame,hp,x,y,vy,recovery,downed})=>({state,frame,hp,x,y,vy,recovery,downed}))
     const impacts=match.impacts
     const specialStrike=['heavy-punch','light-kick','heavy-kick'].find(action=>pressed.has(action))
     const human={
@@ -866,6 +883,7 @@ function loop(now){
       ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
       : bufferedPad??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
+    if(match.wear)updateFightWear(match.wear,match,before,dt)
     if(wasActive){
       const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
       if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
@@ -916,8 +934,9 @@ function loop(now){
     if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
+      const previousWear=match.roundReady&&!isMatchFinished()?match.wear:null
       match=nextRound(match)
-      startRound()
+      startRound(previousWear)
     }
   }
   }
@@ -954,7 +973,7 @@ function loop(now){
     resizeCanvas()
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
-      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact,reduceCameraMotion.matches)
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact,reduceCameraMotion.matches,showFightWear?match.wear:null)
     }
     lastDraw=now
     nextDraw=compact?Math.max(now,nextDraw+1000/30)-1:now
