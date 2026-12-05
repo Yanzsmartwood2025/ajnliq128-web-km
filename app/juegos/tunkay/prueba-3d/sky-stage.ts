@@ -24,7 +24,7 @@ function platformShell(rings:Array<[number,number]>) {
       points.push(x*4.68,y+edge*thickness,z*2.68)
       if(band<6)uv.push(x*.455+.5,z*.49+.5)
       else uv.push(x*.455+.5,.93-Math.min(.86,roll*.65)+z*.071)
-      const backRim = .62*T.MathUtils.smoothstep(radius,.67,.997)*T.MathUtils.smoothstep(-z,.13,.85)
+      const backRim = T.MathUtils.smoothstep(radius,.52,.965)*T.MathUtils.smoothstep(-z,.08,.64)
       const fade=(1-T.MathUtils.smoothstep(roll+edge*.52,.09,1.16))*(1-backRim)
       tint.push(1,1,1,fade)
     }
