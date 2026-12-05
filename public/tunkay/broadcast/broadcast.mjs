@@ -4,6 +4,9 @@ import { createFuegoLiveQueue, fallbackAudioPlan } from './fuego-live-events.mjs
 
 const program = document.querySelector('#program')
 const game = document.querySelector('#game')
+const studio = program.closest('.studio')
+const tools = document.querySelector('#studio-tools')
+const toolsToggle = tools.querySelector('summary')
 const controls = {
   enter: document.querySelector('#enter'),
   interval: document.querySelector('#toggle-break'),
@@ -17,7 +20,7 @@ const scenes = Object.fromEntries(['lobby','combat','interval'].map(name=>[name,
 const arenaSrc = '/tunkay/index.html'
 let loaded = false
 let pausedByStudio = null
-let showGameControls = false
+let showGameControls = true
 let resultObserver = null
 let breakDelay = 0
 let breakReturn = 0
@@ -145,7 +148,23 @@ function syncGameControls() {
   if (!doc.getElementById('fuego-clean-capture')) {
     const style = doc.createElement('style')
     style.id = 'fuego-clean-capture'
-    style.textContent = 'html.fuego-clean .fight-controls, html.fuego-clean .defense-buttons { visibility: hidden !important; }'
+    style.textContent = `
+      html.fuego-clean .fight-controls, html.fuego-clean .defense-buttons { visibility: hidden !important; }
+      @media (orientation: portrait) {
+        .intro, .versus-menu { inset: 0; width: 100%; height: 100%; transform: none; }
+        .intro .menu-board { width: min(94%, 660px); }
+        .intro .rotate-tip { display: none; }
+        .versus-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end;
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1.6fr); }
+        .versus-portrait { height: 100%; max-height: 34dvh; min-height: 0; }
+        .versus-portrait.contender { grid-area: 1 / 1; }
+        .versus-portrait.adversary { grid-area: 1 / 2; }
+        .versus-menu[data-step="fighter"] .versus-portrait.contender { grid-column: 1 / -1; }
+        .versus-center { grid-area: 2 / 1 / auto / -1; align-self: start; width: 100%;
+          max-height: 100%; padding-block-end: 42px; }
+        .fighter-grid { width: min(100%, 375px); }
+      }
+    `
     doc.head.append(style)
   }
   doc.documentElement.classList.toggle('fuego-clean',!showGameControls)
@@ -153,11 +172,11 @@ function syncGameControls() {
 
 function show(name, {afterMatch = false} = {}) {
   clearBreakTimers()
-  const from = program.dataset.scene
   if (name === 'interval') holdArena()
   if (name === 'lobby') holdArena()
   for (const [scene, el] of Object.entries(scenes)) el.hidden = scene !== name
-  program.dataset.scene = name
+  program.dataset.scene = studio.dataset.scene = name
+  tools.open = name !== 'combat'
   if (name === 'combat') requestAnimationFrame(() => {
     if (program.dataset.scene === 'combat') resumeArena()
   })
@@ -176,10 +195,16 @@ function show(name, {afterMatch = false} = {}) {
   controls.interval.setAttribute('aria-pressed', String(name === 'interval'))
   controls.interval.textContent = name === 'interval' ? 'Volver al combate' : 'Pausa'
   if (name === 'lobby') controls.enter.focus()
-  else if (from === 'lobby') document.getElementById('combat-title').focus()
   else if (name === 'interval') document.getElementById('break-title').focus()
-  else controls.interval.focus()
+  else game.focus({preventScroll:true})
 }
+
+controls.gameControls.setAttribute('aria-pressed', String(showGameControls))
+tools.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || program.dataset.scene !== 'combat' || !tools.open) return
+  tools.open = false
+  toolsToggle.focus()
+})
 
 controls.enter.addEventListener('click',()=>{
   if (!game.hasAttribute('src')) {

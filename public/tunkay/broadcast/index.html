@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0f">
   <title>EL FUEGO · La Flama Blanca</title>
-  <link rel="stylesheet" href="./broadcast.css?v=4">
+  <link rel="stylesheet" href="./broadcast.css?v=6">
   <link rel="stylesheet" href="./presenters.css?v=1">
 </head>
 <body>
   <a class="skip" href="#program">Saltar a la vista previa</a>
-  <main class="studio">
+  <main class="studio" data-scene="lobby">
     <div class="program-fit">
     <section class="program" id="program" aria-label="Vista previa vertical: El Fuego" data-scene="lobby">
       <div class="hero-art" aria-hidden="true"></div>
@@ -31,7 +31,7 @@
           <p class="fine">Formato vertical para directos</p>
         </div>
       </section>
-      <section class="scene combat" id="combat" aria-labelledby="combat-title" hidden>
+      <section class="scene combat" id="combat" aria-label="Tunkay · Arena vertical" hidden>
         <div class="rail"><span><b></b> TUNKAY / ARENA</span><span>9:16</span></div>
         <header class="fight-title">
           <div class="brand-mark" aria-hidden="true"><img src="./flama-blanca.webp" alt="" width="178" height="213"></div>
@@ -43,7 +43,7 @@
           <div class="arena-label"><span><b></b> Arena de combate</span><span>16:9</span></div>
           <div class="arena-window">
             <p class="loading" id="arena-loading" role="status">Preparando la arena…</p>
-            <iframe title="Tunkay · Arena y HUD del combate" id="game" allow="fullscreen 'none'" aria-describedby="arena-description"></iframe>
+            <iframe title="Tunkay · Arena y HUD del combate" id="game" allow="fullscreen 'none'" tabindex="0"></iframe>
           </div>
           <p class="live-caption" id="arena-description">HUD original · Combate completo</p>
           <div id="presenter-entry" class="presenter-panel" aria-label="Comentarios de Maia y Noa" aria-live="polite"></div>
@@ -69,6 +69,10 @@
       </section>
     </section>
     </div>
+    <details id="studio-tools" class="studio-tools" open>
+      <summary aria-label="Controles de la transmisión" title="Controles de la transmisión">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2" fill="#1b171d"/><circle cx="15" cy="16" r="2" fill="#1b171d"/></svg>
+      </summary>
     <nav class="operator" aria-label="Controles de la vista previa, fuera de la captura vertical">
       <button id="toggle-fullscreen" type="button" aria-pressed="false" aria-controls="program" hidden>Pantalla completa</button>
       <a href="/juegos/tunkay" target="_top">Vista horizontal</a>
@@ -78,10 +82,11 @@
       <button id="simulate-gift" type="button" hidden>Simular regalo</button>
       <button id="back-to-lobby" type="button" aria-controls="lobby" hidden>Portada</button>
     </nav>
+    </details>
     <p class="fullscreen-notice" id="fullscreen-notice" role="status" hidden></p>
     <noscript><p>Activa JavaScript para entrar a la vista de transmisión.</p></noscript>
   </main>
-  <script type="module" src="./broadcast.mjs?v=5"></script>
+  <script type="module" src="./broadcast.mjs?v=6"></script>
   <script type="module" src="./fullscreen.mjs?v=1"></script>
 </body>
 </html>

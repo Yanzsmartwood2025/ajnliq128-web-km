@@ -183,3 +183,100 @@ h1 span { color: #f3e6d8; }
   inline-size: min(100%, 56.25cqh);
   box-shadow: none;
 }
+
+/* The original game, not the broadcast graphics, owns the complete play area. */
+.studio-tools:not([open]) > .operator { display: none; }
+.studio:not([data-scene="combat"]) .studio-tools > summary { display: none; }
+.studio[data-scene="combat"] {
+  position: fixed;
+  inset: 0;
+  display: block;
+  padding: 0;
+  margin: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.studio[data-scene="combat"] .program-fit,
+.studio[data-scene="combat"] .program {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  box-shadow: none;
+}
+.studio[data-scene="combat"] .combat,
+.studio[data-scene="combat"] .capture,
+.studio[data-scene="combat"] .arena-window {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  margin: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+  border: 0;
+}
+.studio[data-scene="combat"] :is(.hero-art,.scan,.edge,.rail,.fight-title,.arena-label,.live-caption,.presenter-panel,.lower-third) {
+  display: none;
+}
+.studio[data-scene="combat"] .studio-tools {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 max(8px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.studio[data-scene="combat"] .studio-tools > summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline: auto;
+  border: 0;
+  color: #f4e4dc;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.studio-tools > summary::-webkit-details-marker { display: none; }
+.studio-tools > summary:focus-visible { outline: 2px solid #f8c797; outline-offset: -2px; }
+.studio-tools > summary svg {
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #1b171dd9;
+  box-shadow: 0 0 0 1px #ac8d78a3;
+}
+.studio[data-scene="combat"] .studio-tools .operator {
+  position: absolute;
+  inset: auto 0 50px;
+  inline-size: min(360px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 8px;
+  border: 1px solid #816451;
+  border-radius: 8px;
+  background: #151019f7;
+  pointer-events: auto;
+}
+.studio[data-scene="combat"] .fullscreen-notice {
+  position: absolute;
+  z-index: 6;
+  inset: auto 0 calc(max(8px, env(safe-area-inset-bottom)) + 45px);
+  pointer-events: none;
+  padding: 6px;
+  background: #151019ed;
+}
+.studio[data-scene="combat"]:has(.studio-tools[open]) .fullscreen-notice {
+  inset: max(8px, env(safe-area-inset-top)) 0 auto;
+}
+
+@media (min-width: 960px) and (orientation: landscape) {
+  .studio[data-scene="combat"] .program-fit {
+    inset: 0 auto 0 50%;
+    inline-size: min(100%, 56.25dvh);
+    translate: -50% 0;
+  }
+}
