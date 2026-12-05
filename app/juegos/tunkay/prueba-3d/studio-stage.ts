@@ -13,7 +13,6 @@ interface StudioBattleFrame {
 }
 
 const front = { yaw: 0, pitch: 0 }
-const radius = 7.8
 const photoSource = "/tunkay/nayla-studio.webp"
 const photoCut = 426 / 810
 
@@ -34,31 +33,24 @@ function stagePanel() {
   return g
 }
 
-function floorPanel() {
-  const g = new T.RingGeometry(0, radius, 64, 18)
-  g.rotateX(-Math.PI / 2)
-  const pos = g.getAttribute("position"), uv = g.getAttribute("uv")
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i)
-    const near = T.MathUtils.clamp((z + 5.84) / (radius + 5.84), 0, 1)
-    // Reproject only the clear floor pixels; no drums or other objects are duplicated.
-    const halfWidth = T.MathUtils.lerp(7.75, 10.9, near)
-    uv.setXY(i, T.MathUtils.clamp(.5 + pos.getX(i) / (2 * halfWidth), .015, .985),
-      (1 - photoCut) * (1 - Math.pow(near, .78)))
-  }
-  return g
-}
-
-function floorSurround() {
-  const g = new T.PlaneGeometry(45, 46, 20, 25)
-  g.rotateX(-Math.PI / 2)
-  g.translate(0,-.027,16.9)
-  const pos = g.getAttribute("position"), uv = g.getAttribute("uv")
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i), distance = Math.max(z + 5.84, 0)
-    const x = T.MathUtils.clamp(.5 + pos.getX(i) / (16 + distance * .45), .005, .995)
-    const v=(1-photoCut)*(1-Math.pow(T.MathUtils.clamp(distance/32,0,1),.65))
-    uv.setXY(i, x, v)
+// The studio is one flush wood floor from the rear wall past the fighters.
+// Use only the floor portion of the same photograph, with a single continuous
+// UV projection and no raised or colored line across the walking area.
+function studioFloor() {
+  const g=new T.PlaneGeometry(52,46,36,32)
+  g.rotateX(-Math.PI/2)
+  g.translate(0,0,17.16)
+  const pos=g.getAttribute("position"),uv=g.getAttribute("uv")
+  for(let i=0;i<pos.count;i++){
+    const distance=Math.max(0,pos.getZ(i)+5.84)
+    const near=T.MathUtils.clamp(distance/31,0,1)
+    const halfWidth=T.MathUtils.lerp(8.0,15,near)
+    const window=.5+pos.getX(i)/(2*halfWidth)
+    // Mirror only any texture overscan at the sides. This avoids stretched
+    // edge stripes and continues the wood into the outer sightlines.
+    const mirrored=1-Math.abs(((window%2)+2)%2-1)
+    const v=(1-photoCut)*(1-Math.pow(near,.72))
+    uv.setXY(i,T.MathUtils.clamp(mirrored,.005,.995),Math.max(.005,v))
   }
   return g
 }
@@ -85,11 +77,11 @@ export function createStudioStage(target: HTMLElement) {
 
   const photoMat = new T.MeshBasicMaterial({ color: "#272226", toneMapped: false, side: T.DoubleSide })
   const floorMat = new T.MeshBasicMaterial({ color: "#342922", toneMapped: false })
-  const apronMat = new T.MeshBasicMaterial({ color: "#332821", toneMapped: false })
   const architecturalMaterials:T.Material[]=[]
   scene.add(new T.Mesh(stagePanel(),photoMat))
-  scene.add(new T.Mesh(floorPanel(),floorMat))
-  scene.add(new T.Mesh(floorSurround(),apronMat))
+  const floorMesh=new T.Mesh(studioFloor(),floorMat)
+  floorMesh.name="studio-open-floor"
+  scene.add(floorMesh)
 
   const material=(color:string,glow?:string)=>{
     const m=new T.MeshStandardMaterial({color,roughness:.70,metalness:.13,emissive:glow??"#000000",emissiveIntensity:.32})
@@ -119,7 +111,7 @@ export function createStudioStage(target: HTMLElement) {
   const roofAt=(z:number)=>4.66+(z+5.8)*roofRise
   const slope=Math.hypot(1,roofRise)
   for(const z of [-3.8,.2,4.2,8.2]){
-    for(const [column,x] of [-10.5,-7.5,-4.5,-1.5,1.5,4.5,7.5,10.5].entries()){
+    for(const [column,x] of [-16.5,-13.5,-10.5,-7.5,-4.5,-1.5,1.5,4.5,7.5,10.5,13.5,16.5].entries()){
       box(column%2===0?roof:roofInsert,3.01,.12,4.01*slope,x,roofAt(z),z,roofTilt)
       box(frame,3.05,.085,.051,x,roofAt(z-1.98)-.09,z-1.98,roofTilt)
     }
@@ -153,7 +145,9 @@ export function createStudioStage(target: HTMLElement) {
     box(wood,9.6,.10,.30,side*10.7,.14,-5.69)
   }
   for(const side of [-1,1]){
-    const x=side*7.47
+    // Foreground pillars no longer sit between the camera and the fighters.
+    // Keep the architecture on the outer room perimeter.
+    const x=side*16.20
     box(frame,.31,4.87,13.3,x,2.42,1.81)
     // Finish the upper corners as well as the foreground sides.
     box(wood,.20,.12,13.1,x-side*.20,.12,1.82)
@@ -204,18 +198,6 @@ export function createStudioStage(target: HTMLElement) {
     const glow=new T.Mesh(new T.PlaneGeometry(w,long),reflectionMat)
     glow.rotation.x=-Math.PI/2;glow.position.set(x,.023,z);scene.add(glow)
   }
-  const rim = new T.MeshStandardMaterial({ color: "#292125", roughness: .57, metalness: .29 })
-  const edge = new T.MeshStandardMaterial({ color: "#ae7957", roughness: .48, metalness: .45 })
-  for (const [r, tube, y, material] of [
-    [7.22, .018, .017, edge],
-    [7.71, .039, .019, rim],
-  ] as const) {
-    const m = new T.Mesh(new T.TorusGeometry(r, tube, 5, 80), material)
-    m.rotation.x = -Math.PI / 2
-    m.position.y = y
-    scene.add(m)
-  }
-
   let texture: T.Texture | undefined, disposed = false, raf = 0
   let layers:ReturnType<typeof splitStudioPhoto>=null
   let battleMode = false, bufferWidth = 0, bufferHeight = 0
@@ -279,8 +261,8 @@ export function createStudioStage(target: HTMLElement) {
     texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
     layers=splitStudioPhoto(loaded,scene,texture.anisotropy)
     renderer.domElement.dataset.studioLayers=layers?"original-cutouts":"original-photo"
-    for (const material of [photoMat, floorMat, apronMat]) {
-      material.color.set(material===apronMat?"#9c897a":"#ffffff")
+    for (const material of [photoMat, floorMat]) {
+      material.color.set("#ffffff")
       material.map=material===photoMat&&layers?layers.wall:texture
       material.needsUpdate = true
     }
@@ -332,7 +314,7 @@ export function createStudioStage(target: HTMLElement) {
       scene.traverse((item) => {
         if (item instanceof T.Mesh) item.geometry.dispose()
       })
-      for(const material of [photoMat,floorMat,apronMat,rim,edge,...architecturalMaterials,...(layers?.materials??[])])material.dispose()
+      for(const material of [photoMat,floorMat,...architecturalMaterials,...(layers?.materials??[])])material.dispose()
       layers?.textures.forEach(t=>t.dispose())
       texture?.dispose()
       renderer.dispose()
