@@ -43,15 +43,17 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .fighter-brand{align-items:start}
 .fighter-stats{min-width:0;flex:1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 8px}
 .fighter-stats progress{grid-column:1/-1;grid-row:1;margin-top:clamp(4px,1.6vmin,12px)}
-.fighter-stats small{font-size:clamp(10px,2.5vmin,16px)}
+
 .rival .fighter-stats{grid-template-columns:1fr auto}
 .rival .fighter-stats .black-wordmark{grid-column:2;grid-row:2}
-.rival .fighter-stats small{grid-column:1;grid-row:2}
-.meters{bottom:15%;left:21%;right:21%;pointer-events:none}
-.meters progress{width:31%}
+
+/* Match safe insets on both sides; retain each bar's pre-inset width. */
+.meters{--energy-inset:max(clamp(8px,2%,18px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));left:var(--energy-inset);right:var(--energy-inset);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);pointer-events:none}
+.meters progress{width:17.98vw}
+.fight-controls{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 [data-control="cpu"] .fight-controls,[data-control="gamepad"] .fight-controls,[data-control="live"] .fight-controls{display:none}
-[data-control="cpu"] .meters,[data-control="gamepad"] .meters,[data-control="live"] .meters{bottom:max(8%,env(safe-area-inset-bottom));left:18%;right:18%}
-[data-control="cpu"] .meters progress,[data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:36%}
+[data-control="cpu"] .meters,[data-control="gamepad"] .meters,[data-control="live"] .meters{bottom:max(8%,env(safe-area-inset-bottom))}
+[data-control="cpu"] .meters progress,[data-control="gamepad"] .meters progress,[data-control="live"] .meters progress{width:23.04vw}
 #options{max-height:90dvh;overflow:auto}
 #pad-status:empty{display:none}
 
@@ -219,3 +221,156 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #rounds button{min-width:40px}
 
 #arena:focus{outline:none}
+
+/* Keep the shared match format directly under the exhibition button. */
+#versus-rounds{margin:0;min-inline-size:0;justify-content:center;padding:3px 6px 5px}
+#versus-rounds:not([hidden]){display:flex}
+#versus-rounds button{min-width:clamp(29px,5.5vmin,38px);min-height:32px;padding:3px 5px}
+.versus-center{max-height:calc(100dvh - clamp(12px,4vmin,40px) * 2);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media(orientation:portrait){.versus-center{max-height:calc(100dvw - clamp(12px,4vmin,40px) * 2)}}
+
+
+/* One subtle slot per scheduled round. A filled light is a confirmed win. */
+.fighter-stats .round-markers {
+  grid-area:2 / 1 / 3 / -1; display:flex; gap:clamp(2px,.7vmin,5px);
+  align-items:center; width:100%; min-width:0; min-height:clamp(8px,2.6vmin,13px);
+  pointer-events:none;
+}
+.fighter-stats :is(.joziel-wordmark,.black-wordmark),
+.rival .fighter-stats :is(.joziel-wordmark,.black-wordmark) {grid-row:3}
+.rival .fighter-stats .round-markers {justify-content:flex-end}
+.round-marker {
+  width:clamp(4px,1.68vmin,9px); max-width:calc((100% - 14px)/6);
+  aspect-ratio:1; flex:0 1 auto; box-sizing:border-box; border-radius:50%;
+  border:1px solid #b8cedeaa; background:#07131fa3;
+}
+.round-marker[data-state="current"] {border-color:#edf7f4; border-width:1.5px}
+.round-marker[data-state="won"] {border-color:#faffec;background:#d9f7a9;box-shadow:0 0 5px #d9f7a9bd}
+.round-marker[data-state="lost"] {border-color:#91a5b16b;background:#17222bea}
+.round-marker[data-state="draw"] {border-color:#8c9caa70;background:linear-gradient(transparent 41%,#aebec4 41% 59%,transparent 59%),#17222bea}
+.round-marker[data-state="unplayed"] {border-color:#8da8b64f;background:#0b182170}
+@media (orientation:portrait) {
+  .fighter-stats .round-markers {padding-inline:clamp(3px,1.65vmin,8px)}
+}
+
+/* El Fuego: native progress remains the sole reading of life and energy. */
+.forge-gauge {
+  --gauge-rim: #658277;
+  --gauge-glint: #d2f9ce;
+  --gauge-fill: linear-gradient(#c8f8a0 0%,#95e37e 13%,#61c764 45%,#2eaa58 46%,#18633f 86%,#56bf76 100%);
+  --gauge-rail: linear-gradient(#060e12,#152b27 42%,#101719 63%,#05090e);
+  min-inline-size: 0;
+  position: relative;
+  display: block;
+  padding: 2px 4px;
+  background: linear-gradient(180deg,#b9cbbc 0%, var(--gauge-rim) 19%,#18272c 36% 65%,#648074 85%,#1d272b 100%);
+  clip-path: polygon(5px 0,100% 0,100% calc(100% - 4px),calc(100% - 5px) 100%,0 100%,0 4px);
+  box-shadow: inset 0 0 1px #fff;
+}
+.forge-gauge::after {
+  content: "";
+  position: absolute;
+  inset: 2px 4px;
+  pointer-events: none;
+  border-block: 1px solid #e1f5ff29;
+}
+.forge-gauge progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--gauge-height,12px);
+  overflow: hidden;
+  border: 0;
+  margin: 0;
+  background: var(--gauge-rail);
+  color: var(--gauge-glint);
+  border-radius: 0;
+}
+.meters .forge-gauge progress { width: 100%; }
+.forge-gauge progress::-webkit-progress-bar { background: var(--gauge-rail); }
+.forge-gauge progress::-webkit-progress-value { background: var(--gauge-fill); box-shadow: inset -1px 0 var(--gauge-glint); }
+.forge-gauge progress::-moz-progress-bar { background: var(--gauge-fill); box-shadow: inset -1px 0 var(--gauge-glint); }
+.forge-gauge--health { grid-area: 1 / 1 / 2 / -1; margin-top: clamp(4px,1.6vmin,12px); }
+.forge-gauge--energy {
+  --gauge-rim: #6f8fb6;
+  --gauge-glint: #dcfbff;
+  --gauge-rail: linear-gradient(#070e1b,#152744 46%,#101722 64%,#050912);
+  --gauge-fill: linear-gradient(#d7faff 0%,#9ce7ff 14%,#58c3ff 43%,#3388ec 44%,#2653ac 83%,#5495e1 100%);
+  --gauge-height: clamp(8px,2.35vmin,13px);
+  width: 17.98vw;
+}
+.forge-gauge--energy:last-child,
+.rival .forge-gauge--health { transform: scaleX(-1); }
+.forge-gauge--energy:first-child progress,
+.rival .forge-gauge--health progress { transform: none; }
+.forge-gauge--energy:last-child progress { transform: none; }
+[data-control="cpu"] .forge-gauge--energy,[data-control="gamepad"] .forge-gauge--energy,[data-control="live"] .forge-gauge--energy { width: 23.04vw; }
+.meters { bottom: calc(env(safe-area-inset-bottom,0px) + 3px); }
+.fight-controls { bottom: calc(env(safe-area-inset-bottom,0px) + 20px); }
+@media (forced-colors: active) {
+  .forge-gauge { border: 1px solid CanvasText; padding: 1px 3px; }
+  .forge-gauge progress { appearance: auto; }
+}
+
+/* Fitting HUD for the real portrait view without sacrificing gauge length to the portraits. */
+@media (orientation: portrait) {
+  html:has(#fuego-clean-capture) .hud {
+    inset-inline: max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    top: max(10px,env(safe-area-inset-top,0px));
+    gap: clamp(5px, 1.5vmin, 10px);
+    isolation: isolate;
+  }
+  html:has(#fuego-clean-capture) .hud::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: -12px -10px -12px;
+    background: linear-gradient(#060d18ae 0%,#0a10199c 42%,transparent 100%);
+  }
+  html:has(#fuego-clean-capture) .hud .fighter-brand {
+    display: grid;
+    grid-template-columns: minmax(40px,32%) minmax(0,1fr);
+    grid-template-rows: auto auto auto;
+    align-items: center;
+    gap: 2px 6px;
+  }
+  html:has(#fuego-clean-capture) .hud .rival .fighter-brand { grid-template-columns: minmax(0,1fr) minmax(40px,32%); }
+  html:has(#fuego-clean-capture) .hud .fighter-stats { display: contents; }
+  html:has(#fuego-clean-capture) .hud .forge-gauge--health { margin-top: 4px; --gauge-height: clamp(13px,3.9vmin,20px); }
+  html:has(#fuego-clean-capture) .hud .hud-portrait-stack { grid-area: 2 / 1 / 4; align-self: start; }
+  html:has(#fuego-clean-capture) .hud .rival .hud-portrait-stack { grid-column: 2; }
+  html:has(#fuego-clean-capture) .hud .fighter-portrait { width: 100%; height: clamp(41px,14.4vmin,77px); }
+  html:has(#fuego-clean-capture) .hud .round-markers {
+    grid-area: 2 / 2;
+    padding: 0;
+    min-height: 14px;
+    align-self: start;
+    gap: clamp(2px,.8vmin,5px);
+  }
+  html:has(#fuego-clean-capture) .hud .rival .round-markers { grid-area: 2 / 1; }
+  html:has(#fuego-clean-capture) .hud .round-marker { flex: 0 1 clamp(6px,2.05vmin,11px); max-width: none; transform: rotate(45deg); border-radius: 2px; }
+  html:has(#fuego-clean-capture) .hud .round-marker[data-state="draw"] { background: linear-gradient(135deg,#17222bea 42%,#aebec4 42% 58%,#17222bea 58%); }
+  html:has(#fuego-clean-capture) .hud .fighter-stats :is(.joziel-wordmark,.black-wordmark) {
+    grid-area: 3 / 2;
+    width: min(92px,100%);
+    height: clamp(25px,8vmin,43px);
+    align-content: center;
+    justify-self: start;
+  }
+  html:has(#fuego-clean-capture) .hud .rival .fighter-stats :is(.joziel-wordmark,.black-wordmark) { grid-column: 1; justify-self: end; }
+  html:has(#fuego-clean-capture) .hud .clock { min-width: 0; flex: 0 0 clamp(48px,14.5vmin,78px); }
+  html:has(#fuego-clean-capture) .clock button {
+    min-height: clamp(40px,12vmin,57px);
+    padding: 0;
+    border-block: 1px solid #b3c4c780;
+    border-radius: 10px 10px 13px 13px;
+    box-shadow: 0 3px 10px #0009, inset 0 -3px 8px #050a13ad;
+    background: linear-gradient(180deg,#2a46574f,#081421ca);
+  }
+  html:has(#fuego-clean-capture) .clock strong { font: 800 clamp(25px,8.4vmin,38px)/1 system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+  html:has(#fuego-clean-capture) .clock :is(.timer-flame,.timer-flame-still) { z-index: 2; opacity: .22; width: 125%; top: 38%; }
+  html:has(#fuego-clean-capture) .meters { bottom: calc(max(9px,env(safe-area-inset-bottom,0px)) + 2px); }
+  html:has(#fuego-clean-capture) .forge-gauge--energy { --gauge-height: clamp(10px,3.25vmin,17px); width: min(38vw,290px); }
+  html:has(#fuego-clean-capture) .fight-controls { bottom: calc(max(9px,env(safe-area-inset-bottom,0px)) + 25px); }
+}
