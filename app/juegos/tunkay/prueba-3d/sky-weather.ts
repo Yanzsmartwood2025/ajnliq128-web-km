@@ -41,6 +41,41 @@ function mistTexture(image?:CanvasImageSource, variant=0) {
   })
 }
 
+// Reuse bright and shadowed cloud detail from the original art, then feather
+// overlapping scallops. This mask leaves neither image edges nor a flat band.
+function skylinePuffTexture(image?:CanvasImageSource,variant=0){
+  return texture(256,128,g=>{
+    const shade=g.createLinearGradient(0,10,0,122)
+    shade.addColorStop(0,"#f9fdff");shade.addColorStop(.55,"#e2f2ff");shade.addColorStop(1,"#81a9ca")
+    g.fillStyle=shade;g.fillRect(0,0,256,128)
+    if(image){
+      const patches=[[277,350,325,155],[620,346,310,148],[1028,390,305,132]]
+      const [x,y,w,h]=patches[variant%patches.length]
+      g.globalAlpha=.47
+      g.drawImage(image,x,y,w,h,0,0,256,128)
+      g.globalAlpha=1
+    }
+    const mask=document.createElement("canvas")
+    mask.width=256;mask.height=128
+    const m=mask.getContext("2d")
+    if(!m)return
+    const lobes=[
+      [52,79,49,25],[76,64,45,32],[114,55,47,40],[152,66,47,31],
+      [185,59,49,29],[216,78,37,24],[124,83,94,26],
+    ]
+    for(const [i,[x,y,rx,ry]] of lobes.entries()){
+      m.save()
+      m.translate(x,y+Math.sin(i*2.5+variant)*9);m.scale(rx,ry)
+      const a=m.createRadialGradient(0,0,.12,0,0,1)
+      a.addColorStop(0,"#fff");a.addColorStop(.47,"#ffffffef")
+      a.addColorStop(.77,"#ffffff67");a.addColorStop(1,"#ffffff00")
+      m.fillStyle=a;m.fillRect(-1,-1,2,2);m.restore()
+    }
+    g.globalCompositeOperation="destination-in"
+    g.drawImage(mask,0,0)
+  })
+}
+
 function digitsTexture(offset:number) {
   return texture(64,512,g=>{
     g.font="600 34px monospace";g.textAlign="center";g.textBaseline="middle"
@@ -113,6 +148,12 @@ export function createSkyWeather(scene:T.Scene) {
       towers:[[-3.06,1.05],[3.64,.95]] },
   ] as const
   const buildings:Array<{x:number,pan:number,body:T.Group}>=[]
+  type Building=(typeof buildings)[number]
+  const crossingBanks:Array<{
+    building:Building,sprite:T.Sprite,dx:number,dy:number,dz:number,
+    w:number,h:number,variant:number,phase:number,drift:number,
+  }>=[]
+  let cityPuffs=[0,1,2].map(i=>skylinePuffTexture(undefined,i))
   const cityMaterials=cityTiers.map((tier)=>({
     front:new T.MeshBasicMaterial({color:tier.tint,opacity:tier.alpha,transparent:true,depthWrite:false,toneMapped:false}),
     flank:new T.MeshBasicMaterial({color:tier.tint,opacity:tier.alpha*.92,transparent:true,depthWrite:false,toneMapped:false}),
@@ -141,7 +182,34 @@ export function createSkyWeather(scene:T.Scene) {
         body.add(top)
       }
       rack.add(body)
-      buildings.push({x,pan:tier.pan,body})
+      const building={x,pan:tier.pan,body}
+      buildings.push(building)
+      // Pairs wrap a single bank around selected buildings in every depth tier.
+      // The rear lobe disappears into the silhouette; the drifting front lobes
+      // cross the windows at the same altitude and spill over the building edge.
+      const carriesCloud=tierIndex===2||tierIndex===1&&[1,2,3,4].includes(index)
+        ||tierIndex===0&&[3,5,7,9].includes(index)
+      if(carriesCloud){
+        const phase=index*1.37+tierIndex*2.1
+        const direction=x<=0?1:-1
+        const altitude=height*(.51+.09*(index%3)+(tierIndex===2?.16:0))
+        const widthCloud=tierIndex===2?2.48:tierIndex===1?1.76:1.28
+        const heightCloud=tierIndex===2?1.18:tierIndex===1?.89:.58
+        const puffs=[
+          {x:direction*width*.58,y:altitude+.08,z:-tier.depth*.9,w:widthCloud*1.10,h:heightCloud*.98,alpha:.62,order:tier.order-.31},
+          {x:-direction*width*.20,y:altitude-.04,z:tier.depth*.82,w:widthCloud,h:heightCloud,alpha:.97,order:tier.order+.30},
+          {x:direction*width*.46,y:altitude+.075,z:tier.depth*1.15,w:widthCloud*.65,h:heightCloud*.72,alpha:.91,order:tier.order+.35},
+        ]
+        for(const [j,p] of puffs.entries()){
+          const variant=(index+j+tierIndex)%3
+          const material=new T.SpriteMaterial({map:cityPuffs[variant],color:"#e8f4ff",
+            transparent:true,opacity:p.alpha,depthWrite:false,toneMapped:false})
+          const sprite=new T.Sprite(material)
+          sprite.renderOrder=p.order
+          scene.add(sprite)
+          crossingBanks.push({building,sprite,dx:p.x,dy:p.y,dz:p.z,w:p.w,h:p.h,variant,phase,drift:.13+tierIndex*.055})
+        }
+      }
     }
   }
   const codeTextures=Array.from({length:3},(_,i)=>digitsTexture(i))
@@ -171,6 +239,11 @@ export function createSkyWeather(scene:T.Scene) {
         for(const {sprite,plume} of clouds){sprite.material.map=next[plume];sprite.material.needsUpdate=true}
         mist.forEach(t=>t?.dispose());mist=next
       }
+      const nextCityPuffs=[0,1,2].map(i=>skylinePuffTexture(image,i))
+      if(nextCityPuffs.every(Boolean)){
+        for(const {sprite,variant} of crossingBanks){sprite.material.map=nextCityPuffs[variant];sprite.material.needsUpdate=true}
+        cityPuffs.forEach(t=>t?.dispose());cityPuffs=nextCityPuffs
+      }else nextCityPuffs.forEach(t=>t?.dispose())
       function baseFog(g:CanvasRenderingContext2D,w:number,h:number){
         g.globalCompositeOperation="destination-in"
         const fade=g.createLinearGradient(0,0,0,h)
@@ -198,6 +271,14 @@ export function createSkyWeather(scene:T.Scene) {
         b.body.position.x=b.x*(1-compact*(.09+b.pan*.36))+center*(1-b.pan)
         b.body.scale.x=1-compact*.11
       }
+      for(const c of crossingBanks){
+        const body=c.building.body
+        const wind=Math.sin(t*c.drift+c.phase)
+        const lift=Math.sin(t*c.drift*.67+c.phase*.73)*.065
+        c.sprite.position.set(body.position.x+c.dx*body.scale.x+wind*.27,
+          body.position.y+(c.dy+lift)*skylineHeight+Math.tan(SKY_BATTLE_PITCH)*c.dz,body.position.z+c.dz)
+        c.sprite.scale.set(c.w*body.scale.x,c.h*skylineHeight,1)
+      }
       for(const c of clouds) {
         c.sprite.position.set(c.x+Math.sin(c.phase+t*c.rate)*(.48+(c.z>0?.62:.36)),
           c.y+Math.sin(c.phase*.9+t*c.rate*.53)*.21,c.z)
@@ -208,6 +289,6 @@ export function createSkyWeather(scene:T.Scene) {
         c.sprite.material.opacity=staticFrame?c.opacity:c.opacity*Math.min(1,.24+cycle*5,.24+(1-cycle)*5)
       }
     },
-    releaseTextures(){mist.forEach(t=>t?.dispose());rackMaps.forEach(t=>t?.dispose());codeTextures.forEach(t=>t?.dispose())},
+    releaseTextures(){mist.forEach(t=>t?.dispose());cityPuffs.forEach(t=>t?.dispose());rackMaps.forEach(t=>t?.dispose());codeTextures.forEach(t=>t?.dispose())},
   }
 }
