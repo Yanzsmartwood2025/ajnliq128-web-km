@@ -1177,6 +1177,8 @@ function loop(now){
     }
     for(const beat of match.powerEvents??[]){
       if(beat.kind==='power-start'){
+        stopCharge()
+        stopDrumstickAudio()
         const cue=$('power-cue')
         cue.dataset.character=beat.character
         cue.textContent=powerNames[beat.character]??'Poder'
