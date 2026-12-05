@@ -211,8 +211,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .result-actions button,.result-actions #next{width:auto;min-height:clamp(33px,10vmin,46px);border:1px solid #d4e8f57d;background:#080e17b3;font-size:clamp(11px,3vmin,16px);color:#f7fbff;text-shadow:0 1px 3px #000}
 .result-actions button:hover,.result-actions #next:hover,.result-actions button:focus-visible{background:#0c1729e0;border-color:#ebf5ff}
 [data-finished="yes"] .fight-controls,[data-finished="yes"] .meters{visibility:hidden}
-#breaker-cue{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 clamp(15px,4vmin,28px)/1 system-ui,sans-serif;letter-spacing:.11em;color:#f7e0ad;text-shadow:0 2px 3px #141015,0 0 12px #000}
-#breaker-cue[data-side=rival]{color:#bef3ff}
 .fight-controls .defense-buttons{position:absolute;right:0;bottom:calc((clamp(44px,12.7vmin,73px) + 6px)*2 + 2px);gap:5px}
 .defense-buttons button{font-size:clamp(10px,2.8vmin,14px);min-height:clamp(28px,9vmin,42px);padding:3px 6px;background:#081724e3}
 #rounds button{min-width:40px}
@@ -270,7 +268,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .clock strong{font-size:clamp(23px,7vmin,44px)}
 .clock .timer-flame,.clock .timer-flame-still{width:clamp(62px,16vmin,116px);opacity:.42;top:42%}
 .hud #round{font:700 clamp(8px,2.15vmin,12px)/1.15 system-ui,sans-serif;text-shadow:0 1px 3px #01030a,0 0 6px #01030a;white-space:nowrap}
-#breaker-cue{top:calc(100% + 3px)}
 .round-pips{grid-row:3;grid-column:1;display:flex;align-items:center;gap:clamp(3px,.75vmin,6px);min-height:7px;padding:0 1px}
 .hud .rival .round-pips{flex-direction:row-reverse}
 .round-pips [data-state]{width:clamp(5px,1.6vmin,9px);height:clamp(5px,1.6vmin,9px);border:1px solid #afc3d4b7;border-radius:50%;background:#0a1521bb;box-shadow:0 1px 3px #02050b}
@@ -305,16 +302,12 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 }
 
 /* Combo counts belong to their HUD side, not to a fighter's changing position. */
-.combo-panel{position:absolute;z-index:2;top:clamp(78px,24dvh,170px);display:grid;gap:1px;pointer-events:none;min-inline-size:62px;padding:4px 10px 5px;color:#e9fbff;background:linear-gradient(90deg,#062338ed,#11263665 76%,transparent);border-inline-start:2px solid #a5eaff;border-radius:2px;filter:drop-shadow(0 2px 3px #001629b5);text-shadow:0 1px 2px #07111f}
-.combo-panel[hidden]{display:none}
-.combo-home{inset-inline-start:max(2%,env(safe-area-inset-left))}
-.combo-rival{inset-inline-end:max(2%,env(safe-area-inset-right));border-inline-start:0;border-inline-end:2px solid #ffe0a6;background:linear-gradient(270deg,#353026e8,#3025376e 76%,transparent);text-align:end;color:#fff0d4}
+.combo-panel{display:grid;gap:1px;color:#e9fbff;min-inline-size:62px}
 .combo-panel span{font:italic 850 clamp(11px,3.25vmin,20px)/1.03 system-ui,sans-serif;letter-spacing:.10em;white-space:nowrap}
 .combo-panel b{font-size:clamp(23px,6.5vmin,47px);font-variant-numeric:tabular-nums;letter-spacing:.015em}
 .combo-panel small{font:700 clamp(8px,2vmin,12px)/1.2 system-ui,sans-serif;letter-spacing:.10em;white-space:nowrap}
 [data-action=breaker][data-ready=breaker]{border-color:#e5bd7e;text-shadow:0 0 5px #ffce89}
 [data-action=breaker][data-ready=combo-breaker]{border-color:#a8f1ff;background:#103954;box-shadow:0 0 8px #8df0ff9c}
-#breaker-cue[data-kind=combo]{color:#d8fbff;text-shadow:0 2px 3px #080f1a,0 0 13px #2586bd}
 
 /* The first visible fight frame and the announcer both wait for the chosen 3D stage. */
 main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
@@ -323,10 +316,19 @@ main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
 .stage-loading-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .stage-loading-actions button{background:#0a1727;border-color:#527391;color:#e0ecff}
 
-#power-cue{position:absolute;z-index:3;top:155%;left:50%;transform:translateX(-50%);width:max-content;max-width:55vw;color:#f3f7ff;font:850 clamp(13px,3.5vmin,24px)/1.1 system-ui,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.07em;text-shadow:0 1px 4px #000,0 0 14px #1686ff;pointer-events:none}
-#power-cue[data-character=nayla]{color:#ffe7a4;text-shadow:0 1px 4px #000,0 0 12px #f5a747}
-#power-cue[data-character=aria]{color:#c5fffb;text-shadow:0 1px 4px #000,0 0 12px #13cbbd}
-#power-cue[data-character=lore]{color:#fff4f9;text-shadow:0 1px 4px #000,0 0 12px #f099bb}
 .fight-controls [data-action=power]{color:#c5d3e5;border-color:#60728b}
 .fight-controls [data-action=power][data-ready=energy]{color:#ffe3a0;border-color:#d3a756}
 .fight-controls [data-action=power][data-ready=yes]{background:#2c2058;border-color:#c7afff;color:#fff;box-shadow:0 0 11px #ae85f89e}
+/* Combat notices belong to the actor and stay against the current screen edge. */
+.fight-notices{position:absolute;z-index:2;top:max(clamp(76px,22dvh,156px),calc(env(safe-area-inset-top) + 61px));display:grid;gap:5px;max-width:min(42vw,250px);pointer-events:none}
+.fight-notices[data-side=left]{left:max(8px,env(safe-area-inset-left));justify-items:start}
+.fight-notices[data-side=right]{right:max(8px,env(safe-area-inset-right));justify-items:end;text-align:right}
+.fight-notice{--cue:#a5eaff;padding:4px 9px 5px;border-inline-start:2px solid var(--cue);border-radius:2px;background:linear-gradient(90deg,#061426f2,#112638b3 89%,#11263870);box-shadow:0 2px 5px #01061495;text-shadow:0 1px 2px #07111f}
+.fight-notices[data-side=right] .fight-notice{border-inline-start:0;border-inline-end:2px solid var(--cue);background:linear-gradient(270deg,#061426f2,#112638b3 89%,#11263870)}
+.defense-notice,.power-notice{font:850 clamp(10px,3vmin,20px)/1.13 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;overflow-wrap:normal}
+.defense-notice{--cue:#eccc95;color:#ffebbd}
+.defense-notice[data-kind=combo]{--cue:#75c9fb;color:#d8f6ff}
+.power-notice{--cue:#98c5ff;color:#f0f7ff}
+.power-notice[data-character=nayla]{--cue:#ffc671;color:#ffe7a4}
+.power-notice[data-character=aria]{--cue:#62dbc9;color:#c5fffb}
+.power-notice[data-character=lore]{--cue:#e6bbdd;color:#fff4f9}

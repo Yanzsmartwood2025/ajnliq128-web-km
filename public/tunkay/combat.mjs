@@ -1,3 +1,4 @@
+import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
 import {ariaPortalArc} from './aria-braid.mjs'
 import {POWER_COST,powerComboFor} from './power-combos.mjs'
 export {POWER_COST} from './power-combos.mjs'
@@ -283,7 +284,8 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
     kind,character,fighter,target,cue,direction,
     x:b.x,y:b.y+floorOffset-94,feet:b.y+floorOffset,
     sourceX:a.x,sourceY:a.y+(match.flatArena?0:deckOffset(a.x))-92,
-    damage,hit:damage>0,beat:sequence.step,index:meta.index??sequence.step,
+    damage,hit:damage>0,blocked:false,beat:sequence.step,index:meta.index??sequence.step,
+    contact:meta.contact??null,hitStop:meta.contact?.hitStop??0,
     duration:meta.duration??.34,
   }
   match.powerEvents.push(event)
@@ -309,7 +311,7 @@ function powerDamage(match,sequence,amount,final=false){
   return dealt
 }
 
-function confirmPower(match,attacker,target,recipe,direction){
+function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrated){
   const fighter=match.players.indexOf(attacker), victim=1-fighter
   if(match.powerSequence||attacker.energy<POWER_COST||attacker.hp<=0||
     target.hp<=0||attacker.y!==FLOOR||target.y!==FLOOR||target.downed)return false
@@ -317,6 +319,7 @@ function confirmPower(match,attacker,target,recipe,direction){
     character:match.fighters[fighter],fighter,target:victim,direction,
     time:0,total:recipe.total,step:0,pose:0,push:0,recipe
   }
+  const snapshot=poseSnapshot(attacker,target,FLOOR)
   clearForPower(attacker)
   clearForPower(target)
   attacker.energy-=POWER_COST
@@ -336,8 +339,13 @@ function confirmPower(match,attacker,target,recipe,direction){
   target.frame=0
   setPose(target,target.impactPose)
   const dealt=powerDamage(match,sequence,recipe.opening??5)
-  publishPower(match,sequence,'power-start','confirm',dealt)
-  match.hitStop=Math.max(match.hitStop??0,.08)
+  const contact=dealt>0?buildImpactContact({
+    source:attacker,target,character:sequence.character,defender:match.fighters[victim],
+    direction,move,zone,cue:'confirm',calibrated,snapshot,hitStop:.075,
+    deck:match.flatArena?undefined:deckOffset,
+  }):null
+  publishPower(match,sequence,'power-start','confirm',dealt,{contact})
+  if(contact)match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
   return true
 }
 
@@ -368,6 +376,7 @@ function advancePowerSequence(match,dt){
   while(sequence.step<recipe.beats.length&&recipe.beats[sequence.step].at<=sequence.time+1e-8){
     const beat=recipe.beats[sequence.step]
     const final=sequence.step===recipe.beats.length-1
+    const snapshot=poseSnapshot(a,b,FLOOR)
     sequence.step++
     if(beat.launch)b.vy=-beat.launch
     if(beat.actorLaunch)a.vy=-beat.actorLaunch
@@ -377,8 +386,20 @@ function advancePowerSequence(match,dt){
       sequence.push=Math.max(0,Math.min(sequence.push+push*13,(space-3)*13))
     }
     const dealt=powerDamage(match,sequence,beat.damage,final)
-    publishPower(match,sequence,'power-beat',beat.cue,dealt,beat)
-    if(beat.damage>0)freshImpact=true
+    const profile=dealt>0?powerImpactProfile(beat.cue,pose.state,beat.index):null
+    const contact=dealt>0?buildImpactContact({
+      source:a,target:b,character:sequence.character,defender:match.fighters[target],
+      direction,move:profile?.move??pose.state.replace(/^melee-/,''),cue:beat.cue,
+      zone:profile?.zone??'body',profile,snapshot,hitStop:profile?.pause??.043,
+      deck:match.flatArena?undefined:deckOffset,
+    }):null
+    publishPower(match,sequence,'power-beat',beat.cue,dealt,{...beat,contact})
+    if(contact){
+      match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
+      freshImpact=true
+      b.impactPose=match.fighters[target]==='aria'?(contact.zone==='face'?'hurt-heavy':'hurt-light')
+        :contact.zone==='face'?'hurt-face':'hurt-body'
+    }
   }
   setPose(b,b.y<FLOOR||b.vy<0?'air-hit':b.impactPose,dt)
   if(freshImpact)b.frame=0
@@ -404,20 +425,27 @@ function advancePowerSequence(match,dt){
 }
 
 // Contact feedback has no effect on damage, hit boxes or combo windows.
-export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,contact=null){
+export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,calibrated=null,snapshot=null){
   const knockout=!blocked&&target.hp<=0
   const pause=blocked?.025:knockout?.15:move==='uppercut'?.10:
     ['heavy-kick','air-kick','low-spin','spin'].includes(move)?.09:
     damage>=14?.08:.04
   match.hitStop=Math.max(match.hitStop??0,pause)
   const bursts=match.hitBursts??(match.hitBursts=[])
+  const targetIndex=match.players.indexOf(target),source=match.players[1-targetIndex]
+  const contact=buildImpactContact({
+    source,target,character:match.fighters?.[1-targetIndex],defender:match.fighters?.[targetIndex],
+    direction,kind:blocked?'block':'hit',zone,move,calibrated,hitStop:pause,
+    snapshot:snapshot??poseSnapshot(source,target,FLOOR),deck:match.flatArena?undefined:deckOffset,
+  })
   bursts.push({
     x:target.x-direction*15,
     feet:target.y+(match.flatArena?0:deckOffset(target.x)),
     target:match.players.indexOf(target),direction,zone,move,
     strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
     blocked,knockout,age:0,duration:pause+.17,
-    ...contact
+    contact,hitStop:pause,
+    ...calibrated
   })
   if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
@@ -965,6 +993,7 @@ export function tick(match, commands, dt) {
         (avoidingContact(target) && (chainMove!=='throw' || !target.evadeChord)) ||
         target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
+    const impactBefore=chainMove?poseSnapshot(attacker,target,FLOOR):null
     const lowGuard=input.down && (input.move * direction > .18 || Math.abs(input.move)<.18)
     const highGuard=!input.down && input.move * direction > .18
     const guarding = !unblockable && target.y === FLOOR && !target.hurt && !target.swing &&
@@ -980,11 +1009,11 @@ export function tick(match, commands, dt) {
       setPose(target, input.down ? 'guard-low' : 'guard-high')
       if(chainMove){
         if(match.showcaseMeter)target.energy=Math.min(100,target.energy+3)
-        impactFeedback(match,target,direction,zone,chainMove,damage,true,contact)
+        impactFeedback(match,target,direction,zone,chainMove,damage,true,contact,impactBefore)
       }
       continue
     }
-    if(powerSpec&&match.time>0&&!hits.some(hit=>hit.target===attacker)&&confirmPower(match,attacker,target,powerSpec,direction))return
+    if(powerSpec&&match.time>0&&!hits.some(hit=>hit.target===attacker)&&confirmPower(match,attacker,target,powerSpec,direction,chainMove,zone,contact))return
     const scaledDamage=juggling?damage*(1-.18*(target.juggleHits??0)):damage
     // A spectator exhibition gives both bots time to show their moves.
     // Keep the timing and the human/live damage rules intact.
@@ -1007,7 +1036,7 @@ export function tick(match, commands, dt) {
     target.hp -= dealt
     if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+4)
     target.meleeImpact=Boolean(chainMove)
-    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact)
+    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact,impactBefore)
     // Audio-only events, emitted after confirmed, unblocked damage.
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
