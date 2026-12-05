@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,isFightFinished,nextRound,tick,FLOOR,STRIKES,COMBO_BREAKER_COST} from '../public/tunkay/combat.mjs'
+import {createMatch,isFightFinished,nextRound,tick,canStartPower,FLOOR,STRIKES,COMBO_BREAKER_COST} from '../public/tunkay/combat.mjs'
 import {createOpponent} from '../public/tunkay/opponent.mjs'
 
 const wait={move:0}
@@ -173,4 +173,29 @@ test('two unscripted CPU opponents actually cross, reject a block, and escape a 
     const playerEvents=events.filter(e=>e.fighter===i)
     assert.ok(playerEvents.every((e,j)=>j===0||playerEvents[j-1].time-e.time>=.9))
   }
+})
+
+test('the exhibition meter and live CPU decisions reach all four powers without forced inputs',()=>{
+  const users=new Set(),sides=new Set()
+  let guardCount=0
+  for(const [seed,fighters] of [[1,['aria','joziel']],[2,['lore','nayla']],[8,['lore','nayla']]]){
+    const m=createMatch(60,'studio',true,1,true)
+    m.fighters=fighters
+    const bots=[createOpponent(randomFrom(seed)),createOpponent(randomFrom(seed+619))]
+    for(let step=0;step<6000&&!isFightFinished(m);step++){
+      if(m.hitStop>0){m.hitStop=Math.max(0,m.hitStop-dt);continue}
+      const commands=bots.map((cpu,i)=>cpu(m.players[1-i],m.players[i],dt,m.shots,i,
+        fighters[i],true,m.time,fighters[1-i],canStartPower(m,i),true))
+      tick(m,commands,dt)
+      for(const event of m.powerEvents??[])if(event.kind==='power-start'){
+        users.add(event.character)
+        sides.add(event.fighter)
+      }
+      for(const event of m.defenseEvents??[])if(event.type==='breaker')guardCount++
+    }
+    assert.equal(isFightFinished(m),true)
+  }
+  assert.deepEqual([...users].sort(),['aria','joziel','lore','nayla'])
+  assert.deepEqual([...sides].sort(),[0,1])
+  assert.ok(guardCount>0)
 })

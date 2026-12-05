@@ -232,3 +232,17 @@ test('combos outside legal reach, projectile-only stun, and insufficient energy 
   assert.equal(f.fighter.energy,100)
   assert.deepEqual(f.match.defenseEvents,[])
 })
+
+test('R3 fires one power command without repeating or triggering a normal strike',()=>{
+  const pad={buttons:Array.from({length:17},()=>({pressed:false})),axes:[0,0]}
+  pad.buttons[11].pressed=true
+  const first=readGamepad(pad)
+  assert.equal(first.command.power,true)
+  assert.equal(first.command.attack,false)
+  assert.equal(first.command.breaker,false)
+  assert.equal(readGamepad(pad,first.held).command.power,false)
+  pad.buttons[11].pressed=false
+  const released=readGamepad(pad,first.held)
+  pad.buttons[11].pressed=true
+  assert.equal(readGamepad(pad,released.held).command.power,true)
+})

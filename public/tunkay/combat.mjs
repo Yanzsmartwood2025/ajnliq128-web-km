@@ -1,3 +1,6 @@
+import {ariaPortalArc} from './aria-braid.mjs'
+import {POWER_COST,powerComboFor} from './power-combos.mjs'
+export {POWER_COST} from './power-combos.mjs'
 import {KO_SETTLE_TIME} from './ko-motion.mjs'
 import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs'
 import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
@@ -127,7 +130,7 @@ const avoidingContact = fighter => fighter.evadeTime > (fighter.evadeChord?ROLL_
 const crossing = fighter => fighter.evadeChord && avoidingContact(fighter) && fighter.evadeMove===fighter.evadeFacing
 
 function fighter(x, facing) {
-  return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, comboBreakerUsed: false, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
+  return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, comboBreakerUsed: false, powerCooldown: 0, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
 export const DEFAULT_MATCH_ROUNDS = 3
@@ -138,10 +141,10 @@ const ROUND_WINNER_STEP = 48
 const ROUND_RECOVERY_BEAT = .10
 const ROUND_PLANT_BEAT = .14
 
-export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = DEFAULT_MATCH_ROUNDS) {
+export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = DEFAULT_MATCH_ROUNDS, showcaseMeter = false) {
   const flatArena = arena !== 'bridge'
   const limit=Number.isInteger(roundLimit)?clamp(roundLimit,1,6):DEFAULT_MATCH_ROUNDS
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:Math.floor(limit/2)+1, time: seconds, round: 1, roundResults: [], result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, resetWalkAt: 0, resetSettle: 0, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, showcaseMeter:exhibition&&showcaseMeter, roundLimit:limit, winsToFinish:Math.floor(limit/2)+1, time: seconds, round: 1, roundResults: [], result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, resetWalkAt: 0, resetSettle: 0, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
 }
 
 function decidedAfterRound(match, winner=null){
@@ -164,7 +167,7 @@ export function matchChampion(match){
 }
 
 export function nextRound(match) {
-  const fresh = createMatch(match.seconds,match.arena,match.exhibition,match.roundLimit)
+  const fresh = createMatch(match.seconds,match.arena,match.exhibition,match.roundLimit,match.showcaseMeter)
   fresh.fighters = match.fighters
   fresh.costumes = match.costumes
   if (isFightFinished(match)) return fresh
@@ -235,6 +238,171 @@ function advanceRoundIntermission(match,dt){
   }
 }
 
+export function canStartPower(match,index){
+  const fighter=match.players?.[index], target=match.players?.[1-index]
+  const recipe=powerComboFor(match.fighters?.[index])
+  if(!recipe||!STRIKES[recipe.starter]||!fighter||!target||match.result!==null||match.ending>0||
+    match.powerSequence||match.time<=0||fighter.energy<POWER_COST||fighter.powerCooldown>0||
+    fighter.hp<=0||target.hp<=0||fighter.y!==FLOOR||target.y!==FLOOR||
+    fighter.downed||target.downed||fighter.hurt>0||fighter.block>0||fighter.swing>0||
+    fighter.evadeTime>0||fighter.breakerRecoil>0||fighter.breakerAction>0||fighter.slide>0||
+    fighter.portal||target.portal||fighter.state==='jump-prep')return false
+  const distance=Math.abs(target.x-fighter.x)
+  return distance>0&&distance<=recipe.reach
+}
+
+function clearForPower(p){
+  p.strike=null
+  p.swing=0
+  p.hurt=0
+  p.block=0
+  p.downed=false
+  p.recovery=0
+  p.knockback=0
+  p.fireBuffer=0
+  p.slide=0
+  p.slideBuffer=0
+  p.evadeTime=0
+  p.breakerAction=0
+  p.breakerRecoil=0
+  p.binaryShot=false
+  p.baquetaPending=false
+  p.eyeFlashPending=false
+  p.pursuitTime=0
+  p.pursuitAttack=null
+  p.portal=null
+  p.juggleHits=0
+  clearCancel(p)
+}
+
+function publishPower(match,sequence,kind,cue,damage,meta={}){
+  const {fighter,target,character,direction}=sequence
+  const a=match.players[fighter], b=match.players[target]
+  const floorOffset=match.flatArena?0:deckOffset(b.x)
+  const event={
+    kind,character,fighter,target,cue,direction,
+    x:b.x,y:b.y+floorOffset-94,feet:b.y+floorOffset,
+    sourceX:a.x,sourceY:a.y+(match.flatArena?0:deckOffset(a.x))-92,
+    damage,hit:damage>0,beat:sequence.step,index:meta.index??sequence.step,
+    duration:meta.duration??.34,
+  }
+  match.powerEvents.push(event)
+  if(kind!=='power-end'){
+    match.powerEffects.push({...event,age:0})
+    if(match.powerEffects.length>12)match.powerEffects.shift()
+  }
+}
+
+function powerDamage(match,sequence,amount,final=false){
+  const [p,q]=[match.players[sequence.fighter],match.players[sequence.target]]
+  if(!(amount>0))return 0
+  const scaled=Math.max(1,Math.round(amount*(match.exhibition?.34:1)))
+  // If it was enough to KO, preserve just the last point until the authored
+  // finisher connects: no defeated fighter gets hit after the result banner.
+  const dealt=Math.max(0,Math.min(scaled,q.hp-(final?0:1)))
+  q.hp-=dealt
+  if(dealt>0){
+    p.combo.hits++
+    p.combo.damage+=dealt
+    p.combo.age=0
+  }
+  return dealt
+}
+
+function confirmPower(match,attacker,target,recipe,direction){
+  const fighter=match.players.indexOf(attacker), victim=1-fighter
+  if(match.powerSequence||attacker.energy<POWER_COST||attacker.hp<=0||
+    target.hp<=0||attacker.y!==FLOOR||target.y!==FLOOR||target.downed)return false
+  const sequence=match.powerSequence={
+    character:match.fighters[fighter],fighter,target:victim,direction,
+    time:0,total:recipe.total,step:0,pose:0,push:0,recipe
+  }
+  clearForPower(attacker)
+  clearForPower(target)
+  attacker.energy-=POWER_COST
+  attacker.powerCooldown=1.35
+  attacker.combo={hits:0,damage:0,age:0}
+  attacker.facing=direction
+  target.facing=-direction
+  attacker.vy=0
+  target.vy=0
+  target.meleeImpact=true
+  target.impactPose=match.fighters[victim]==='aria'?'hurt-light':'hurt-body'
+  match.shots=[]
+  const pose=recipe.poses[0]
+  setPose(attacker,pose.state)
+  attacker.frame=pose.frame??0
+  attacker.chargePose=pose.chargePose??0
+  target.frame=0
+  setPose(target,target.impactPose)
+  const dealt=powerDamage(match,sequence,recipe.opening??5)
+  publishPower(match,sequence,'power-start','confirm',dealt)
+  match.hitStop=Math.max(match.hitStop??0,.08)
+  return true
+}
+
+function advancePowerSequence(match,dt){
+  const sequence=match.powerSequence
+  const {fighter,target,recipe,direction}=sequence
+  const [a,b]=[match.players[fighter],match.players[target]]
+  sequence.time=Math.min(sequence.total,sequence.time+dt)
+  // Move only from the authored impulses; a normal camera still follows
+  // both participants. There is no cinematic position or camera teleport.
+  for(const p of [a,b]){
+    p.vy=(p.vy??0)+1050*dt
+    p.y=Math.min(FLOOR,p.y+p.vy*dt)
+    if(p.y===FLOOR)p.vy=0
+  }
+  if(sequence.push>0){
+    const decayed=sequence.push*Math.exp(-dt*13)
+    const step=(sequence.push-decayed)/13
+    b.x=clamp(b.x+direction*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+    sequence.push=decayed
+  }
+  while(sequence.pose+1<recipe.poses.length&&recipe.poses[sequence.pose+1].at<=sequence.time+1e-8)sequence.pose++
+  const pose=recipe.poses[sequence.pose]
+  a.state=pose.state
+  a.frame=Math.max(0,(pose.frame??0)+(sequence.time-pose.at)*(pose.rate??1))
+  if(pose.chargePose!==undefined)a.chargePose=pose.chargePose
+  let freshImpact=false
+  while(sequence.step<recipe.beats.length&&recipe.beats[sequence.step].at<=sequence.time+1e-8){
+    const beat=recipe.beats[sequence.step]
+    const final=sequence.step===recipe.beats.length-1
+    sequence.step++
+    if(beat.launch)b.vy=-beat.launch
+    if(beat.actorLaunch)a.vy=-beat.actorLaunch
+    const push=beat.push??(beat.cue==='aria-binary-bomb'?25:0)
+    if(push>0){
+      const space=direction>0?WORLD_WIDTH-WALK_EDGE-b.x:b.x-WALK_EDGE
+      sequence.push=Math.max(0,Math.min(sequence.push+push*13,(space-3)*13))
+    }
+    const dealt=powerDamage(match,sequence,beat.damage,final)
+    publishPower(match,sequence,'power-beat',beat.cue,dealt,beat)
+    if(beat.damage>0)freshImpact=true
+  }
+  setPose(b,b.y<FLOOR||b.vy<0?'air-hit':b.impactPose,dt)
+  if(freshImpact)b.frame=0
+  a.combo.age=0
+  if(sequence.time+1e-8<sequence.total)return
+  match.powerSequence=null
+  // After the last authored beat, the ordinary game owns the landing / KO.
+  a.swing=.22
+  setPose(a,a.y<FLOOR?'double-jump':'ready')
+  b.downed=true
+  b.recovery=0
+  b.hurt=0
+  b.fall=b.y<FLOOR?'back':'front'
+  b.knockback=b.y<FLOOR?direction*76:0
+  b.finalKO=b.hp===0&&decidedAfterRound(match,fighter)
+  b.koLandedFromAir=false
+  setPose(b,b.y<FLOOR?'back-air':b.finalKO?'ko-fall':'front-fall')
+  publishPower(match,sequence,'power-end','release',0,{duration:0})
+  if(b.hp===0){
+    match.ending=Number.EPSILON
+    match.shots=[]
+  }
+}
+
 // Contact feedback has no effect on damage, hit boxes or combo windows.
 export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,contact=null){
   const knockout=!blocked&&target.hp<=0
@@ -257,6 +425,8 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
 export function tick(match, commands, dt) {
   match.punchContacts=[]
   match.defenseEvents=[]
+  match.powerEvents=[]
+  match.powerEffects=(match.powerEffects??[]).filter(effect=>(effect.age+=dt)<effect.duration)
   for(const p of match.players)p.combo.age+=dt
   match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
   if (match.result !== null) {
@@ -306,15 +476,19 @@ export function tick(match, commands, dt) {
     }
     return
   }
+  if(match.powerSequence){advancePowerSequence(match,dt);return}
   match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
   const hits = []
   const breakers = []
+  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i]):null)
   const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
   const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
+    const powerStarter=powerOpeners[i]
+    p.powerCooldown=Math.max(0,(p.powerCooldown??0)-dt)
     if(p.y===FLOOR && !p.downed)p.juggleHits=0
     const aria = match.fighters?.[i] === 'aria'
     const joziel = isJoziel(match.fighters?.[i])
@@ -398,8 +572,9 @@ export function tick(match, commands, dt) {
       const portal=p.portal
       portal.time=Math.min(.64,portal.time+dt)
       const t=portal.time/.64
-      p.x=portal.fromX+(portal.toX-portal.fromX)*(t*t*(3-2*t))
-      p.y=portal.fromY+(FLOOR-portal.fromY)*t-Math.sin(Math.PI*t)*105
+      const arc=ariaPortalArc(portal,FLOOR)
+      p.x=arc.x
+      p.y=arc.y
       if(t>=1){
         p.facing=other.x>=p.x?1:-1
         p.portal=null
@@ -501,7 +676,7 @@ export function tick(match, commands, dt) {
         match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
       }
       if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)+1e-8) {
-        const {powered, target, direction, stats, move} = p.strike
+        const {powered, target, direction, stats, move, powerSpec} = p.strike
         const beat=p.strike.beat
         const more=stats.beats && beat<stats.beats.length-1
         if(more)p.strike.beat++
@@ -516,7 +691,7 @@ export function tick(match, commands, dt) {
           Math.abs(p.y-target.y) < heightLimit && (!(stats.throw || stats.groundOnly) || target.y===FLOOR)) {
           const contact=powered?null:authoredMeleeContact(p,target,fighter,defender,move,direction,floorOffset)
           if(meleeOverlapsVertically(contact,target,defender,move,target.y+floorOffset(target.x),target.y<FLOOR))
-            hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move, contact})
+            hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw, linked:more, direction, chainMove:move, contact,powerSpec})
         }
       }
     }
@@ -543,6 +718,15 @@ export function tick(match, commands, dt) {
         p.slideHit = true
         hits.push({target:other,damage:6,zone:'low',direction:p.facing,chainMove:'slide'})
       }
+    }
+    else if(powerStarter){
+      const move=powerStarter.starter,stats=STRIKES[move]
+      p.facing=Math.sign(other.x-p.x)||p.facing
+      clearCancel(p)
+      p.swing=stats.duration
+      p.strike={target:other,direction:p.facing,stats,move,beat:0,powerSpec:powerStarter}
+      p.powerCooldown=.68
+      state='melee-'+move
     }
     else if (braidSpecial && p.y < FLOOR && p.energy>=20) {
       const dir=other.x>=p.x?1:-1
@@ -772,7 +956,7 @@ export function tick(match, commands, dt) {
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
@@ -794,9 +978,13 @@ export function tick(match, commands, dt) {
       target.block = .2
       target.blockedMelee=Boolean(chainMove)
       setPose(target, input.down ? 'guard-low' : 'guard-high')
-      if(chainMove)impactFeedback(match,target,direction,zone,chainMove,damage,true,contact)
+      if(chainMove){
+        if(match.showcaseMeter)target.energy=Math.min(100,target.energy+3)
+        impactFeedback(match,target,direction,zone,chainMove,damage,true,contact)
+      }
       continue
     }
+    if(powerSpec&&match.time>0&&!hits.some(hit=>hit.target===attacker)&&confirmPower(match,attacker,target,powerSpec,direction))return
     const scaledDamage=juggling?damage*(1-.18*(target.juggleHits??0)):damage
     // A spectator exhibition gives both bots time to show their moves.
     // Keep the timing and the human/live damage rules intact.
@@ -817,6 +1005,7 @@ export function tick(match, commands, dt) {
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+4)
     target.meleeImpact=Boolean(chainMove)
     if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact)
     // Audio-only events, emitted after confirmed, unblocked damage.

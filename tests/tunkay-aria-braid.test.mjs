@@ -75,3 +75,17 @@ test('the delayed curves preserve their resting shape and mirror motion without 
   const pinned = {x: 44, y: 9, time: .26}
   assert.deepEqual(ariaBraidCurve(root, -1, .26, pinned).at(-1), {x:44,y:9})
 })
+
+
+test('the braid swing travels continuously under its tether, and lands on the other side', async()=>{
+  const {ariaPortalArc}=await import('../public/tunkay/aria-braid.mjs')
+  for(const direction of [-1,1]){
+    const portal={fromX:450-direction*120,fromY:410,toX:450+direction*120}
+    const points=Array.from({length:65},(_,i)=>ariaPortalArc({...portal,time:i/100},500))
+    assert.deepEqual(points[0],{x:portal.fromX,y:410})
+    assert.deepEqual(points.at(-1),{x:portal.toX,y:500})
+    assert.equal(points[32].x,450)
+    assert.ok(points.every((v,i)=>v.y<=500&&(!i||direction*(v.x-points[i-1].x)>=0&&Math.abs(v.x-points[i-1].x)<10)))
+    assert.ok(points[32].y>points[18].y+10)
+  }
+})

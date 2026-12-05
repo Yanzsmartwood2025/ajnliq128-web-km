@@ -21,9 +21,9 @@ const tracks={
   'back-air':'air-hit','back-fall':'back-knockdown','back-down':'back-knockdown','back-rise':'back-recovery',
   intro:'intro',ready:'combat-ready',victory:'victory',
   charge:'energy-charge','charge-release':'energy-charge','eye-flash':'energy-charge',shoot:'drumstick-throw',
-  'idle-stick':'stick-trick','idle-hair':'hair-adjustment'
+  'idle-stick':'stick-trick','idle-hair':'hair-adjustment','power-drum-roll':'drumroll'
 }
-const loops={idle:5,walk:9,run:13,backwalk:10}
+const loops={idle:5,walk:9,run:13,backwalk:10,drumroll:24}
 const sheets=new Map()
 const spriteScale=fighterSpriteScale('nayla')
 

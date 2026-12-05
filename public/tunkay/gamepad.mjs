@@ -9,6 +9,7 @@ export function readGamepad(pad, previous = {}) {
     heavyPunch: down(4),
     lightKick: down(5),
     heavyKick: down(7),
+    power: down(11),
     pause: down(9)
   }
   const evadeHeld=held.attack&&held.lightKick
@@ -31,6 +32,7 @@ export function readGamepad(pad, previous = {}) {
       attack: !defensiveChord && (held.attack && !previous.attack || Boolean(strike)),
       evade,
       breaker,
+      power: held.power && !previous.power,
       strike,
       charge: down(3)
     }

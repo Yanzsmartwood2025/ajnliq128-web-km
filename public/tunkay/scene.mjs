@@ -1,4 +1,5 @@
 import { stageFrame } from './stage-depth.mjs?v=3'
+import {drawPowerVfx} from './power-vfx.mjs?v=super-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
@@ -195,6 +196,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
+  drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion})
   for(const [i,p] of match.players.entries()){
     if(cloud&&closing>0){
       ctx.save()
@@ -258,6 +260,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[])drawContactSpark(ctx,burst,match,compact,reducedMotion)
   for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)
+  drawPowerVfx(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
   ctx.restore()
   if (drawn3d) {
     depth.draw(ctx,arena3d,stage,'front')
