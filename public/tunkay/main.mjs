@@ -22,6 +22,11 @@ for (const group of document.querySelectorAll('.option-choices')) {
   })
 }
 const selectedArena=$('arena-choice')
+let preferredArena=null
+selectedArena.addEventListener('click',event=>{
+  const choice=event.target.closest('button[data-value]')
+  if(event.isTrusted&&choice)preferredArena=choice.dataset.value
+})
 let match=createMatch(), paused=true, last=0, elapsed=0
 let endIdle=0
 let opponent=createOpponent(), audio, cues={}
@@ -567,8 +572,8 @@ for(const button of fighterCards){
       return
     }
     selectedFighter=id
-    const arena=id==='aria'?'cloud':id==='nayla'?'studio':null
-    if(arena)selectedArena.querySelector('[data-value="'+arena+'"]').click()
+    const arena=preferredArena??(id==='aria'?'cloud':id==='nayla'?'studio':'bridge')
+    selectedArena.querySelector('[data-value="'+arena+'"]').click()
     versusMenu.dataset.step='rival'
     showVersus()
     $('select-heading').focus()
