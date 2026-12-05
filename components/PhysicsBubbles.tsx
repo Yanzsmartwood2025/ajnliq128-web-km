@@ -4,24 +4,28 @@ import React, { useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
 import { BubbleWrapper } from './BubbleWrapper'
 import { mediaUrl } from '@/lib/media-urls'
+import { WhiteFlameVideo } from './WhiteFlameVideo'
 
 type BubbleModule = 'ARIA' | 'JOZIEL' | 'NAYLA'
 
+type PhysicsModule = BubbleModule | 'FLAME'
 type BubblePosition = { x: number; y: number; angle: number }
 
 interface PhysicsBubblesProps {
   onSelectModule: (module: BubbleModule) => void
-  focusModule?: BubbleModule | null
+  onSelectFlame?: () => void
+  focusModule?: PhysicsModule | null
   interactive?: boolean
 }
 
-export default function PhysicsBubbles({ onSelectModule, focusModule = null, interactive = true }: PhysicsBubblesProps) {
+export default function PhysicsBubbles({ onSelectModule, onSelectFlame, focusModule = null, interactive = true }: PhysicsBubblesProps) {
   const sceneRef = useRef<HTMLDivElement>(null)
-  const focusModuleRef = useRef<BubbleModule | null>(focusModule)
-  const [positions, setPositions] = useState<Record<BubbleModule, BubblePosition>>({
+  const focusModuleRef = useRef<PhysicsModule | null>(focusModule)
+  const [positions, setPositions] = useState<Record<PhysicsModule, BubblePosition>>({
     ARIA: { x: -1000, y: -1000, angle: 0 },
     JOZIEL: { x: -1000, y: -1000, angle: 0 },
     NAYLA: { x: -1000, y: -1000, angle: 0 },
+    FLAME: { x: -1000, y: -1000, angle: 0 },
   })
   const [isReady, setIsReady] = useState(false)
   const clickPosRef = useRef<{ x: number; y: number; time: number } | null>(null)
@@ -39,14 +43,17 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
     const centerYRatio = isMobile ? 0.56 : 0.52
     const anchorSpread = radius * (isMobile ? 2.6 : 2.8)
     const naylaLift = radius * (isMobile ? 1.48 : 1.58)
-    const labels: BubbleModule[] = ['ARIA', 'JOZIEL', 'NAYLA']
+    const labels: PhysicsModule[] = onSelectFlame ? ['ARIA', 'JOZIEL', 'NAYLA', 'FLAME'] : ['ARIA', 'JOZIEL', 'NAYLA']
 
     const getAnchors = (width: number, height: number) => {
       const center = { x: width / 2, y: height * centerYRatio }
+      const spread = Math.min(anchorSpread, Math.max(radius * 1.15, width / 2 - radius - 12))
+      const flameDrop = Math.min(naylaLift, Math.max(radius * 1.12, height - center.y - radius - 12))
       return {
-        ARIA: { x: center.x - anchorSpread, y: center.y + radius * 0.22 },
-        JOZIEL: { x: center.x + anchorSpread, y: center.y + radius * 0.22 },
+        ARIA: { x: center.x - spread, y: center.y + radius * 0.22 },
+        JOZIEL: { x: center.x + spread, y: center.y + radius * 0.22 },
         NAYLA: { x: center.x, y: center.y - naylaLift },
+        FLAME: { x: center.x, y: center.y + flameDrop },
       }
     }
 
@@ -62,10 +69,11 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
       density: 0.005,
     }
 
-    const bodiesMap: Record<BubbleModule, Matter.Body> = {
+    const bodiesMap: Record<PhysicsModule, Matter.Body> = {
       ARIA: Matter.Bodies.circle(anchors.ARIA.x, anchors.ARIA.y, radius, { ...bodyOptions, label: 'ARIA' }),
       JOZIEL: Matter.Bodies.circle(anchors.JOZIEL.x, anchors.JOZIEL.y, radius, { ...bodyOptions, label: 'JOZIEL' }),
       NAYLA: Matter.Bodies.circle(anchors.NAYLA.x, anchors.NAYLA.y, radius, { ...bodyOptions, label: 'NAYLA' }),
+      FLAME: Matter.Bodies.circle(anchors.FLAME.x, anchors.FLAME.y, radius, { ...bodyOptions, label: 'FLAME' }),
     }
 
     const wallThickness = 1000
@@ -214,6 +222,7 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
           ARIA: { x: bodiesMap.ARIA.position.x, y: bodiesMap.ARIA.position.y, angle: bodiesMap.ARIA.angle },
           JOZIEL: { x: bodiesMap.JOZIEL.position.x, y: bodiesMap.JOZIEL.position.y, angle: bodiesMap.JOZIEL.angle },
           NAYLA: { x: bodiesMap.NAYLA.position.x, y: bodiesMap.NAYLA.position.y, angle: bodiesMap.NAYLA.angle },
+          FLAME: { x: bodiesMap.FLAME.position.x, y: bodiesMap.FLAME.position.y, angle: bodiesMap.FLAME.angle },
         })
       }
       animationFrame = window.requestAnimationFrame(update)
@@ -223,6 +232,7 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
       ARIA: { x: bodiesMap.ARIA.position.x, y: bodiesMap.ARIA.position.y, angle: 0 },
       JOZIEL: { x: bodiesMap.JOZIEL.position.x, y: bodiesMap.JOZIEL.position.y, angle: 0 },
       NAYLA: { x: bodiesMap.NAYLA.position.x, y: bodiesMap.NAYLA.position.y, angle: 0 },
+      FLAME: { x: bodiesMap.FLAME.position.x, y: bodiesMap.FLAME.position.y, angle: 0 },
     })
     setIsReady(true)
     animationFrame = window.requestAnimationFrame(update)
@@ -239,7 +249,7 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
       Matter.Composite.clear(engine.world, false, true)
       Matter.Engine.clear(engine)
     }
-  }, [interactive, onSelectModule])
+  }, [interactive, onSelectModule, onSelectFlame])
 
   const bubbleRadius = typeof window !== 'undefined' && window.innerWidth < 768 ? 40 : 60
 
@@ -251,7 +261,7 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
 
   return (
     <div ref={sceneRef} style={{ position: 'fixed', inset: 0, overflow: 'hidden', zIndex: 2 }}>
-      {isReady && (['ARIA', 'JOZIEL', 'NAYLA'] as BubbleModule[]).map(module => {
+      {isReady && ((onSelectFlame ? ['ARIA', 'JOZIEL', 'NAYLA', 'FLAME'] : ['ARIA', 'JOZIEL', 'NAYLA']) as PhysicsModule[]).map(module => {
         const pos = positions[module]
         return (
           <div
@@ -279,13 +289,16 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
               const { x, y, time } = clickPosRef.current
               const distance = Math.hypot(e.clientX - x, e.clientY - y)
               const duration = Date.now() - time
-              if (distance < 10 && duration < 300) onSelectModule(module)
+              if (distance < 10 && duration < 300) {
+                if (module === 'FLAME') onSelectFlame?.()
+                else onSelectModule(module)
+              }
               clickPosRef.current = null
             }}
           >
             <BubbleWrapper className="floating-bubble" simple={!interactive} style={{ width: '100%', height: '100%' }}>
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%' }}>
-                <img
+                {module === 'FLAME' ? <WhiteFlameVideo /> : <img
                   src={getLogoSrc(module)}
                   alt={`${module} logo`}
                   style={{
@@ -296,7 +309,7 @@ export default function PhysicsBubbles({ onSelectModule, focusModule = null, int
                     userSelect: 'none',
                     paddingBottom: module === 'JOZIEL' ? '12%' : '0',
                   }}
-                />
+                />}
               </div>
             </BubbleWrapper>
           </div>

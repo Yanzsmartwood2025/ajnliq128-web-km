@@ -8,12 +8,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BackgroundSettings } from './BackgroundSettings'
 import { mediaUrl } from '@/lib/media-urls'
 import { BubbleWrapper } from './BubbleWrapper'
+import { WhiteFlameVideo } from './WhiteFlameVideo'
 import { AuthForm } from './auth-form'
 import dynamic from 'next/dynamic'
 
 const PhysicsBubbles = dynamic(() => import('./PhysicsBubbles'), { ssr: false })
 
-type HomeModule = 'ARIA' | 'JOZIEL' | 'NAYLA'
+type HomeModule = 'ARIA' | 'JOZIEL' | 'NAYLA' | 'FLAME'
 
 export function FuegoHome() {
   const router = useRouter()
@@ -108,7 +109,7 @@ export function FuegoHome() {
     if (openingModule) return
     setOpeningModule(module)
     startNavigation(() => {
-      router.push(module === 'ARIA' ? '/aria' : module === 'JOZIEL' ? '/joziel' : '/nayla')
+      router.push(module === 'ARIA' ? '/aria' : module === 'JOZIEL' ? '/joziel' : module === 'NAYLA' ? '/nayla' : '/juegos/tunkay')
     })
   }, [router, openingModule])
 
@@ -116,6 +117,7 @@ export function FuegoHome() {
     router.prefetch('/aria')
     router.prefetch('/joziel')
     router.prefetch('/nayla')
+    router.prefetch('/juegos/tunkay')
   }, [router])
 
   const handleModuleSelect = useCallback((module: HomeModule) => {
@@ -123,6 +125,8 @@ export function FuegoHome() {
     if (selectedModule === module) enterModule(module)
     else setSelectedModule(module)
   }, [enterModule, openingModule, selectedModule])
+
+  const handleFlameSelect = useCallback(() => handleModuleSelect('FLAME'), [handleModuleSelect])
 
   const handleFocusedBubbleClick = useCallback((event: React.MouseEvent, module: HomeModule) => {
     event.stopPropagation()
@@ -357,17 +361,25 @@ export function FuegoHome() {
                 </BubbleWrapper>
               </motion.div>
             )}
+            {selectedModule === 'FLAME' && (
+              <motion.div
+                key="flame-focused"
+                className="floating-bubble-container"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ scale: 1.5, opacity: 1, x: 0, y: 0, zIndex: 10, marginLeft: 0, marginTop: 0 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                style={{ position: 'absolute' }}
+              >
+                <BubbleWrapper className="floating-bubble" loading={openingModule === 'FLAME' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'FLAME')}>
+                  <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '16%' }}><WhiteFlameVideo /></div>
+                </BubbleWrapper>
+              </motion.div>
+            )}
           </AnimatePresence>
 
-          {!selectedModule && <PhysicsBubbles onSelectModule={handleModuleSelect} />}
+          {!selectedModule && <PhysicsBubbles onSelectModule={handleModuleSelect} onSelectFlame={handleFlameSelect} />}
         </div>
       </section>
-      {!selectedModule && !splash && (
-        <a href="/juegos/tunkay" aria-label="Abrir Tunkay" className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center rounded-full border border-white/30 bg-black/80 px-3 py-1 text-xs text-white">
-          <video className="h-9 w-9 rounded-full object-cover" src="/tunkay/flame-mark.mp4" muted loop autoPlay playsInline aria-hidden="true" />
-          <span aria-hidden="true">● ● ●</span><span>Tunkay</span>
-        </a>
-      )}
     </main>
   )
 }
