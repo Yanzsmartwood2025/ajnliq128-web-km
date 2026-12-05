@@ -27,3 +27,13 @@ test('a grounded horizontal silhouette keeps clothing wear without placing a fac
   assert.equal(wearLevel(.58),3)
   assert.equal(wearLevel(100),4)
 })
+
+test('pale stylized faces can carry marks without counting brightly colored eyes as skin',()=>{
+  const p=empty()
+  square(p,19,9,24,45,[28,28,32,255])
+  square(p,22,16,14,10,[168,164,166,255])
+  square(p,29,15,10,4,[50,174,250,255])
+  const g=wearPoseGeometry(p,true)
+  assert.ok(g?.face)
+  assert.ok(g.face.y>=19)
+})

@@ -32,13 +32,16 @@ export function wearPoseGeometry(pixels,stylized=false) {
   let skinX=0,skinY=0,skinCount=0
   // Search for the face only in the upper silhouette of a standing/air pose.
   if(!laid){
-    const maxY=yAt(stylized?.41:.29)
+    const maxY=yAt(stylized?.45:.29)
     const center=xAt(stylized?.31:.22)
     const span=Math.max(4,Math.min(w*.28,h*.22))
     for(let y=yAt(.09);y<=maxY;y++)for(let x=left;x<=right;x++){
       if(Math.abs(x-center)>span)continue
       const i=(y*TILE+x)*4, r=pixels[i], g=pixels[i+1], b=pixels[i+2], a=pixels[i+3]
-      if(!solid(a)||r<77||r-g<5||r-b<9||r-g>64||g-b<-5)continue
+      const pale=stylized && Math.min(r,g,b)>80 &&
+        Math.max(r,g,b)-Math.min(r,g,b)<28 && b-r<12
+      const warm=r>=77 && r-g>=5 && r-b>=9 && r-g<=64 && g-b>=-5
+      if(!solid(a)||!(pale||warm))continue
       skinX+=x;skinY+=y;skinCount++
     }
   }
