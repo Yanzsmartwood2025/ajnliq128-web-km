@@ -214,7 +214,7 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
     binaryStreaks(ctx,pal,a*.69,{count:reducedMotion?2:4,run:28,phase:reducedMotion?0:t})
     return
   }
-  const braid=fx.cue==='aria-braid-snap'||fx.cue==='aria-braid-recoil',finisher=fx.cue==='aria-binary-bomb'
+  const braid=fx.cue==='aria-braid-snap'||fx.cue==='aria-braid-recoil'||fx.cue==='aria-braid-aerial',finisher=fx.cue==='aria-binary-bomb'
   const a=(1-t)**1.55*(reducedMotion?.52:1)
   const radius=finisher?21+10*ease(t):braid?17:12
   sphere(ctx,0,0,radius,pal,a*(finisher?.63:.37))
@@ -222,7 +222,7 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
   if(braid&&!reducedMotion)stroke(ctx,pal.mid,1.25,a*.54,c=>{c.moveTo(-17,8);c.quadraticCurveTo(-4,-13,15,-6)})
   const chargedStrike=ariaCharged(fx.variant)&&(braid||fx.cue==='aria-heavy-kick'||fx.cue==='aria-kick')
   if(chargedStrike&&!reducedMotion){
-    const arc=radius*(1.25+ease(t)*.54), down=fx.cue==='aria-braid-recoil'?1:-1
+    const arc=radius*(1.25+ease(t)*.54), down=fx.cue==='aria-braid-recoil'||fx.cue==='aria-braid-aerial'&&fx.index%2?1:-1
     stroke(ctx,pal.core,2.25,a*.77,c=>{c.moveTo(-arc,down*arc*.56);c.quadraticCurveTo(4,-down*arc*.76,arc,down*arc*.30)})
     stroke(ctx,pal.mid,.8,a*.60,c=>{c.moveTo(-arc*.80,down*arc*.72);c.quadraticCurveTo(10,-down*arc*.58,arc*.82,down*arc*.43)})
     embers(ctx,t,pal,compactBudget(budget),arc*1.45,false,down===1?9:5)
@@ -334,11 +334,11 @@ function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
   const alpha=(burst?(1-t)**1.25:(.56+.40*ease(t)))*(reducedMotion?.69:1)
   const width=(15+index*5)*(compact?.93:1)+(!reducedMotion&&burst?5*ease(t):0)
   const height=width*.35
-  if(!burst&&!reducedMotion){
+  if(!burst&&!reducedMotion&&fx.age<.24){
     const point=ariaPowerHands(match.players?.[fx.fighter],feetOffset,true)[0]
     const sx=point?.x??fx.sourceX,sy=point?.y??fx.sourceY
     if([sx,sy].every(Number.isFinite)){
-      const dx=x-sx,dy=y-sy,take=ease(Math.min(1,t*1.44))
+      const dx=x-sx,dy=y-sy,take=ease(Math.min(1,fx.age/.17))
       const route=q=>[sx+dx*q,sy+dy*q-23*4*q*(1-q)]
       const prev=route(Math.max(0,take-.21)),next=route(take)
       ctx.save()
@@ -375,6 +375,9 @@ function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
     ctx.fillText(String((i+index)%2),Math.cos(angle)*width*.94,Math.sin(angle)*height*1.27)
   }
   if(finale){
+    // The binary core remains legible inside the much larger expanding shell.
+    const expansion=reducedMotion?.58:ease(Math.min(1,t*2.65))
+    ariaForceShell(ctx,0,-26,38+56*expansion,58+44*expansion,(1-t)**1.45*.95,t,{compact,reducedMotion,front:false})
     if(!reducedMotion)ariaFinalSmoke(ctx,t,compact)
     ariaFinalBurst(ctx,t,pal,{compact,reducedMotion})
   }
@@ -459,6 +462,69 @@ export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=
   ctx.restore()
 }
 
+// A white pressure shell hugs the entire character. Paint underneath the
+// sprites and reserve its foreground layer for the narrow foot wave / edge.
+function ariaForceShell(ctx,x,y,w,h,amount,time,{compact,reducedMotion,front}){
+  if(amount<.012)return
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.globalCompositeOperation='screen'
+  if(!front){
+    ctx.save()
+    ctx.scale(1,h/w)
+    sphere(ctx,0,0,w*1.45,ARIA_WHITE,amount*(reducedMotion?.31:.58))
+    ctx.restore()
+    if(!reducedMotion){
+      const count=compact?15:21
+      for(let i=0;i<count;i++){
+        const side=i%2?1:-1
+        const spread=.28+(i%8)*.095
+        const progress=(time*2.1+i*.283)%1
+        const head=h*(.76-1.8*progress)
+        const x0=side*w*spread*(.72+.28*progress)
+        const trail=h*(.22+(i%4)*.095)
+        if(i%3===0){
+          stroke(ctx,'#e1e4f3',2.9,amount*.31*(1-progress),c=>{
+            c.moveTo(x0*.67,Math.min(h,head+trail));c.quadraticCurveTo(x0*.92,head+trail*.35,x0,head)
+          })
+        }
+        stroke(ctx,'#fff',i%3===0?1.4:.75,amount*.76*Math.sin(progress*Math.PI),c=>{
+          c.moveTo(x0*.67,Math.min(h,head+trail));c.quadraticCurveTo(x0*.92,head+trail*.35,x0,head)
+        })
+      }
+    }
+  }
+  if(front){
+    const scale=1+(reducedMotion?.14:ease(time)*.40)
+    stroke(ctx,'#f3f4ff',reducedMotion?1:2,amount*.73,c=>c.ellipse(0,h*.73,w*scale,w*.25,0,0,TAU))
+    if(!reducedMotion)stroke(ctx,'#d9dded',.83,amount*.59,c=>c.ellipse(0,h*.72,w*(scale+.18),w*.34,0,0,TAU))
+  }else{
+    const ripple=reducedMotion?0:Math.sin(time*TAU)*.07
+    for(const side of [-1,1]){
+      const arc=c=>{
+        c.moveTo(side*w*.52,h*.87)
+        c.bezierCurveTo(side*w*1.22,h*.43,side*w*(.96+ripple),-h*.53,side*w*.18,-h*1.12)
+      }
+      if(!reducedMotion)stroke(ctx,'#d3d8eb',6,amount*.20,arc)
+      stroke(ctx,'#fff',reducedMotion?1.15:2.15,amount*(reducedMotion?.57:.93),arc)
+    }
+  }
+  ctx.restore()
+}
+
+function ariaActorShell(ctx,match,compact,reducedMotion,feetOffset,front){
+  const events=match.powerEffects??[]
+  const windup=events.findLast(fx=>fx.cue==='aria-power-windup'&&fx.variant==='charged'&&fx.duration>.45)
+  const final=events.findLast(fx=>fx.cue==='aria-portal-burst'&&fx.variant==='charged'&&fx.index===2&&fx.hit)
+  const fx=final??windup, actor=match.players?.[fx?.fighter]
+  if(!actor||!fx||fx.age>=fx.duration)return
+  if(!final&&actor.state!=='aria-power-windup'&&!actor.strike?.powerSpec&&!match.powerSequence)return
+  const time=clamp(fx.age/fx.duration)
+  const force=final?(1-time)**1.42:Math.min(1,time/.42)*(1-Math.max(0,(time-.57)/.43)**1.45)
+  const feet=actor.y+(feetOffset?.(actor.x)??0)
+  ariaForceShell(ctx,actor.x,feet-79,final?64:53,final?100:93,force*(reducedMotion?.52:1),time,{front,compact,reducedMotion})
+}
+
 // One smooth light envelope, not repeated full-screen flashes. Behind fighters
 // and UI; reduced motion keeps a static wash without moving bands or particles.
 function drawAriaChargeSurge(ctx,fx,width,height,y,reduced,projection,actor){
@@ -471,6 +537,14 @@ function drawAriaChargeSurge(ctx,fx,width,height,y,reduced,projection,actor){
   const size=Math.hypot(width,height)
   const radius=size*(reduced?.52:.38+ease(t)*.46)
   ctx.save()
+  if(!reduced){
+    const contrast=ctx.createRadialGradient(x,y,radius*.15,x,y,radius*.78)
+    contrast.addColorStop(0,'rgba(9,12,28,0)')
+    contrast.addColorStop(1,'rgba(9,12,28,.72)')
+    ctx.globalAlpha=swell
+    ctx.fillStyle=contrast
+    ctx.fillRect(0,0,width,height)
+  }
   ctx.globalCompositeOperation='screen'
   ctx.globalAlpha=swell*(reduced?.35:.90)
   const wash=ctx.createRadialGradient(x,y,0,x,y,radius)
@@ -548,6 +622,7 @@ export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=
  * confirmed impact details are separate, short and local.
  */
 export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion=false,feetOffset=null}={}){
+  ariaActorShell(ctx,match,compact,reducedMotion,feetOffset,pass==='front')
   if(pass==='front')actorAccent(ctx,match,compact,reducedMotion,feetOffset)
   const budget=reducedMotion?3:compact?4:7
   const list=match.powerEffects??[]

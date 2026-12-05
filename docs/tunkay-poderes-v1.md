@@ -24,7 +24,7 @@ cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
 - **Simple, azul:** la pose y las dos manos iluminadas anuncian el primer golpe.
   Conserva el combo de seis contactos y el estallido de ceros y unos. Los
   impactos son puntuales y no usan rombos grandes.
-- **Cargado, blanco:** abre con el gesto completo de recarga y una oleada de luz blanca que abarca el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. El brillo blanco se sostiene durante la técnica.
+- **Cargado, blanco:** abre con el gesto completo de recarga y una campo de fuerza blanco, grito original y oleada de luz sobre el escenario. Alterna dos patadas y dos latigazos de trenza antes de la expulsión. La primera abertura sostiene al rival en el aire mientras la trenza marca seis impactos rápidos; la tercera amplía la descarga. El brillo blanco se sostiene durante la técnica.
   Conserva el combo e incorpora tres lanzamientos visibles
   después del remate. Cada portal de 0 y 1 se abre bajo el rival al descender:
   debe volver a elevarlo y alejarlo más que el anterior. El tercero abre una

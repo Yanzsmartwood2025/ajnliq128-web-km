@@ -15,6 +15,7 @@ const powerProfiles={
   'aria-jab':{limb:'fist',zone:'body',band:.60,pause:.032,move:'jab'},
   'aria-kick':{limb:'foot',zone:'body',band:.52,pause:.040,move:'light-kick'},
   'aria-heavy-kick':{limb:'foot',zone:'body',band:.65,pause:.054,move:'heavy-kick'},
+  'aria-braid-aerial':{limb:'braid',zone:'body',band:.59,pause:.013,origin:[28,123]},
   'aria-braid-recoil':{limb:'braid',zone:'low',band:.45,pause:.056,origin:[28,112]},
   'aria-punch':{limb:'fist',zone:'body',band:.64,pause:.050,move:'heavy-punch'},
   'aria-braid-snap':{limb:'braid',zone:'body',band:.67,pause:.062,origin:[28,123]},
@@ -73,6 +74,7 @@ export function buildImpactContact({
 export function powerImpactProfile(cue,pose,step){
   const profile=powerProfiles[cue]
   if(!profile)return null
+  if(cue==='aria-braid-aerial')return {...profile,band:step%2?.48:.67}
   if(cue==='sky-kick'&&pose==='melee-air-kick')return {...profile,move:'air-kick',pause:.063}
   if(cue==='baqueta-burst'&&step===2)return {...profile,pause:.069}
   return profile

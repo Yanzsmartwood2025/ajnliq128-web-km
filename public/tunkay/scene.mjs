@@ -1,9 +1,10 @@
+import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-white-surge-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-forcefield-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
-import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
+import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-forcefield-1'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
@@ -202,12 +203,16 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const sequence=match.powerSequence
   const lash=sequence?.variant==='charged'&&sequence.recipe.poses[sequence.pose]?.lash
   const lashTarget=lash?match.players[sequence.target]:null
+  const aerialLash=lash==='aerial'
+  const swingBeat=aerialLash?(sequence.time-ARIA_AERIAL_LASH_START)/ARIA_AERIAL_LASH_INTERVAL+.5:0
+  const pulse=aerialLash?swingBeat-Math.floor(swingBeat):0
+  const band=lash==='low'?.45:aerialLash?.575+Math.cos((swingBeat-.5)*Math.PI)*.095:.67
   for(const [i,p] of match.players.entries()){
     const whiteCharge=i===(sequence?.fighter??-1)&&sequence?.variant==='charged' ||
       p.state==='aria-power-windup'&&p.strike?.powerSpec?.chargeScreen===true
     const braidAim=lashTarget&&i===sequence.fighter ? {x:lashTarget.x-p.facing*8,
       y:lashTarget.y+(match.flatArena?0:deckOffset(lashTarget.x))-
-        fighterStandingHeight(match.fighters[sequence.target])*(lash==='low'?.45:.67),reducedMotion} : null
+        fighterStandingHeight(match.fighters[sequence.target])*band,reducedMotion,aerial:aerialLash,pulse} : null
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing

@@ -79,7 +79,8 @@ function braidJointOffset(joints, t) {
 
 export function ariaBraidCurve(root, dir, time, portal, lash) {
   const phase = clamp01((portal ? portal.time ?? time : time) / (portal ? .64 : .43))
-  const reach = smooth((phase - .09) / .23) * (1 - smooth((phase - .49) / .51))
+  const reach = lash?.aerial ? (.40+.60*Math.sin(Math.PI*clamp01(lash.pulse))**1.5) :
+    smooth((phase - .09) / .23) * (1 - smooth((phase - .49) / .51))
   const windup = smooth(phase / .17) * (1 - smooth((phase - .14) / .20))
   const {x, y} = root
   const endX = portal?.x ?? (lash ? x+(lash.x-x)*reach-dir*(12*windup+3)*(1-reach) : x + dir * (165 * reach - 12 * windup - 3))
@@ -164,7 +165,7 @@ export function drawAriaBraid(ctx, root, dir, time, portal, lash) {
   }
   if(lash && !lash.reducedMotion){
     // White energy chases the actual braid, not a disconnected slash overlay.
-    const travel=phase*2.9
+    const travel=lash.aerial?(.2+Math.sin(Math.PI*lash.pulse)*.8):phase*2.9
     ctx.strokeStyle='#fff'
     ctx.shadowColor='#fff'
     ctx.shadowBlur=7

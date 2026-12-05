@@ -109,3 +109,19 @@ test('only the confirmed charged presentation gets a full-view wash with reduced
   assert.ok(render('charged',false).some(c=>c[0]==='quadraticCurveTo'))
   assert.ok(render('charged',true).every(c=>c[0]!=='quadraticCurveTo'))
 })
+
+test('charged field is centered on Aria, with a reduced-motion shell but no streaming trails',()=>{
+  const actor={x:590,y:FLOOR,frame:.28,chargePose:5,state:'aria-power-windup'}
+  const effect={cue:'aria-power-windup',character:'aria',variant:'charged',fighter:0,age:.29,duration:.65}
+  const render=(variant,reducedMotion)=>{
+    const {ctx,calls}=canvas()
+    drawPowerVfx(ctx,{players:[actor],powerEffects:[{...effect,variant}]},{pass:'back',compact:true,reducedMotion,feetOffset:()=>5})
+    return calls
+  }
+  const reduced=render('charged',true),normal=render('charged',false)
+  assert.ok(normal.some(c=>c[0]==='translate'&&c[1]===590&&c[2]===FLOOR-74))
+  assert.ok(normal.some(c=>c[0]==='quadraticCurveTo'))
+  assert.ok(reduced.some(c=>c[0]==='bezierCurveTo'))
+  assert.ok(!reduced.some(c=>c[0]==='quadraticCurveTo'))
+  assert.ok(!render('simple',false).some(c=>c[0]==='bezierCurveTo'))
+})

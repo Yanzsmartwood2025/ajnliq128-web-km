@@ -270,7 +270,7 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       f.match.practiceAriaVariant=variant
       enter(f)
       assert.equal(f.a.energy,100-POWER_COST)
-      const samples=[]
+      const samples=[],aerial=[]
       for(let i=0;i<400&&f.match.powerSequence;i++){
         const priorX=f.b.x
         const priorY=f.b.y
@@ -281,6 +281,7 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
         for(const event of f.events.slice(eventCount)){
           if(event.cue==='aria-portal-cast')assert.equal(f.a.state,'shoot')
           if(event.cue==='aria-portal-burst')samples.push({event,vy:f.b.vy})
+          if(event.cue==='aria-braid-aerial')aerial.push({event,y:f.b.y,time:f.match.powerSequence.time})
         }
       }
       const casts=f.events.filter(e=>e.kind==='power-cast')
@@ -295,7 +296,7 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       }
       assert.deepEqual(damaging,[
         'confirm','aria-jab','aria-kick','aria-heavy-kick','aria-punch','aria-braid-snap',
-        'aria-braid-recoil','aria-binary-bomb','aria-portal-burst','aria-portal-burst','aria-portal-burst',
+        'aria-braid-recoil','aria-binary-bomb',...Array(6).fill('aria-braid-aerial'),'aria-portal-burst','aria-portal-burst','aria-portal-burst',
       ])
       assert.equal(f.b.hp,40,'more beats do not change total combo damage')
       const addedKick=f.events.find(e=>e.cue==='aria-heavy-kick')
@@ -316,6 +317,12 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
         assert.ok(vy<0)
         if(i>0)assert.ok(vy<samples[i-1].vy)
       }
+      assert.deepEqual(aerial.map(s=>s.event.index),[0,1,2,3,4,5])
+      assert.ok(aerial.every(s=>s.event.hit&&s.event.contact.targetAirborne&&s.event.contact.limb==='braid'&&s.y<FLOOR-30))
+      assert.ok(Math.max(...aerial.map(s=>s.y))-Math.min(...aerial.map(s=>s.y))<9,'the rival remains suspended between actual impacts')
+      assert.ok(aerial.at(-1).time-aerial[0].time<.40)
+      assert.ok(f.events.indexOf(aerial[0].event)>f.events.indexOf(casts[0]))
+      assert.ok(f.events.indexOf(aerial.at(-1).event)<f.events.indexOf(samples[0].event))
       const [x0,x1,x2]=samples.map(p=>p.event.portalX*direction)
       assert.ok(x1-x0>14&&x2-x1>x1-x0)
       assert.ok((f.b.x-samples[2].event.x)*direction>94,'the third blast sustains the much longer knockback')
