@@ -1,5 +1,5 @@
 import * as T from "three"
-import { createSkyWeather, SKY_BATTLE_PITCH, skyFloorPhoto } from "./sky-weather"
+import { SKY_DEPTH_PAN, createSkyWeather, SKY_BATTLE_PITCH, skyFloorPhoto } from "./sky-weather"
 
 type Orbit = { yaw:number, pitch:number }
 type BattleFrame = { width:number, height:number, scale:number, center:number, floor:number, time:number, reducedMotion?:boolean, atmosphere?:boolean }
@@ -56,6 +56,7 @@ export function createSkyStage(target:HTMLElement) {
   const scene = new T.Scene()
   scene.background = new T.Color("#7aa3c7")
   const camera = new T.PerspectiveCamera(34,1,.1,140)
+  camera.layers.enableAll()
   const battleCamera = new T.OrthographicCamera(-1,1,1,-1,.1,140)
   const canvas=renderer.domElement
   canvas.setAttribute("aria-hidden","true")
@@ -135,6 +136,7 @@ export function createSkyStage(target:HTMLElement) {
   distant.frustumCulled=false
   distant.visible=false
   distant.renderOrder=-10
+  distant.layers.set(1)
   scene.add(distant)
   let active=true, lost=false, battle=false, onscreen=true
   let motion=window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -248,21 +250,32 @@ export function createSkyStage(target:HTMLElement) {
       const gain=BATTLE_UNITS*frame.scale
       const pitch=SKY_BATTLE_PITCH
       const centerX=(frame.center-600)/BATTLE_UNITS
-      weather.update(time,still,{center:centerX,halfWidth:w/(2*gain),aspect:w/h})
+      weather.update(time,still)
       const centerY=DECK_Y+(frame.floor-h/2)/(gain*Math.cos(pitch))
       battleCamera.left=-w/(2*gain)
       battleCamera.right=w/(2*gain)
       battleCamera.top=h/(2*gain)
       battleCamera.bottom=-h/(2*gain)
       battleCamera.updateProjectionMatrix()
-      battleCamera.position.set(centerX,centerY+Math.sin(pitch)*24,Math.cos(pitch)*24)
-      battleCamera.lookAt(centerX,centerY,0)
       distantMaterial.uniforms.aspect.value=w/h
-      distantMaterial.uniforms.drift.value=clamp(centerX*.014,-.08,.08)
+      distantMaterial.uniforms.drift.value=clamp(centerX*.010,-.065,.065)
       distantMaterial.uniforms.rise.value=0
       canvas.dataset.yaw="0"
       canvas.dataset.pitch=String(pitch)
-      renderer.render(scene,battleCamera)
+      canvas.dataset.skyPan=SKY_DEPTH_PAN.map(p=>(centerX*p).toFixed(3)).join("/")
+      // Fixed scenery in each layer, with a slower camera farther away.
+      // The final deck camera is unchanged, so the fighters keep their 2D floor anchor.
+      const background=scene.background,autoClear=renderer.autoClear
+      try{
+        for(const [i,ratio] of [...SKY_DEPTH_PAN,1].entries()){
+          if(i){scene.background=null;renderer.autoClear=false;renderer.clearDepth()}
+          const x=centerX*ratio
+          battleCamera.layers.set(i===3?0:i+1)
+          battleCamera.position.set(x,centerY+Math.sin(pitch)*24,Math.cos(pitch)*24)
+          battleCamera.lookAt(x,centerY,0)
+          renderer.render(scene,battleCamera)
+        }
+      }finally{scene.background=background;renderer.autoClear=autoClear}
       return canvas
     },
     dispose(){

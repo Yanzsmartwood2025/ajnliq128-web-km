@@ -14,7 +14,7 @@ export function stageFrame(width,height,scale,center,floor,time,reducedMotion=fa
 }
 
 export function createStageDepth(doc, {onChange, bridgeMotion, onBridgeLightning}={}) {
-  let enabled=true, current=null, requested=null, destroyed=false, retryAfter=0
+  let enabled=true, current=null, requested=null, destroyed=false, retryAfter=0, promotionClosed=false
   const metrics=doc.documentElement.dataset
   function clear() {
     current?.remove()
@@ -43,22 +43,27 @@ export function createStageDepth(doc, {onChange, bridgeMotion, onBridgeLightning
       onChange?.()
     },{passive:true})
     current=frame
-    frame.src='/juegos/tunkay/escena-3d?arena='+arena+(arena==='cloud'?'&v=solid-racks-1':'')
+    frame.src='/juegos/tunkay/escena-3d?arena='+arena+(arena==='cloud'?'&v=stable-sky-1':'')
     doc.body.appendChild(frame)
   }
   return {
     select,
+    // Stage selection prewarms the iframe. Only the pre-Fight window may
+    // promote a late result from classic to depth without an explicit toggle.
+    beginRound(){promotionClosed=false},
+    sealRound(){promotionClosed=true},
     setEnabled(value) {
       const next=Boolean(value)
       if(next===enabled)return
       enabled=next
+      promotionClosed=false // A user deliberately changed stage mode.
       if(!enabled)clear()
       onChange?.()
     },
     draw(ctx,arena,frame,pass='back') {
       if(!enabled||destroyed||!arenas.has(arena))return false
       if(pass==='back')select(arena)
-      if(arena!==requested||!current)return false
+      if(arena!==requested||!current||promotionClosed&&metrics.stageRenderer!=='3d')return false
       try {
         const stage=current.contentWindow?.__tunkayStageHost
         if(!stage || stage.arena!==arena){

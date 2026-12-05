@@ -1,4 +1,4 @@
-import { createStageDepth } from './stage-depth.mjs?v=solid-racks-1'
+import { createStageDepth } from './stage-depth.mjs?v=stable-sky-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
@@ -7,8 +7,8 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
-import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS } from './combat.mjs'
-import { createOpponent } from './opponent.mjs'
+import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS, availableBreaker } from './combat.mjs'
+import { createOpponent } from './opponent.mjs?v=breaker-hud-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
@@ -124,7 +124,7 @@ function updateControlDisplay(){
   const active=mode==='gamepad'&&!pad?'touch':mode
   if(controlHost.dataset.control!==active)controlHost.dataset.control=active
   const status=mode==='gamepad'
-    ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · X/□ + R1 esquiva · L1 + R2 rechazo · Y/△ recargar · B/○ rayo · Start/Options pausa'
+    ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · X/□ + R1 esquiva · L1 + R2 Breaker · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
     : mode==='cpu'?'Exhibición: ambos luchadores son IA. Empate si la vida queda igual al agotarse el tiempo.':mode==='live'?'La IA controla a ambos luchadores elegidos.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
@@ -669,6 +669,7 @@ function showVersus(preview=null){
 for(const button of arenaCards)button.onclick=()=>{
   if(!selectingArena())return
   rosterArena=button.dataset.matchArena
+  stageDepth.select(rosterArena)
   refreshArenaSelection()
 }
 function openRoster() {
@@ -739,6 +740,7 @@ function startRound(previousWear = null) {
   bridgeMotion.clear()
   stopBridgeWood()
   woodAt=-Infinity
+  stageDepth.beginRound()
   stageDepth.select(match.arena)
   canvas.setAttribute('aria-label','Arena: '+selectedArena.querySelector('[aria-pressed="true"]').textContent.trim())
   controlHost.dataset.finished=''
@@ -759,6 +761,8 @@ function startRound(previousWear = null) {
   liveRematch=0
   breakerTime=0
   $('breaker-cue').textContent=''
+  match.breakerBursts=[]
+  for(const panel of comboPanels)panel.host.hidden=true
   endIdle=0
   warmBattleArt(match.arena,match.fighters)
   document.querySelector('main').dataset.arena=match.arena
@@ -805,6 +809,22 @@ function confirmFight(exhibition){
 $('confirm-versus').onclick=()=>confirmFight(false)
 $('confirm-exhibition').onclick=()=>confirmFight(true)
 const fireButton=document.querySelector('[data-action="fire"]')
+const breakerButton=document.querySelector('[data-action="breaker"]')
+const comboPanels=[0,1].map(i=>{
+  const host=$('combo'+i)
+  return {host,hits:host.querySelector('b'),damage:host.querySelector('small')}
+})
+function updateComboHud(){
+  for(const [i,panel] of comboPanels.entries()){
+    const {hits,damage,age}=match.players[i].combo
+    const show=match.result===null&&countdown<=0&&hits>=2&&age<1.42
+    if(panel.host.hidden===show)panel.host.hidden=!show
+    if(show){
+      setLabel(panel.hits,String(hits))
+      setLabel(panel.damage,damage+' DAÑO')
+    }
+  }
+}
 const joystick=$('joystick')
 let stickPointer=null, stickX=0, stickUp=false, stickDown=false
 function resetStick(){
@@ -950,6 +970,7 @@ function loop(now){
   if(!paused&&!document.hidden){
     match.hitBursts=(match.hitBursts??[]).filter(burst=>(burst.age+=dt)<burst.duration)
     elapsed+=dt
+    if(match.breakerBursts?.length)match.breakerBursts=match.breakerBursts.filter(b=>(b.age+=dt)<.34)
     bridgeMotion.advance(dt)
     updateBridgeWood()
     if(breakerTime>0){
@@ -1000,6 +1021,7 @@ function loop(now){
         p.frame=countdown===0?0:between?position+.40:countdown>.52?position:.52-countdown
       })
       if(countdown===0){
+        stageDepth.sealRound()
         displayGo=.65
         roundVoice.pause()
         void announceResult(match,['fight'])
@@ -1046,9 +1068,9 @@ function loop(now){
     frozenPadInput=null
     const exhibition=match.exhibition
     const selected=bothCpu()
-      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
+      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity,match.fighters?.[1])
       : bufferedPad??human
-    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
+    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity,match.fighters?.[0])],dt)
     if(wasActive&&match.arena==='bridge'){
       const contacts=match.players.map((fighter,index)=>bridgeContact(before[index],fighter,match.fighters?.[index],dt)).filter(Boolean)
       if(contacts.length){
@@ -1057,11 +1079,20 @@ function loop(now){
         nextDraw=0
       }
     }
-    for(const event of match.defenseEvents??[])if(event.type==='breaker'){
-      $('breaker-cue').dataset.side=event.fighter===1?'rival':'home'
-      $('breaker-cue').textContent='RECHAZO'
-      breakerTime=.76
-      playLocalEffect('punchShort',event.target,.48,true)
+    for(const event of match.defenseEvents??[]){
+      if(event.type!=='breaker'&&event.type!=='combo-breaker')continue
+      const escaped=event.type==='combo-breaker'
+      const label=$('breaker-cue')
+      label.dataset.side=event.fighter===1?'rival':'home'
+      label.dataset.kind=escaped?'combo':'guard'
+      label.textContent=escaped?'BREAKER':'RECHAZO'
+      breakerTime=.86
+      if(Number.isFinite(event.x)&&Number.isFinite(event.feet)){
+        match.breakerBursts??=[]
+        match.breakerBursts.push({...event,age:0})
+        nextDraw=0
+      }
+      playLocalEffect(escaped?'spinShort':'punchShort',event.target,escaped?.56:.48,true)
       if(event.fighter===0)vibrate(.32,.50,95)
     }
     if(match.wear)updateFightWear(match.wear,match,before,dt)
@@ -1133,6 +1164,9 @@ function loop(now){
     if(legacyWins)setLabel(legacyWins,'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
     updateRoundPips(i)
   }
+  updateComboHud()
+  const defensive=match.result===null&&countdown<=0?availableBreaker(match.players[0],match.players[1]):null
+  if(breakerButton.dataset.ready!==(defensive??''))breakerButton.dataset.ready=defensive??''
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
   const readiness=projectileReady?fireLabel:fireLabel+': mantén Recargar para recuperar energía'

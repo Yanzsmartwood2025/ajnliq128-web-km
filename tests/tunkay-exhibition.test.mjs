@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,isFightFinished,nextRound,tick,FLOOR} from '../public/tunkay/combat.mjs'
+import {createMatch,isFightFinished,nextRound,tick,FLOOR,STRIKES,COMBO_BREAKER_COST} from '../public/tunkay/combat.mjs'
 import {createOpponent} from '../public/tunkay/opponent.mjs'
 
 const wait={move:0}
@@ -70,17 +70,76 @@ test('a complete CPU duel can finish in a natural tie after all 60 seconds',()=>
   const match=createMatch(60,'studio',true,1)
   match.fighters=['joziel','nayla']
   const [a,b]=match.players
-  // Revised melee geometry changes bot decisions. This natural seed ends 10–10 at 0s.
-  const bots=[createOpponent(randomFrom(101)),createOpponent(randomFrom(720))]
+  // This deterministic pair reaches an unforced 11–11 timeout.
+  const bots=[createOpponent(randomFrom(55)),createOpponent(randomFrom(674))]
   for(let i=0;i<8800&&!isFightFinished(match);i++){
     if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
     tick(match,[
-      bots[0](b,a,dt,match.shots,0,'joziel',true,match.time),
-      bots[1](a,b,dt,match.shots,1,'nayla',true,match.time)
+      bots[0](b,a,dt,match.shots,0,'joziel',true,match.time,'nayla'),
+      bots[1](a,b,dt,match.shots,1,'nayla',true,match.time,'joziel')
     ],dt)
   }
   assert.equal(match.time,0)
   assert.equal(match.result,'draw')
   assert.ok(a.hp>0 && a.hp<100)
   assert.equal(a.hp,b.hp)
+})
+
+function pressureFixture(){
+  const m=createMatch(60,'studio',true,1)
+  m.fighters=['aria','nayla']
+  const [f,t]=m.players
+  f.x=600;t.x=663
+  return {m,f,t,ai:createOpponent(()=>0)}
+}
+function choose({m,f,t,ai}){return ai(t,f,dt,m.shots,0,'aria',true,m.time,'nayla')}
+
+test('CPU rolls towards a readable opening and respects legal cooldown and walls',()=>{
+  const c=pressureFixture();c.t.strike={stats:STRIKES['heavy-punch']};c.t.frame=.083
+  assert.deepEqual(choose(c),{move:1,evade:true})
+  assert.equal(choose(c).evade,undefined)
+  const busy=pressureFixture();busy.t.strike={stats:STRIKES['heavy-punch']};busy.t.frame=.083;busy.f.evadeCooldown=.4
+  assert.equal(choose(busy).evade,undefined)
+  const corner=pressureFixture();corner.f.x=1070;corner.t.x=1150;corner.t.strike={stats:STRIKES['heavy-punch']};corner.t.frame=.083
+  assert.notDeepEqual(choose(corner),{move:1,evade:true})
+})
+test('CPU distinguishes a guard rejection from a genuine two-hit Breaker',()=>{
+  const g=pressureFixture();Object.assign(g.f,{block:.15,blockedMelee:true,state:'guard-high'});g.t.swing=.26
+  const guard=choose(g);assert.equal(guard.breaker,true);tick(g.m,[guard,wait],dt)
+  assert.equal(g.m.defenseEvents[0].type,'breaker');assert.equal(g.f.hp,100)
+  const c=pressureFixture();Object.assign(c.f,{frame:.075,hurt:.25,meleeImpact:true,energy:70,state:'hurt-body'})
+  c.t.combo={hits:1,damage:10,age:.1};assert.equal(choose(c).breaker,undefined)
+  c.t.combo.hits=2
+  const genuine=choose(c);assert.equal(genuine.breaker,true);tick(c.m,[genuine,wait],dt)
+  assert.equal(c.m.defenseEvents[0].type,'combo-breaker');assert.equal(c.f.energy,70-COMBO_BREAKER_COST)
+  assert.equal(c.f.hp,100);assert.equal(c.f.y,FLOOR);assert.equal(choose(c).breaker,undefined)
+})
+
+test('complete PC duels actually cross and use both context-legal Breaker types',()=>{
+  const totals={cross:0,guard:0,combo:0}
+  for(const [sa,sb] of [[2,621],[3,622]]){
+    const m=createMatch(60,'studio',true,1)
+    m.fighters=['joziel','nayla']
+    const [a,b]=m.players
+    const bots=[createOpponent(randomFrom(sa)),createOpponent(randomFrom(sb))]
+    const comboBySide=[0,0]
+    let side=Math.sign(a.x-b.x)
+    for(let n=0;n<8800&&!isFightFinished(m);n++){
+      if(m.hitStop>0){m.hitStop=Math.max(0,m.hitStop-dt);continue}
+      const commands=m.players.map((p,i)=>bots[i](m.players[1-i],p,dt,m.shots,i,m.fighters[i],m.flatArena,m.time,m.fighters[1-i]))
+      tick(m,commands,dt)
+      const next=Math.sign(a.x-b.x)||side
+      if(next!==side&&m.players.some(p=>p.state==='roll-forward'))totals.cross++
+      side=next
+      for(const event of m.defenseEvents){
+        if(event.type==='breaker')totals.guard++
+        if(event.type==='combo-breaker'){totals.combo++;comboBySide[event.fighter]++}
+      }
+    }
+    assert.ok(isFightFinished(m))
+    assert.ok(comboBySide.every(n=>n<=1))
+  }
+  assert.ok(totals.cross>0)
+  assert.ok(totals.guard>0)
+  assert.ok(totals.combo>0)
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BREAKER_COST,createMatch,FLOOR,tick,WORLD_WIDTH,WALK_EDGE} from '../public/tunkay/combat.mjs'
+import {BREAKER_COST,COMBO_BREAKER_COST,availableBreaker,nextRound,createMatch,FLOOR,tick,WORLD_WIDTH,WALK_EDGE} from '../public/tunkay/combat.mjs'
 import {readGamepad} from '../public/tunkay/gamepad.mjs'
 
 const blank={move:0,down:false,attack:false,jump:false,fire:false,charge:false}
@@ -93,7 +93,7 @@ test('breaker only spends energy on a close melee block and pushes with zero HP 
     block(f,face)
     const x=f.rival.x
     f.tick({breaker:true})
-    assert.deepEqual(f.match.defenseEvents,[{type:'breaker',fighter:index,target:1-index}])
+    assert.deepEqual(f.match.defenseEvents,[{type:'breaker',fighter:index,target:1-index,direction:face,x:(f.fighter.x+f.rival.x)/2,feet:FLOOR}])
     assert.equal(f.fighter.energy,35-BREAKER_COST)
     assert(f.rival.breakerRecoil>0)
     for(let i=0;i<Math.ceil(.28/dt);i++)f.tick()
@@ -156,4 +156,76 @@ test('a staggered light chord still rolls, without revoking a confirmed normal',
   assert(late.rival.hp<100)
   late.tick({evade:true})
   assert.equal(late.fighter.state,'melee-jab')
+})
+
+test('genuine combo escape spends meter once, cancels both queued attacks, and leaves HP unchanged',()=>{
+  for(const dt of [1/120,1/60,1/30])for(const face of [-1,1])for(const index of [0,1]){
+    const f=fight(face,index,60,600,dt)
+    f.tick({},{attack:true,strike:'jab'})
+    for(let i=0;i<100&&f.fighter.hp===100;i++)f.tick()
+    assert.equal(f.rival.combo.hits,1)
+    assert.equal(availableBreaker(f.fighter,f.rival),null)
+    let hp=f.fighter.hp
+    f.tick({breaker:true},{attack:true,strike:'heavy-punch'})
+    for(let i=0;i<100&&f.fighter.hp===hp;i++)f.tick()
+    assert.equal(f.fighter.energy,35,'not available after only one confirmed hit')
+    assert.equal(f.rival.combo.hits,2)
+    assert.equal(availableBreaker(f.fighter,f.rival),'combo-breaker')
+    hp=f.fighter.hp
+    const rivalHp=f.rival.hp,x=f.rival.x
+    f.tick({breaker:true},{attack:true,strike:'light-kick'})
+    assert.equal(f.fighter.state,'melee-counter')
+    assert.equal(f.fighter.energy,35-COMBO_BREAKER_COST)
+    assert.equal(f.fighter.comboBreakerUsed,true)
+    assert.deepEqual(f.match.defenseEvents,[{type:'combo-breaker',fighter:index,target:1-index,direction:face,x:(f.fighter.x+f.rival.x)/2,feet:FLOOR}])
+    assert.equal(f.rival.combo.hits,0)
+    assert.equal(f.rival.chainBufferTime,0)
+    assert.equal(f.rival.strike,null)
+    for(let i=0;i<Math.ceil(.4/dt);i++)f.tick({breaker:true})
+    assert.equal(f.fighter.hp,hp)
+    assert.equal(f.rival.hp,rivalHp)
+    assert.ok((f.rival.x-x)*face>35)
+    assert.deepEqual(f.match.defenseEvents,[])
+    Object.assign(f.fighter,{energy:100,breakerCooldown:0,meleeImpact:true,hurt:.2})
+    Object.assign(f.rival,{x:f.fighter.x+face*70,combo:{hits:2,age:0,damage:20}})
+    assert.equal(availableBreaker(f.fighter,f.rival),null,'recharging cannot restore the round escape')
+    assert.equal(nextRound(f.match).players[index].comboBreakerUsed,false)
+  }
+})
+
+test('air combo escape uses gravity without teleporting or inheriting downed lock',()=>{
+  for(const face of [-1,1]){
+    const f=fight(face)
+    f.tick({},{attack:true,strike:'heavy-punch',down:true})
+    for(let i=0;i<100&&f.fighter.hp===100;i++)f.tick()
+    f.tick({},{jump:true,attack:true,strike:'heavy-kick'})
+    for(let i=0;i<100&&f.rival.combo.hits<2;i++)f.tick()
+    assert.equal(f.rival.combo.hits,2)
+    assert.equal(availableBreaker(f.fighter,f.rival),'combo-breaker')
+    const hp=f.fighter.hp,y=f.fighter.y
+    assert.ok(y<FLOOR)
+    f.tick({breaker:true},{attack:true,strike:'jab'})
+    assert.equal(f.fighter.y,y)
+    assert.equal(f.fighter.downed,false)
+    assert.equal(f.fighter.state,'melee-counter')
+    for(let i=0;i<150&&(f.fighter.y<FLOOR||f.rival.y<FLOOR);i++)f.tick()
+    assert.equal(f.fighter.y,FLOOR)
+    assert.equal(f.rival.y,FLOOR)
+    assert.equal(f.fighter.hp,hp)
+  }
+})
+
+test('combos outside legal reach, projectile-only stun, and insufficient energy fail without spending',()=>{
+  const f=fight()
+  Object.assign(f.fighter,{hurt:.3,energy:COMBO_BREAKER_COST-1,meleeImpact:true})
+  Object.assign(f.rival,{combo:{hits:2,age:0,damage:20}})
+  assert.equal(availableBreaker(f.fighter,f.rival),null)
+  f.fighter.energy=100
+  f.fighter.meleeImpact=false
+  assert.equal(availableBreaker(f.fighter,f.rival),null)
+  f.fighter.meleeImpact=true
+  f.rival.x=f.fighter.x+165
+  f.tick({breaker:true})
+  assert.equal(f.fighter.energy,100)
+  assert.deepEqual(f.match.defenseEvents,[])
 })

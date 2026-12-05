@@ -118,7 +118,7 @@ function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank
     shader.uniforms.rackFlow=flow
     shader.uniforms.rackHaze={value:[.64,.49,.36][tier]}
     shader.uniforms.rackAir={value:new T.Color("#80a9c7")}
-    shader.uniforms.rackLed={value:flank?0:[.13,.22,.32][tier]}
+    shader.uniforms.rackLed={value:flank?0:[.50,.64,.77][tier]}
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\n varying float rackPhase;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\n rackPhase=modelMatrix[3].z*.67;")
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
@@ -135,16 +135,41 @@ function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank
         float localY=abs(fract(bay)-.46);
         float dotShape=(1.0-smoothstep(.006,.013,min(abs(frontUv.x-.758),abs(frontUv.x-.798))))
           *(1.0-smoothstep(.048,.12,localY));
-        float tick=.2+.65*pow(.5+.5*sin(rackFlow*(.62+fract(row*.327)*.36)+row*2.31+rackPhase),4.0);
-        vec3 led=mix(vec3(.16,.68,1.0),vec3(.22,.93,.64),step(.74,fract((row+1.)*.412)));
+        float tick=.86+.14*sin(rackFlow*(.62+fract(row*.327)*.36)+row*2.31+rackPhase);
         float baseMist=(1.0-vMapUv.y)*(1.0-vMapUv.y)*.16;
-        diffuseColor.rgb=mix(diffuseColor.rgb,rackAir,min(.86,rackHaze+baseMist))
-          +led*dotShape*tick*rackLed;
+        diffuseColor.rgb=mix(mix(diffuseColor.rgb,rackAir,min(.86,rackHaze+baseMist)),vec3(1.0),dotShape*tick*rackLed);
       #endif
     `)
   }
   return material
 }
+
+// One geometry made of jambs and thin shelf lips. The panel and LEDs sit behind
+// these bars rather than painted at the closest face of the cabinet.
+function rackGrille(){
+  const positions:number[]=[],normals:number[]=[],indices:number[]=[]
+  const unit=new T.BoxGeometry(1,1,1)
+  const pp=unit.getAttribute("position"), nn=unit.getAttribute("normal")
+  const src=unit.getIndex()!
+  const slat=(x:number,y:number,z:number,w:number,h:number,d:number)=>{
+    const base=positions.length/3
+    for(let i=0;i<pp.count;i++){
+      positions.push(x+pp.getX(i)*w,y+pp.getY(i)*h,z+pp.getZ(i)*d)
+      normals.push(nn.getX(i),nn.getY(i),nn.getZ(i))
+    }
+    for(let i=0;i<src.count;i++)indices.push(base+src.getX(i))
+  }
+  for(const edge of [-1,1])slat(edge*.445,0,.536,.082,1,.074)
+  for(let row=0;row<=SERVER_TRAYS;row++)slat(0,.5-row/SERVER_TRAYS,.53,.81,.008,.066)
+  unit.dispose()
+  const g=new T.BufferGeometry()
+  g.setAttribute("position",new T.Float32BufferAttribute(positions,3))
+  g.setAttribute("normal",new T.Float32BufferAttribute(normals,3))
+  g.setIndex(indices)
+  return g
+}
+
+export const SKY_DEPTH_PAN = [ .23,.43,.64 ] as const
 
 function digitsTexture(offset:number) {
   return texture(64,512,g=>{
@@ -206,18 +231,18 @@ export function createSkyWeather(scene:T.Scene) {
   // physically separate rows plus progressively smaller, cooler silhouettes and
   // less lateral travel towards the horizon. The combat deck stays independent.
   const rackGeo=new T.BoxGeometry(1,1,1)
+  const grilleGeo=rackGrille()
   const rack=new T.Group()
   scene.add(rack)
   const cityTiers=[
-    { z:-49,base:-.78,width:.54,height:2.06,depth:.38,pan:.19,order:-7,
+    { z:-49,base:-.78,width:.38,height:1.55,depth:.38,order:-7,
       towers:[[-6.9,.84],[-5.7,1.22],[-4.75,.91],[-3.50,1.07],[-2.08,.87],[-.91,1.02],[.48,.84],[1.14,.98],[2.04,1.06],[3.38,.84],[4.42,1.15],[5.61,.91],[6.48,1.27]] },
-    { z:-36,base:-1.29,width:.88,height:3.21,depth:.60,pan:.40,order:-6,
+    { z:-39,base:-1.29,width:.55,height:2.20,depth:.60,order:-6,
       towers:[[-5.9,.98],[-3.69,1.04],[-1.67,.93],[1.56,.96],[3.72,1.03],[5.57,.96]] },
-    { z:-24,base:-1.67,width:1.28,height:3.71,depth:.85, pan:.68,order:-5,
+    { z:-29,base:-1.53,width:.72,height:2.47,depth:.74,order:-5,
       towers:[[-3.06,1.05],[3.64,.95]] },
   ] as const
-  const buildings:Array<{x:number,pan:number,body:T.Group}>=[]
-  type Building=(typeof buildings)[number]
+  type Building={body:T.Group}
   const crossingBanks:Array<{
     building:Building,sprite:T.Sprite,dx:number,dy:number,dz:number,
     w:number,h:number,alpha:number,phase:number,drift:number,front:boolean,
@@ -229,9 +254,10 @@ export function createSkyWeather(scene:T.Scene) {
     front:serverMaterial(rackMaps[0],rackFlow,tier),
     flank:serverMaterial(rackMaps[1],rackFlow,tier,true),
     cap:new T.MeshBasicMaterial({color:["#7e9bb4","#718da5","#68859b"][tier],toneMapped:false}),
+    trim:new T.MeshBasicMaterial({color:["#799bb2","#6b899e","#5b778c"][tier],toneMapped:false}),
   }))
   for(const [tierIndex,tier] of cityTiers.entries()){
-    const {front,flank,cap}=cityMaterials[tierIndex]
+    const {front,flank,cap,trim}=cityMaterials[tierIndex]
     for(const [index,[x,profile]] of tier.towers.entries()){
       const z=tier.z+(index%4-1.5)*1.25
       const height=tier.height*profile
@@ -244,6 +270,11 @@ export function createSkyWeather(scene:T.Scene) {
       tower.scale.set(width,height,tier.depth)
       tower.renderOrder=tier.order
       body.add(tower)
+      const frame=new T.Mesh(grilleGeo,trim)
+      frame.position.y=height*.5
+      frame.scale.set(width,height,tier.depth)
+      frame.renderOrder=tier.order+.02
+      body.add(frame)
       // Stepped roofs break up the rack silhouettes in the near and middle rows.
       if(tierIndex>0 && (index+tierIndex)%3!==0){
         const top=new T.Mesh(rackGeo,cap)
@@ -252,9 +283,9 @@ export function createSkyWeather(scene:T.Scene) {
         top.renderOrder=tier.order
         body.add(top)
       }
+      body.traverse(node=>node.layers.set(tierIndex+1))
       rack.add(body)
-      const building={x,pan:tier.pan,body}
-      buildings.push(building)
+      const building={body}
       // Pairs wrap a single bank around selected buildings in every depth tier.
       // The rear lobe disappears into the silhouette; the drifting front lobes
       // cross the equipment at the same altitude and spill over the building edge.
@@ -277,6 +308,7 @@ export function createSkyWeather(scene:T.Scene) {
             transparent:true,opacity:p.alpha,depthWrite:false,toneMapped:false})
           const sprite=new T.Sprite(material)
           sprite.renderOrder=p.order
+          sprite.layers.set(tierIndex+1)
           scene.add(sprite)
           crossingBanks.push({building,sprite,dx:p.x,dy:p.y,dz:p.z,w:p.w,h:p.h,alpha:p.alpha,phase,drift:.19+tierIndex*.06,front:p.z>0})
         }
@@ -299,6 +331,7 @@ export function createSkyWeather(scene:T.Scene) {
     sprite.scale.set(.36+(i%3)*.045,2.67+(i%4)*.31,1)
     sprite.position.set(x,y-.38,z)
     sprite.renderOrder=-8
+    sprite.layers.set(1)
     scene.add(sprite)
     code.sprites.push({sprite,x,y:y-.38,z,period:13.5+(i%4)*2.8,phase:i*.17,opacity})
   }
@@ -310,28 +343,18 @@ export function createSkyWeather(scene:T.Scene) {
         mist.forEach(t=>t?.dispose());mist=next
       }
     },
-    update(time:number,staticFrame:boolean,view?:{center:number,halfWidth:number,aspect:number}){
+    update(time:number,staticFrame:boolean){
       const t=staticFrame?0:time
       rackFlow.value=t
-      const center=view?.center??0
-      // Narrow screens can otherwise lose both larger stacks offscreen. The
-      // horizon moves the least, including when the fighters close distance.
-      const compact=view?1-T.MathUtils.smoothstep(view.halfWidth,1.35,2.72):0
-      const skylineHeight=view?1+.58*(1-T.MathUtils.smoothstep(view.aspect,.48,1.16)):1
-      for(const b of buildings){
-        b.body.scale.y=skylineHeight
-        b.body.position.x=b.x*(1-compact*(.09+b.pan*.36))+center*(1-b.pan)
-        b.body.scale.x=1-compact*.11
-      }
       for(const c of crossingBanks){
         const body=c.building.body
         const current=t*c.drift+c.phase
         const wind=Math.sin(current)
         const lift=Math.cos(current*.78+c.phase)*.13
         const breathe=Math.sin(current*1.17)*.11
-        c.sprite.position.set(body.position.x+c.dx*body.scale.x+wind*(c.front?.49:.30),
-          body.position.y+(c.dy+lift)*skylineHeight+Math.tan(SKY_BATTLE_PITCH)*c.dz,body.position.z+c.dz)
-        c.sprite.scale.set(c.w*body.scale.x*(1+breathe),c.h*skylineHeight*(1-breathe*.60),1)
+        c.sprite.position.set(body.position.x+c.dx+wind*(c.front?.49:.30),
+          body.position.y+c.dy+lift+Math.tan(SKY_BATTLE_PITCH)*c.dz,body.position.z+c.dz)
+        c.sprite.scale.set(c.w*(1+breathe),c.h*(1-breathe*.60),1)
         c.sprite.material.opacity=c.alpha*(.9+.1*Math.cos(current*.82))
       }
       for(const c of clouds) {
@@ -340,7 +363,7 @@ export function createSkyWeather(scene:T.Scene) {
       }
       for(const [i,c] of code.sprites.entries()){
         const cycle=(t/c.period+c.phase)%1
-        c.sprite.position.set(c.x+center*.88+Math.sin(i+t*.12)*.08,c.y+(staticFrame?0:(.50-cycle)*2.15),c.z)
+        c.sprite.position.set(c.x+Math.sin(i+t*.12)*.08,c.y+(staticFrame?0:(.50-cycle)*2.15),c.z)
         c.sprite.material.opacity=staticFrame?c.opacity:c.opacity*Math.min(1,.24+cycle*5,.24+(1-cycle)*5)
       }
     },
