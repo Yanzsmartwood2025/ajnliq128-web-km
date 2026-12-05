@@ -1,7 +1,6 @@
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, LANDING_MOVING_TIME, jumpFacing, jumpPhase} from './jump-motion.mjs'
-import {STRIKES} from './combat.mjs'
-import {strikeContactFrame} from './strike-motion.mjs'
+import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
 const DETAIL_CELL = 384
@@ -143,6 +142,7 @@ export function lorePose(player) {
   if(state==='jump'||state==='short-hop')return jump[jumpPhase(vy,state==='short-hop')]
   if(state==='double-jump')return frame<.055?takeoff:frame<.42?tuck:descend
   const [poses,fps=8,loop]=tracks[state]??tracks.idle
+  if(isTimedNormal(state))return poses[strikeContactFrame(state.slice(6),frame,poses.length,1)]
   const step=Math.floor(frame*fps)
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
 }
@@ -174,9 +174,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1){
     }else if(state==='landing'){
       column=frame<LANDING_MOVING_TIME/2?0:frame<.095?1:frame<.15?2:3
     }else if(state==='melee-jab'||state==='melee-heavy-punch'){
-      const {windup,duration}=STRIKES[state.slice('melee-'.length)]
-      const recovery=duration-windup
-      column=frame<windup?0:frame<windup+recovery*.24?1:frame<windup+recovery*.68?2:3
+      column=strikeContactFrame(state.slice(6),frame,4,1)
     }else if(state.startsWith('melee-')){
       column=strikeContactFrame(state.slice('melee-'.length),frame)
     }else if(state!=='jump-prep'){

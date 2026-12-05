@@ -71,9 +71,12 @@ export async function POST(request: Request) {
   try {
     const decoded = await authenticate(request);
     const uid = decoded.uid;
+    const allowedEmail = process.env.LUMENFALL_LIVE_EMAIL?.trim().toLowerCase();
+    // The verified operator gets the in-game name, without changing the Firebase profile.
+    const isOperator = Boolean(allowedEmail) && decoded.email_verified === true
+      && decoded.email?.trim().toLowerCase() === allowedEmail;
     if (isLiveSession(request)) {
-      const allowedEmail = process.env.LUMENFALL_LIVE_EMAIL?.trim().toLowerCase();
-      if (!allowedEmail || decoded.email_verified !== true || decoded.email?.toLowerCase() !== allowedEmail) {
+      if (!isOperator) {
         return json(request, { error: 'Live access denied' }, 403);
       }
 
@@ -134,8 +137,8 @@ export async function POST(request: Request) {
       user: {
         uid,
         email: typeof decoded.email === 'string' ? decoded.email : null,
-        displayName,
-        photoURL: typeof decoded.picture === 'string' ? decoded.picture : null,
+        displayName: isOperator ? 'Joziel' : displayName,
+        photoURL: !isOperator && typeof decoded.picture === 'string' ? decoded.picture : null,
       },
       profile: {
         gameCode: profile?.game_code || null,
@@ -152,7 +155,7 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     if (message === 'UNAUTHORIZED') return json(request, { error: 'Unauthorized' }, 401);
     console.error('[AJN Lumenfall session]', error);
-    return json(request, { error: 'Lumenfall central session failed', details: message }, 500);
+    return json(request, { error: 'Lumenfall central session failed' }, 500);
   }
 }
 
@@ -182,6 +185,6 @@ export async function PATCH(request: Request) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     if (message === 'UNAUTHORIZED') return json(request, { error: 'Unauthorized' }, 401);
     console.error('[AJN Lumenfall progress]', error);
-    return json(request, { error: 'Lumenfall progress save failed', details: message }, 500);
+    return json(request, { error: 'Lumenfall progress save failed' }, 500);
   }
 }

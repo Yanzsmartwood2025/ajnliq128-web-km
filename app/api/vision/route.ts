@@ -1,16 +1,56 @@
 import { NextResponse } from 'next/server'
 
-export async function POST(req: Request) {
-  try {
-    const { image } = await req.json()
-    if (!image) {
-      return NextResponse.json({ error: 'No image provided' }, { status: 400 })
-    }
+import { adminAuth } from '@/lib/firebase-admin'
 
-    // Ensure it's a valid Base64 Data URL, and extract the base64 part if needed
-    const base64Image = image.startsWith('data:image')
-      ? image.split(',')[1]
-      : image
+const maxBodyBytes = 2 * 1024 * 1024
+const pngData = /^data:image\/png;base64,(iVBORw0KGgo[A-Za-z0-9+/]*={0,2})$/
+const reply = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, {
+  status, headers: { 'Cache-Control': 'no-store' },
+})
+
+async function readBody(req: Request) {
+  if (Number(req.headers.get('content-length')) > maxBodyBytes) return null
+  const reader = req.body?.getReader()
+  if (!reader) return ''
+  const decoder = new TextDecoder()
+  let size = 0
+  let body = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) return body + decoder.decode()
+      size += value.byteLength
+      if (size > maxBodyBytes) {
+        await reader.cancel()
+        return null
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function POST(req: Request) {
+  const token = req.headers.get('Authorization')
+  if (!token?.startsWith('Bearer ')) return reply({ error: 'Unauthorized' }, 401)
+  try {
+    await adminAuth.verifyIdToken(token.slice('Bearer '.length))
+  } catch {
+    return reply({ error: 'Unauthorized' }, 401)
+  }
+
+  try {
+    const body = await readBody(req)
+    if (body === null) return reply({ error: 'Drawing too large' }, 413)
+    let image: unknown
+    try {
+      image = JSON.parse(body)?.image
+    } catch {
+      return reply({ error: 'Invalid drawing' }, 400)
+    }
+    const base64Image = typeof image === 'string' ? pngData.exec(image)?.[1] : null
+    if (!base64Image || base64Image.length % 4 !== 0) return reply({ error: 'Invalid PNG drawing' }, 400)
 
     // Fallback rotation logic
     const groqKey = process.env.GROQ_API_KEY
@@ -41,7 +81,7 @@ export async function POST(req: Request) {
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json({ reply: data.choices[0].message.content })
+          return reply({ reply: data.choices[0].message.content })
         }
         console.error('Groq Vision API failed:', await response.text())
       } catch (err) {
@@ -74,7 +114,7 @@ export async function POST(req: Request) {
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json({ reply: data.choices[0].message.content })
+          return reply({ reply: data.choices[0].message.content })
         }
         console.error('Mistral Vision API failed:', await response.text())
       } catch (err) {
@@ -83,10 +123,10 @@ export async function POST(req: Request) {
     }
 
     // If both fail or no keys provided, return mock
-    return NextResponse.json({ reply: 'Veo que dibujaste algo interesante... ¡Me gusta! (Mock response)' })
+    return reply({ reply: 'Veo que dibujaste algo interesante... ¡Me gusta! (Mock response)' })
 
   } catch (error) {
     console.error('Vision API Route Error:', error)
-    return NextResponse.json({ reply: 'Parece que hubo un error al procesar tu dibujo. (Mock fallback)' })
+    return reply({ reply: 'Parece que hubo un error al procesar tu dibujo. (Mock fallback)' })
   }
 }
