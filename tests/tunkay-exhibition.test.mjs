@@ -178,7 +178,8 @@ test('two unscripted CPU opponents actually cross, reject a block, and escape a 
 test('the exhibition meter and live CPU decisions reach all four powers without forced inputs',()=>{
   const users=new Set(),sides=new Set()
   let guardCount=0
-  for(const [seed,fighters] of [[1,['aria','joziel']],[2,['lore','nayla']],[8,['lore','nayla']]]){
+  // Seed 17 also supplies a natural Aria confirm after a defended windup.
+  for(const [seed,fighters] of [[1,['aria','joziel']],[2,['lore','nayla']],[8,['lore','nayla']],[17,['aria','joziel']]]){
     const m=createMatch(60,'studio',true,1,true)
     m.fighters=fighters
     const bots=[createOpponent(randomFrom(seed)),createOpponent(randomFrom(seed+619))]

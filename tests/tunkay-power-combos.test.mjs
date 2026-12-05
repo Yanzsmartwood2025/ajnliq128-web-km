@@ -236,3 +236,81 @@ test('a blocked opener is ordinary guard contact and a pure binary gather is not
   assert.equal(gather.contact,null)
   assert.equal(gather.hitStop,0)
 })
+
+test('Aria spends nothing during her visible directional windup, which can be guarded or interrupted',()=>{
+  for(const direction of [-1,1]){
+    const guarded=fixture('aria',direction,'nayla')
+    guarded.sample({power:true},{move:direction})
+    assert.equal(guarded.a.state,'aria-power-windup')
+    assert.equal(guarded.a.chargePose,2)
+    for(let i=0;i<9;i++){
+      guarded.sample({},{move:direction})
+      assert.equal(guarded.b.hp,100)
+      assert.equal(guarded.a.energy,100)
+    }
+    for(let i=0;i<45;i++)guarded.sample({},{move:direction})
+    assert.equal(guarded.match.powerSequence??null,null)
+    assert.equal(guarded.b.hp,100)
+    assert.equal(guarded.a.energy,100)
+    assert.ok(guarded.match.hitBursts.some(e=>e.blocked))
+    const interrupted=fixture('aria',direction,'nayla')
+    interrupted.sample({power:true},{attack:true,strike:'jab'})
+    for(let i=0;i<45;i++)interrupted.sample()
+    assert.ok(interrupted.a.hp<100)
+    assert.equal(interrupted.a.energy,100)
+    assert.equal(interrupted.match.powerSequence??null,null)
+    assert.deepEqual(interrupted.events.map(e=>e.cue),['aria-power-windup'])
+  }
+})
+
+test('Only explicitly opted-in charged Aria casts and connects exactly three sequential portals against a descending rival',()=>{
+  for(const direction of [-1,1]){
+    for(const variant of [undefined,'simple','charged']){
+      const f=fixture('aria',direction,'nayla')
+      f.match.practiceAriaVariant=variant
+      enter(f)
+      assert.equal(f.a.energy,100-POWER_COST)
+      const samples=[]
+      for(let i=0;i<400&&f.match.powerSequence;i++){
+        const priorX=f.b.x
+        const priorY=f.b.y
+        const eventCount=f.events.length
+        f.sample()
+        assert.ok(Math.abs(f.b.x-priorX)<13,'push is integrated, not a teleport')
+        assert.ok(Math.abs(f.b.y-priorY)<10,'relaunch escalates velocity, not position')
+        for(const event of f.events.slice(eventCount)){
+          if(event.cue==='aria-portal-cast')assert.equal(f.a.state,'shoot')
+          if(event.cue==='aria-portal-burst')samples.push({event,vy:f.b.vy})
+        }
+      }
+      const casts=f.events.filter(e=>e.kind==='power-cast')
+      const damaging=f.events.filter(e=>e.hit).map(e=>e.cue)
+      assert.deepEqual(damaging.slice(0,6),['confirm','aria-jab','aria-kick','aria-punch','aria-braid-snap','aria-binary-bomb'])
+      if(variant!=='charged'){
+        assert.equal(f.b.hp,62)
+        assert.equal(damaging.length,6)
+        assert.equal(casts.length,0)
+        assert.equal(samples.length,0)
+        continue
+      }
+      assert.equal(damaging.length,9)
+      assert.deepEqual(casts.map(e=>e.index),[0,1,2])
+      assert.deepEqual(samples.map(p=>p.event.index),[0,1,2])
+      for(const [i,{event,vy}] of samples.entries()){
+        assert.ok(casts[i].descending&&event.descending)
+        assert.ok(f.events.indexOf(casts[i])<f.events.indexOf(event))
+        assert.equal(casts[i].hit,false)
+        assert.equal(casts[i].contact,null)
+        assert.ok(event.hit&&event.contact&&event.contact.targetAirborne)
+        assert.ok(event.portalY>event.feet&&event.feet<FLOOR-10)
+        assert.ok(event.contact.y<event.feet&&event.contact.sourceY===event.portalY)
+        assert.equal(event.direction,direction)
+        assert.ok(vy<0)
+        if(i>0)assert.ok(vy<samples[i-1].vy)
+      }
+      const [x0,x1,x2]=samples.map(p=>p.event.portalX*direction)
+      assert.ok(x1-x0>14&&x2-x1>x1-x0)
+      assert.ok((f.b.x-samples[2].event.x)*direction>40)
+    }
+  }
+})

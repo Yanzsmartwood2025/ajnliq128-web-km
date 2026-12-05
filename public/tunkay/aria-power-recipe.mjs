@@ -1,6 +1,6 @@
 // Authored Aria atlas poses; timings are seconds within one confirmed combo.
 export const ARIA_POWER_COMBO = {
-  starter:'jab', reach:78, total:2.06,
+  starter:'jab', reach:78, windup:.23, total:2.06,
   poses:[
     {at:0,state:'melee-jab',frame:.04},
     {at:.20,state:'melee-light-kick',frame:.04},
@@ -16,5 +16,31 @@ export const ARIA_POWER_COMBO = {
     {at:.90,cue:'aria-braid-snap',damage:6,index:1},
     {at:1.26,cue:'aria-binary-gather',damage:0,index:2,duration:.32},
     {at:1.70,cue:'aria-binary-bomb',damage:15,launch:225,index:2,duration:.58},
+  ],
+}
+
+
+// Showcase only: the same original sequence, followed by three separate
+// overhand casts and midair relaunches as the victim starts to descend.
+export const ARIA_CHARGED_POWER_COMBO={
+  ...ARIA_POWER_COMBO,total:3.52,
+  poses:[
+    ...ARIA_POWER_COMBO.poses,
+    {at:1.96,state:'charge',chargePose:4},
+    {at:2.02,state:'shoot',frame:.11},
+    {at:2.35,state:'charge',chargePose:4},
+    {at:2.44,state:'shoot',frame:.11},
+    {at:2.82,state:'charge',chargePose:6},
+    {at:2.92,state:'shoot',frame:.11},
+  ],
+  beats:[
+    ...ARIA_POWER_COMBO.beats.slice(0,-1),
+    {...ARIA_POWER_COMBO.beats.at(-1),launch:350,push:25},
+    {at:2.09,cue:'aria-portal-cast',index:0,damage:0,duration:.28},
+    {at:2.20,cue:'aria-portal-burst',index:0,damage:5,launch:290,push:22,duration:.44},
+    {at:2.51,cue:'aria-portal-cast',index:1,damage:0,duration:.28},
+    {at:2.62,cue:'aria-portal-burst',index:1,damage:7,launch:325,push:34,duration:.47},
+    {at:2.99,cue:'aria-portal-cast',index:2,damage:0,duration:.28},
+    {at:3.10,cue:'aria-portal-burst',index:2,damage:10,launch:390,push:53,duration:.59},
   ],
 }

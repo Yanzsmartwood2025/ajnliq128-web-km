@@ -7,7 +7,6 @@ const DRUM_HANDS=[
   [[[79,61],[123,88]],[[80,57],[113,88]],[[38,57],[102,90]],[[71,63],[104,86]]],
 ]
 const CHARGE_HANDS={
-  aria:[[[109,114],[117,116],[121,105],[127,105]],[[81,117],[80,116],[72,106],[64,109]]],
   joziel:[[[121,145],[124,145],[121,151],[130,157],[135,161],[139,144],[146,140],[119,147]],[[61,144],[63,139],[75,165],[56,157],[58,164],[61,149],[49,143],[67,149]]],
 }
 const ANGLES=[[-.95,.52],[-1.43,.25],[-.62,-.37],[-1.03,-.15]]
@@ -24,9 +23,33 @@ function locate(actor,fighter,stem,x,y,offset){
   return {x:actor.x+(x-96)*scale.x,y:actor.y+offset+(y-scale.soleRow)*scale.y}
 }
 
+// The original charge atlas shows two fists; only the existing cast's leading
+// hand is lit. Left artwork is authored separately; these are not mirrored.
+const ARIA_CHARGE=[
+  [[[112,120],[79,119]],[[116,116],[77,115]],[[118,105],[81,108]],[[126,102],[68,103]]],
+  [[[80,121],[110,121]],[[77,114],[112,112]],[[74,105],[109,107]],[[66,103],[118,103]]],
+]
+const ARIA_CAST=[
+  [[73,119],[84,99],[137,79],[88,92]],
+  [[77,117],[76,93],[48,79],[89,95]],
+]
+export const ariaCastCell=frame=>frame<.06?0:frame<.17?1:frame<.36?2:3
+
+export function ariaPowerHands(actor,feetOffset,forceCast=false){
+  if(!actor||![actor.x,actor.y,actor.frame].every(Number.isFinite))return []
+  const left=actor.facing<0?1:0
+  const offset=feetOffset?.(actor.x)??0
+  const cast=forceCast||actor.state==='shoot'||actor.state==='aria-portal-cast'
+  const charge=/^(charge|charge-release|aria-power-windup)$/.test(actor.state)
+  if(!cast&&!charge)return []
+  const points=cast?[ARIA_CAST[left][forceCast?2:ariaCastCell(actor.frame)]]
+    :ARIA_CHARGE[left][clamp(Math.round((actor.chargePose??0)/2),0,3)]
+  return points.map(([x,y],i)=>({...locate(actor,'aria',cast?'cast':'charge',x,y,offset),side:left?-1:1,hand:i}))
+}
+
 export function powerLimbPoints(match,feetOffset){
   const sequence=match.powerSequence
-  const i=sequence?.fighter??match.players?.findIndex(p=>p.strike?.powerSpec)??-1
+  const i=sequence?.fighter??match.players?.findIndex(p=>p.strike?.powerSpec||p.state==='aria-power-windup')??-1
   const actor=match.players?.[i]
   if(!actor||![actor.x,actor.y,actor.frame].every(Number.isFinite))return []
   const fighter=match.fighters?.[i]??sequence?.character
@@ -36,22 +59,31 @@ export function powerLimbPoints(match,feetOffset){
   const offset=feetOffset?.(actor.x)??0
   const beat=sequence?.recipe?.beats?.[sequence.step]
   const lead=beat?beat.at-sequence.time:0
+  if(char==='aria'&&state==='aria-power-windup'){
+    const strength=.40+.50*clamp(actor.frame/.18)
+    return ariaPowerHands(actor,feetOffset).map(p=>({...p,char,strength,variant:sequence?.variant??actor.powerVariant??actor.ariaPowerVariant??match.practiceAriaVariant??match.powerEffects?.findLast(e=>e.cue==='aria-power-windup')?.variant}))
+  }
+  if(char==='aria'&&state==='aria-portal-cast'){
+    const strength=.39+.48*clamp(actor.frame/.20)
+    return ariaPowerHands(actor,feetOffset).map(p=>({...p,char,strength,variant:sequence?.variant??actor.powerVariant??actor.ariaPowerVariant??match.practiceAriaVariant??match.powerEffects?.findLast(e=>e.cue==='aria-power-windup')?.variant}))
+  }
   const preConfirm=!sequence&&actor.strike?.powerSpec
   if(!preConfirm&&(!beat||lead<0||lead>.19))return []
   const strength=preConfirm ? .57:clamp(1-lead/.19)*.8+.13
-  const finish=(points)=>points.map(p=>({...p,char,strength}))
+  const finish=(points)=>points.map(p=>({...p,char,strength,variant:sequence?.variant??match.practiceAriaVariant}))
   if(char==='nayla'&&state==='power-drum-roll'){
     return finish(naylaDrumSticks(actor.frame,left).map((s,i)=>({...locate(actor,fighter,'drumroll',s.x+Math.cos(s.angle)*s.length*.5,s.y+Math.sin(s.angle)*s.length*.5,offset),warm:i===1})))
   }
+  if(char==='aria'&&/^(charge|charge-release|shoot)$/.test(state))return finish(ariaPowerHands(actor,feetOffset))
   if(/^(charge|charge-release)$/.test(state)&&CHARGE_HANDS[char]){
     const poses=CHARGE_HANDS[char][Number(left)]
-    const frame=char==='aria'?Math.round((actor.chargePose??0)/2):(actor.chargePose??0)
+    const frame=actor.chargePose??0
     const [x,y]=poses[clamp(frame,0,poses.length-1)]
     return finish([locate(actor,fighter,'charge',x,y,offset)])
   }
-  if(state==='shoot'&&(char==='aria'||char==='nayla')){
-    const thrown=char==='nayla'?(actor.frame>=.09):(actor.frame>=.06)
-    return finish([locate(actor,fighter,'shoot',96+direction*(thrown?52:23),char==='nayla'?66:82,offset)])
+  if(state==='shoot'&&char==='nayla'){
+    const thrown=actor.frame>=.09
+    return finish([locate(actor,fighter,'shoot',96+direction*(thrown?52:23),66,offset)])
   }
   if(!state.startsWith('melee-'))return []
   const move=state.slice(6)

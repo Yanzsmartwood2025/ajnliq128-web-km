@@ -18,3 +18,18 @@ cada bloqueo de contacto suma 3. No se regala energía por disparar ni por falla
 
 Mantener intactas las hojas originales. Las nuevas se revisan por separado para
 cada lado y conservan el rostro, proporciones, atuendo y alturas registradas.
+
+## Aria · un poder, dos intensidades
+
+- **Simple, azul:** la pose y las dos manos iluminadas anuncian el primer golpe.
+  Conserva el combo de seis contactos y el estallido de ceros y unos. Los
+  impactos son puntuales y no usan rombos grandes.
+- **Cargado, rojo:** conserva ese combo e incorpora tres lanzamientos visibles
+  después del remate. Cada portal de 0 y 1 se abre bajo el rival al descender:
+  debe volver a elevarlo y alejarlo más que el anterior. La luz roja del fondo
+  distingue la intensidad desde el arranque sin sobreexponer la silueta.
+- **Acceso:** [probador de Aria](https://ajnliq128.vercel.app/juegos/tunkay/poder/aria).
+  La versión cargada es de prueba; la partida normal sigue usando la simple.
+- **Referencia:** [los Super Arts de Ed, explicados por Capcom](https://blog.es.playstation.com/2024/02/09/ed-calienta-para-boxear-en-street-fighter-6-el-27-de-febrero/).
+  Tomar la distinción por preparación y remate, no asignar una paleta universal
+  a Street Fighter. El código azul/rojo es una regla de Aria para Tunkay.

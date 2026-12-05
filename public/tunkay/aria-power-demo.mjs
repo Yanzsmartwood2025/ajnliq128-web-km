@@ -1,7 +1,7 @@
 // This rehearsal uses the same power command, recipe, contacts, sprites, and
 // renderer as the normal game. Only the starting positions and rival inputs
 // are scripted; no test state or training privilege leaks into regular play.
-import {createMatch,tick,POWER_COST} from './combat.mjs'
+import {createMatch,tick} from './combat.mjs'
 import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
@@ -12,12 +12,25 @@ const play=document.getElementById('play')
 const slow=document.getElementById('slow')
 const status=document.getElementById('status')
 const hits=document.getElementById('hits')
+const portalCount=document.getElementById('portal-count')
+const subtitle=document.getElementById('power-subtitle')
+const variantButtons=Array.from(document.querySelectorAll('[data-variant]'))
+function requestedVariant(){
+  const url=new URL(location.href)
+  if(url.searchParams.get('poder')==='cargado')return 'charged'
+  try{
+    if(new URL(window.parent.location.href).searchParams.get('poder')==='cargado')return 'charged'
+  }catch{}
+  return 'simple'
+}
+let variant=requestedVariant()
 const compact=matchMedia('(pointer:coarse)')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const HOLD={move:0}
 const QUANTUM=1/60
 const caption={
   confirm:'Primer golpe confirmado',
+  'aria-power-windup':'Pose de carga · manos iluminadas',
   'aria-jab':'Puño corto',
   'aria-kick':'Patada',
   'aria-punch':'Puño fuerte',
@@ -36,10 +49,11 @@ let match,camera,request=0,previous=0,drawTime=0,accumulator=0,startRequested=fa
 function scene(){
   const m=createMatch(99,'studio',false,1)
   m.fighters=['aria','joziel']
+  if(variant==='charged')m.practiceAriaVariant='charged'
   m.costumes=[0,0]
   const [a,b]=m.players
   a.x=575;b.x=631
-  a.energy=POWER_COST+5;b.energy=0
+  a.energy=100;b.energy=0
   return m
 }
 function reset(){
@@ -53,6 +67,8 @@ function reset(){
   hadPower=false
   hits.textContent='0'
   hits.parentElement.hidden=true
+  portalCount.textContent=''
+  portalCount.hidden=true
 }
 function paint(dt){
   const size=fightCanvasResolution(arena.clientWidth,arena.clientHeight,devicePixelRatio,compact.matches,navigator.deviceMemory)
@@ -61,9 +77,18 @@ function paint(dt){
   renderFrame(ctx,arena.width,arena.height,camera,match,demoTime,dt,'off',0,compact.matches,reduced.matches)
 }
 function note(event){
+  if(event.cue==='aria-power-windup')status.textContent=caption[event.cue]
+  const burst=event.cue==='aria-portal-burst'
+  const cast=event.cue==='aria-portal-cast'
+  const ordinal=(event.index??0)+1
   if(event.kind==='power-start')hadPower=true
-  if(event.kind==='power-start'||event.kind==='power-beat'){
-    status.textContent=caption[event.cue]??''
+  if(event.kind==='power-start'||event.kind==='power-beat'||event.kind==='power-cast'){
+    status.textContent=cast?'Lanzamiento '+ordinal+' de 3'
+      :burst?'Portal '+ordinal+' de 3 · impacto':caption[event.cue]??status.textContent
+    if(burst&&event.hit){
+      portalCount.textContent='PORTAL '+ordinal+' / 3'
+      portalCount.hidden=false
+    }
     if(event.hit){
       hits.parentElement.hidden=false
       hits.textContent=String(match.players[0].combo.hits)
@@ -72,10 +97,11 @@ function note(event){
       try{clip.currentTime=0}catch{}
       void clip.play().catch(()=>{})
     }
-    if(event.cue==='aria-binary-bomb'&&audio?.state==='running'){
+    if((event.cue==='aria-binary-bomb'||burst&&event.hit)&&audio?.state==='running'){
       const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
-      o.type='triangle';o.frequency.setValueAtTime(232,at);o.frequency.exponentialRampToValueAtTime(53,at+.26)
-      g.gain.setValueAtTime(.20,at);g.gain.exponentialRampToValueAtTime(.001,at+.29)
+      const strength=burst?ordinal:0
+      o.type='triangle';o.frequency.setValueAtTime(232-22*strength,at);o.frequency.exponentialRampToValueAtTime(53-5*strength,at+.26)
+      g.gain.setValueAtTime(.20+.045*strength,at);g.gain.exponentialRampToValueAtTime(.001,at+.29)
       o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()}
       o.start(at);o.stop(at+.30)
     }
@@ -103,8 +129,8 @@ function loop(now){
   previous=now
   accumulator+=dt*(slowOn?.5:1)
   while(accumulator>=QUANTUM){step();accumulator-=QUANTUM}
-  if(!hadPower&&demoTime>1.4){finish('El poder no se inició. Pulsa «Repetir poder» para volver a probar.');return}
-  if(endedAt!==null&&demoTime-endedAt>1){finish('Listo. Puedes repetirlo o verlo en cámara lenta.');return}
+  if(!hadPower&&demoTime>1.8){finish('El poder no se inició. Pulsa «Repetir poder» para volver a probar.');return}
+  if(endedAt!==null&&demoTime-endedAt>1.25){finish('Listo. Puedes repetirlo o verlo en cámara lenta.');return}
   if(!drawTime||now-drawTime>=1000/(compact.matches?30:60)-1){
     paint(dt);drawTime=now
   }
@@ -120,6 +146,23 @@ function begin(){
   play.textContent='Volver a empezar'
   request=requestAnimationFrame(loop)
 }
+function syncVariantUi(){
+  document.querySelector('main').dataset.variant=variant
+  for(const button of variantButtons)button.setAttribute('aria-pressed',String(button.dataset.variant===variant))
+  subtitle.textContent=variant==='charged'?'Explosive Code · versión cargada':'Explosive Code · versión simple'
+}
+for(const button of variantButtons)button.addEventListener('click',()=>{
+  if(variant===button.dataset.variant)return
+  if(request)cancelAnimationFrame(request)
+  request=0
+  play.removeAttribute('data-running')
+  play.textContent='Ver poder'
+  variant=button.dataset.variant
+  syncVariantUi()
+  reset()
+  status.textContent=variant==='charged'?'Pulsa «Ver poder» para ver el remate y los tres portales.':'Pulsa «Ver poder» para ver el combo simple.'
+  paint(.033)
+})
 play.addEventListener('click',begin)
 slow.addEventListener('click',()=>{
   slowOn=!slowOn
@@ -132,6 +175,7 @@ document.addEventListener('visibilitychange',()=>{
 const observer=new ResizeObserver(()=>paint(.033))
 observer.observe(arena)
 warmBattleArt('studio',['aria','joziel'])
+syncVariantUi()
 reset()
 paint(.033)
 // Decode the initial neutral sprites without requiring a user gesture.

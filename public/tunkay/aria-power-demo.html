@@ -3,23 +3,29 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Aria · Código explosivo | Tunkay</title>
-<link rel="stylesheet" href="./aria-power-demo.css?v=1">
+<link rel="stylesheet" href="./aria-power-demo.css?v=2">
+<script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=aria-portals-1","./scene.mjs":"./scene.mjs?v=aria-portals-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=aria-portals-1","./impact-contract.mjs":"./impact-contract.mjs?v=aria-portals-1","./limb-light.mjs":"./limb-light.mjs?v=aria-portals-1","./power-combos.mjs":"./power-combos.mjs?v=aria-portals-1"}}</script>
 </head>
 <body>
 <main>
   <header>
-    <div><span class="eyebrow">TUNKAY / PRUEBA DE PODER 01</span><h1>Aria · Código explosivo</h1><p>Explosive Code</p></div>
+    <div><span class="eyebrow">TUNKAY / PRUEBA DE PODER</span><h1>Aria · Código explosivo</h1><p id="power-subtitle">Explosive Code</p></div>
     <a href="/juegos/tunkay" target="_top" rel="noopener">Volver al juego</a>
   </header>
+  <div class="variants" role="group" aria-label="Versión del poder">
+    <button type="button" data-variant="simple" aria-pressed="true">Simple</button>
+    <button type="button" data-variant="charged" aria-pressed="false">Cargado · 3 portales</button>
+  </div>
   <section class="preview" aria-label="Arena de demostración">
     <canvas id="arena" width="640" height="440" role="img" aria-label="Aria a la izquierda frente a Joziel, lista para mostrar su poder"></canvas>
     <div class="meter" aria-hidden="true" hidden><span>IMPACTOS</span><b id="hits">0</b></div>
+    <div id="portal-count" class="meter portal-count" aria-hidden="true" hidden></div>
   </section>
   <footer>
     <div class="controls"><button type="button" id="play">Ver poder</button><button type="button" id="slow" aria-pressed="false">Cámara lenta</button></div>
     <p id="status" role="status">Pulsa «Ver poder». No tienes que llenar la barra ni pelear.</p>
   </footer>
 </main>
-<script type="module" src="./aria-power-demo.mjs?v=1"></script>
+<script type="module" src="./aria-power-demo.mjs?v=2"></script>
 </body>
 </html>

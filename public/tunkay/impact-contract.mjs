@@ -16,6 +16,7 @@ const powerProfiles={
   'aria-kick':{limb:'foot',zone:'body',band:.52,pause:.040,move:'light-kick'},
   'aria-punch':{limb:'fist',zone:'body',band:.64,pause:.050,move:'heavy-punch'},
   'aria-braid-snap':{limb:'braid',zone:'body',band:.67,pause:.062,origin:[28,123]},
+  'aria-portal-burst':{limb:'energy',zone:'low',band:.30,pause:.060,groundOrigin:true},
   'aria-binary-bomb':{limb:'energy',zone:'body',band:.60,pause:.078,origin:[59,106]},
 }
 const lowStates=new Set(['crouch','crawl','guard-low','melee-crouch-jab','slide','melee-low-spin'])
