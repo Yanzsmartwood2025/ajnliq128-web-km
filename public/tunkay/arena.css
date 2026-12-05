@@ -43,10 +43,10 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .fighter-brand{align-items:start}
 .fighter-stats{min-width:0;flex:1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 8px}
 .fighter-stats progress{grid-column:1/-1;grid-row:1;margin-top:clamp(4px,1.6vmin,12px)}
-.fighter-stats small{font-size:clamp(10px,2.5vmin,16px)}
+
 .rival .fighter-stats{grid-template-columns:1fr auto}
 .rival .fighter-stats .black-wordmark{grid-column:2;grid-row:2}
-.rival .fighter-stats small{grid-column:1;grid-row:2}
+
 /* Match safe insets on both sides; retain each bar's pre-inset width. */
 .meters{--energy-inset:max(clamp(8px,2%,18px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));left:var(--energy-inset);right:var(--energy-inset);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);pointer-events:none}
 .meters progress{width:17.98vw}
@@ -228,3 +228,24 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #versus-rounds button{min-width:clamp(29px,5.5vmin,38px);min-height:32px;padding:3px 5px}
 .versus-center{max-height:calc(100dvh - clamp(12px,4vmin,40px) * 2);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 @media(orientation:portrait){.versus-center{max-height:calc(100dvw - clamp(12px,4vmin,40px) * 2)}}
+
+
+/* One subtle slot per scheduled round. A filled light is a confirmed win. */
+.fighter-stats .round-markers {
+  grid-area:2 / 1 / 3 / -1; display:flex; gap:clamp(2px,.7vmin,5px);
+  align-items:center; width:100%; min-width:0; min-height:clamp(8px,2.6vmin,13px);
+  pointer-events:none;
+}
+.fighter-stats :is(.joziel-wordmark,.black-wordmark),
+.rival .fighter-stats :is(.joziel-wordmark,.black-wordmark) {grid-row:3}
+.rival .fighter-stats .round-markers {justify-content:flex-end}
+.round-marker {
+  width:clamp(4px,1.68vmin,9px); max-width:calc((100% - 14px)/6);
+  aspect-ratio:1; flex:0 1 auto; box-sizing:border-box; border-radius:50%;
+  border:1px solid #b8cedeaa; background:#07131fa3;
+}
+.round-marker[data-state="current"] {border-color:#edf7f4; border-width:1.5px}
+.round-marker[data-state="won"] {border-color:#faffec;background:#d9f7a9;box-shadow:0 0 5px #d9f7a9bd}
+.round-marker[data-state="lost"] {border-color:#91a5b16b;background:#17222bea}
+.round-marker[data-state="draw"] {border-color:#8c9caa70;background:linear-gradient(transparent 41%,#aebec4 41% 59%,transparent 59%),#17222bea}
+.round-marker[data-state="unplayed"] {border-color:#8da8b64f;background:#0b182170}

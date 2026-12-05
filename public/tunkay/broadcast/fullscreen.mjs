@@ -1,4 +1,5 @@
 const studio = document.querySelector('.studio');
+const play = document.querySelector('#enter');
 const toggle = document.querySelector('#toggle-fullscreen');
 const notice = document.querySelector('#fullscreen-notice');
 
@@ -19,12 +20,14 @@ function sync() {
   notice.hidden = !fallback;
   if (!expanded && restoreFocus) {
     restoreFocus = false;
-    toggle.focus();
+    const tools = toggle.closest('details');
+    const target = tools && !tools.open ? tools.querySelector('summary') : toggle;
+    target?.focus({preventScroll: true});
   }
 }
 
-async function switchScreen() {
-  if (switching) return;
+async function switchScreen({enterOnly = false} = {}) {
+  if (switching || (enterOnly && (isNative() || fallback))) return;
   switching = true;
   try {
     if (isNative()) {
@@ -34,7 +37,7 @@ async function switchScreen() {
       fallback = false;
     } else {
       restoreFocus = true;
-      // Do this from the operator tap; do not request any screen-orientation lock.
+      // This must run synchronously from Entrar or the operator's explicit tap.
       const enter = studio.requestFullscreen ?? studio.webkitRequestFullscreen;
       try {
         if (!enter) throw new Error('Fullscreen API unavailable');
@@ -52,7 +55,9 @@ async function switchScreen() {
   }
 }
 
-toggle.addEventListener('click', switchScreen);
+toggle.addEventListener('click', () => switchScreen());
+// Do not request again when returning to the game from Portada or a pause.
+play.addEventListener('click', () => switchScreen({enterOnly: true}), {once: true});
 document.addEventListener('fullscreenchange', () => {
   if (isNative()) fallback = false;
   sync();

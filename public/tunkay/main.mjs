@@ -1,3 +1,4 @@
+import { paintRoundMarkers } from './round-markers.mjs?v=1'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
@@ -1010,7 +1011,6 @@ function loop(now){
     const hp=$('hp'+i),energy=$('energy'+i)
     if(hp.value!==p.hp)hp.value=p.hp
     if(energy.value!==p.energy)energy.value=p.energy
-    setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
   }
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
@@ -1018,8 +1018,9 @@ function loop(now){
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
-  setLabel($('round'),(match.exhibition?'PC vs. PC · ':'')+'Ronda '+match.round+' / '+match.roundLimit)
   const finished=isMatchFinished()
+  const roundFighters=match.fighters??['joziel','black']
+  for (let side=0;side<2;side++) paintRoundMarkers($('wins'+side),match,side,fighterNames[roundFighters[side]],finished)
   const hideResult=!finished||endIdle<VICTORY_BANNER_AT
   if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
