@@ -1,0 +1,159 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BREAKER_COST,createMatch,FLOOR,tick,WORLD_WIDTH,WALK_EDGE} from '../public/tunkay/combat.mjs'
+import {readGamepad} from '../public/tunkay/gamepad.mjs'
+
+const blank={move:0,down:false,attack:false,jump:false,fire:false,charge:false}
+function fight(face=1,index=0,distance=60,anchor=600,dt=1/60){
+  const match=createMatch(60,'studio')
+  match.fighters=['joziel','aria']
+  const fighter=match.players[index],rival=match.players[1-index]
+  fighter.x=anchor
+  fighter.facing=face
+  rival.x=anchor+face*distance
+  rival.facing=-face
+  return {match,fighter,rival,tick(a={},b={}){
+    const cmd=[{...blank,...b},{...blank,...b}]
+    cmd[index]={...blank,...a}
+    tick(match,cmd,dt)
+  }}
+}
+
+test('directionless X+B / evade crosses through a close rival and turns on recovery',()=>{
+  for(const dt of [1/120,1/60,1/30])for(const face of [-1,1])for(const index of [0,1]){
+    const f=fight(face,index,60,600,dt)
+    const energy=f.fighter.energy
+    f.tick({evade:true})
+    assert.equal(f.fighter.state,'roll-forward')
+    let crossed=false
+    for(let i=0;i<Math.ceil(.41/dt);i++){
+      f.tick()
+      if((f.fighter.x-f.rival.x)*face>0&&f.fighter.state==='roll-forward'){
+        crossed=true
+        assert.equal(f.fighter.facing,face,'roll faces its actual direction until recovery')
+      }
+    }
+    assert(crossed)
+    assert((f.fighter.x-f.rival.x)*face>=51.999 || f.fighter.x===WORLD_WIDTH-WALK_EDGE || f.fighter.x===WALK_EDGE)
+    assert.equal(f.fighter.facing,-face)
+    assert.equal(f.fighter.energy,energy)
+    f.tick({evade:true})
+    assert.notEqual(f.fighter.state,'roll-forward','cooldown prevents an immediate new roll')
+  }
+})
+
+test('back roll and legacy neutral down + fire stay available; boundaries stay solid',()=>{
+  const a=fight(1)
+  a.tick({evade:true,move:-1})
+  assert.equal(a.fighter.state,'roll-back')
+  assert(a.fighter.x<600)
+  const b=fight(1)
+  b.tick({down:true,fire:true})
+  assert.equal(b.fighter.state,'dodge')
+  assert.equal(b.match.shots.length,0)
+  assert.equal(b.fighter.energy,35)
+  for(const face of [1,-1]){
+    const edge=face>0?WORLD_WIDTH-WALK_EDGE-53:WALK_EDGE+53
+    const c=fight(face,0,52,edge)
+    c.tick({evade:true})
+    for(let i=0;i<30;i++)c.tick()
+    assert(c.fighter.x>=WALK_EDGE&&c.fighter.x<=WORLD_WIDTH-WALK_EDGE)
+    assert(c.rival.x>=WALK_EDGE&&c.rival.x<=WORLD_WIDTH-WALK_EDGE)
+    assert(Math.abs(c.fighter.x-c.rival.x)>=51.99)
+  }
+})
+
+test('visible recovery is vulnerable and a throw can catch invulnerable dodge',()=>{
+  const a=fight()
+  a.tick({down:true,fire:true})
+  for(let i=0;i<9;i++)a.tick()
+  a.tick({},{attack:true,strike:'jab'})
+  for(let i=0;i<12;i++)a.tick()
+  assert(a.fighter.hp<100,'the tail of the dodge can be punished')
+  const b=fight()
+  b.tick({},{attack:true,strike:'heavy-punch',charge:true})
+  for(let i=0;i<15;i++)b.tick()
+  b.tick({evade:true})
+  for(let i=0;i<6;i++)b.tick()
+  assert(b.fighter.hp<100,'throws are not blocked by the invulnerability window')
+})
+
+function block(f,face){ 
+  f.tick({move:-face},{attack:true,strike:'jab'})
+  for(let i=0;i<30&&!f.fighter.block;i++)f.tick({move:-face})
+  assert.equal(f.fighter.hp,100)
+  assert(f.fighter.block>0)
+  assert.equal(f.match.hitBursts.at(-1)?.blocked,true)
+}
+test('breaker only spends energy on a close melee block and pushes with zero HP damage',()=>{
+  for(const dt of [1/120,1/60,1/30])for(const face of [-1,1])for(const index of [0,1]){
+    const f=fight(face,index,60,600,dt)
+    f.tick({breaker:true})
+    assert.equal(f.fighter.energy,35)
+    block(f,face)
+    const x=f.rival.x
+    f.tick({breaker:true})
+    assert.deepEqual(f.match.defenseEvents,[{type:'breaker',fighter:index,target:1-index}])
+    assert.equal(f.fighter.energy,35-BREAKER_COST)
+    assert(f.rival.breakerRecoil>0)
+    for(let i=0;i<Math.ceil(.28/dt);i++)f.tick()
+    assert((f.rival.x-x)*face>35)
+    assert.equal(f.fighter.hp,100)
+    assert.equal(f.rival.hp,100)
+    assert.deepEqual(f.match.defenseEvents,[])
+  }
+})
+
+test('breaker does nothing on low energy, after the block expires, or on a projectile block',()=>{
+  const poor=fight()
+  poor.fighter.energy=10
+  block(poor,1)
+  poor.tick({breaker:true})
+  assert.deepEqual(poor.match.defenseEvents,[])
+  assert.equal(poor.fighter.energy,10)
+  const late=fight()
+  block(late,1)
+  for(let i=0;i<15;i++)late.tick()
+  late.tick({breaker:true})
+  assert.deepEqual(late.match.defenseEvents,[])
+  assert.equal(late.fighter.energy,35)
+  const shot=fight()
+  shot.match.shots.push({x:shot.fighter.x+30,y:FLOOR-73,direction:-1,owner:1})
+  shot.tick({move:-1})
+  assert(shot.fighter.block>0)
+  shot.tick({breaker:true})
+  assert.deepEqual(shot.match.defenseEvents,[])
+  assert.equal(shot.fighter.energy,35)
+})
+
+function pad(...pressed){return {buttons:Array.from({length:17},(_,i)=>({pressed:pressed.includes(i)})),axes:[0,0]}}
+test('controller chords are edges and never emit their constituent attacks',()=>{
+  let r=readGamepad(pad(2,5))
+  assert(r.command.evade && !r.command.breaker && !r.command.attack)
+  assert(!readGamepad(pad(2,5),r.held).command.evade)
+  r=readGamepad(pad(4,7))
+  assert(r.command.breaker && !r.command.evade && !r.command.attack)
+  assert(!readGamepad(pad(4,7),r.held).command.breaker)
+  r=readGamepad(pad(2,4,5,7))
+  assert(r.command.breaker && !r.command.evade)
+  assert.equal(readGamepad(pad(5)).command.strike,'light-kick')
+  assert.equal(readGamepad(pad(4)).command.strike,'heavy-punch')
+})
+
+
+test('a staggered light chord still rolls, without revoking a confirmed normal',()=>{
+  const f=fight()
+  let sample=readGamepad(pad(2))
+  f.tick(sample.command)
+  assert.equal(f.fighter.state,'melee-jab')
+  sample=readGamepad(pad(2,5),sample.held)
+  f.tick(sample.command)
+  assert.equal(f.fighter.state,'roll-forward')
+  assert.equal(f.rival.hp,100)
+  const late=fight()
+  late.tick({attack:true})
+  for(let i=0;i<10;i++)late.tick()
+  assert(late.rival.hp<100)
+  late.tick({evade:true})
+  assert.equal(late.fighter.state,'melee-jab')
+})

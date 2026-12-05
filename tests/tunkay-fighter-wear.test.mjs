@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {wearLevel,wearPoseGeometry} from '../public/tunkay/fighter-wear.mjs'
+import {wearLevel,wearPoseGeometry,clothingLiquidTrails} from '../public/tunkay/fighter-wear.mjs'
 const empty=()=>new Uint8ClampedArray(64*64*4)
 function square(p,x,y,w,h,color){
   for(let py=y;py<y+h;py++)for(let px=x;px<x+w;px++)p.set(color,(py*64+px)*4)
@@ -36,4 +36,10 @@ test('pale stylized faces can carry marks without counting brightly colored eyes
   const g=wearPoseGeometry(p,true)
   assert.ok(g?.face)
   assert.ok(g.face.y>=19)
+})
+
+
+test('clothing blood uses small tapered streaks instead of a diffuse wash',()=>{
+  assert.deepEqual([0,1,2,3,4].map(n=>clothingLiquidTrails(n).length),[0,1,2,2,3])
+  assert.ok(clothingLiquidTrails(4).every(t=>t.width<1.3&&t.length<4.4))
 })

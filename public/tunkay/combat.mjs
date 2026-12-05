@@ -5,6 +5,14 @@ export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
 export const PROJECTILE_COST = 25
+export const BREAKER_COST = 25
+const BREAKER_REACH = 106
+const BREAKER_RECOVERY = .36
+const BREAKER_COOLDOWN = .90
+const BREAKER_RECOIL = .26
+const ROLL_TIME = .36
+const ROLL_RECOVERY = .10
+const ROLL_COOLDOWN = .72
 export const ARIA_SHOT_WINDUP = .23
 export const ARIA_SHOT_REACH = 59
 export const ARIA_SHOT_HEIGHT = 106
@@ -90,24 +98,40 @@ const PROJECTILE_HEIGHT = 73
 const NAYLA_FLASH_WINDUP = .82
 export const deckOffset = x => -47 * ((x-600)/490)**2
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
+const avoidingContact = fighter => fighter.evadeTime > (fighter.evadeChord?ROLL_RECOVERY:.08)
+const crossing = fighter => fighter.evadeChord && avoidingContact(fighter) && fighter.evadeMove===fighter.evadeFacing
 
 function fighter(x, facing) {
   return { combo:{hits:0,damage:0,age:0}, x, y: FLOOR, vy: 0, facing, hp: 100, energy: 35, swing: 0, fireBuffer: 0, slideBuffer: 0, hurt: 0, recovery: 0, downed: false, knockback: 0, block: 0, wins: 0, state: 'idle', frame: 0 }
 }
 
-export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false) {
+export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = null) {
   const flatArena = arena !== 'bridge'
-  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, winsToFinish:exhibition?1:2, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
+  const limit=exhibition?1:(Number.isInteger(roundLimit)?clamp(roundLimit,1,6):null)
+  return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:limit===null?2:Math.floor(limit/2)+1, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
+}
+
+function decidedAfterRound(match, winner=null){
+  const score=match.players.map((player,i)=>player.wins+Number(i===winner))
+  if(match.roundLimit!==null && match.roundLimit!==undefined){
+    const remaining=match.roundLimit-match.round
+    return remaining<=0||Math.abs(score[0]-score[1])>remaining
+  }
+  return Math.max(...score)>=(match.winsToFinish??2)
 }
 
 export function isFightFinished(match) {
-  if (match.result===null) return false
-  return match.result==='draw' ? match.exhibition===true
-    : match.players[match.result].wins>=(match.winsToFinish??2)
+  return match.result!==null&&decidedAfterRound(match)
+}
+
+export function matchChampion(match){
+  if(!isFightFinished(match))return null
+  const [a,b]=match.players
+  return a.wins===b.wins?'draw':Number(b.wins>a.wins)
 }
 
 export function nextRound(match) {
-  const fresh = createMatch(match.seconds,match.arena,match.exhibition)
+  const fresh = createMatch(match.seconds,match.arena,match.exhibition,match.roundLimit)
   fresh.fighters = match.fighters
   fresh.costumes = match.costumes
   if (isFightFinished(match)) return fresh
@@ -142,14 +166,16 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
 
 export function tick(match, commands, dt) {
   match.punchContacts=[]
+  match.defenseEvents=[]
   for(const p of match.players)p.combo.age+=dt
   match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
   if (match.result !== null) {
     if (isFightFinished(match)) {
+      const winner=matchChampion(match)
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (match.result===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')) setPose(p,'victory',dt)
-        else if (match.result!==i && (p.finalKO || p.hp===0)) setPose(p,'ko',dt)
+        if (winner===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')) setPose(p,'victory',dt)
+        else if (winner!==i && (p.finalKO || p.hp===0)) setPose(p,'ko',dt)
       })
       return
     }
@@ -202,6 +228,7 @@ export function tick(match, commands, dt) {
   match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
   const hits = []
+  const breakers = []
   const floorOffset = match.flatArena ? () => 0 : deckOffset
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
@@ -213,13 +240,30 @@ export function tick(match, commands, dt) {
     const lore = match.fighters?.[i] === 'lore'
     const fullKit = aria || joziel || nayla || lore
     const preparingJump = p.state === 'jump-prep'
-    const evade = fullKit && c.down && c.fire && p.y === FLOOR
+    const legacyEvade = fullKit && c.down && c.fire && p.y === FLOOR
+    p.evadeCooldown=Math.max(0,(p.evadeCooldown??0)-dt)
+    p.breakerCooldown=Math.max(0,(p.breakerCooldown??0)-dt)
+    const evade = legacyEvade || fullKit && p.y===FLOOR && !p.evadeCooldown && c.evade
+    // Polling can see the first half of a physical chord one sample earlier.
+    // Only suppress the opening of its light normal, before any active hit frame.
+    if(evade && c.evade && p.frame<.055 && (p.strike?.move==='jab' || p.strike?.move==='light-kick')){
+      p.swing=0
+      p.strike=null
+      clearCancel(p)
+    }
     const braidSpecial=aria && c.charge && c.fire && !c.down
     const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
-    p.fireBuffer = evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    p.fireBuffer = legacyEvade || evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     if (p.downed) {
       advanceFall(p, dt)
+      return
+    }
+    if(p.breakerRecoil>0){
+      const remaining=Math.max(0,p.breakerRecoil-dt)
+      p.x=clamp(p.x+p.breakerDirection*460*(remaining/BREAKER_RECOIL)*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      p.breakerRecoil=remaining
+      setPose(p,p.breakerPose,dt)
       return
     }
     if(p.portal){
@@ -237,7 +281,8 @@ export function tick(match, commands, dt) {
       }else setPose(p,'portal-swing',dt)
       return
     }
-    if (!p.hurt && !p.block && !(p.slide > 0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
+    if (!p.hurt && !p.block && !(p.slide > 0) && !(p.evadeChord && p.evadeTime>0) && !p.swing) p.facing = other.x === p.x ? p.facing : Math.sign(other.x - p.x)
+    const hadBlock=p.block>0
     p.block = Math.max(0, p.block - dt)
     const back = c.move * p.facing < -.18
     const backTap = fullKit && back && !p.backHeld && p.y === FLOOR
@@ -274,8 +319,23 @@ export function tick(match, commands, dt) {
       match.shots.some(shot => shot.owner !== i && !shot.returning && !shot.drop && !shot.hit && (p.x-shot.x)*shot.direction > 0 &&
         Math.abs(p.x-shot.x) < 145 && Math.abs(p.y+floorOffset(p.x)-PROJECTILE_HEIGHT-shot.y) < 45)
     let state = 'idle'
+    const breaker=fullKit && c.breaker && hadBlock && p.blockedMelee && !p.hurt && !p.breakerCooldown &&
+      p.energy>=BREAKER_COST && p.y===FLOOR && other.y===FLOOR && !other.downed &&
+      (other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<=BREAKER_REACH
     const counter = fullKit && p.block>0 && c.attack && !c.strike && p.y===FLOOR
-    if(counter){
+    if(breaker){
+      p.energy-=BREAKER_COST
+      p.breakerCooldown=BREAKER_COOLDOWN
+      p.block=0
+      p.blockedMelee=false
+      clearCancel(p)
+      p.swing=BREAKER_RECOVERY
+      p.strike=null
+      p.x=clamp(p.x-p.facing*7,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      breakers.push({fighter:i,target:1-i,direction:p.facing})
+      state='melee-counter'
+    }
+    else if(counter){
       p.block=0
       p.swing=STRIKES.counter.duration
       p.strike={target:other,direction:p.facing,stats:STRIKES.counter,move:'counter',beat:0}
@@ -336,12 +396,18 @@ export function tick(match, commands, dt) {
     }
     else if (evade || fullKit && p.evadeTime>0) {
       if (!(p.evadeTime>0)) {
-        p.evadeTime=.34
-        p.evadeMove=Math.sign(Math.abs(c.move)>.18?c.move:0)
+        p.evadeChord=Boolean(c.evade && !p.evadeCooldown)
+        p.evadeTime=p.evadeChord?ROLL_TIME:.34
+        if(p.evadeChord)p.evadeCooldown=ROLL_COOLDOWN
+        p.evadeFacing=p.facing
+        p.evadeMove=Math.abs(c.move)>.18?Math.sign(c.move):p.evadeChord?p.facing:0
+        if(p.evadeChord)clearCancel(p)
       }
       p.evadeTime=Math.max(0,p.evadeTime-dt)
-      state=p.evadeMove===0?'dodge':p.evadeMove===p.facing?'roll-forward':'roll-back'
-      p.x=clamp(p.x+p.evadeMove*275*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      const forward=p.evadeMove===(p.evadeChord?p.evadeFacing:p.facing)
+      state=p.evadeMove===0?'dodge':forward?'roll-forward':'roll-back'
+      const speed=!p.evadeChord?275:p.evadeTime<=ROLL_RECOVERY?155:forward?450:300
+      p.x=clamp(p.x+p.evadeMove*speed*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
     }
     else if (p.slide > 0 && p.y === FLOOR) {
       p.slide -= dt
@@ -492,7 +558,32 @@ export function tick(match, commands, dt) {
     p.frame = state === p.state ? p.frame + dt : 0
     p.state = state
   })
-  if (!a.portal && !b.portal && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
+  for(const event of breakers){
+    const rival=match.players[event.target]
+    rival.swing=0
+    rival.strike=null
+    rival.block=0
+    rival.blockedMelee=false
+    rival.slide=0
+    rival.slideBuffer=0
+    rival.fireBuffer=0
+    rival.evadeTime=0
+    rival.binaryShot=false
+    rival.baquetaPending=false
+    rival.eyeFlashPending=false
+    rival.pursuitTime=0
+    rival.pursuitAttack=null
+    clearCancel(rival)
+    rival.combo.age=Math.max(COMBO_WINDOW,rival.combo.age)
+    rival.breakerDirection=event.direction
+    rival.breakerRecoil=BREAKER_RECOIL
+    rival.breakerPose=match.fighters?.[event.target]==='aria'?'hurt-light':'hurt-body'
+    rival.facing=-event.direction
+    setPose(rival,rival.breakerPose)
+    match.hitStop=Math.max(match.hitStop??0,.055)
+    match.defenseEvents.push({type:'breaker',fighter:event.fighter,target:event.target})
+  }
+  if (!a.portal && !b.portal && !crossing(a) && !crossing(b) && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
     const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
     const order=a.x===b.x?a.facing:Math.sign(b.x-a.x)
     a.x = mid - 26*order
@@ -534,7 +625,7 @@ export function tick(match, commands, dt) {
     shot.x += shot.direction * 610 * dt
     if(shot.baqueta)shot.x=clamp(shot.x,20,WORLD_WIDTH-20)
     const target = match.players[1-shot.owner]
-    if (!shot.hit && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
+    if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
       hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null })
@@ -547,7 +638,9 @@ export function tick(match, commands, dt) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
-    if (target.evadeTime>.08 || target.hp === 0 || (target.downed && target.y === FLOOR)) continue
+    if ((chainMove && breakers.some(event=>match.players[event.target]===attacker)) ||
+        (avoidingContact(target) && (chainMove!=='throw' || !target.evadeChord)) ||
+        target.hp === 0 || (target.downed && target.y === FLOOR)) continue
     const input = commands[match.players.indexOf(target)]
     const lowGuard=input.down && (input.move * direction > .18 || Math.abs(input.move)<.18)
     const highGuard=!input.down && input.move * direction > .18
@@ -560,6 +653,7 @@ export function tick(match, commands, dt) {
       clearCancel(attacker)
       target.facing = -direction
       target.block = .2
+      target.blockedMelee=Boolean(chainMove)
       setPose(target, input.down ? 'guard-low' : 'guard-high')
       if(chainMove)impactFeedback(match,target,direction,zone,chainMove,damage,true)
       continue
@@ -591,6 +685,7 @@ export function tick(match, commands, dt) {
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
     }
     target.evadeTime = 0
+    target.breakerRecoil=0
     target.slide = 0
     target.slideBuffer = 0
     target.swing = 0
@@ -600,6 +695,7 @@ export function tick(match, commands, dt) {
     target.portal=null
     target.strike = null
     target.block = 0
+    target.blockedMelee=false
     target.facing = -direction
     const targetFighter=match.fighters?.[match.players.indexOf(target)]
     const ariaTarget=targetFighter==='aria'
@@ -624,7 +720,7 @@ export function tick(match, commands, dt) {
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
       }
       target.recovery = 0
-      target.finalKO = target.hp === 0 && attacker.wins + 1 >= (match.winsToFinish??2)
+      target.finalKO = target.hp === 0 && decidedAfterRound(match,match.players.indexOf(attacker))
       target.koLandedFromAir = false
       setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
@@ -640,7 +736,7 @@ export function tick(match, commands, dt) {
     // A decisive time-out still has a defeated fighter, without changing health.
     if (match.time === 0 && a.hp > 0 && b.hp > 0 && a.hp !== b.hp) {
       const [winner, loser] = a.hp > b.hp ? [a,b] : [b,a]
-      if (winner.wins + 1 >= (match.winsToFinish??2)) {
+      if (decidedAfterRound(match,match.players.indexOf(winner)) && !((match.roundLimit??0)===match.round && winner.wins+1===loser.wins)) {
         const airborne = loser.y < FLOOR
         loser.fall = airborne ? 'back' : 'front'
         loser.finalKO = loser.downed = true

@@ -83,3 +83,8 @@ Nuevos controles de Aria: abajo + puño fuerte ejecuta el ascendente. Carga + pa
 - Recarga: campo blanco con dígitos ascendentes y una esfera pequeña en la mano.
 - Carga + proyectil en el suelo: ataque de trenza, con más alcance que el puño.
 - Carga + proyectil en el aire: abre un portal alto y se balancea con la trenza hacia el otro lado del rival. Consume 20 de energía.
+
+## Integración visual: trenza y escala
+
+- La extensión de combate sigue puntos de referencia de la sien derecha en las celdas direccionales `spin` y `airhit`; en la vista izquierda la cabeza y el hombro ocultan el arranque. La trenza dibujada no reemplaza ni espeja los sprites originales.
+- Alturas de referencia: Aria 175 cm, Nayla 178 cm, Joziel y Black 150 cm, Lore 170 cm. Beat tiene 190 cm como referencia de diseño; sigue en vista previa, sin hojas de combate. El escalado conserva el ancho propio de cada luchador y la flexión de las poses.

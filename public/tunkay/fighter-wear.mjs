@@ -49,9 +49,9 @@ export function wearPoseGeometry(pixels,stylized=false) {
   return {bodyX,bodyY,dustX,dustY,face,h,w}
 }
 
-function canvas() {
+function canvas(size=TILE) {
   const c=document.createElement('canvas')
-  c.width=c.height=TILE
+  c.width=c.height=size
   return c
 }
 function remember(key,overlay) {
@@ -88,6 +88,31 @@ function drag(c,x,y,angle,opacity) {
   c.lineTo(1.7,.44);c.lineTo(.15,.56);c.closePath();c.fill();c.restore()
 }
 
+export function clothingLiquidTrails(level) {
+  if (!(level>0)) return []
+  const gain=Math.min(4,level)
+  const trails=[{x:-1.45,y:-1.5,dx:1.35,length:2.1+gain*.55,width:.67+gain*.14}]
+  if(gain>=2)trails.push({x:2.45,y:1,dx:.65,length:1.35+gain*.27,width:.48+gain*.09})
+  if(gain>=4)trails.push({x:-3.12,y:2.6,dx:.47,length:1.55,width:.61})
+  return trails
+}
+
+function wetTrail(c,x,y,dir,t,level) {
+  const px=x+dir*t.x, py=y+t.y, dx=dir*t.dx, len=t.length
+  const trace=(offset=0,depth=1)=>{
+    c.beginPath();c.moveTo(px+offset,py)
+    c.quadraticCurveTo(px+offset+dx*.22*depth,py+len*.51*depth,px+offset+dx*depth,py+len*depth)
+    c.stroke()
+  }
+  c.save();c.lineCap='round';c.lineJoin='round'
+  c.globalAlpha=.30+level*.07;c.strokeStyle='#45151c';c.lineWidth=t.width+.33;trace()
+  c.globalAlpha=.44+level*.07;c.strokeStyle='#a22e3f';c.lineWidth=t.width*.71;trace()
+  c.globalAlpha=.48+level*.055;c.fillStyle='#ab3547';c.beginPath()
+  c.ellipse(px+dx,py+len,t.width*.46,t.width*.66,0,0,Math.PI*2);c.fill()
+  c.globalAlpha=.79;c.strokeStyle='#ffb9ae';c.lineWidth=.48;trace(dir*-.13,.31)
+  c.restore()
+}
+
 export function fighterWearOverlay(image,sx,sy,cell,wear,fighter,facing,showFace=true) {
   if(!wear)return null
   const face=showFace?wearLevel(wear.face):0, body=wearLevel(wear.body), dust=wearLevel(wear.dust)
@@ -103,13 +128,10 @@ export function fighterWearOverlay(image,sx,sy,cell,wear,fighter,facing,showFace
     const existing=tiles.get(effectKey);tiles.delete(effectKey);tiles.set(effectKey,existing)
     return existing
   }
-  const overlay=canvas(), c=overlay.getContext('2d'), dir=facing<0?-1:1
-  if(body){
-    const scale=.7+body*.20
-    spot(c,a.bodyX-dir*1.4,a.bodyY+1.8,5.4*scale,2.65*scale,.30*dir,'rgba(96,32,37,0.86)',.26+body*.105)
-    drag(c,a.bodyX+dir*3,a.bodyY-1.25,.52*dir,.16+body*.07)
-    if(body>=3)spot(c,a.bodyX+dir*2,a.bodyY+5.1,3.1,2.1,-.33*dir,'rgba(71,28,34,0.78)',.45)
-  }
+  const density=body?2:1
+  const overlay=canvas(TILE*density), c=overlay.getContext('2d'), dir=facing<0?-1:1
+  if(density>1)c.scale(density,density)
+  for(const trail of clothingLiquidTrails(body))wetTrail(c,a.bodyX,a.bodyY,dir,trail,body)
   if(dust){
     const opacity=.18+dust*.13
     spot(c,a.dustX,a.dustY,6.8+dust,2.8,.16*dir,'rgba(113,94,75,0.77)',opacity)

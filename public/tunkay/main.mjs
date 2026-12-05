@@ -1,17 +1,19 @@
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=liquid-hud-1'
 import {createHudWear} from './hud-wear.mjs'
+import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
-import { createMatch, nextRound, isFightFinished, tick, PROJECTILE_COST } from './combat.mjs'
+import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs?v=liquid-hud-1'
+import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const keys=new Set(), pressed=new Set()
+const keys=new Set(), pressed=new Set(), keyboardChords=createFightChords()
+const press=action=>pressed.add(action)
 const actions={ShiftLeft:'walk',ShiftRight:'walk',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'down',KeyX:'attack',KeyV:'heavy-punch',KeyB:'light-kick',KeyN:'heavy-kick',KeyC:'charge',KeyZ:'fire'}
 for (const group of document.querySelectorAll('.option-choices')) {
   group.value=group.querySelector('[aria-pressed="true"]').dataset.value
@@ -37,10 +39,21 @@ roundVoice.preload='auto'
 roundVoice.volume=.9
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
-let liveRematch=0, endEffect=0
+let liveRematch=0, breakerTime=0
 let frozenPadInput=null
 const controlMode=$('control-mode')
-const durationChoice=$('duration')
+const durationChoice=$('duration'), roundChoice=$('rounds')
+let roundLimit=3
+try{const saved=Number(localStorage.getItem('tunkay-round-limit'));if(saved>=1&&saved<=6&&Number.isInteger(saved))roundLimit=saved}catch{}
+roundChoice.addEventListener('change',()=>{
+  roundLimit=Number(roundChoice.value)
+  try{localStorage.setItem('tunkay-round-limit',String(roundLimit))}catch{}
+})
+function syncRoundChoice(){
+  roundChoice.disabled=inExhibition()
+  roundChoice.value=String(inExhibition()?1:roundLimit)
+  for(const button of roundChoice.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.value===roundChoice.value))
+}
 let regularDuration=99, cpuDuration=60
 const inExhibition=()=>match.exhibition&&$('intro').hidden&&$('versus-menu').hidden
 const bothCpu=()=>inExhibition()||controlMode.value==='live'
@@ -87,7 +100,7 @@ function updateControlDisplay(){
   const active=mode==='gamepad'&&!pad?'touch':mode
   if(controlHost.dataset.control!==active)controlHost.dataset.control=active
   const status=mode==='gamepad'
-    ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · Y/△ recargar · B/○ rayo · Start/Options pausa'
+    ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · X/□ + R1 esquiva · L1 + R2 rechazo · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
     : mode==='cpu'?'Exhibición: ambos luchadores son IA. Empate si la vida queda igual al agotarse el tiempo.':mode==='live'?'La IA controla a ambos luchadores elegidos.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
@@ -459,7 +472,7 @@ const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
 function prepareFight(exhibition=false){
-  const fight=createMatch(exhibition?cpuDuration:regularDuration,selectedArena.value,exhibition)
+  const fight=createMatch(exhibition?cpuDuration:regularDuration,selectedArena.value,exhibition,roundLimit)
   fight.fighters=[selectedFighter,selectedRival]
   fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
   return fight
@@ -640,6 +653,7 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound(previousWear = null) {
+  controlHost.dataset.finished=''
   syncDurationChoice()
   updateControlDisplay()
   match.wear=previousWear??createFightWear()
@@ -655,12 +669,13 @@ function startRound(previousWear = null) {
   opponent=createOpponent()
   liveOpponent=createOpponent()
   liveRematch=0
-  endEffect=0
+  breakerTime=0
+  $('breaker-cue').textContent=''
   endIdle=0
   warmBattleArt(match.arena,match.fighters)
   document.querySelector('main').dataset.arena=match.arena
   clear()
-  roundCue=roundAnnouncement(match.round)
+  roundCue=roundAnnouncement(match.round,match.roundLimit)
   countdown=roundCue.fightAt
   displayGo=0
   voicePlaying=false
@@ -746,10 +761,22 @@ function stopCharge(index){
   fighterAudio[index].charge.pause()
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCharge()})
-function clear(){keys.clear();pressed.clear();frozenPadInput=null;resetStick();stopCharge();stopDrumstickAudio()}
+function clear(){keys.clear();pressed.clear();keyboardChords.clear();frozenPadInput=null;resetStick();stopCharge();stopDrumstickAudio()}
 function input(action,on){if(on){if(!keys.has(action))pressed.add(action);keys.add(action)}else keys.delete(action)}
-addEventListener('keydown',e=>{if(actions[e.code] && !e.target.matches('button,select,input')){e.preventDefault();input(actions[e.code],true)}})
-addEventListener('keyup',e=>input(actions[e.code],false))
+addEventListener('keydown',e=>{
+  const action=actions[e.code]
+  if(!action||e.target.matches('button,select,input')||paused)return
+  e.preventDefault()
+  if(e.repeat||keys.has(action))return
+  keyboardChords.down(action,performance.now(),press)
+  keys.add(action)
+})
+addEventListener('keyup',e=>{
+  const action=actions[e.code]
+  if(!action)return
+  keyboardChords.up(action,press)
+  keys.delete(action)
+})
 addEventListener('blur',clear)
 for(const button of document.querySelectorAll('[data-action]')){
   const action=button.dataset.action
@@ -771,6 +798,7 @@ for(const button of document.querySelectorAll('[data-action]')){
 }
 function showOptions(){
   syncDurationChoice()
+  syncRoundChoice()
   updateControlDisplay()
   const inMenu=!$('intro').hidden
   paused=true
@@ -782,7 +810,7 @@ function showOptions(){
 }
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
-$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncActivity()}
+$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();if(!paused&&!isMatchFinished())canvas.focus({preventScroll:true});syncActivity()}
 $('next').onclick=()=>{if(!isMatchFinished())return;match=nextRound(match);startRound()}
 function leaveResult(toRoster){
   paused=true
@@ -831,6 +859,10 @@ function loop(now){
   if(!paused&&!document.hidden){
     match.hitBursts=(match.hitBursts??[]).filter(burst=>(burst.age+=dt)<burst.duration)
     elapsed+=dt
+    if(breakerTime>0){
+      breakerTime=Math.max(0,breakerTime-dt)
+      if(!breakerTime)$('breaker-cue').textContent=''
+    }
     updateMusicMix()
     const beat=Math.floor((elapsed+1.15)/12)
     if(beat>stormBeat&&elapsed>10&&!match.flatArena&&$('effects').value!=='off'){
@@ -867,7 +899,9 @@ function loop(now){
           jump:Boolean(frozenPadInput?.jump||gamepadCommand.jump),
           fire:Boolean(frozenPadInput?.fire||gamepadCommand.fire),
           attack:Boolean(frozenPadInput?.attack||gamepadCommand.attack),
-          strike:gamepadCommand.strike??frozenPadInput?.strike
+          strike:gamepadCommand.strike??frozenPadInput?.strike,
+          evade:gamepadCommand.evade||frozenPadInput?.evade,
+          breaker:gamepadCommand.breaker||frozenPadInput?.breaker
         }
       }
     }else{
@@ -879,8 +913,10 @@ function loop(now){
     const wasActive=match.result===null
     const before=match.players.map(({state,frame,hp,x,y,vy,recovery,downed})=>({state,frame,hp,x,y,vy,recovery,downed}))
     const impacts=match.impacts
+    keyboardChords.flush(performance.now(),press)
     const specialStrike=['heavy-punch','light-kick','heavy-kick'].find(action=>pressed.has(action))
     const human={
+      evade:pressed.has('evade'),breaker:pressed.has('breaker'),
       move:stickX || (Number(keys.has('right')||pressed.has('right'))-Number(keys.has('left')||pressed.has('left')))*(keys.has('walk')?.55:1),
       down:stickDown||keys.has('down'),jump:pressed.has('jump'),shortHop:pressed.has('short-hop'),attack:pressed.has('attack')||Boolean(specialStrike),strike:specialStrike,charge:keys.has('charge'),fire:pressed.has('fire')
     }
@@ -889,7 +925,9 @@ function loop(now){
       jump:gamepadCommand.jump||frozenPadInput.jump,
       fire:gamepadCommand.fire||frozenPadInput.fire,
       attack:gamepadCommand.attack||frozenPadInput.attack,
-      strike:gamepadCommand.strike??frozenPadInput.strike
+      strike:gamepadCommand.strike??frozenPadInput.strike,
+      evade:gamepadCommand.evade||frozenPadInput.evade,
+      breaker:gamepadCommand.breaker||frozenPadInput.breaker
     }:gamepadCommand
     frozenPadInput=null
     const exhibition=match.exhibition
@@ -897,6 +935,13 @@ function loop(now){
       ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
       : bufferedPad??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
+    for(const event of match.defenseEvents??[])if(event.type==='breaker'){
+      $('breaker-cue').dataset.side=event.fighter===1?'rival':'home'
+      $('breaker-cue').textContent='RECHAZO'
+      breakerTime=.76
+      playLocalEffect('punchShort',event.target,.48,true)
+      if(event.fighter===0)vibrate(.32,.50,95)
+    }
     if(match.wear)updateFightWear(match.wear,match,before,dt)
     hudWear.sync(match.wear,before,match.players,reduceCameraMotion.matches)
     if(wasActive){
@@ -933,20 +978,18 @@ function loop(now){
       if(match.result!==null){
         stopCharge()
         const ids=[match.time===0?'time':'ko']
-        if(match.result==='draw')ids.push('draw')
-        else if(isMatchFinished()){
-          const winner=(match.fighters??['joziel','black'])[match.result]
+        const champion=matchChampion(match)
+        if(champion==='draw'||champion===null&&match.result==='draw')ids.push('draw')
+        else if(champion!==null){
+          const winner=(match.fighters??['joziel','black'])[champion]
           if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
-          if(match.result===1&&!bothCpu())ids.push('you-lose')
+          if(champion===1&&!bothCpu())ids.push('you-lose')
         }
         void announceResult(match,ids)
       }
     }
-    if(isMatchFinished()){
-      endIdle+=dt
-      if(match.arena==='cloud')endEffect=Math.min(1,endEffect+dt/1.2)
-    }
-    if(!exhibition&&controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
+    if(isMatchFinished())endIdle+=dt
+    if(!exhibition&&controlMode.value==='live'&&isMatchFinished())liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
       const previousWear=match.roundReady&&!isMatchFinished()?match.wear:null
@@ -969,26 +1012,24 @@ function loop(now){
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
-  setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round)
+  setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round+' / '+match.roundLimit)
   const finished=isMatchFinished()
-  const hideResult=!finished || match.arena==='cloud' && endEffect<1
+  const hideResult=!finished||endIdle<1.15
+  if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
   if(finished){
-    const winner=match.result==='draw'?null:(match.fighters??['joziel','black'])[match.result]
-    const logo=$('result-winner-logo')
-    const source=winner?fighterLogo(winner):null
-    logo.hidden=!source
-    if(source && logo.getAttribute('src')!==source)logo.src=source
-    if(source)logo.alt=fighterNames[winner]
-    setLabel($('result-title'),winner?'Victoria':'Empate')
-    setLabel($('verdict'),winner?(source?'gana':fighterNames[winner]+' gana'):'')
+    const champion=matchChampion(match)
+    const winner=champion==='draw'?null:(match.fighters??['joziel','black'])[champion]
+    setLabel($('result-title'),winner?fighterNames[winner]+' gana':'Empate')
+    const [home,away]=match.players
+    setLabel($('verdict'),home.wins+' · '+away.wins)
     setLabel($('next'),'Otra pelea')
   }
   if(now>=nextDraw || !shouldRun()){
     resizeCanvas()
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
-      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,endEffect,compact,reduceCameraMotion.matches,showFightWear?match.wear:null)
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,0,compact,reduceCameraMotion.matches,showFightWear?match.wear:null)
     }
     lastDraw=now
     nextDraw=compact?Math.max(now,nextDraw+1000/30)-1:now
@@ -1012,7 +1053,7 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<1.6)
+  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<2.3)
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
