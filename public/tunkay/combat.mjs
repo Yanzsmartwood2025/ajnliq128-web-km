@@ -220,7 +220,7 @@ export function tick(match, commands, dt) {
     if(counter){
       p.block=0
       p.swing=STRIKES.counter.duration
-      p.strike={target:other,direction:p.facing,stats:STRIKES.counter}
+      p.strike={target:other,direction:p.facing,stats:STRIKES.counter,move:'counter',beat:0}
       state='melee-counter'
     }
     else if (p.hurt) state = p.impactPose || 'hurt'
