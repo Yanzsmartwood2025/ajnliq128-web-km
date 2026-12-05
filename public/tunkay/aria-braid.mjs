@@ -77,13 +77,13 @@ function braidJointOffset(joints, t) {
   return b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * b - a - 3 * c + d)))
 }
 
-export function ariaBraidCurve(root, dir, time, portal) {
+export function ariaBraidCurve(root, dir, time, portal, lash) {
   const phase = clamp01((portal ? portal.time ?? time : time) / (portal ? .64 : .43))
   const reach = smooth((phase - .09) / .23) * (1 - smooth((phase - .49) / .51))
   const windup = smooth(phase / .17) * (1 - smooth((phase - .14) / .20))
   const {x, y} = root
-  const endX = portal?.x ?? x + dir * (165 * reach - 12 * windup - 3)
-  const endY = portal?.y ?? y + 37 - 24 * reach + 6 * Math.sin(phase * Math.PI)
+  const endX = portal?.x ?? (lash ? x+(lash.x-x)*reach-dir*(12*windup+3)*(1-reach) : x + dir * (165 * reach - 12 * windup - 3))
+  const endY = portal?.y ?? (lash ? y+(lash.y-y)*reach+33*(1-reach) : y + 37 - 24 * reach + 6 * Math.sin(phase * Math.PI))
   const dx = endX - x
   const dy = endY - y
   const length = Math.hypot(dx, dy)
@@ -110,8 +110,8 @@ export function ariaBraidCurve(root, dir, time, portal) {
   return points
 }
 
-export function drawAriaBraid(ctx, root, dir, time, portal) {
-  const points = ariaBraidCurve(root, dir, time, portal)
+export function drawAriaBraid(ctx, root, dir, time, portal, lash) {
+  const points = ariaBraidCurve(root, dir, time, portal, lash)
   const tip = points.at(-1)
   ctx.save()
   ctx.lineCap = 'round'
@@ -161,6 +161,25 @@ export function drawAriaBraid(ctx, root, dir, time, portal) {
     ctx.lineWidth = .56
     ctx.strokeStyle = '#f5dae9'
     ctx.stroke()
+  }
+  if(lash && !lash.reducedMotion){
+    // White energy chases the actual braid, not a disconnected slash overlay.
+    const travel=phase*2.9
+    ctx.strokeStyle='#fff'
+    ctx.shadowColor='#fff'
+    ctx.shadowBlur=7
+    ctx.lineWidth=1.8
+    for(let i=1;i<points.length;i++){
+      const strength=Math.max(0,1-Math.abs(travel-i/(points.length-1))/.47)
+      if(!strength)continue
+      ctx.globalAlpha=strength*.92
+      ctx.beginPath()
+      ctx.moveTo(points[i-1].x,points[i-1].y)
+      ctx.lineTo(points[i].x,points[i].y)
+      ctx.stroke()
+    }
+    ctx.globalAlpha=1
+    ctx.shadowBlur=0
   }
   for (const [index, t] of [.55, .67, .79, .89].entries()) {
     const bead = points[Math.round(t * (points.length - 1))]

@@ -322,7 +322,8 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
     target.hp<=0||attacker.y!==FLOOR||target.y!==FLOOR||target.downed)return false
   const sequence=match.powerSequence={
     character:match.fighters[fighter],fighter,target:victim,direction,
-    time:0,total:recipe.total,step:0,pose:0,push:0,recipe
+    time:0,total:recipe.total,step:0,pose:0,push:0,recipe,
+    ...(recipe.chargeScreen?{variant:'charged'}:{})
   }
   const snapshot=poseSnapshot(attacker,target,FLOOR)
   clearForPower(attacker)
@@ -715,7 +716,8 @@ export function tick(match, commands, dt) {
     }
     else if(p.swing>0&&p.state==='aria-power-windup'&&p.strike&&p.swing>STRIKES[p.strike.move].duration+1e-8){
       const progress=1-(p.swing-STRIKES[p.strike.move].duration)/p.strike.powerSpec.windup
-      p.chargePose=progress<.34?2:progress<.70?4:6
+      p.chargePose=p.strike.powerSpec.chargeScreen ? Math.min(6,Math.floor(progress*8.2))
+        :progress<.34?2:progress<.70?4:6
       state='aria-power-windup'
     }
     else if (p.swing) {
@@ -798,9 +800,9 @@ export function tick(match, commands, dt) {
       p.powerCooldown=.68+windup
       state=windup?'aria-power-windup':'melee-'+move
       if(windup){
-        p.chargePose=2
+        p.chargePose=powerStarter.chargeScreen?0:2
         publishPower(match,{fighter:i,target:1-i,character:match.fighters[i],direction:p.facing,step:0},
-          'power-windup','aria-power-windup',0,{duration:windup})
+          'power-windup','aria-power-windup',0,{duration:powerStarter.chargeScreen?windup+.17:windup})
       }
     }
     else if (braidSpecial && p.y < FLOOR && p.energy>=20) {

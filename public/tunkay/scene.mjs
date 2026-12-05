@@ -1,5 +1,5 @@
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-white-rifts-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-white-surge-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -190,7 +190,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const frame={width,height,anchorY,cameraPan,elapsed,reducedMotion,effects,closing,
     backdrop,hasBackdrop,artX,artY,w,h,compact}
   if (!drawn3d) drawArenaLayers(ctx,layers.behind,frame)
-  drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion)
+  drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion,{cameraX:camera.x,scale,floor:FLOOR,feetOffset:match.flatArena?null:deckOffset})
   ctx.save()
   const freshImpact=(match.hitBursts??[]).reduce((max,b)=>Math.max(max,b.age<.13?b.strength*(1-b.age/.13):0),0)
   const shake=reducedMotion?0:Math.min(3.5,height*.006)*freshImpact
@@ -199,11 +199,19 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.translate(-camera.x,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  const sequence=match.powerSequence
+  const lash=sequence?.variant==='charged'&&sequence.recipe.poses[sequence.pose]?.lash
+  const lashTarget=lash?match.players[sequence.target]:null
   for(const [i,p] of match.players.entries()){
+    const whiteCharge=i===(sequence?.fighter??-1)&&sequence?.variant==='charged' ||
+      p.state==='aria-power-windup'&&p.strike?.powerSpec?.chargeScreen===true
+    const braidAim=lashTarget&&i===sequence.fighter ? {x:lashTarget.x-p.facing*8,
+      y:lashTarget.y+(match.flatArena?0:deckOffset(lashTarget.x))-
+        fighterStandingHeight(match.fighters[sequence.target])*(lash==='low'?.45:.67),reducedMotion} : null
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -218,7 +226,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge)
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -478,7 +486,7 @@ export function powerTumbleRotation(p,reducedMotion=false){
   return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
 }
 
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -512,7 +520,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
-  const aura=p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
+  const aura=whiteCharge&&p.state==='aria-power-windup'?Math.min(.96,p.frame*3.4):p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
   if(fighter==='lore'){
     ctx.fillStyle='rgba(0,0,0,.35)'
     ctx.beginPath()
@@ -595,7 +603,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const left=p.x-bodyWidth/2
   const top=feetY-scale.soleRow*scale.y
   const recolored=costumeFrame(img,cell,sx,sy,costume,SPRITE_CELL,fighter)
-  const chargeTile=ready && p.state.startsWith('charge') && frame===(isAria?3:6)
+  const chargeTile=ready && (p.state.startsWith('charge')||whiteCharge&&p.state==='aria-power-windup'&&!reducedMotion) && frame===(isAria?3:6)
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
   if(rotation && ready){
@@ -609,19 +617,19 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const braid=(isAria&&(p.state==='melee-braid'||p.portal))
     ? ariaBraidRoot(validFrame?track.stem:'idle',cell,side,left,top,scale) : null
   const braidDirection=side==='right'?1:-1
-  if(braid&&!braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal)
+  if(braid&&!braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
   if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,bodyHeight)
   else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
   const marks=fighterWearOverlay(img,sx,sy,w,wear,fighter,side==='left'?-1:1,!forwardFlip&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,left,top,bodyWidth,bodyHeight)
-  if(braid&&braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal)
+  if(braid&&braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
   if(rotation && ready)ctx.restore()
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
     const handX=p.x+38*p.facing,handY=feetY-73
     if(aura>0){
-      drawBinaryField(ctx,p.x,feetY,p.frame,aura,compact)
-      drawBinaryOrb(ctx,handX,handY,p.frame,aura*.78)
+      drawBinaryField(ctx,p.x,feetY,whiteCharge&&reducedMotion?0:p.frame,aura*(whiteCharge&&reducedMotion?.55:1),compact)
+      if(!whiteCharge)drawBinaryOrb(ctx,handX,handY,p.frame,aura*.78)
     }
     if(p.state==='shoot'&&p.binaryShot){
       const extended=clipFrame===2

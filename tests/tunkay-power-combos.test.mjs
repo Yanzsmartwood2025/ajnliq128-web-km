@@ -285,15 +285,23 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       }
       const casts=f.events.filter(e=>e.kind==='power-cast')
       const damaging=f.events.filter(e=>e.hit).map(e=>e.cue)
-      assert.deepEqual(damaging.slice(0,6),['confirm','aria-jab','aria-kick','aria-punch','aria-braid-snap','aria-binary-bomb'])
       if(variant!=='charged'){
+        assert.deepEqual(damaging,['confirm','aria-jab','aria-kick','aria-punch','aria-braid-snap','aria-binary-bomb'])
         assert.equal(f.b.hp,62)
         assert.equal(damaging.length,6)
         assert.equal(casts.length,0)
         assert.equal(samples.length,0)
         continue
       }
-      assert.equal(damaging.length,9)
+      assert.deepEqual(damaging,[
+        'confirm','aria-jab','aria-kick','aria-heavy-kick','aria-punch','aria-braid-snap',
+        'aria-braid-recoil','aria-binary-bomb','aria-portal-burst','aria-portal-burst','aria-portal-burst',
+      ])
+      assert.equal(f.b.hp,40,'more beats do not change total combo damage')
+      const addedKick=f.events.find(e=>e.cue==='aria-heavy-kick')
+      assert.equal(addedKick.contact.sourceState,'melee-heavy-kick')
+      assert.equal(addedKick.contact.limb,'foot')
+      assert.equal(f.events.find(e=>e.cue==='aria-braid-recoil').contact.limb,'braid')
       assert.deepEqual(casts.map(e=>e.index),[0,1,2])
       assert.deepEqual(samples.map(p=>p.event.index),[0,1,2])
       for(const [i,{event,vy}] of samples.entries()){
@@ -334,24 +342,24 @@ test('the charged Aria finale cannot push the airborne rival through either wall
 })
 
 
-test('charged Aria has a shorter original charge, holds the final cast, and rolls the rival exactly twice in flight',()=>{
+test('charged Aria plays the full original recharge gesture, holds the final cast, and rolls the rival exactly twice in flight',()=>{
   for(const direction of [-1,1]){
     const simple=fixture('aria',direction,'nayla')
     const charged=fixture('aria',direction,'nayla')
     charged.match.practiceAriaVariant='charged'
-    const initialPoses=f=>{
+    const initialPoses=(f,expected)=>{
       const frames=[f.a.chargePose]
       let ticks=0
       for(;f.a.state==='aria-power-windup'&&ticks<60;ticks++){
         f.sample()
         if(f.a.state==='aria-power-windup')frames.push(f.a.chargePose)
       }
-      assert.deepEqual([...new Set(frames)],[2,4,6])
+      assert.deepEqual([...new Set(frames)],expected)
       return ticks
     }
     simple.sample({power:true})
     charged.sample({power:true})
-    assert.ok(initialPoses(charged)<initialPoses(simple)-4)
+    assert.ok(initialPoses(charged,[0,1,2,3,4,5,6])>initialPoses(simple,[2,4,6])+5)
     for(let i=0;i<300;i++)simple.sample()
     assert.ok(!simple.b.powerTumbleAngle)
     assert.equal(simple.events.filter(e=>e.kind==='power-cast').length,0)

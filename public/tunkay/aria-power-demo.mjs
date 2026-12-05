@@ -32,9 +32,11 @@ const caption={
   confirm:'Primer golpe confirmado',
   'aria-power-windup':'Pose de carga · manos iluminadas',
   'aria-jab':'Puño corto',
-  'aria-kick':'Patada',
+  'aria-kick':'Patada rápida',
+  'aria-heavy-kick':'Patada fuerte',
   'aria-punch':'Puño fuerte',
-  'aria-braid-snap':'Golpe de trenza',
+  'aria-braid-snap':'Trenza · golpe alto',
+  'aria-braid-recoil':'Trenza · latigazo bajo',
   'aria-binary-gather':'Carga de ceros y unos',
   'aria-binary-bomb':'Estallido binario',
 }
@@ -83,13 +85,13 @@ function paint(dt){
 }
 function note(event){
   if(event.cue==='aria-power-windup'){
-    status.textContent=variant==='charged'?'Recarga rápida · luz blanca':caption[event.cue]
+    status.textContent=variant==='charged'?'Recarga de Aria · oleada blanca':caption[event.cue]
     if(variant==='charged'&&audio?.state==='running'){
       const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
-      o.type='sine';o.frequency.setValueAtTime(125,at);o.frequency.exponentialRampToValueAtTime(390,at+.14)
-      g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.115,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.19)
+      o.type='sine';o.frequency.setValueAtTime(125,at);o.frequency.exponentialRampToValueAtTime(390,at+.28)
+      g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.115,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.40)
       o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()}
-      o.start(at);o.stop(at+.21)
+      o.start(at);o.stop(at+.42)
     }
   }
   const burst=event.cue==='aria-portal-burst'
@@ -106,7 +108,7 @@ function note(event){
     if(event.hit){
       hits.parentElement.hidden=false
       hits.textContent=String(match.players[0].combo.hits)
-      const clip=event.cue==='aria-kick'?clips.kick:event.cue==='aria-braid-snap'?clips.braid:clips.hit
+      const clip=/aria-(heavy-)?kick/.test(event.cue)?clips.kick:event.cue.startsWith('aria-braid-')?clips.braid:clips.hit
       clip.volume=.45
       try{clip.currentTime=0}catch{}
       void clip.play().catch(()=>{})
