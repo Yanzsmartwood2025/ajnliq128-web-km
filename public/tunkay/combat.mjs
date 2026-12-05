@@ -93,6 +93,7 @@ export function nextRound(match) {
 }
 
 export function tick(match, commands, dt) {
+  match.punchContacts=[]
   for(const p of match.players)p.combo.age+=dt
   match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
   if (match.result !== null) {
@@ -498,6 +499,10 @@ export function tick(match, commands, dt) {
     target.chainBufferTime=0
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    // Audio-only events, emitted after confirmed, unblocked damage.
+    if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
+      match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
+    }
     target.evadeTime = 0
     target.slide = 0
     target.slideBuffer = 0

@@ -190,9 +190,15 @@ const fighterAudio=Array.from({length:2},()=>{
   const bank=Object.fromEntries(Object.entries({
     attack:'attack_voice.mp3',hit:'melee_impact.ogg',hurt:'hurt.mp3',jump:'jump.mp3',
     steps:'pasos-joziel.mp3',charge:'./audio/charge-bed.mp3',impact:'fireball_impact.mp3',
+    punchKungFu:'./audio/sfx-candidates/freesound_community-kung-fu-punch-4-105262.mp3',
+    punchShort:'./audio/sfx-candidates/universfield-punch-04-383965.mp3',
+    punchLight:'./audio/sfx-candidates/khoamthanh-hit3-566905.mp3',
+    punchHeavyA:'./audio/sfx-candidates/dragon-studio-punch-431475.mp3',
+    punchHeavyB:'./audio/sfx-candidates/khoamthanh-punch-sound-effect-7ehhx2evi5k-500092.mp3',
     fire:'fireball_cast.mp3',startCharge:'./audio/charge-voice-held.mp3',release:'./audio/charge-voice-release.mp3'
   }).map(([key,name])=>[key,makeClip(name)]))
   bank.charge.loop=true
+  for(const [key,clip] of Object.entries(bank))if(key.startsWith('punch'))clip.preload='auto'
   return bank
 })
 const chargePlaying=[false,false]
@@ -260,7 +266,18 @@ function sound(name, volume=.45, index=0) {
   clip.currentTime=0
   void clip.play().catch(()=>{})
 }
-function updateFighterSounds(fighter,before,index,projectileImpact){
+const punchSequence=[{light:0,heavy:0},{light:0,heavy:0}]
+const punchPools={light:['punchLight','punchShort','punchKungFu'],heavy:['punchHeavyA','punchHeavyB']}
+function playPunchContact({target,move}){
+  const kind=['heavy-punch','uppercut','counter'].includes(move)?'heavy':'light'
+  const pool=punchPools[kind]
+  const key=pool[punchSequence[target][kind]++%pool.length]
+  const clip=fighterAudio[target][key]
+  clip.volume=key==='punchHeavyA'?.34:kind==='heavy'?.48:.42
+  clip.currentTime=0
+  void clip.play().catch(error=>{if(error?.name!=='AbortError'&&shouldRun())sound('hit',.45,target)})
+}
+function updateFighterSounds(fighter,before,index,projectileImpact,punchContact=false){
   const changed=fighter.state!==before.state
   if(fighter.state==='charge'){
     if(!chargePlaying[index])startCharge(index)
@@ -276,7 +293,7 @@ function updateFighterSounds(fighter,before,index,projectileImpact){
   if((fighter.state==='run'||fighter.state==='walk'||fighter.state==='backstep')&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
   if(fighter.hp<before.hp){
     sound('hurt',.54,index)
-    if(!projectileImpact)sound('hit',.5,index)
+    if(!projectileImpact&&!punchContact)sound('hit',.5,index)
   }
 }
 let restoreFullscreen = false
@@ -746,8 +763,10 @@ function loop(now){
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena)],dt)
     if(wasActive){
       const projectileImpact=match.impacts>impacts
+      const punchContacts=match.punchContacts??[]
+      for(const contact of punchContacts)playPunchContact(contact)
       for(const [index,fighter] of match.players.entries()){
-        updateFighterSounds(fighter,before[index],index,projectileImpact)
+        updateFighterSounds(fighter,before[index],index,projectileImpact,punchContacts.some(contact=>contact.target===index))
         const damage=before[index].hp-fighter.hp
         if(!reduceCameraMotion.matches && damage>0){
           if(fighter.hp===0)cueCameraImpact(camera,1)
