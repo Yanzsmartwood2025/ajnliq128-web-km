@@ -236,15 +236,15 @@ export function createBridge(target: HTMLElement) {
   scene.add(rim)
 
   const photoTextures: T.Texture[] = []
-  const films: T.Mesh[] = []
-  const backdrop = (map: T.Texture, y: number, w: number, h: number, z: number) => {
+  const films: {mesh:T.Mesh; w:number; h:number; high:boolean}[] = []
+  const backdrop = (map: T.Texture, y: number, w: number, h: number, z: number, high: boolean) => {
     const film = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({
       map, transparent: true, toneMapped: false, fog: false, depthWrite: false,
     }))
     film.position.set(0,y,z)
     film.renderOrder = -3
     scene.add(film)
-    films.push(film)
+    films.push({mesh:film,w,h,high})
   }
   const falls = [
     createWaterfall(scene,-3.2,-4.8,-21,2.25,12.0,1),
@@ -275,7 +275,7 @@ export function createBridge(target: HTMLElement) {
     renderer.domElement.dataset.yaw = String(orbit.yaw)
     renderer.domElement.dataset.pitch = String(orbit.pitch)
     const portrait = width / height < .8
-    for (const [i, film] of films.entries()) {
+    for (const [i, {mesh:film}] of films.entries()) {
       film.scale.x = portrait ? .62 : Math.max(1,width/height * .45)
       film.position.x = portrait && i === 1 ? -22 : 0
     }
@@ -333,11 +333,11 @@ export function createBridge(target: HTMLElement) {
       cliffMap.needsUpdate = true
       waterBank.needsUpdate = true
     }
-    const upper = ravinePhoto(image,true), lower = ravinePhoto(image,false)
+    const upper = ravinePhoto(image,true,realMountains), lower = ravinePhoto(image,false)
     if (upper && lower) {
       photoTextures.push(upper,lower)
-      backdrop(lower,-13,132,37,-42)
-      backdrop(upper,2.4,134,43,-41)
+      backdrop(lower,-13,132,37,-42,false)
+      backdrop(upper,2.4,134,43,-41,true)
       moonDisc.visible = false
       renderer.domElement.dataset.art = "original"
     } else {
@@ -391,7 +391,7 @@ export function createBridge(target: HTMLElement) {
       battleWidth = Math.round(f.width)
       battleHeight = Math.round(f.height)
       renderer.setSize(battleWidth,battleHeight,false)
-      for (const film of films) {film.scale.x = Math.max(1,battleWidth/battleHeight*.52);film.position.x=0}
+      for (const {mesh:film} of films) {film.scale.x = Math.max(1,battleWidth/battleHeight*.52);film.position.x=0}
     }
     const pxPerWorld = f.scale * 39.34
     const pitch = .115
@@ -404,6 +404,23 @@ export function createBridge(target: HTMLElement) {
     battleCamera.position.set(x,y+24*Math.sin(pitch),24*Math.cos(pitch))
     battleCamera.lookAt(x,y,0)
     battleCamera.updateProjectionMatrix()
+    if(pass==="back"){
+      // Distant plates should not zoom like a nearby plank. Keep peaks inside
+      // the view while the orthographic combat camera closes on the fighters.
+      const width = battleWidth / pxPerWorld
+      const height = battleHeight / pxPerWorld
+      const forward = new T.Vector3(0,0,-1).applyQuaternion(battleCamera.quaternion)
+      const up = new T.Vector3(0,1,0).applyQuaternion(battleCamera.quaternion)
+      for(const {mesh,w,h,high} of films){
+        const plateH=height*(high?.77:.64)
+        const plateW=Math.max(width*1.11,plateH*2.58)
+        mesh.scale.set(plateW/w,plateH/h,1)
+        mesh.quaternion.copy(battleCamera.quaternion)
+        mesh.position.copy(battleCamera.position)
+          .addScaledVector(forward,high?103:104)
+          .addScaledVector(up,height*(high?.13:-.24))
+      }
+    }
     const bg = scene.background
     try {
       if (pass === "front") {

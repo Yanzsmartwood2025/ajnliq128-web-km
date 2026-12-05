@@ -219,3 +219,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 #rounds button{min-width:40px}
 
 #arena:focus{outline:none}
+
+/* Keep round metadata available to assistive tech without text over the arena. */
+#round{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
