@@ -5,7 +5,7 @@ import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, landingKey} from './jump-motion.mjs'
-import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
+import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
   walk:'walk',run:'run','run-stop':'brake',backstep:'backwalk',backdash:'backdash',
@@ -49,6 +49,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
   if(isTimedNormal(p.state))frame=strikeContactFrame(p.state.slice(6),p.frame)
+  if(isTimedDirectional(p.state))frame=directionalContactFrame('nayla',p.state,p.frame,p.facing)
   if(p.state==='melee-uppercut')frame=strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')frame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='guard-high'||p.state==='guard-low'){

@@ -3,7 +3,7 @@ import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs'
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs'
-import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
+import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
 const DETAIL_CELL = 384
@@ -47,7 +47,7 @@ const tracks = {
   'melee-spin': [[guard,lean,spin,land],8],
   'melee-low-spin': [[crouch,gather,sweep,kneel],10],
   'melee-air-kick': [[tuck,tuck,airKick,descend],11],
-  'melee-air-punch': [[takeoff,airPunch,airPunch,descend],15],
+  'melee-air-punch': [[takeoff,tuck,airPunch,descend],15],
   slide: [[land,slideKick,slideKick,kneel,guard],8],
   'melee-uppercut': [[crouch,gather,uppercut,guard],12],
   'melee-combo': [[guard,jab,cross,guard,highKick,land,guard],10],
@@ -147,6 +147,7 @@ export function lorePose(player) {
   const [poses,fps=8,loop]=tracks[state]??tracks.idle
   if(state==='victory')return poses[victoryPoseIndex('lore',frame)]
   if(isTimedNormal(state))return poses[strikeContactFrame(state.slice(6),frame,poses.length,1)]
+  if(isTimedDirectional(state))return poses[directionalContactFrame('lore',state,frame,player.facing)]
   const step=Math.floor(frame*fps)
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
 }

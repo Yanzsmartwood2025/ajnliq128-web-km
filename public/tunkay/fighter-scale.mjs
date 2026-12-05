@@ -30,9 +30,27 @@ const fighters = {
   lore: {cm: 170, standingPixels: 154, soleRow: 188, widthRatio: 1}
 }
 
+// A source sheet may be calibrated uniformly, but it may not choose a new
+// horizontal body ratio, direction, or per-frame height. The build verifier
+// records these values alongside approved original atlas bytes.
+const configuredProfile = fighter => Object.hasOwn(fighters, fighter) ? fighters[fighter] : null
+
+export function fighterGeometryProfile(fighter, sheet) {
+  const profile = configuredProfile(fighter)
+  if (!profile) return null
+  return {
+    cm: profile.cm,
+    standingPixels: profile.standingPixels,
+    referencePixels: profile.referencePixels?.[sheet] ?? profile.standingPixels,
+    widthRatio: profile.widthRatio,
+    fit: profile.visualScales?.[sheet] ?? 1,
+    soleRow: profile.soleRows?.[sheet] ?? profile.soleRow,
+  }
+}
+
 // Beat has a roster preview and a design reference only, not a combat atlas.
 export function fighterHeightCm(fighter) {
-  return fighter === 'beat' ? 190 : fighters[fighter]?.cm
+  return fighter === 'beat' ? 190 : configuredProfile(fighter)?.cm
 }
 
 export function fighterStandingHeight(fighter) {
@@ -40,7 +58,7 @@ export function fighterStandingHeight(fighter) {
 }
 
 export function fighterSpriteScale(fighter, sheet) {
-  const profile = fighters[fighter] ?? joziel
+  const profile = configuredProfile(fighter) ?? joziel
   const reference = profile.referencePixels?.[sheet] ?? profile.standingPixels
   const y = profile.cm * WORLD_UNITS_PER_CM / reference * (profile.visualScales?.[sheet] ?? 1)
   return {x: y * profile.widthRatio, y, soleRow: profile.soleRows?.[sheet] ?? profile.soleRow}

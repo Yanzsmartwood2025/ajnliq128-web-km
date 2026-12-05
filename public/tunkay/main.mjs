@@ -1,5 +1,5 @@
 import {fightCanvasResolution} from './fighter-clarity.mjs'
-import {createFightWear,updateFightWear} from './fight-wear.mjs?v=liquid-hud-1'
+import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
 import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'

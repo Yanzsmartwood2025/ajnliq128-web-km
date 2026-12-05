@@ -1,6 +1,7 @@
+import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
-import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=liquid-hud-1'
+import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs'
@@ -10,7 +11,7 @@ import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighte
 import {frameFightCamera} from './fight-camera.mjs'
 import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs'
-import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
+import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const LOW_SPIN_CELL = 384
 
@@ -256,49 +257,55 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   if(closing<.9)drawComboCounters(ctx,match,width,height,anchorY,camera.x,scale)
 }
 
-// Small, localized silver-white contact effects; all fighters keep their original poses.
+// Short, localized feedback: keep the contacting hands and boots visible.
 function drawContactSpark(ctx,b,match,compact,reducedMotion){
   const t=Math.min(1,b.age/b.duration)
-  const fade=(1-t)**1.6
-  const id=match.fighters?.[b.target]
-  const h=fighterStandingHeight(id)
-  const y=b.feet-h*(b.zone==='face'?.86:b.zone==='low'?.23:.56)
-  const radius=b.blocked?9+b.strength*9:9+b.strength*13
-  const upward=b.move==='uppercut'
+  const fade=(1-t)**1.85
+  const {x,y}=strikeSparkPoint(b,match.fighters?.[b.target])
+  const radius=(b.blocked?8:7)+b.strength*(b.blocked?6:10)
+  const push=b.direction||1
+  const upper=b.move==='uppercut'
   ctx.save()
-  ctx.translate(b.x,y)
+  ctx.translate(x,y)
   ctx.globalCompositeOperation='lighter'
-  const glow=ctx.createRadialGradient(0,0,0,0,0,radius*(1+t*.7))
-  glow.addColorStop(0,'rgba(255,255,255,.82)')
-  glow.addColorStop(.28,b.blocked?'rgba(141,189,239,.32)':'rgba(225,241,255,.38)')
-  glow.addColorStop(1,'rgba(200,225,245,0)')
-  ctx.globalAlpha=fade*(reducedMotion?.45:.85)
+  const glow=ctx.createRadialGradient(0,0,0,0,0,radius*(1+t*.35))
+  glow.addColorStop(0,b.blocked?'rgba(215,241,255,.71)':'rgba(255,245,224,.80)')
+  glow.addColorStop(.28,b.blocked?'rgba(132,191,242,.36)':'rgba(246,197,148,.30)')
+  glow.addColorStop(1,'rgba(215,230,245,0)')
+  ctx.globalAlpha=fade*(reducedMotion?.38:.74)
   ctx.fillStyle=glow
   ctx.fillRect(-radius*2,-radius*2,radius*4,radius*4)
-  if(!reducedMotion){
-    ctx.globalAlpha=fade*.7
-    ctx.strokeStyle='#ecf5ff'
-    ctx.lineWidth=1.1
+  // A visible pinpoint before the colored halo fades. No full-screen flash.
+  if(t<.48){
+    ctx.globalAlpha=fade*(reducedMotion?.52:.94)
+    ctx.fillStyle=b.blocked?'#ceeaff':'#fff2dc'
     ctx.beginPath()
-    ctx.ellipse(b.direction*t*8,upward?-t*14:0,radius*(.6+t*1.4),radius*(.42+t),upward?-.6*b.direction:0,0,Math.PI*2)
-    ctx.stroke()
-    const count=compact?5:9
-    for(let i=0;i<count;i++){
-      const angle=(i/count-.5)*2.5
-      const dx=Math.cos(angle)*b.direction
-      const dy=Math.sin(angle)-(upward?.9:0)
-      const distance=radius*(.24+t*(1.1+(i%3)*.25))
-      ctx.globalAlpha=fade*(.48+(i%3)*.14)
-      ctx.strokeStyle=i%3===0?'#fff':'#c7dbe9'
-      ctx.lineWidth=i%3===0?1.6:.9
-      ctx.beginPath()
-      ctx.moveTo(dx*distance,dy*distance)
-      ctx.lineTo(dx*(distance+radius*.42*(1-t)),dy*(distance+radius*.42*(1-t)))
-      ctx.stroke()
+    ctx.ellipse(0,0,b.blocked?1.8:2.3,b.blocked?2.1:1.6,upper?-.7:.25*push,0,2*Math.PI)
+    ctx.fill()
+  }
+  if(!reducedMotion){
+    ctx.globalAlpha=fade*(b.blocked?.76:.56)
+    ctx.strokeStyle=b.blocked?'#a8dcfa':'#ffe6c7'
+    ctx.lineWidth=b.blocked?1.25:1.05
+    ctx.beginPath()
+    if(b.blocked){
+      const facing=push<0?Math.PI:0
+      ctx.arc(0,0,radius*(.58+.60*t),facing-1.09,facing+1.09)
+    }else {
+      const count=compact?4:6
+      for(let i=0;i<count;i++){
+        const angle=(i/(count-1)-.5)*2
+        const dx=Math.cos(angle)*push,dy=Math.sin(angle)-(upper?.8:0)
+        const inner=radius*(.19+t*.79),outer=inner+radius*(.25+(i%3)*.14)
+        ctx.moveTo(dx*inner,dy*inner)
+        ctx.lineTo(dx*outer,dy*outer)
+      }
     }
+    ctx.stroke()
   }
   ctx.restore()
 }
+
 
 const arenaLayers = {
   bridge: {behind:[drawBridgeWeather],front:[drawBridgeRope]},
@@ -515,6 +522,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(p.state==='victory')clipFrame=frames[victoryPoseIndex(fighter,p.frame)??0]
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
+  if(isTimedDirectional(p.state))clipFrame=directionalContactFrame(fighter,p.state,p.frame,p.facing)
   if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')clipFrame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='double-jump'){

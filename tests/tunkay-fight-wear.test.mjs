@@ -137,3 +137,11 @@ test('liquid shows directional motion and wet highlights, then dries without era
   assert.equal(dry.calls.length, staticOnly.calls.length)
   assert.deepEqual(wear.marks.map(mark => mark.x), ground.map(mark => mark.x))
 })
+
+test('drops originate at the same calibrated contact as the spark',()=>{
+  const wear=createFightWear(), p=fighter()
+  step(wear,p,fighter({hp:81}),[{x:270,feet:380,contactX:296,contactY:251,
+    target:0,age:0,zone:'face',strength:.83,direction:1}])
+  assert.ok(wear.drops.length>0)
+  assert.ok(wear.drops.every(drop=>drop.x>=296&&drop.x<=301&&Math.abs(drop.y-251)<=4))
+})
