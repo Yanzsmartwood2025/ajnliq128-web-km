@@ -11,6 +11,7 @@ export default function TunkayBroadcastPage() {
       className="fixed inset-0 h-[100dvh] w-full border-0 bg-black"
       src="/tunkay/broadcast/index.html"
       title="EL FUEGO · Vista previa de transmisión vertical"
+      allow="fullscreen" allowFullScreen
     />
   )
 }

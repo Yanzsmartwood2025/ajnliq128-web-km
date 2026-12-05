@@ -161,3 +161,25 @@ h1 span { color: #f3e6d8; }
 
 .gift-caption { color: #ffd2a6; padding: .5em .75em; margin: .65em 0 0; border: 1px solid #e78b5963; border-radius: .55em; font-size: .84rem; background: #1d1317; }
 .gift-caption[hidden] { display: none; }
+
+.program-fit { display: grid; place-items: center; inline-size: 100%; min-inline-size: 0; }
+.fullscreen-notice { margin: 0; text-align: center; color: #f2d8c0; font-size: 12px; line-height: 1.25; }
+.studio[data-expanded="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  gap: 4px;
+  overflow: hidden;
+  background: #0a0a0f;
+}
+.studio[data-expanded="true"] .program-fit { min-block-size: 0; container-type: size; }
+.studio[data-expanded="true"] .program {
+  inline-size: min(100%, max(0px, calc((100vh - 130px) * .5625)));
+  inline-size: min(100%, 56.25cqh);
+  box-shadow: none;
+}

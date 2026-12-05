@@ -13,7 +13,7 @@ export function safeSupporterName(value){
 }
 
 export function createFuegoLiveQueue({
-  now=Date.now, sponsors=[], giftLimit=24, dedupeLimit=1200, lineGapMs=2500
+  now=Date.now, sponsors=[], giftLimit=24, dedupeLimit=1200, lineGapMs=2500, giftTtlMs=60_000
 }={}){
   const allowed=new Map()
   for(const sponsor of sponsors){
@@ -22,6 +22,7 @@ export function createFuegoLiveQueue({
   }
   const giftCap=Math.min(100,positive(giftLimit,24)), seenCap=Math.min(5000,positive(dedupeLimit,1200))
   const lineGap=Number.isSafeInteger(lineGapMs)&&lineGapMs>=0?Math.max(0,lineGapMs):2500
+  const giftTtl=Math.min(10*MINUTE, positive(giftTtlMs, MINUTE))
   const seen=new Map(), matchAds=new Map(), gifts=[]
   let lastLine=-Infinity, serial=0, highWater=0
   const clock=()=>{
@@ -61,7 +62,7 @@ export function createFuegoLiveQueue({
       const name=safeSupporterName(event.displayName)
       // Fixed copy: raw live chat, gift text, amounts and URLs never get voiced.
       const text=name?'¡Gracias, '+name+', por apoyar El Fuego!':'¡Gracias por apoyar El Fuego!'
-      gifts.push({expires:t+MINUTE,task:Object.freeze({
+      gifts.push({expires:t+giftTtl,task:Object.freeze({
         id:'gracias-'+(++serial),kind:'thanks',priority:'audience',source:'simulation',platform:event.platform,
         text,displayName:name||null
       })})

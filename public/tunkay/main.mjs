@@ -44,18 +44,21 @@ let liveOpponent=createOpponent()
 let liveRematch=0, breakerTime=0
 let frozenPadInput=null
 const controlMode=$('control-mode')
-const durationChoice=$('duration'), roundChoice=$('rounds')
+const durationChoice=$('duration'), roundChoices=[$('rounds'),$('versus-rounds')]
 let roundLimit=3
 try{const saved=Number(localStorage.getItem('tunkay-round-limit'));if(saved>=1&&saved<=6&&Number.isInteger(saved))roundLimit=saved}catch{}
-roundChoice.addEventListener('change',()=>{
-  roundLimit=Number(roundChoice.value)
+for(const group of roundChoices)group.addEventListener('change',()=>{
+  roundLimit=Number(group.value)
+  syncRoundChoice()
   try{localStorage.setItem('tunkay-round-limit',String(roundLimit))}catch{}
 })
 function syncRoundChoice(){
-  roundChoice.disabled=inExhibition()
-  roundChoice.value=String(inExhibition()?1:roundLimit)
-  for(const button of roundChoice.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.value===roundChoice.value))
+  for(const group of roundChoices){
+    group.value=String(roundLimit)
+    for(const button of group.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.value===group.value))
+  }
 }
+syncRoundChoice()
 let regularDuration=99, cpuDuration=60
 const inExhibition=()=>match.exhibition&&$('intro').hidden&&$('versus-menu').hidden
 const bothCpu=()=>inExhibition()||controlMode.value==='live'
@@ -410,23 +413,20 @@ function updateFighterSounds(fighter,before,index,projectileImpact,customContact
     if(!projectileImpact&&!customContact)sound('hit',.5,index)
   }
 }
-let restoreFullscreen = false
-let fullscreenWasActive = false
-document.addEventListener('fullscreenchange',()=>{
-  const active=Boolean(document.fullscreenElement)
-  if(!active&&fullscreenWasActive)restoreFullscreen=true
-  fullscreenWasActive=active
-})
-document.addEventListener('pointerup',event=>{
-  if(!restoreFullscreen||paused||!event.target.closest('#arena,#joystick,[data-action]'))return
-  restoreFullscreen=false
-  void fullscreen()
-})
+const fullscreenButton=$('full'), fullscreenStatus=$('fullscreen-status')
+const fullscreenUnavailable='Este navegador no permite pantalla completa aquí. Puedes seguir jugando en esta ventana.'
+function syncFullscreen(){
+  fullscreenButton.textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa'
+}
+document.addEventListener('fullscreenchange',syncFullscreen)
+if(!document.fullscreenEnabled)fullscreenStatus.textContent=fullscreenUnavailable
 async function fullscreen() {
   try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
-    await screen.orientation?.lock?.('landscape')
-  } catch { /* The layout still works when browser controls stay visible. */ }
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else if(document.fullscreenEnabled)await document.documentElement.requestFullscreen()
+    else {fullscreenStatus.textContent=fullscreenUnavailable;return}
+    fullscreenStatus.textContent=''
+  } catch {fullscreenStatus.textContent=fullscreenUnavailable}
 }
 const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3'
 const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
@@ -587,6 +587,7 @@ function showVersus(preview=null){
   const canFight=Boolean(selectedRival)&&!preview
   $('confirm-versus').hidden=!canFight
   $('confirm-exhibition').hidden=!canFight
+  $('versus-rounds').hidden=!canFight
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
     const pressed=preview ? button.dataset.previewFighter===preview
       : rivalStep && button.dataset.fighter===selectedRival
@@ -612,10 +613,7 @@ function openRoster() {
   menuTick(true)
   syncMenuMusic()
 }
-$('play').onclick=()=>{
-  void fullscreen()
-  openRoster()
-}
+$('play').onclick=openRoster
 for(const button of fighterCards){
   button.onclick=()=>{
     const id=button.dataset.fighter
@@ -654,7 +652,14 @@ $('versus-back').onclick=()=>{
   $('intro').hidden=false
   $('play').focus()
 }
+let commentaryRound = 0
 function startRound(previousWear = null) {
+  $('result').dataset.exhibition=String(match.exhibition)
+  $('result').dataset.winner=''
+  canvas.dataset.roundSerial=String(++commentaryRound)
+  canvas.dataset.roundNumber=String(match.round)
+  canvas.dataset.fighterLeft=match.fighters?.[0]??'joziel'
+  canvas.dataset.fighterRight=match.fighters?.[1]??'black'
   controlHost.dataset.finished=''
   syncDurationChoice()
   updateControlDisplay()
@@ -689,7 +694,7 @@ function startRound(previousWear = null) {
   syncRoundVoice()
   syncActivity()
 }
-$('full').onclick=fullscreen
+fullscreenButton.onclick=fullscreen
 function confirmFight(exhibition){
   if(versusMenu.hidden||!selectedRival||$('confirm-versus').hidden)return
   selectionVoice.pause()
@@ -711,7 +716,6 @@ function confirmFight(exhibition){
   paused=false
   startRound()
   canvas.focus({preventScroll:true})
-  void fullscreen()
 }
 $('confirm-versus').onclick=()=>confirmFight(false)
 $('confirm-exhibition').onclick=()=>confirmFight(true)
@@ -1014,7 +1018,7 @@ function loop(now){
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
-  setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round+' / '+match.roundLimit)
+  setLabel($('round'),(match.exhibition?'PC vs. PC · ':'')+'Ronda '+match.round+' / '+match.roundLimit)
   const finished=isMatchFinished()
   const hideResult=!finished||endIdle<VICTORY_BANNER_AT
   if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''
@@ -1022,6 +1026,8 @@ function loop(now){
   if(finished){
     const champion=matchChampion(match)
     const winner=champion==='draw'?null:(match.fighters??['joziel','black'])[champion]
+    const verdict=winner??'draw'
+    if($('result').dataset.winner!==verdict)$('result').dataset.winner=verdict
     setLabel($('result-title'),winner?fighterNames[winner]+' gana':'Empate')
     const [home,away]=match.players
     setLabel($('verdict'),home.wins+' · '+away.wins)

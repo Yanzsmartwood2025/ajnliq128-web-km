@@ -108,7 +108,7 @@ function fighter(x, facing) {
 
 export function createMatch(seconds = ROUND_SECONDS, arena = 'bridge', exhibition = false, roundLimit = null) {
   const flatArena = arena !== 'bridge'
-  const limit=exhibition?1:(Number.isInteger(roundLimit)?clamp(roundLimit,1,6):null)
+  const limit=Number.isInteger(roundLimit)?clamp(roundLimit,1,6):exhibition?1:null
   return { players: [fighter(420, 1), fighter(780, -1)], seconds, arena, flatArena, exhibition, roundLimit:limit, winsToFinish:limit===null?2:Math.floor(limit/2)+1, time: seconds, round: 1, result: null, ending: 0, intermission: 0, roundReady: false, resetPositions: null, impacts: 0, shots: [], binaryBursts: [], hitStop: 0, hitBursts: [] }
 }
 

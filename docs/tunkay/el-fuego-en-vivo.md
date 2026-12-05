@@ -6,14 +6,21 @@
 | Opción | Formato | Para qué sirve |
 | --- | --- | --- |
 | Entrar al modo transmisión | Vertical 9:16, objetivo de captura 1080×1920 | Espectador en el teléfono sin girarlo. Zona superior para título y marcador; arena legible sin cortar a los luchadores en los extremos; zona inferior para locución, próximos combates y regalos. Lo importante queda lejos de las zonas de la interfaz de las plataformas. |
-| Jugar | Horizontal, encuadre actual | Abrir el juego completo con mandos, teclado o controles táctiles. Buena base para una descarga futura, no una descarga ya construida. |
+| Jugar | Horizontal, encuadre actual | Abrir el juego completo con mandos, teclado o controles táctiles. Buena base para una descarga futura, no una descarga ya construida. Las dos vistas tienen pantalla completa; en navegadores que no brindan pantalla completa nativa, la composición vertical ofrece vista ampliada. |
+
+## Ritmo del evento
+
+- **Quincenal:** una edición de El Fuego con un luchador nuevo si ya pasa el control de sprites y combate; si no, un enfrentamiento especial o una técnica que sí esté lista.
+- **Entre ediciones:** un adelanto corto de preparación, un movimiento original y una demostración de cómo enlaza. El público entiende qué cambió antes de ver el combate.
+- **Combos primero, remates después:** mostrar apertura, confirmación y salida de la cadena. No anunciar Fatalities ni fechas no aprobadas.
+- **Maia y Noa:** presentan el ensayo como un evento, hablan de la preparación y hacen la transición entre peleas. El diálogo de este ensayo lee nombres, rondas, vida y resultado del motor local. Señala daño, apuros o remontada sin inventar un favorito ni diagnosticar lesiones; en la celebración distingue victoria y empate. Este guion de prueba funciona como subtítulo y está listo para reutilizar las dos voces Deepgram del concierto mediante el servicio de operador; la vista pública no pide ni consume TTS por sí sola.
 
 ## Escaleta de la transmisión
 
 1. Portada **EL FUEGO / La Flama Blanca** → **Entrar** → emparejamiento y, después, intro con las fotos originales.
-2. Pelea → celebración → resultado. No interrumpir entre rondas ni tapar la victoria.
+2. Pelea → celebración → resultado. El selector **Rondas** está debajo de **PC vs. PC**, permite de una a seis y comparte la opción con el modo normal. No interrumpir entre rondas ni tapar la victoria.
 3. Entre **peleas completas**, pasar un clip 9:16 y volver al siguiente combate. En piloto probar 6–8 segundos y dejar un botón para omitirlo; si el medio no se puede cargar, seguir con el evento. Los clips propios de YAN’Z o entregados por un patrocinador pueden hacer parte de la señal con sus permisos. Los anuncios insertados por Meta no son archivos reutilizables ni una API de anuncios multicanal. El concierto ya usa un catálogo de videos propios de arIA y un mecanismo de reserva y confirmación de reproducción; reutilizar ese servicio solo con sesión de operador y comprobar cuál es el clip vertical autorizado. No reservar ni marcar reproducciones desde la vista previa.
-4. Locución: entradas, ganador y rachas con frases de guion; agradecimiento breve desde datos confirmados. Usar primero audios pregrabados o cacheados. Si falla la voz, mostrar un texto breve y no detener el evento. Música, anuncio y voz no deben hablar unos encima de otros; los agradecimientos pueden esperar a una pausa.
+4. Locución: entradas, ganador y rachas con frases de guion; agradecimiento breve desde datos confirmados. Usar primero audios pregrabados o cacheados. En el modo de operador, reutilizar el servicio ya autenticado de arIA y su par Maia/Noa con sus permisos y límites, sin llevar las claves al juego. Si falla la voz, mostrar un texto breve y no detener el evento. Música, anuncio y voz no deben hablar unos encima de otros; los agradecimientos pueden esperar a una pausa.
 
 ## Integraciones y orden de activación
 

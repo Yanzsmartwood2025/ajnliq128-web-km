@@ -1,4 +1,6 @@
-import { createFuegoLiveQueue, fallbackAudioPlan } from './fuego-live-events.mjs?v=1'
+import { createFuegoFightCommentary, fuegoMatchResult } from './fuego-commentary.mjs?v=1'
+import { fuegoPresenterTurns, fuegoBreakMoment } from './fuego-presenters.mjs?v=2'
+import { createFuegoLiveQueue, fallbackAudioPlan } from './fuego-live-events.mjs?v=2'
 
 const program = document.querySelector('#program')
 const game = document.querySelector('#game')
@@ -20,9 +22,53 @@ let resultObserver = null
 let breakDelay = 0
 let breakReturn = 0
 let resultHandled = false
-const gifts = createFuegoLiveQueue({lineGapMs: 0, giftLimit: 1})
+let completedMatches = 0
+let fightCommentary = createFuegoFightCommentary()
+let commentaryTimer = 0
+const gifts = createFuegoLiveQueue({lineGapMs: 0, giftLimit: 1, giftTtlMs: 10 * 60_000})
 const giftCaption = document.querySelector('#gift-caption')
 let nextGift = 0
+
+function renderTurns(panelId, turns) {
+  const panel = document.getElementById(panelId)
+  if (!panel) return
+  const lines = turns.map(({presenter,text}) => {
+    const line = document.createElement('p')
+    const name = document.createElement('strong')
+    name.textContent = presenter + ': '
+    line.append(name, text)
+    return line
+  })
+  panel.replaceChildren(...lines)
+}
+
+function renderPresenters(panelId, moment) {
+  renderTurns(panelId, fuegoPresenterTurns(moment))
+}
+
+function watchFightCommentary(doc) {
+  clearInterval(commentaryTimer)
+  fightCommentary = createFuegoFightCommentary()
+  const arena = doc.getElementById('arena')
+  const result = doc.getElementById('result')
+  const bars = ['hp0','hp1'].map(id=>doc.getElementById(id))
+  if (!arena || !result || bars.some(bar=>!bar)) return
+  commentaryTimer = setInterval(() => {
+    if (document.hidden || program.dataset.scene !== 'combat') return
+    if (!doc.getElementById('intro')?.hidden || !doc.getElementById('versus-menu')?.hidden
+      || doc.getElementById('options')?.open) return
+    const turns = fightCommentary.observe({
+      serial: Number(arena.dataset.roundSerial),
+      fighters: [arena.dataset.fighterLeft,arena.dataset.fighterRight],
+      hp: bars.map(bar=>bar.value),
+      active: !arena.parentElement?.dataset.finished,
+      finished: !result.hidden,
+      winner: result.dataset.winner,
+      score: doc.getElementById('verdict')?.textContent,
+    })
+    if (turns.length) renderTurns('presenter-entry', turns)
+  }, 420)
+}
 
 function rehearsedGift() {
   const dispatch = gifts.next({phase: 'match-break'})
@@ -46,10 +92,9 @@ function watchResult(doc) {
   resultObserver?.disconnect()
   resultHandled = false
   const result = doc.getElementById('result')
-  const round = doc.getElementById('round')
-  if (!result || !round) return
+  if (!result) return
   const eligible = () => controls.auto.checked && program.dataset.scene === 'combat'
-    && !result.hidden && round.textContent === 'PC vs. PC'
+    && !result.hidden && result.dataset.exhibition === 'true'
     && doc.getElementById('versus-menu')?.hidden && !doc.getElementById('options')?.open
   resultObserver = new MutationObserver(() => {
     if (result.hidden) {
@@ -65,7 +110,8 @@ function watchResult(doc) {
       breakDelay = 0
       if (!eligible()) return
       resultHandled = true
-      show('interval')
+      completedMatches += 1
+      show('interval', {afterMatch: true})
       breakReturn = setTimeout(() => show('combat'), 7_000)
     }, 1_800)
   })
@@ -105,7 +151,7 @@ function syncGameControls() {
   doc.documentElement.classList.toggle('fuego-clean',!showGameControls)
 }
 
-function show(name) {
+function show(name, {afterMatch = false} = {}) {
   clearBreakTimers()
   const from = program.dataset.scene
   if (name === 'interval') holdArena()
@@ -115,10 +161,17 @@ function show(name) {
   if (name === 'combat') requestAnimationFrame(() => {
     if (program.dataset.scene === 'combat') resumeArena()
   })
-  controls.gameControls.hidden = name !== 'combat' 
+  controls.gameControls.hidden = name !== 'combat'
   controls.interval.hidden = controls.back.hidden = controls.autoControl.hidden = controls.gift.hidden = name === 'lobby'
   if (name === 'lobby' && gifts.counts().thanks === 0) controls.gift.textContent = 'Simular regalo'
-  if (name === 'interval') rehearsedGift()
+  if (name === 'interval') {
+    const doc=arenaDocument()
+    const final=doc?.getElementById('result')
+    const outcome=afterMatch ? fuegoMatchResult(final?.dataset.winner,doc?.getElementById('verdict')?.textContent) : []
+    if (outcome.length && fuegoBreakMoment(completedMatches) !== 'taller') renderTurns('presenter-break', outcome)
+    else renderPresenters('presenter-break', afterMatch ? fuegoBreakMoment(completedMatches) : 'control')
+    rehearsedGift()
+  }
   else giftCaption.hidden = true
   controls.interval.setAttribute('aria-pressed', String(name === 'interval'))
   controls.interval.textContent = name === 'interval' ? 'Volver al combate' : 'Pausa'
@@ -129,7 +182,10 @@ function show(name) {
 }
 
 controls.enter.addEventListener('click',()=>{
-  if (!game.hasAttribute('src')) game.setAttribute('src',arenaSrc)
+  if (!game.hasAttribute('src')) {
+    renderPresenters('presenter-entry', 'entrada')
+    game.setAttribute('src',arenaSrc)
+  }
   show('combat')
 })
 controls.interval.addEventListener('click',()=>show(program.dataset.scene==='interval'?'combat':'interval'))
@@ -160,6 +216,7 @@ game.addEventListener('load',()=>{
   loaded = true
   syncGameControls()
   watchResult(arenaDocument())
+  watchFightCommentary(arenaDocument())
   loading.hidden = true
   if (program.dataset.scene !== 'combat') holdArena()
 })
