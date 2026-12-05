@@ -34,7 +34,7 @@ test('all playable fighters celebrate after actual KO in each arena, both sides 
     const match=createMatch(60,arena,exhibition,3)
     match.fighters=[roster[(i+1)%roster.length],roster[(i+1)%roster.length]]
     match.fighters[winner]=fighter
-    if(!exhibition){match.round=2;match.players[winner].wins=1}
+    match.round=2;match.players[winner].wins=1
     const [a,b]=match.players
     a.x=570;b.x=630
     match.players[1-winner].hp=1

@@ -11,7 +11,7 @@ function randomFrom(seed) {
 
 test('CPU exhibition presents a real timeout draw, without affecting classic matches',()=>{
   for(const exhibition of [true,false]){
-    const match=createMatch(dt/2,'studio',exhibition)
+    const match=createMatch(dt/2,'studio',exhibition,exhibition?1:3)
     match.fighters=['lore','nayla']
     match.players[0].hp=match.players[1].hp=74
     for(let n=0;n<90&&match.result===null;n++)tick(match,[wait,wait],dt)
@@ -23,7 +23,7 @@ test('CPU exhibition presents a real timeout draw, without affecting classic mat
 })
 
 test('one real final KO finishes the exhibition and the loser stays down',()=>{
-  const match=createMatch(60,'studio',true);match.fighters=['joziel','lore']
+  const match=createMatch(60,'studio',true,1);match.fighters=['joziel','lore']
   const [a,b]=match.players
   a.x=530;b.x=590;b.hp=1
   tick(match,[{move:0,attack:true,strike:'jab'},wait],dt)
@@ -42,7 +42,7 @@ test('paired CPUs use diverse attacks, guards and combos across complete exhibit
   const moves=new Set()
   let blocked=0, longest=0
   for(let seed=1;seed<=12;seed++){
-    const match=createMatch(60,seed%2?'bridge':'studio',true)
+    const match=createMatch(60,seed%2?'bridge':'studio',true,1)
     match.fighters=pairs[seed%pairs.length]
     const botA=createOpponent(randomFrom(seed)), botB=createOpponent(randomFrom(seed+619))
     const [a,b]=match.players
@@ -67,7 +67,7 @@ test('paired CPUs use diverse attacks, guards and combos across complete exhibit
 })
 
 test('a complete CPU duel can finish in a natural tie after all 60 seconds',()=>{
-  const match=createMatch(60,'studio',true)
+  const match=createMatch(60,'studio',true,1)
   match.fighters=['joziel','nayla']
   const [a,b]=match.players
   // Revised melee geometry changes bot decisions. This natural seed ends 10–10 at 0s.

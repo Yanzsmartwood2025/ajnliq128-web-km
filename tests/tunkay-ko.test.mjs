@@ -33,7 +33,7 @@ test('each playable fighter stays down after a final grounded or launched KO, on
         const loser=m.players[index], winner=m.players[1-index]
         loser.x=540+index*56;winner.x=596-index*56
         loser.facing=index===0?1:-1;winner.facing=-loser.facing
-        loser.hp=1;winner.wins=1
+        loser.hp=1;winner.wins=1;m.round=2
         const attack=launched?{...neutral,attack:true,down:true,strike:'heavy-punch'}:{...neutral,attack:true,strike:'jab'}
         play(m,index===0?[neutral,attack]:[attack,neutral])
         assert.equal(finish(m),launched)
@@ -57,6 +57,7 @@ test('decisive timeout lowers only the losing pose, not health, and a draw does 
   const m=createMatch(dt/2,'studio')
   m.fighters=['nayla','lore']
   m.players[0].wins=1
+  m.round=2
   m.players[1].hp=63
   play(m)
   finish(m)

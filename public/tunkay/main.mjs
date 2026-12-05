@@ -8,7 +8,7 @@ import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
-import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST } from './combat.mjs'
+import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
@@ -58,21 +58,30 @@ depthChoice.addEventListener('change',()=>{
   try { localStorage.setItem('tunkay-stage-depth',depthChoice.value) } catch {}
   syncDepthChoice()
 })
-const durationChoice=$('duration'), roundChoice=$('rounds')
-let roundLimit=3
+const durationChoice=$('duration')
+const roundChoices=[$('rounds'),$('versus-rounds')].filter(Boolean)
+let roundLimit=DEFAULT_MATCH_ROUNDS
 try{const saved=Number(localStorage.getItem('tunkay-round-limit'));if(saved>=1&&saved<=6&&Number.isInteger(saved))roundLimit=saved}catch{}
-roundChoice.addEventListener('change',()=>{
-  roundLimit=Number(roundChoice.value)
+for(const group of roundChoices)group.addEventListener('change',()=>{
+  const requested=Number(group.value)
+  if(!Number.isInteger(requested)||requested<1||requested>6)return
+  roundLimit=requested
+  syncRoundChoice()
   try{localStorage.setItem('tunkay-round-limit',String(roundLimit))}catch{}
 })
 function syncRoundChoice(){
-  roundChoice.disabled=inExhibition()
-  roundChoice.value=String(inExhibition()?1:roundLimit)
-  for(const button of roundChoice.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.value===roundChoice.value))
+  for(const group of roundChoices){
+    group.value=String(roundLimit)
+    for(const button of group.querySelectorAll('button[data-value]'))button.setAttribute('aria-pressed',String(button.dataset.value===group.value))
+  }
 }
+syncRoundChoice()
 let regularDuration=99, cpuDuration=60
 const inExhibition=()=>match.exhibition&&$('intro').hidden&&$('versus-menu').hidden
 const bothCpu=()=>inExhibition()||controlMode.value==='live'
+// The separate live broadcast option keeps its opt-in repeat; a roster PC vs. PC
+// set stops at the result even when the underlying live control is also selected.
+const autoRepeatLive=()=>!match.exhibition&&controlMode.value==='live'
 function syncDurationChoice(exhibition=inExhibition()){
   durationChoice.value=String(exhibition?cpuDuration:regularDuration)
   for(const button of durationChoice.querySelectorAll('button[data-value]')){
@@ -719,6 +728,7 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound(previousWear = null) {
+  $('result').dataset.exhibition=String(match.exhibition)
   stageThunderAt=0
   bridgeMotion.clear()
   stopBridgeWood()
@@ -885,7 +895,7 @@ function showOptions(){
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
 $('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();if(!paused&&!isMatchFinished())canvas.focus({preventScroll:true});syncActivity()}
-$('next').onclick=()=>{if(!isMatchFinished())return;match=nextRound(match);startRound()}
+$('next').onclick=()=>{if(!isMatchFinished())return;match=prepareFight(match.exhibition);startRound()}
 function leaveResult(toRoster){
   paused=true
   $('result').hidden=true
@@ -1074,13 +1084,16 @@ function loop(now){
         void announceResult(match,ids)
       }
     }
-    if(isMatchFinished())endIdle+=dt
-    if(!exhibition&&controlMode.value==='live'&&isMatchFinished())liveRematch+=dt
-    else liveRematch=0
-    if(match.roundReady||liveRematch>=3.2){
-      const previousWear=match.roundReady&&!isMatchFinished()?match.wear:null
+    const complete=isMatchFinished()
+    if(complete)endIdle+=dt
+    liveRematch=complete&&autoRepeatLive()?liveRematch+dt:0
+    if(match.roundReady&&!complete){
+      const previousWear=match.wear
       match=nextRound(match)
       startRound(previousWear)
+    }else if(liveRematch>=3.2){
+      match=prepareFight(false)
+      startRound()
     }
   }
   }
@@ -1090,7 +1103,9 @@ function loop(now){
     const hp=$('hp'+i),energy=$('energy'+i)
     if(hp.value!==p.hp)hp.value=p.hp
     if(energy.value!==p.energy)energy.value=p.energy
-    setLabel($('wins'+i),'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
+    const legacyWins=$('wins'+i)
+    if(legacyWins)setLabel(legacyWins,'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
+    updateRoundPips(i)
   }
   const projectileReady=match.players[0].energy>=PROJECTILE_COST
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
@@ -1098,7 +1113,7 @@ function loop(now){
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
-  setLabel($('round'),match.exhibition?'PC vs. PC':'Ronda '+match.round+' / '+match.roundLimit)
+  setLabel($('round'),'Ronda '+match.round+' / '+match.roundLimit)
   const finished=isMatchFinished()
   const hideResult=!finished||endIdle<VICTORY_BANNER_AT
   if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''
@@ -1125,6 +1140,30 @@ function loop(now){
   }else syncActivity()
 }
 
+const pipNodes=[ $('round-pips-0'),$('round-pips-1') ]
+function updateRoundPips(fighterIndex){
+  const host=pipNodes[fighterIndex]
+  if(!host)return
+  const limit=match.roundLimit
+  if(host.childElementCount!==limit){
+    host.replaceChildren(...Array.from({length:limit},()=>{
+      const dot=document.createElement('span')
+      dot.setAttribute('aria-hidden','true')
+      return dot
+    }))
+  }
+  const tally={win:0,loss:0,draw:0,pending:0}
+  for(const [index,dot] of Array.from(host.children).entries()){
+    const result=match.roundResults[index]
+    const state=result===undefined?'pending':result==='draw'?'draw':result===fighterIndex?'win':'loss'
+    if(dot.dataset.state!==state)dot.dataset.state=state
+    tally[state]++
+  }
+  const title=fighterNames[match.fighters?.[fighterIndex]]??(fighterIndex===0?'Jugador 1':'Jugador 2')
+  const unplayed=isMatchFinished()?'sin jugar':'pendientes'
+  const label=title+': '+tally.win+' ganadas, '+tally.loss+' perdidas, '+tally.draw+' empatadas, '+tally.pending+' '+unplayed
+  if(host.getAttribute('aria-label')!==label)host.setAttribute('aria-label',label)
+}
 function setLabel(element,value){
   if(element.textContent!==value)element.textContent=value
 }
@@ -1139,7 +1178,7 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
+  return !paused && !document.hidden && (autoRepeatLive() || !isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
