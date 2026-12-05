@@ -521,6 +521,7 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound() {
+  $('result').hidden=true
   Object.assign(camera,makeCamera())
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
@@ -651,7 +652,25 @@ function showOptions(){
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
 $('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();syncActivity()}
-$('next').onclick=()=>{match=nextRound(match);startRound()}
+$('next').onclick=()=>{if(!isMatchFinished())return;match=nextRound(match);startRound()}
+function leaveResult(toRoster){
+  paused=true
+  $('result').hidden=true
+  selectionVoice.pause()
+  roundVoice.pause()
+  for(const source of activeAnnouncements)source.stop()
+  activeAnnouncements=[]
+  clear()
+  if(toRoster){openRoster();return}
+  versusMenu.hidden=true
+  $('intro').hidden=false
+  syncActivity()
+  syncMenuMusic()
+  menuTick(true)
+  $('play').focus()
+}
+$('result-roster').onclick=()=>leaveResult(true)
+$('result-menu').onclick=()=>leaveResult(false)
 $('restart').onclick=()=>{match=prepareFight();startRound();$('options').close()}
 $('choose-fighters').onclick=()=>{
   $('options').close()
@@ -781,7 +800,14 @@ function loop(now){
   const hideResult=!finished || match.arena==='cloud' && endEffect<1
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
   if(finished){
-    setLabel($('verdict'),match.result==='draw'?'Empate':fighterNames[(match.fighters??['joziel','black'])[match.result]]+' gana')
+    const winner=match.result==='draw'?null:(match.fighters??['joziel','black'])[match.result]
+    const logo=$('result-winner-logo')
+    const source=winner?fighterLogo(winner):null
+    logo.hidden=!source
+    if(source && logo.getAttribute('src')!==source)logo.src=source
+    if(source)logo.alt=fighterNames[winner]
+    setLabel($('result-title'),winner?'Victoria':'Empate')
+    setLabel($('verdict'),winner?(source?'gana':fighterNames[winner]+' gana'):'')
     setLabel($('next'),'Otra pelea')
   }
   if(now>=nextDraw || !shouldRun()){
