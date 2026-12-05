@@ -13,13 +13,17 @@ const [
   guard, strideLeft, passing, strideRight, runLeft, runRight, crouch, victory,
   gather, takeoff, tuck, descend, roll, lean, highGuard, land,
   jab, cross, frontKick, highKick, sweep, spin, airKick, uppercut,
-  recoil, airRecoil, fall, down, kneel, hair, phone, charge,
+  recoil, airRecoil, fall, _reclinedModel, kneel, hair, phone, charge,
   lowJab, grapple, counter, airPunch, slideKick, lowGuard, backStep, cast,
-  lightHit, heavyHit, fallForward, downForward, riseForward, riseReady, _proppedPose, brake
+  lightHit, heavyHit, fallForward, proneHurt, riseForward, riseReady, _proppedModel, brake
 ] = Array.from({length:48}, (_,index)=>index)
 
 const walk = [strideLeft,passing,strideRight,passing]
 const jump = [takeoff,takeoff,tuck,descend]
+// The original sheet has two reclining fashion poses (27 and 46), but no
+// grounded supine injury cell. Use its authored prone hurt and rise for
+// either fall direction, retaining the distinct airborne recoil.
+const hurtRise = [[proneHurt,riseForward,riseReady,guard],12]
 const tracks = {
   intro: [walk,9,true],
   ready: [[hair,guard,highGuard],8],
@@ -60,12 +64,12 @@ const tracks = {
   'hurt-body': [[lightHit,gather,guard],11],
   'hurt-face': [[heavyHit,recoil,guard],11],
   'air-hit': [[airRecoil,airRecoil,descend],10],
-  'front-fall': [[recoil,fallForward,downForward],11],
-  'front-down': [[downForward]],
-  'front-rise': [[downForward,riseForward,riseReady,guard],12],
+  'front-fall': [[recoil,fallForward,proneHurt],11],
+  'front-down': [[proneHurt]],
+  'front-rise': hurtRise,
   'back-air': [[airRecoil,fall],9],
-  'back-down': [[down]],
-  'back-rise': [[down,kneel,land,guard],12],
+  'back-down': [[proneHurt]],
+  'back-rise': hurtRise,
   charge: [[gather,guard,charge,charge],9],
   'charge-release': [[charge,gather,guard],10],
   shoot: [[cast,cast,highGuard,guard],10]
@@ -142,7 +146,7 @@ export function lorePose(player) {
   if(state==='jump'||state==='short-hop')return jump[jumpPhase(vy,state==='short-hop')]
   if(state==='double-jump')return frame<.055?takeoff:frame<.42?tuck:descend
   if(state==='ko'||state.startsWith('ko-')){
-    return [recoil,lightHit,fallForward,downForward][koContactFrame(state,frame,player.koLandedFromAir)]
+    return [recoil,lightHit,fallForward,proneHurt][koContactFrame(state,frame,player.koLandedFromAir)]
   }
   const [poses,fps=8,loop]=tracks[state]??tracks.idle
   if(state==='victory')return poses[victoryPoseIndex('lore',frame)]
