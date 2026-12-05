@@ -7,7 +7,7 @@ function canvas(){
   const calls=[]
   const ctx=new Proxy({}, {get:(target,name)=>target[name]??((...args)=>{
     calls.push([name,...args])
-    if(name==='createRadialGradient')return {addColorStop:(...stop)=>calls.push(['stop',...stop])}
+    if(name==='createRadialGradient'||name==='createLinearGradient')return {addColorStop:(...stop)=>calls.push(['stop',...stop])}
   })})
   return {calls,ctx}
 }
@@ -51,4 +51,29 @@ test('startup edge light uses different colors and does not add light to scene c
   const rects=calls.filter(c=>c[0]==='fillRect')
   assert.equal(rects.length,4)
   assert.ok(rects.every(([,x,,w])=>x<0?x+w<195:x>195))
+})
+
+test('third confirmed rift adds an expanding red burst with 0 and 1; first two are unchanged',()=>{
+  const witness=(index,age,reducedMotion=false,hit=true)=>{
+    const {calls,ctx}=canvas()
+    drawPowerVfx(ctx,{powerEffects:[{kind:'power-beat',cue:'aria-portal-burst',character:'aria',index,variant:'charged',
+      age,duration:.60,portalX:700,portalY:240,hit,contact:{x:709,y:192}}]},
+      {pass:'back',compact:true,reducedMotion})
+    return calls
+  }
+  const first=witness(0,.10),second=witness(1,.10),third=witness(2,.10)
+  assert.ok(first.every(call=>call[0]!=='createLinearGradient'))
+  assert.ok(second.every(call=>call[0]!=='createLinearGradient'))
+  assert.ok(third.some(call=>call[0]==='stop'&&call[2]==='#ff4d56'))
+  const digits=calls=>calls.filter(call=>call[0]==='fillText')
+  const thirdBurst=digits(third).slice(-8)
+  assert.equal(thirdBurst.length,8)
+  assert.deepEqual(new Set(thirdBurst.map(d=>d[1])),new Set(['0','1']))
+  assert.ok(digits(third).length>digits(second).length)
+  const span=calls=>Math.max(...digits(calls).slice(-8).map(d=>Math.abs(d[2])))
+  assert.ok(span(witness(2,.24))>span(witness(2,.10)))
+  const reduced=witness(2,.10,true)
+  assert.ok(reduced.every(call=>call[0]!=='createLinearGradient'))
+  assert.equal(digits(reduced).length,8)
+  assert.ok(witness(2,.10,false,false).every(call=>call[0]!=='createLinearGradient'))
 })

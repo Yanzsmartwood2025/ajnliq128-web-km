@@ -228,6 +228,57 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
 
 const compactBudget=budget=>Math.max(3,Math.min(7,budget))
 
+// Third strike only: a low red fireburst opens out from the planted rift.
+function ariaFinalBurst(ctx,progress,pal,{compact,reducedMotion}){
+  const spread=reducedMotion?.45:ease(progress)
+  const brightness=(.82+.18*Math.min(1,progress/.12))*(1-progress)**1.45
+  const radius=18+spread*(compact?37:47)
+  sphere(ctx,0,-7,radius*.65,pal,brightness*(reducedMotion?.39:.76))
+  if(!reducedMotion){
+    const flame=ctx.createLinearGradient(0,4,0,-radius*.78)
+    flame.addColorStop(0,'#ffaf9b')
+    flame.addColorStop(.37,'#ff4d56')
+    flame.addColorStop(1,'#e6164800')
+    const lift=radius*.80
+    ctx.save()
+    ctx.globalAlpha=brightness*.69
+    ctx.fillStyle=flame
+    ctx.beginPath()
+    ctx.moveTo(-radius*.51,3)
+    ctx.quadraticCurveTo(-radius*.52,-lift*.32,-radius*.49,-lift*.68)
+    ctx.quadraticCurveTo(-radius*.23,-lift*.41,-radius*.19,-lift*.28)
+    ctx.quadraticCurveTo(-radius*.12,-lift*.60,-radius*.13,-lift)
+    ctx.quadraticCurveTo(radius*.12,-lift*.83,radius*.23,-lift*.37)
+    ctx.quadraticCurveTo(radius*.42,-lift*.55,radius*.54,-lift*.74)
+    ctx.quadraticCurveTo(radius*.54,-lift*.33,radius*.48,4)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+    for(let i=0;i<5;i++){
+      const theta=-Math.PI+(i+1)*Math.PI/6
+      const endX=Math.cos(theta)*radius*.89,endY=Math.sin(theta)*radius*.70
+      stroke(ctx,i%2?pal.outer:pal.mid,1.3,brightness*.86,c=>{
+        c.moveTo(endX*.31,endY*.23);c.quadraticCurveTo(endX*.72,endY*.40,endX,endY)
+      })
+    }
+  }
+  const count=reducedMotion?4:compact?8:10
+  const font=compact?11:13
+  ctx.font=`800 ${font}px monospace`
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  for(let i=0;i<count;i++){
+    // Distinct, upright characters fan sideways and up, out of the core.
+    const theta=-Math.PI*1.01+(i/(count-1))*Math.PI*1.02
+    const r=radius*(.67+(i%3)*.20)
+    const x=Math.cos(theta)*r
+    const y=Math.sin(theta)*r*.79-5-(i%2)*5
+    ctx.globalAlpha=brightness*(reducedMotion?.66:.98)
+    ctx.fillStyle=i%3===0?pal.mid:pal.core
+    ctx.fillText(String(i%2),x,y)
+  }
+}
+
 function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
   const x=fx.portalX,y=fx.portalY
   if(![x,y].every(Number.isFinite))return
@@ -235,6 +286,7 @@ function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
   const index=clamp(Number(fx.index)||0,0,2)
   const t=clamp(fx.age/fx.duration)
   const pal=ariaPalette(fx.variant??'charged')
+  const finale=burst&&index===2&&fx.hit!==false
   const alpha=(burst?(1-t)**1.25:(.56+.40*ease(t)))*(reducedMotion?.69:1)
   const width=(15+index*5)*(compact?.93:1)+(!reducedMotion&&burst?5*ease(t):0)
   const height=width*.35
@@ -278,13 +330,17 @@ function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
     ctx.globalAlpha=alpha*(Math.sin(angle)>0?.93:.62)
     ctx.fillText(String((i+index)%2),Math.cos(angle)*width*.94,Math.sin(angle)*height*1.27)
   }
+  if(finale)ariaFinalBurst(ctx,t,pal,{compact,reducedMotion})
   // A brief upward seam links the rift to the exact physics contact. The
   // closing portal stays on its cast coordinate; it never follows knees.
   if(burst&&!reducedMotion&&fx.contact){
     const dx=fx.contact.x-x,dy=fx.contact.y-y
     const a=alpha*.81
-    stroke(ctx,pal.outer,1.5,a,c=>{c.moveTo(0,-2);c.quadraticCurveTo(dx*.51+4,dy*.55,dx,dy)})
-    stroke(ctx,pal.core,1.05,a*.85,c=>{c.moveTo(-1,-1);c.lineTo(dx*.69,dy*.75)})
+    if(finale)stroke(ctx,pal.outer,5.2,a*.43,c=>{
+      c.moveTo(0,-2);c.quadraticCurveTo(dx*.58+3,dy*.43,dx,dy)
+    })
+    stroke(ctx,pal.outer,finale?2.6:1.5,a,c=>{c.moveTo(0,-2);c.quadraticCurveTo(dx*.51+4,dy*.55,dx,dy)})
+    stroke(ctx,pal.core,finale?1.35:1.05,a*.85,c=>{c.moveTo(-1,-1);c.lineTo(dx*.69,dy*.75)})
   }
   ctx.restore()
 }
