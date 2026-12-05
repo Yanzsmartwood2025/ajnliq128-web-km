@@ -977,10 +977,13 @@ function loop(now){
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
         if(!['aria','joziel','black','nayla','lore'].includes(fighter))return
-        // Lore's entry track is a walk; her ready track begins with the
-        // authored hair gesture and ends at guard, planted between rounds.
-        p.state=fighter==='lore'?'ready':'intro'
-        p.frame=fighter==='lore'?gesture*.49:gesture
+        // Between rounds use only planted artwork. Aria's original wave
+        // starts on the third entry cell; the other entry tracks are walks.
+        p.state=fighter==='aria'?'intro':'ready'
+        p.frame=fighter==='aria'?.50+gesture*.67
+          :fighter==='lore'?gesture*.49
+          :fighter==='nayla'?.03+gesture*.31
+          :.125+gesture*.36
       })
       if(roundGreeting===0){
         counter.textContent=roundCue.label
@@ -994,7 +997,7 @@ function loop(now){
         if(!['aria','joziel','black','nayla','lore'].includes(match.fighters?.[i]))return
         const between=match.round>1
         p.state=countdown===0?'idle':between||countdown<=.52?'ready':'intro'
-        p.frame=countdown===0?0:between?position+.13:countdown>.52?position:.52-countdown
+        p.frame=countdown===0?0:between?position+.40:countdown>.52?position:.52-countdown
       })
       if(countdown===0){
         displayGo=.65
