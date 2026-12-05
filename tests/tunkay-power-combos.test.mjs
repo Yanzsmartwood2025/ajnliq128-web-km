@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {canStartPower,createMatch,FLOOR,POWER_COST,tick,isFightFinished,WALK_EDGE,WORLD_WIDTH} from '../public/tunkay/combat.mjs'
+import {canStartPower,createMatch,FLOOR,POWER_COST,tick,isFightFinished,WALK_EDGE,WORLD_WIDTH,deckOffset} from '../public/tunkay/combat.mjs'
 import {powerComboFor} from '../public/tunkay/power-combos.mjs'
 
 const idle={move:0}
@@ -165,4 +165,74 @@ test('Nayla still gets three real airborne hits near either wall without overlap
     }
     assert.equal(f.events.filter(e=>e.cue==='baqueta-burst'&&e.hit).length,3)
   }
+})
+
+test('confirmed power sparks carry a bounded body stop and stable authored contact on both sides',()=>{
+  for(const direction of [-1,1]){
+    const f=fixture('nayla',direction,'lore')
+    f.match.flatArena=false
+    enter(f)
+    assert.ok(f.match.powerSequence)
+    const initial=f.events[0]
+    assert.equal(initial.contact.kind,'hit')
+    assert.equal(initial.contact.limb,'fist')
+    assert.equal(initial.contact.sourceMode,'atlas')
+    assert.equal(initial.contact.sourceState,'melee-jab')
+    assert.equal(initial.contact.direction,direction)
+    assert.ok(initial.hitStop>0 && initial.hitStop<=.080)
+    assert.ok(initial.contact.feet<FLOOR,'bridge deck offset is already included')
+    assert.equal(f.match.hitStop,initial.hitStop)
+    const coordsAtContact=f.match.players.map(p=>[p.x,p.y,p.state,p.frame])
+    const elapsedAtContact=f.match.powerSequence.time
+    const countAtContact=f.events.length
+    while(f.match.hitStop>0)f.sample({power:true,move:-direction},{breaker:true,move:direction})
+    assert.deepEqual(f.match.players.map(p=>[p.x,p.y,p.state,p.frame]),coordsAtContact)
+    assert.equal(f.match.powerSequence.time,elapsedAtContact)
+    assert.equal(f.events.length,countAtContact)
+    const froze=[]
+    for(let i=0;i<400&&f.match.powerSequence;i++){
+      const n=f.events.length
+      f.sample()
+      if(f.events.length===n)continue
+      const e=f.events.at(-1)
+      if(e.kind!=='power-beat')continue
+      assert.equal(e.contact.kind,'hit')
+      assert.equal(e.contact.targetAirborne,e.feet < FLOOR + deckOffset(f.b.x) - 1)
+      assert.ok(e.contact.y<e.contact.feet-20)
+      assert.ok(Math.abs(e.contact.x-e.x)<35)
+      assert.ok(e.hitStop>0&&e.hitStop<=.080)
+      assert.equal(f.match.hitStop,e.hitStop)
+      froze.push(e.cue)
+    }
+    assert.ok(froze.includes('drum-kick'))
+    assert.equal(froze.filter(cue=>cue==='baqueta-burst').length,3)
+  }
+})
+
+test('a blocked opener is ordinary guard contact and a pure binary gather is not a hit or pause',()=>{
+  const g=fixture('joziel')
+  enter(g,{move:1})
+  assert.equal(g.match.powerSequence,undefined)
+  const blocked=g.match.hitBursts.find(e=>e.blocked)
+  assert.equal(blocked.contact.kind,'block')
+  assert.equal(blocked.contact.x,blocked.contactX)
+  assert.equal(blocked.contact.y,blocked.contactY)
+  assert.equal(blocked.contact.limb,'fist')
+  assert.equal(blocked.contact.hitStop,.025)
+  const f=fixture('aria')
+  enter(f)
+  let gather
+  for(let i=0;i<350&&f.match.powerSequence;i++){
+    const before=f.events.length
+    f.sample()
+    if(f.events.length===before)continue
+    const event=f.events.at(-1)
+    if(event.cue==='aria-binary-gather'){
+      gather=event
+      assert.equal(f.match.hitStop,0)
+    }
+  }
+  assert.ok(gather)
+  assert.equal(gather.contact,null)
+  assert.equal(gather.hitStop,0)
 })

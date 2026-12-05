@@ -1,3 +1,5 @@
+import {powerLimbPoints} from './limb-light.mjs'
+
 // Render only: the engine owns trigger, contact, damage and timing. Coordinates
 // are already in world space; never spawn a new hit or move either fighter here.
 const TAU=2*Math.PI
@@ -73,32 +75,6 @@ function steam(ctx,t,size,bias=0){
     ctx.fillRect(x-r,y-r,r*2,r*2)
   }
   ctx.restore()
-}
-
-function cast(ctx,fx,t,pal,budget){
-  const pop=envelope(t,.12),r=18+ease(t)*31
-  if(fx.character==='lore'){
-    sphere(ctx,0,2,23,pal,pop*.21)
-    for(let i=0;i<3;i++){
-      const theta=i*1.06+.38
-      diamond(ctx,pal.core,Math.cos(theta)*r*.54,Math.sin(theta)*r*.32,1.5+pop,pop*.70)
-    }
-    return
-  }
-  sphere(ctx,0,3,r,pal,pop*(fx.character==='joziel'?.35:.24))
-  if(fx.character==='nayla'){
-    for(let i=0;i<3;i++){
-      const q=(t+.15*i)%1,a=pop*(1-q)
-      const x=(i-1)*10+q*16,y=9-q*19-i*4
-      stroke(ctx,i%2?pal.mid:pal.outer,2.5,a,c=>{c.moveTo(x-13,y+9);c.lineTo(x+12,y-6)})
-      diamond(ctx,pal.core,x+12,y-6,2.2,a)
-    }
-  }else if(fx.character==='aria'){
-    stroke(ctx,pal.mid,1.4,pop*.63,c=>{c.moveTo(-r*.44,0);c.lineTo(0,-r*.42);c.lineTo(r*.44,0);c.lineTo(0,r*.42);c.closePath()})
-    code(ctx,t,pal,3,r*.73,pop*.49)
-  }else{
-    tongues(ctx,t,pal,27,pop,budget>4?4:2,.41)
-  }
 }
 
 function tongues(ctx,t,pal,height,a,count,width=.36){
@@ -276,25 +252,54 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
 }
 
 function actorAccent(ctx,match,compact,reducedMotion,feetOffset){
-  const seq=match.powerSequence
-  const actor=match.players?.[seq?.fighter]
-  if(!seq||!actor||!Number.isFinite(actor.x)||!Number.isFinite(actor.y)||!Number.isFinite(actor.frame))return
-  const char=seq.character
-  const t=clamp(actor.frame/.42)
-  const strength=(1-t)**1.35*(reducedMotion?.45:.75)
-  if(!actor.state?.startsWith('melee')||strength<.03)return
-  const dir=(actor.facing??actor.direction)<0?-1:1
-  const floorOffset=feetOffset?feetOffset(actor.x):0
-  if(char==='lore' && /kick|spin/.test(actor.state)){
+  for(const point of powerLimbPoints(match,feetOffset)){
+    const pal=PALETTE[point.char]
+    if(!pal)continue
     ctx.save()
-    ctx.translate(actor.x,actor.y+floorOffset-29)
-    ctx.scale(dir,1)
-    ctx.globalCompositeOperation='lighter'
-    stroke(ctx,PALETTE.lore.mid,1.45,strength,c=>{c.moveTo(15,6);c.quadraticCurveTo(31,-4,53,-8-t*7)})
-    diamond(ctx,PALETTE.lore.core,39,-5,1.65,strength)
-    if(!compact&&!reducedMotion)diamond(ctx,PALETTE.lore.mid,49,-11,1.25,strength*.68)
+    ctx.translate(point.x,point.y)
+    ctx.globalCompositeOperation='screen'
+    const strength=point.strength*(reducedMotion?.40:.76)
+    sphere(ctx,0,0,compact?11:13,pal,strength*.62)
+    diamond(ctx,point.warm?pal.mid:pal.core,0,0,1.6,strength)
     ctx.restore()
   }
+}
+
+const CONTACT_HIT={outer:'#b37d52',mid:'#ffddbb',core:'#fff5dc',haze:'#b37d5200'}
+const CONTACT_BLOCK={outer:'#527bb3',mid:'#b5e2ff',core:'#e0f5ff',haze:'#527bb300'}
+
+/** A short limb/contact pair; no inferred second hit or full-sprite flash. */
+export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=false,reducedMotion=false}={}){
+  if(!contact||![contact.x,contact.y,age,duration].every(Number.isFinite)||age<0||duration<=0||age>=duration)return
+  const fade=(1-age/duration)**1.7
+  const guard=contact.kind==='block',dir=contact.direction<0?-1:1
+  const pal=guard?CONTACT_BLOCK:CONTACT_HIT
+  const x=contact.x,y=contact.y
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  if(contact.sourceMode!=='effect' && [contact.sourceX,contact.sourceY].every(Number.isFinite)){
+    const d=Math.hypot(contact.sourceX-x,contact.sourceY-y)
+    if(d>2&&d<105){
+      sphere(ctx,contact.sourceX,contact.sourceY,guard?8:9,pal,fade*(reducedMotion?.17:.40))
+      if(!reducedMotion)diamond(ctx,pal.mid,contact.sourceX,contact.sourceY,1.25,fade*.66)
+    }
+  }
+  if(power||guard){
+    ctx.translate(x,y)
+    sphere(ctx,0,0,compact?12:15,pal,fade*(reducedMotion?.24:.58))
+    diamond(ctx,pal.core,0,0,reducedMotion?1.4:2.1,fade*.80)
+    if(!reducedMotion)stroke(ctx,pal.mid,1.3,fade*.68,c=>{
+      if(guard){
+        const heading=dir<0?Math.PI:0
+        c.arc(0,0,8+3*age/duration,heading-1.05,heading+1.05)
+      }else{
+        const r=compact?8:11
+        c.moveTo(-dir*2,2);c.lineTo(dir*r,-r*.63)
+        c.moveTo(-dir*2,-1);c.lineTo(dir*r*.66,r*.73)
+      }
+    })
+  }
+  ctx.restore()
 }
 
 /**
@@ -307,25 +312,36 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
   const list=match.powerEffects??[]
   for(let i=Math.max(0,list.length-12);i<list.length;i++){
     const fx=list[i],isCast=fx.kind==='power-start',isGather=fx.kind==='power-beat'&&fx.cue==='aria-binary-gather'
-    if((isCast||isGather)!==(pass==='back'))continue
-    if(!isCast&&!isGather&&(fx.kind!=='power-beat'||fx.hit===false))continue
-    if(![fx.x,fx.y,fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue
+    const contact=fx.contact
+    if(pass==='back'?!isGather:isGather)continue
+    if(!isGather&&(!contact||fx.hit===false||(!isCast&&fx.kind!=='power-beat')))continue
+    if(![fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue
     const char=fx.character==='black'?'joziel':fx.character
     const pal=PALETTE[char]
     if(!pal)continue
+    if(!isGather){
+      drawPairedContact(ctx,contact,fx.age,Math.min(fx.duration,.155),{power:true,compact,reducedMotion})
+      if(isCast||contact.kind==='block')continue
+    }
+    const gatherPoint=isGather?powerLimbPoints(match,feetOffset)[0]:null
+    const groundPillar=fx.cue==='blue-pillar'&&contact?.sourceMode==='effect'
+    const x=gatherPoint?.x??(isGather?fx.sourceX:contact.x)
+    // Plant the blue pillar at the receiving fighter's foot, not at midair.
+    const y=gatherPoint?.y??(isGather?fx.sourceY:groundPillar?contact.sourceY:contact.y)
+    if(![x,y].every(Number.isFinite))continue
+    const effect={...fx,x,y,sourceX:contact?.sourceX??fx.sourceX,sourceY:contact?.sourceY??fx.sourceY}
     const t=clamp(fx.age/fx.duration)
-    const useSource=(isCast||isGather)&&Number.isFinite(fx.sourceX)&&Number.isFinite(fx.sourceY)
     ctx.save()
-    ctx.translate(useSource?fx.sourceX:fx.x,useSource?fx.sourceY:fx.y)
-    ctx.scale((fx.direction??fx.facing)<0?-1:1,1)
+    ctx.translate(x,y)
+    ctx.scale((contact?.direction??fx.direction??fx.facing)<0?-1:1,1)
     ctx.lineCap='round'
     ctx.lineJoin='round'
     ctx.globalCompositeOperation=reducedMotion?'screen':'lighter'
-    if(isCast)cast(ctx,{...fx,character:char},t,pal,budget)
-    else if(char==='joziel')joziel(ctx,fx,t,pal,budget)
-    else if(char==='nayla')nayla(ctx,fx,t,pal,budget)
-    else if(char==='lore')lore(ctx,fx,t,pal,budget)
-    else if(char==='aria')aria(ctx,fx,t,pal,budget,reducedMotion)
+    if(reducedMotion&&!isGather)sphere(ctx,0,0,16,pal,envelope(t)*.24)
+    else if(char==='joziel')joziel(ctx,effect,t,pal,budget)
+    else if(char==='nayla')nayla(ctx,effect,t,pal,budget)
+    else if(char==='lore')lore(ctx,effect,t,pal,budget)
+    else if(char==='aria')aria(ctx,effect,t,pal,budget,reducedMotion)
     ctx.restore()
   }
 }

@@ -1,3 +1,4 @@
+import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
@@ -75,7 +76,7 @@ roundVoice.preload='auto'
 roundVoice.volume=1
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
-let liveRematch=0, breakerTime=0, powerTime=0
+let liveRematch=0, firstNoticeSide='left'
 let frozenPadInput=null
 const controlMode=$('control-mode')
 if (depthChoice.dataset.value==='classic') depthChoice.value='classic'
@@ -831,12 +832,13 @@ function startRound(previousWear = null) {
   opponent=createOpponent()
   liveOpponent=createOpponent()
   liveRematch=0
-  breakerTime=0
-  $('breaker-cue').textContent=''
-  $('power-cue').textContent=''
-  powerTime=0
   match.breakerBursts=[]
-  for(const panel of comboPanels)panel.host.hidden=true
+  for(const panel of fightNotices){
+    panel.defenseTime=panel.powerTime=0
+    setFightNotice(panel.defense,'')
+    setFightNotice(panel.power,'')
+    panel.combo.hidden=panel.host.hidden=true
+  }
   endIdle=0
   warmBattleArt(match.arena,match.fighters)
   document.querySelector('main').dataset.arena=match.arena
@@ -886,19 +888,40 @@ const fireButton=document.querySelector('[data-action="fire"]')
 const breakerButton=document.querySelector('[data-action="breaker"]')
 const powerButton=document.querySelector('[data-action="power"]')
 const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
-const comboPanels=[0,1].map(i=>{
-  const host=$('combo'+i)
-  return {host,hits:host.querySelector('b'),damage:host.querySelector('small')}
+const fightNotices=[0,1].map(i=>{
+  const combo=$('combo'+i)
+  return {host:$('fight-notices'+i),defense:$('defense-notice'+i),power:$('power-notice'+i),
+    combo,hits:combo.querySelector('b'),damage:combo.querySelector('small'),defenseTime:0,powerTime:0}
 })
-function updateComboHud(){
-  for(const [i,panel] of comboPanels.entries()){
+function setFightNotice(node,text){
+  if(text){
+    node.hidden=false
+    setLabel(node,text)
+  }else{
+    node.hidden=true
+    setLabel(node,'')
+  }
+}
+function tickNoticeTimers(dt){
+  for(const cue of fightNotices){
+    if(cue.defenseTime>0&&(cue.defenseTime=Math.max(0,cue.defenseTime-dt))===0)setFightNotice(cue.defense,'')
+    if(cue.powerTime>0&&(cue.powerTime=Math.max(0,cue.powerTime-dt))===0)setFightNotice(cue.power,'')
+  }
+}
+function updateFightNotices(){
+  firstNoticeSide=fightNoticeSide(match.players[0].x,match.players[1].x,firstNoticeSide)
+  for(const [i,panel] of fightNotices.entries()){
+    const side=i===0?firstNoticeSide:firstNoticeSide==='left'?'right':'left'
+    if(panel.host.dataset.side!==side)panel.host.dataset.side=side
     const {hits,damage,age}=match.players[i].combo
     const show=match.result===null&&countdown<=0&&hits>=2&&age<1.42
-    if(panel.host.hidden===show)panel.host.hidden=!show
+    if(panel.combo.hidden===show)panel.combo.hidden=!show
     if(show){
       setLabel(panel.hits,String(hits))
       setLabel(panel.damage,damage+' DAÑO')
     }
+    const empty=!show&&panel.defense.hidden&&panel.power.hidden
+    if(panel.host.hidden!==empty)panel.host.hidden=empty
   }
 }
 const joystick=$('joystick')
@@ -1050,11 +1073,7 @@ function loop(now){
     if(match.breakerBursts?.length)match.breakerBursts=match.breakerBursts.filter(b=>(b.age+=dt)<.34)
     bridgeMotion.advance(dt)
     updateBridgeWood()
-    if(breakerTime>0){
-      breakerTime=Math.max(0,breakerTime-dt)
-      if(!breakerTime)$('breaker-cue').textContent=''
-    }
-    if(powerTime>0&&(powerTime=Math.max(0,powerTime-dt))===0)$('power-cue').textContent=''
+    tickNoticeTimers(dt)
     updateMusicMix()
     const beat=Math.floor((elapsed+1.15)/12)
     const timedThunder=stageThunderAt>0&&elapsed>=stageThunderAt
@@ -1162,11 +1181,10 @@ function loop(now){
     for(const event of match.defenseEvents??[]){
       if(event.type!=='breaker'&&event.type!=='combo-breaker')continue
       const escaped=event.type==='combo-breaker'
-      const label=$('breaker-cue')
-      label.dataset.side=event.fighter===1?'rival':'home'
-      label.dataset.kind=escaped?'combo':'guard'
-      label.textContent=escaped?'BREAKER':'RECHAZO'
-      breakerTime=.86
+      const panel=fightNotices[event.fighter]
+      panel.defense.dataset.kind=escaped?'combo':'guard'
+      setFightNotice(panel.defense,escaped?'BREAKER':'RECHAZO')
+      panel.defenseTime=.86
       if(Number.isFinite(event.x)&&Number.isFinite(event.feet)){
         match.breakerBursts??=[]
         match.breakerBursts.push({...event,age:0})
@@ -1179,10 +1197,10 @@ function loop(now){
       if(beat.kind==='power-start'){
         stopCharge()
         stopDrumstickAudio()
-        const cue=$('power-cue')
-        cue.dataset.character=beat.character
-        cue.textContent=powerNames[beat.character]??'Poder'
-        powerTime=1.8
+        const panel=fightNotices[beat.fighter]
+        panel.power.dataset.character=beat.character
+        setFightNotice(panel.power,powerNames[beat.character]??'Poder')
+        panel.powerTime=1.8
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
         playPowerBeat(beat)
@@ -1260,7 +1278,7 @@ function loop(now){
     if(legacyWins)setLabel(legacyWins,'●'.repeat(p.wins)+'○'.repeat(Math.max(0,match.winsToFinish-p.wins)))
     updateRoundPips(i)
   }
-  updateComboHud()
+  updateFightNotices()
   const defensive=match.result===null&&countdown<=0?availableBreaker(match.players[0],match.players[1]):null
   if(breakerButton.dataset.ready!==(defensive??''))breakerButton.dataset.ready=defensive??''
   powerButton.hidden=!powerNames[match.fighters?.[0]]

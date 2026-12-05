@@ -1,3 +1,4 @@
+import {naylaDrumSticks} from './limb-light.mjs'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs'
@@ -95,7 +96,9 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   ctx.drawImage(tile??image,sx,sy,SPRITE_CELL,SPRITE_CELL,0,0,SPRITE_CELL,SPRITE_CELL)
   const marks=fighterWearOverlay(image,frame*SPRITE_CELL,flipRow,SPRITE_CELL,wear,'nayla',left?-1:1,!forwardFlip&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,0,0,SPRITE_CELL,SPRITE_CELL)
-  drawStowedBaquetas(ctx,move,frame,left)
+  if(move==='drumroll'&&image===naylaSheet(move)){
+    for(const stick of naylaDrumSticks(p.frame,left))drawFlyingStick(ctx,stick.x,stick.y,stick.angle,stick.length)
+  }else drawStowedBaquetas(ctx,move,frame,left)
   if(move==='stick-trick')drawBaquetaFlourish(ctx,p.frame*1000,left)
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')
   ctx.restore()

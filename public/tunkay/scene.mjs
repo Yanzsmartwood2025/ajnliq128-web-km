@@ -1,5 +1,5 @@
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawPowerVfx} from './power-vfx.mjs?v=super-1'
+import {drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=limb-contact-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
@@ -196,7 +196,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
-  drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion})
+  drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
   for(const [i,p] of match.players.entries()){
     if(cloud&&closing>0){
       ctx.save()
@@ -270,9 +270,11 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
 
 // Short, localized feedback: keep the contacting hands and boots visible.
 function drawContactSpark(ctx,b,match,compact,reducedMotion){
+  drawPairedContact(ctx,b.contact,b.age,b.duration,{compact,reducedMotion})
+  if(b.contact?.kind==='block')return
   const t=Math.min(1,b.age/b.duration)
   const fade=(1-t)**1.85
-  const {x,y}=strikeSparkPoint(b,match.fighters?.[b.target])
+  const {x,y}=b.contact??strikeSparkPoint(b,match.fighters?.[b.target])
   const radius=(b.blocked?8:7)+b.strength*(b.blocked?6:10)
   const push=b.direction||1
   const upper=b.move==='uppercut'

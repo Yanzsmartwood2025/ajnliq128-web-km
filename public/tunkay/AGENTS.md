@@ -13,3 +13,9 @@ Usa una escala estable por hoja y ambas direcciones, calibrada con fotogramas de
 3. Registra solo el archivo comparado en [el registro de geometría](../../docs/tunkay-sprite-geometry.json): dimensiones nativas, SHA-256 y, cuando se requiera, calibración uniforme por hoja. Si se cambia la referencia de reposo, registra también los puntos de coronilla, torso y suela correspondientes. Ejecuta `node scripts/check-tunkay-geometry.mjs`. El verificador descubre hojas nuevas, cambios de bytes, celdas incompletas y cambios en la escala registrada. La suma de comprobación no sustituye la revisión visual y de combate.
 
 El registro inicial fija las hojas existentes, incluidas tres excepciones históricas de rejilla direccional de Joziel (reposo de respaldo, salto y disparo); no son un patrón para nuevas hojas. Conserva `Black` como variante de tonalidad de Joziel y `Beat` como vista previa hasta que haya un conjunto jugable aprobado.
+
+## Impactos de técnicas nuevas
+
+Aplica la [regla de impacto y avisos](../../docs/tunkay-regla-de-impacto.md)
+a todos los luchadores, golpes y poderes. El contacto confirmado por el motor
+manda; nunca inventes un destello de impacto si la técnica falla.
