@@ -1039,43 +1039,103 @@ function drawBinaryBurst(ctx,burst){
   ctx.restore()
 }
 
+// The root follows Aria; a traveling wave, gravity sag and delayed tip
+// create a flexible rope rather than a rigid line. The portal tip stays pinned.
+function braidCurve(x,feet,dir,time,portal){
+  const clamp01=n=>Math.max(0,Math.min(1,n))
+  const ease=n=>{const t=clamp01(n);return t*t*(3-2*t)}
+  const t=clamp01(time/.43)
+  const fromX=x-dir*9,fromY=feet-132
+  const wind=ease(t/.20)
+  const extend=ease((t-.12)/.24)
+  const retract=ease((t-.48)/.52)
+  const reach=extend*(1-retract)
+  const windup=wind*(1-extend)
+  const toX=portal?portal.x:fromX+dir*(-18*windup+155*reach-5*(1-reach))
+  const toY=portal?portal.y:fromY+37-28*reach-14*windup+13*Math.sin(retract*Math.PI)
+  const dx=toX-fromX,dy=toY-fromY
+  const distance=Math.hypot(dx,dy)
+  const nx=distance>1?-dy/distance:0,ny=distance>1?dx/distance:1
+  const phase=portal?clamp01((portal.time??time)/.64):t
+  const slack=portal?Math.min(35,7+distance*.14)*(1-.68*Math.sin(phase*Math.PI)):12+19*reach+11*Math.sin(retract*Math.PI)
+  const points=[]
+  for(let i=0;i<=36;i++){
+    const u=i/36
+    const envelope=Math.sin(Math.PI*u)
+    const travel=Math.sin(u*2.8*Math.PI-phase*3.6*Math.PI)
+    const wave=slack*envelope*(.58+u*.42)*travel
+    const sag=(portal?Math.min(36,distance*.19):13+18*reach)*envelope*(1-.25*reach)
+    const rootBend=-dir*(portal?10:12+10*windup)*Math.sin(Math.PI*u)*(1-u)**2
+    const curl=portal?0:14*retract*Math.sin(Math.PI*retract)*Math.sin(Math.PI*u**3)
+    points.push({x:fromX+dx*u+nx*wave+rootBend+dir*curl,y:fromY+dy*u+ny*wave+sag-curl*.52})
+  }
+  return points
+}
+
 function drawBraid(ctx,x,feet,dir,time,portal){
-  const d=-dir
-  const fromX=x+d*9, fromY=feet-132
-  const reach=Math.sin(Math.PI*Math.min(1,time/.43))*155
-  const toX=portal?portal.x:fromX+dir*reach
-  const toY=portal?portal.y:fromY+55+Math.sin(time*21)*10
+  const points=braidCurve(x,feet,dir,time,portal)
+  const tip=points[points.length-1]
   ctx.save()
   ctx.lineCap='round'
+  ctx.lineJoin='round'
   if(portal){
     ctx.lineWidth=2
     ctx.strokeStyle='#eaffff'
     ctx.fillStyle='#8feafe50'
     ctx.beginPath()
-    ctx.ellipse(toX,toY,23,8,0,0,Math.PI*2)
+    ctx.ellipse(tip.x,tip.y,23,8,0,0,Math.PI*2)
     ctx.fill()
     ctx.stroke()
     ctx.font='bold 9px monospace'
     ctx.fillStyle='#fff'
-    ctx.fillText('0101',toX-11,toY-10)
+    ctx.fillText('0101',tip.x-11,tip.y-10)
   }
-  const bend=portal?(toX-fromX)*.38:d*32
-  ctx.lineWidth=6
-  ctx.strokeStyle='#b24a9e'
-  ctx.beginPath()
-  ctx.moveTo(fromX,fromY)
-  ctx.bezierCurveTo(fromX+bend,fromY-20,toX-dir*25,toY-12,toX,toY)
-  ctx.stroke()
-  ctx.lineWidth=2.4
-  ctx.strokeStyle='#ffd4f4'
-  ctx.stroke()
-  ctx.setLineDash([3,9])
-  ctx.lineWidth=3.1
-  ctx.strokeStyle='#72edec'
-  ctx.stroke()
+  const phase=portal?Math.min(1,(portal.time??time)/.64):Math.min(1,time/.43)
+  if(!portal)ctx.globalAlpha=Math.min(1,.5+phase*10,.25+(1-phase)*8)
+  // Taper the rope toward its free end and shade it as braided hair.
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    const u=i/(points.length-1)
+    const width=6.8-3.7*u
+    ctx.beginPath()
+    ctx.moveTo(a.x,a.y)
+    ctx.lineTo(b.x,b.y)
+    ctx.lineWidth=width+1.6
+    ctx.strokeStyle='#54264e'
+    ctx.stroke()
+    ctx.lineWidth=width
+    ctx.strokeStyle=i%2?'#b9509e':'#cf76b8'
+    ctx.stroke()
+  }
+  // Alternate small diagonal plaits along the actual curved centerline.
+  let spacing=0,plait=0
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)
+    if(len<.001)continue
+    spacing+=len
+    if(spacing<5.4)continue
+    spacing%=5.4
+    const u=i/(points.length-1),w=(6.8-3.7*u)*.43
+    const tx=dx/len,ty=dy/len,nx=-ty,ny=tx
+    const side=plait++%2?1:-1
+    ctx.beginPath()
+    ctx.moveTo(b.x-nx*w*side-tx*2,b.y-ny*w*side-ty*2)
+    ctx.quadraticCurveTo(b.x+tx,b.y+ty,b.x+nx*w*side+tx*2,b.y+ny*w*side+ty*2)
+    ctx.lineWidth=1.05
+    ctx.strokeStyle='#f7c6e8'
+    ctx.stroke()
+    if(plait%4===0){
+      ctx.beginPath()
+      ctx.moveTo(b.x-nx*w,b.y-ny*w)
+      ctx.lineTo(b.x+nx*w,b.y+ny*w)
+      ctx.lineWidth=1.5
+      ctx.strokeStyle='#72edec'
+      ctx.stroke()
+    }
+  }
   ctx.restore()
 }
-
 
 function drawIdleFlame(ctx,p,feet){
   const t=p.frame
