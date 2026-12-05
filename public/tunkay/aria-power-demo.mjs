@@ -82,7 +82,16 @@ function paint(dt){
   renderFrame(ctx,arena.width,arena.height,camera,visible,demoTime,dt,'off',0,compact.matches,reduced.matches)
 }
 function note(event){
-  if(event.cue==='aria-power-windup')status.textContent=caption[event.cue]
+  if(event.cue==='aria-power-windup'){
+    status.textContent=variant==='charged'?'Recarga rápida · luz blanca':caption[event.cue]
+    if(variant==='charged'&&audio?.state==='running'){
+      const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
+      o.type='sine';o.frequency.setValueAtTime(125,at);o.frequency.exponentialRampToValueAtTime(390,at+.14)
+      g.gain.setValueAtTime(.001,at);g.gain.exponentialRampToValueAtTime(.115,at+.025);g.gain.exponentialRampToValueAtTime(.001,at+.19)
+      o.connect(g);g.connect(audio.destination);o.onended=()=>{o.disconnect();g.disconnect()}
+      o.start(at);o.stop(at+.21)
+    }
+  }
   const burst=event.cue==='aria-portal-burst'
   const cast=event.cue==='aria-portal-cast'
   const ordinal=(event.index??0)+1
@@ -165,7 +174,7 @@ function begin(){
 function syncVariantUi(){
   document.querySelector('main').dataset.variant=variant
   for(const button of variantButtons)button.setAttribute('aria-pressed',String(button.dataset.variant===variant))
-  subtitle.textContent=variant==='charged'?'Explosive Code · versión cargada':'Explosive Code · versión simple'
+  subtitle.textContent=variant==='charged'?'Explosive Code · carga blanca':'Explosive Code · versión simple'
 }
 for(const button of variantButtons)button.addEventListener('click',()=>{
   if(variant===button.dataset.variant)return

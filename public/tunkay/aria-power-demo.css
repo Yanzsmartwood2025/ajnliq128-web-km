@@ -27,7 +27,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #aaf7e4;outline-offset:3p
 .portal-count{left:auto;right:10px;border-left:0;border-right:2px solid #80e8d3;font-weight:850}
 @media(orientation:landscape) and (max-height:430px){.variants button{min-height:32px;padding-block:3px}}
 .variants button[data-variant=simple][aria-pressed=true]{border-color:#80cfff;background:#122f4a;color:#e1f4ff}
-.variants button[data-variant=charged][aria-pressed=true]{border-color:#ff818c;background:#411d2c;color:#fff0f1}
-main[data-variant=charged] .eyebrow{color:#ff9eaa}
-main[data-variant=charged] #play{color:#361321;background:#ff9caa;border-color:#ff9caa}
-main[data-variant=charged] .portal-count{color:#ffe3e6;border-color:#ff8797}
+.variants button[data-variant=charged][aria-pressed=true]{border-color:#f1f4ff;background:#303440;color:#fafaff}
+main[data-variant=charged] .eyebrow{color:#e6e9f4}
+main[data-variant=charged] #play{color:#1c2433;background:#edf1f8;border-color:#edf1f8}
+main[data-variant=charged] .portal-count{color:#f4f5fb;border-color:#e5e8ff}
