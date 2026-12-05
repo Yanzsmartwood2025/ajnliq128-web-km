@@ -41,39 +41,109 @@ function mistTexture(image?:CanvasImageSource, variant=0) {
   })
 }
 
-// Reuse bright and shadowed cloud detail from the original art, then feather
-// overlapping scallops. This mask leaves neither image edges nor a flat band.
-function skylinePuffTexture(image?:CanvasImageSource,variant=0){
-  return texture(256,128,g=>{
-    const shade=g.createLinearGradient(0,10,0,122)
-    shade.addColorStop(0,"#f9fdff");shade.addColorStop(.55,"#e2f2ff");shade.addColorStop(1,"#81a9ca")
-    g.fillStyle=shade;g.fillRect(0,0,256,128)
-    if(image){
-      const patches=[[277,350,325,155],[620,346,310,148],[1028,390,305,132]]
-      const [x,y,w,h]=patches[variant%patches.length]
-      g.globalAlpha=.47
-      g.drawImage(image,x,y,w,h,0,0,256,128)
-      g.globalAlpha=1
+// A small cached, procedural volume: billowing density and diffuse lighting
+// are generated here, not sampled from the sky photograph.
+function serverSmokeTexture(variant:number){
+  return texture(224,112,g=>{
+    const pixels=g.createImageData(224,112)
+    const smooth=T.MathUtils.smoothstep
+    const hash=(x:number,y:number)=>{
+      let h=Math.imul(x+73,1597334677)^Math.imul(y+37,3812015801)^Math.imul(variant+7,1013904223)
+      h=Math.imul(h^(h>>>16),2246822519)
+      return ((h^(h>>>13))>>>0)/4294967296
     }
-    const mask=document.createElement("canvas")
-    mask.width=256;mask.height=128
-    const m=mask.getContext("2d")
-    if(!m)return
-    const lobes=[
-      [52,79,49,25],[76,64,45,32],[114,55,47,40],[152,66,47,31],
-      [185,59,49,29],[216,78,37,24],[124,83,94,26],
-    ]
-    for(const [i,[x,y,rx,ry]] of lobes.entries()){
-      m.save()
-      m.translate(x,y+Math.sin(i*2.5+variant)*9);m.scale(rx,ry)
-      const a=m.createRadialGradient(0,0,.12,0,0,1)
-      a.addColorStop(0,"#fff");a.addColorStop(.47,"#ffffffef")
-      a.addColorStop(.77,"#ffffff67");a.addColorStop(1,"#ffffff00")
-      m.fillStyle=a;m.fillRect(-1,-1,2,2);m.restore()
+    const noise=(x:number,y:number)=>{
+      const ix=Math.floor(x),iy=Math.floor(y)
+      const sx=smooth(x-ix,0,1),sy=smooth(y-iy,0,1)
+      return T.MathUtils.lerp(T.MathUtils.lerp(hash(ix,iy),hash(ix+1,iy),sx),
+        T.MathUtils.lerp(hash(ix,iy+1),hash(ix+1,iy+1),sx),sy)
     }
-    g.globalCompositeOperation="destination-in"
-    g.drawImage(mask,0,0)
+    for(let j=0;j<112;j++)for(let i=0;i<224;i++){
+      const x=(i+.5)/224,y=(j+.5)/112
+      const curls=.54*noise(x*6,y*4)+.30*noise(x*13-1,y*10+2)+.16*noise(x*27+7,y*21)
+      const drift=.07*Math.sin(x*11+variant*.8)
+      const ellipse=Math.hypot((x-.50)/.51,(y-.56+drift)/.47)
+      const outline=1-smooth(ellipse,.55,1.04)
+      const body=smooth(outline*(.53+curls*.84),.11,.83)
+      const feather=(1-smooth(Math.abs(x-.5),.40,.50))*(1-smooth(Math.abs(y-.5),.39,.50))
+      const light=smooth(curls*.75+(1-y)*.57,.22,.81)
+      const k=(j*224+i)*4
+      pixels.data[k]=195+60*light;pixels.data[k+1]=217+38*light;pixels.data[k+2]=235+20*light
+      pixels.data[k+3]=255*body*feather
+    }
+    g.putImageData(pixels,0,0)
   })
+}
+
+const SERVER_TRAYS=18
+
+function serverMetalTexture(front:boolean){
+  return texture(128,512,g=>{
+    const metal=g.createLinearGradient(0,0,128,0)
+    for(const [position,color] of [[0,"#344656"],[.06,"#7b91a2"],[.12,"#344956"],[.50,"#263745"],[.89,"#304554"],[.96,"#667c8d"],[1,"#293a4a"]] as const){
+      metal.addColorStop(position,color)
+    }
+    g.fillStyle=metal;g.fillRect(0,0,128,512)
+    if(!front){
+      g.fillStyle="#2d4050";g.fillRect(16,0,96,512)
+      for(let i=0;i<16;i++){
+        const y=18+i*31
+        g.fillStyle="#465d70";g.fillRect(26,y,76,1)
+        g.fillStyle="#263746";g.fillRect(26,y+2,76,3)
+      }
+      return
+    }
+    g.fillStyle="#192634";g.fillRect(14,1,101,510)
+    for(let row=0;row<SERVER_TRAYS;row++){
+      const y=row*512/SERVER_TRAYS
+      const tray=g.createLinearGradient(0,y+2,0,y+26)
+      tray.addColorStop(0,"#4e687c");tray.addColorStop(.22,"#3b5366");tray.addColorStop(1,"#233543")
+      g.fillStyle=tray;g.fillRect(19,y+3,91,21)
+      g.fillStyle="#172735";g.fillRect(27,y+9,61,8)
+      g.fillStyle="#668093"
+      for(let vent=0;vent<12;vent++)g.fillRect(29+vent*4.8,y+10,1,5)
+      g.fillStyle="#151e28";g.fillRect(94,y+9,12,8)
+      g.fillStyle="#5a707d";g.fillRect(19,y+5,4,15);g.fillRect(107,y+5,3,15)
+      g.fillStyle="#273e4c";g.fillRect(96,y+12,2,2);g.fillRect(101,y+12,2,2)
+    }
+  })
+}
+
+function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank=false){
+  const material=new T.MeshBasicMaterial({map,color:"#ffffff",toneMapped:false})
+  // Both faces write depth. The apparent haze changes their color, not their
+  // opacity, so a rear cabinet or digit never bleeds through the metal.
+  material.customProgramCacheKey=()=>flank?"server-solid-side":"server-solid-front"
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.rackFlow=flow
+    shader.uniforms.rackHaze={value:[.64,.49,.36][tier]}
+    shader.uniforms.rackAir={value:new T.Color("#80a9c7")}
+    shader.uniforms.rackLed={value:flank?0:[.13,.22,.32][tier]}
+    shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\n varying float rackPhase;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\n rackPhase=modelMatrix[3].z*.67;")
+    shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
+      varying float rackPhase;
+      uniform float rackFlow;
+      uniform float rackHaze;
+      uniform vec3 rackAir;
+      uniform float rackLed;
+    `).replace("#include <map_fragment>",`#include <map_fragment>
+      #ifdef USE_MAP
+        vec2 frontUv=vec2(vMapUv.x, 1.0-vMapUv.y);
+        float bay=frontUv.y*${SERVER_TRAYS.toFixed(1)};
+        float row=floor(bay);
+        float localY=abs(fract(bay)-.46);
+        float dotShape=(1.0-smoothstep(.006,.013,min(abs(frontUv.x-.758),abs(frontUv.x-.798))))
+          *(1.0-smoothstep(.048,.12,localY));
+        float tick=.2+.65*pow(.5+.5*sin(rackFlow*(.62+fract(row*.327)*.36)+row*2.31+rackPhase),4.0);
+        vec3 led=mix(vec3(.16,.68,1.0),vec3(.22,.93,.64),step(.74,fract((row+1.)*.412)));
+        float baseMist=(1.0-vMapUv.y)*(1.0-vMapUv.y)*.16;
+        diffuseColor.rgb=mix(diffuseColor.rgb,rackAir,min(.86,rackHaze+baseMist))
+          +led*dotShape*tick*rackLed;
+      #endif
+    `)
+  }
+  return material
 }
 
 function digitsTexture(offset:number) {
@@ -138,26 +208,27 @@ export function createSkyWeather(scene:T.Scene) {
   const rackGeo=new T.BoxGeometry(1,1,1)
   const rack=new T.Group()
   scene.add(rack)
-  const hiddenFace=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false})
   const cityTiers=[
-    { z:-49,base:-.78,width:.54,height:2.06,depth:.38,pan:.19,order:-7,alpha:.54,tint:"#b0c9de",
+    { z:-49,base:-.78,width:.54,height:2.06,depth:.38,pan:.19,order:-7,
       towers:[[-6.9,.84],[-5.7,1.22],[-4.75,.91],[-3.50,1.07],[-2.08,.87],[-.91,1.02],[.48,.84],[1.14,.98],[2.04,1.06],[3.38,.84],[4.42,1.15],[5.61,.91],[6.48,1.27]] },
-    { z:-36,base:-1.29,width:.88,height:3.21,depth:.60,pan:.40,order:-6,alpha:.63,tint:"#a8c1d8",
+    { z:-36,base:-1.29,width:.88,height:3.21,depth:.60,pan:.40,order:-6,
       towers:[[-5.9,.98],[-3.69,1.04],[-1.67,.93],[1.56,.96],[3.72,1.03],[5.57,.96]] },
-    { z:-24,base:-1.67,width:1.28,height:3.71,depth:.85, pan:.68,order:-5,alpha:.72,tint:"#abc8e0",
+    { z:-24,base:-1.67,width:1.28,height:3.71,depth:.85, pan:.68,order:-5,
       towers:[[-3.06,1.05],[3.64,.95]] },
   ] as const
   const buildings:Array<{x:number,pan:number,body:T.Group}>=[]
   type Building=(typeof buildings)[number]
   const crossingBanks:Array<{
     building:Building,sprite:T.Sprite,dx:number,dy:number,dz:number,
-    w:number,h:number,variant:number,phase:number,drift:number,
+    w:number,h:number,alpha:number,phase:number,drift:number,front:boolean,
   }>=[]
-  let cityPuffs=[0,1,2].map(i=>skylinePuffTexture(undefined,i))
-  const cityMaterials=cityTiers.map((tier)=>({
-    front:new T.MeshBasicMaterial({color:tier.tint,opacity:tier.alpha,transparent:true,depthWrite:false,toneMapped:false}),
-    flank:new T.MeshBasicMaterial({color:tier.tint,opacity:tier.alpha*.92,transparent:true,depthWrite:false,toneMapped:false}),
-    cap:new T.MeshBasicMaterial({color:"#a9c9df",opacity:tier.alpha*.92,transparent:true,depthWrite:false,toneMapped:false}),
+  const cityPuffs=[0,1,2].map(serverSmokeTexture)
+  const rackMaps=[serverMetalTexture(true),serverMetalTexture(false)]
+  const rackFlow={value:0}
+  const cityMaterials=cityTiers.map((_,tier)=>({
+    front:serverMaterial(rackMaps[0],rackFlow,tier),
+    flank:serverMaterial(rackMaps[1],rackFlow,tier,true),
+    cap:new T.MeshBasicMaterial({color:["#7e9bb4","#718da5","#68859b"][tier],toneMapped:false}),
   }))
   for(const [tierIndex,tier] of cityTiers.entries()){
     const {front,flank,cap}=cityMaterials[tierIndex]
@@ -168,7 +239,7 @@ export function createSkyWeather(scene:T.Scene) {
       const body=new T.Group()
       body.position.set(x,Math.tan(SKY_BATTLE_PITCH)*z+tier.base,z)
       body.rotation.y=x<0?.24:-.24
-      const tower=new T.Mesh(rackGeo,[flank,flank,cap,hiddenFace,front,flank])
+      const tower=new T.Mesh(rackGeo,[flank,flank,cap,cap,front,flank])
       tower.position.y=height*.5
       tower.scale.set(width,height,tier.depth)
       tower.renderOrder=tier.order
@@ -186,7 +257,7 @@ export function createSkyWeather(scene:T.Scene) {
       buildings.push(building)
       // Pairs wrap a single bank around selected buildings in every depth tier.
       // The rear lobe disappears into the silhouette; the drifting front lobes
-      // cross the windows at the same altitude and spill over the building edge.
+      // cross the equipment at the same altitude and spill over the building edge.
       const carriesCloud=tierIndex===2||tierIndex===1&&[1,2,3,4].includes(index)
         ||tierIndex===0&&[3,5,7,9].includes(index)
       if(carriesCloud){
@@ -196,18 +267,18 @@ export function createSkyWeather(scene:T.Scene) {
         const widthCloud=tierIndex===2?2.48:tierIndex===1?1.76:1.28
         const heightCloud=tierIndex===2?1.18:tierIndex===1?.89:.58
         const puffs=[
-          {x:direction*width*.58,y:altitude+.08,z:-tier.depth*.9,w:widthCloud*1.10,h:heightCloud*.98,alpha:.62,order:tier.order-.31},
-          {x:-direction*width*.20,y:altitude-.04,z:tier.depth*.82,w:widthCloud,h:heightCloud,alpha:.97,order:tier.order+.30},
-          {x:direction*width*.46,y:altitude+.075,z:tier.depth*1.15,w:widthCloud*.65,h:heightCloud*.72,alpha:.91,order:tier.order+.35},
+          {x:direction*width*.58,y:altitude+.08,z:-tier.depth*.9,w:widthCloud*1.10,h:heightCloud*.98,alpha:.51,order:tier.order-.31},
+          {x:-direction*width*.20,y:altitude-.04,z:tier.depth*.82,w:widthCloud,h:heightCloud,alpha:.81,order:tier.order+.30},
+          {x:direction*width*.46,y:altitude+.075,z:tier.depth*1.15,w:widthCloud*.65,h:heightCloud*.72,alpha:.68,order:tier.order+.35},
         ]
         for(const [j,p] of puffs.entries()){
           const variant=(index+j+tierIndex)%3
-          const material=new T.SpriteMaterial({map:cityPuffs[variant],color:"#e8f4ff",
+          const material=new T.SpriteMaterial({map:cityPuffs[variant],color:"#ffffff",
             transparent:true,opacity:p.alpha,depthWrite:false,toneMapped:false})
           const sprite=new T.Sprite(material)
           sprite.renderOrder=p.order
           scene.add(sprite)
-          crossingBanks.push({building,sprite,dx:p.x,dy:p.y,dz:p.z,w:p.w,h:p.h,variant,phase,drift:.13+tierIndex*.055})
+          crossingBanks.push({building,sprite,dx:p.x,dy:p.y,dz:p.z,w:p.w,h:p.h,alpha:p.alpha,phase,drift:.19+tierIndex*.06,front:p.z>0})
         }
       }
     }
@@ -231,7 +302,6 @@ export function createSkyWeather(scene:T.Scene) {
     scene.add(sprite)
     code.sprites.push({sprite,x,y:y-.38,z,period:13.5+(i%4)*2.8,phase:i*.17,opacity})
   }
-  let rackMaps:(T.CanvasTexture|null)[]=[]
   return {
     useOriginal(image:CanvasImageSource){
       const next=[0,1,2].map(i=>mistTexture(image,i))
@@ -239,28 +309,10 @@ export function createSkyWeather(scene:T.Scene) {
         for(const {sprite,plume} of clouds){sprite.material.map=next[plume];sprite.material.needsUpdate=true}
         mist.forEach(t=>t?.dispose());mist=next
       }
-      const nextCityPuffs=[0,1,2].map(i=>skylinePuffTexture(image,i))
-      if(nextCityPuffs.every(Boolean)){
-        for(const {sprite,variant} of crossingBanks){sprite.material.map=nextCityPuffs[variant];sprite.material.needsUpdate=true}
-        cityPuffs.forEach(t=>t?.dispose());cityPuffs=nextCityPuffs
-      }else nextCityPuffs.forEach(t=>t?.dispose())
-      function baseFog(g:CanvasRenderingContext2D,w:number,h:number){
-        g.globalCompositeOperation="destination-in"
-        const fade=g.createLinearGradient(0,0,0,h)
-        fade.addColorStop(0,"white");fade.addColorStop(.40,"white");fade.addColorStop(.72,"#ffffff68");fade.addColorStop(1,"transparent")
-        g.fillStyle=fade;g.fillRect(0,0,w,h)
-      }
-      rackMaps=[
-        texture(128,256,g=>{g.drawImage(image,25,8,122,295,0,0,128,256);g.fillStyle="#a8c6de0f";g.fillRect(0,0,128,256);baseFog(g,128,256)}),
-        texture(64,256,g=>{g.drawImage(image,153,11,40,293,0,0,64,256);baseFog(g,64,256)}),
-      ]
-      for(const {front,flank} of cityMaterials){
-        front.map=rackMaps[0];front.needsUpdate=true
-        flank.map=rackMaps[1];flank.needsUpdate=true
-      }
     },
     update(time:number,staticFrame:boolean,view?:{center:number,halfWidth:number,aspect:number}){
       const t=staticFrame?0:time
+      rackFlow.value=t
       const center=view?.center??0
       // Narrow screens can otherwise lose both larger stacks offscreen. The
       // horizon moves the least, including when the fighters close distance.
@@ -273,11 +325,14 @@ export function createSkyWeather(scene:T.Scene) {
       }
       for(const c of crossingBanks){
         const body=c.building.body
-        const wind=Math.sin(t*c.drift+c.phase)
-        const lift=Math.sin(t*c.drift*.67+c.phase*.73)*.065
-        c.sprite.position.set(body.position.x+c.dx*body.scale.x+wind*.27,
+        const current=t*c.drift+c.phase
+        const wind=Math.sin(current)
+        const lift=Math.cos(current*.78+c.phase)*.13
+        const breathe=Math.sin(current*1.17)*.11
+        c.sprite.position.set(body.position.x+c.dx*body.scale.x+wind*(c.front?.49:.30),
           body.position.y+(c.dy+lift)*skylineHeight+Math.tan(SKY_BATTLE_PITCH)*c.dz,body.position.z+c.dz)
-        c.sprite.scale.set(c.w*body.scale.x,c.h*skylineHeight,1)
+        c.sprite.scale.set(c.w*body.scale.x*(1+breathe),c.h*skylineHeight*(1-breathe*.60),1)
+        c.sprite.material.opacity=c.alpha*(.9+.1*Math.cos(current*.82))
       }
       for(const c of clouds) {
         c.sprite.position.set(c.x+Math.sin(c.phase+t*c.rate)*(.48+(c.z>0?.62:.36)),
