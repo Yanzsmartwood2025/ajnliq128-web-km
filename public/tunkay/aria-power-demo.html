@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aria · Código explosivo | Tunkay</title>
+<link rel="stylesheet" href="./aria-power-demo.css?v=1">
+</head>
+<body>
+<main>
+  <header>
+    <div><span class="eyebrow">TUNKAY / PRUEBA DE PODER 01</span><h1>Aria · Código explosivo</h1><p>Explosive Code</p></div>
+    <a href="/juegos/tunkay" target="_top" rel="noopener">Volver al juego</a>
+  </header>
+  <section class="preview" aria-label="Arena de demostración">
+    <canvas id="arena" width="640" height="440" role="img" aria-label="Aria a la izquierda frente a Joziel, lista para mostrar su poder"></canvas>
+    <div class="meter" aria-hidden="true" hidden><span>IMPACTOS</span><b id="hits">0</b></div>
+  </section>
+  <footer>
+    <div class="controls"><button type="button" id="play">Ver poder</button><button type="button" id="slow" aria-pressed="false">Cámara lenta</button></div>
+    <p id="status" role="status">Pulsa «Ver poder». No tienes que llenar la barra ni pelear.</p>
+  </footer>
+</main>
+<script type="module" src="./aria-power-demo.mjs?v=1"></script>
+</body>
+</html>
