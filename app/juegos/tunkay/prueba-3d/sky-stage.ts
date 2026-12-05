@@ -116,7 +116,9 @@ export function createSkyStage(target:HTMLElement) {
       uniform float drift;
       uniform float rise;
       void main(){
-        float x=clamp(.51+(p.x-.5)*clamp(aspect*.31,.20,.53)+drift*.65,.20,.82);
+        // Use the authored central skyline; the original picture's large side racks
+        // are intentionally outside the crop at any landscape or portrait aspect.
+        float x=clamp(.505+(p.x-.5)*clamp(aspect*.30,.24,.43)+drift*.27,.277,.745);
         // Exclude the arena's baked flat cloud floor. Keep original towers
         // and separate lower clouds, blended behind the new platform.
         vec3 upper=texture2D(source,vec2(x,clamp(mix(.39,.97,p.y)+rise,.38,.998))).rgb;
@@ -242,11 +244,11 @@ export function createSkyStage(target:HTMLElement) {
       const still=Boolean(frame.reducedMotion)||motion.matches||frame.atmosphere===false
       const time=Number.isFinite(frame.time)?Math.max(0,frame.time):0
       rotor.rotation.y=!still?(time*.065)%(Math.PI*2):0
-      weather.update(time,still)
       canvas.dataset.skyTime=(still?0:time).toFixed(2)
       const gain=BATTLE_UNITS*frame.scale
       const pitch=.16
       const centerX=(frame.center-600)/BATTLE_UNITS
+      weather.update(time,still,{center:centerX,halfWidth:w/(2*gain)})
       const centerY=DECK_Y+(frame.floor-h/2)/(gain*Math.cos(pitch))
       battleCamera.left=-w/(2*gain)
       battleCamera.right=w/(2*gain)
