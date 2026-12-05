@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Plus, Send, Image as ImageIcon, Palette } from 'lucide-react'
 import { DrawCanvas } from './draw-canvas'
+import { useAuth } from '@/lib/auth-context'
 
 type Message = {
   id: string
@@ -12,6 +13,7 @@ type Message = {
 }
 
 export function ChatPage() {
+  const { user } = useAuth()
   const [messages, setMessages] = useState<Message[]>([
     { id: '1', role: 'aria', content: 'Hola. Estoy aquí si quieres dibujar o escribir algo.', type: 'text' }
   ])
@@ -69,15 +71,19 @@ export function ChatPage() {
     setMessages(prev => [...prev, newMsg])
 
     try {
-      const res = await fetch('/api/vision', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64Img })
-      })
-      const data = await res.json()
-
+      let fullResponse = 'Veo que dibujaste algo interesante...'
+      if (user) {
+        const token = await user.getIdToken()
+        const res = await fetch('/api/vision', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ image: base64Img })
+        })
+        if (!res.ok) throw new Error('No se pudo analizar el dibujo')
+        const data = await res.json()
+        fullResponse = data.reply || fullResponse
+      }
       const responseId = Date.now().toString() + 'r'
-      const fullResponse = data.reply || 'Veo que dibujaste algo interesante...'
 
       setMessages(prev => [...prev, {
         id: responseId,

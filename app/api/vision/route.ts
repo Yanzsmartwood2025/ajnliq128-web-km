@@ -1,16 +1,33 @@
 import { NextResponse } from 'next/server'
 
-export async function POST(req: Request) {
-  try {
-    const { image } = await req.json()
-    if (!image) {
-      return NextResponse.json({ error: 'No image provided' }, { status: 400 })
-    }
+import { adminAuth } from '@/lib/firebase-admin'
 
-    // Ensure it's a valid Base64 Data URL, and extract the base64 part if needed
-    const base64Image = image.startsWith('data:image')
-      ? image.split(',')[1]
-      : image
+import { canonicalVisionPng, readVisionBody } from '@/lib/vision-image.mjs'
+
+const reply = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, {
+  status, headers: { 'Cache-Control': 'no-store' },
+})
+
+export async function POST(req: Request) {
+  const token = req.headers.get('Authorization')
+  if (!token?.startsWith('Bearer ')) return reply({ error: 'Unauthorized' }, 401)
+  try {
+    await adminAuth.verifyIdToken(token.slice('Bearer '.length))
+  } catch {
+    return reply({ error: 'Unauthorized' }, 401)
+  }
+
+  try {
+    const body = await readVisionBody(req).catch(() => '')
+    if (body === null) return reply({ error: 'Drawing too large' }, 413)
+    let image: unknown
+    try {
+      image = JSON.parse(body)?.image
+    } catch {
+      return reply({ error: 'Invalid drawing' }, 400)
+    }
+    const base64Image = await canonicalVisionPng(image)
+    if (!base64Image) return reply({ error: 'Invalid PNG drawing' }, 400)
 
     // Fallback rotation logic
     const groqKey = process.env.GROQ_API_KEY
@@ -21,6 +38,7 @@ export async function POST(req: Request) {
       try {
         const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
+          signal: AbortSignal.timeout(10_000),
           headers: {
             'Authorization': `Bearer ${groqKey}`,
             'Content-Type': 'application/json'
@@ -41,11 +59,11 @@ export async function POST(req: Request) {
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json({ reply: data.choices[0].message.content })
+          return reply({ reply: data.choices[0].message.content })
         }
-        console.error('Groq Vision API failed:', await response.text())
-      } catch (err) {
-        console.error('Groq Vision request error:', err)
+        console.warn('Groq Vision API returned status', response.status)
+      } catch {
+        console.warn('Groq Vision request did not complete')
       }
     }
 
@@ -54,6 +72,7 @@ export async function POST(req: Request) {
       try {
         const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
           method: 'POST',
+          signal: AbortSignal.timeout(10_000),
           headers: {
             'Authorization': `Bearer ${mistralKey}`,
             'Content-Type': 'application/json'
@@ -74,19 +93,19 @@ export async function POST(req: Request) {
 
         if (response.ok) {
           const data = await response.json()
-          return NextResponse.json({ reply: data.choices[0].message.content })
+          return reply({ reply: data.choices[0].message.content })
         }
-        console.error('Mistral Vision API failed:', await response.text())
-      } catch (err) {
-        console.error('Mistral Vision request error:', err)
+        console.warn('Mistral Vision API returned status', response.status)
+      } catch {
+        console.warn('Mistral Vision request did not complete')
       }
     }
 
     // If both fail or no keys provided, return mock
-    return NextResponse.json({ reply: 'Veo que dibujaste algo interesante... ¡Me gusta! (Mock response)' })
+    return reply({ reply: 'Veo que dibujaste algo interesante... ¡Me gusta! (Mock response)' })
 
   } catch (error) {
     console.error('Vision API Route Error:', error)
-    return NextResponse.json({ reply: 'Parece que hubo un error al procesar tu dibujo. (Mock fallback)' })
+    return reply({ reply: 'Parece que hubo un error al procesar tu dibujo. (Mock fallback)' })
   }
 }

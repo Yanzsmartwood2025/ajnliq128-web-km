@@ -18,7 +18,7 @@ function corsHeaders(request: Request) {
 }
 
 function json(request: Request, body: unknown, status = 200) {
-  return NextResponse.json(body, { status, headers: corsHeaders(request) });
+  return NextResponse.json(body, { status, headers: { ...corsHeaders(request), 'Cache-Control': 'no-store' } });
 }
 
 async function authenticate(request: Request) {
@@ -27,8 +27,11 @@ async function authenticate(request: Request) {
     throw new Error('UNAUTHORIZED');
   }
   const token = authHeader.slice('Bearer '.length);
-  const decoded = await adminAuth.verifyIdToken(token);
-  return decoded.uid;
+  try {
+    return (await adminAuth.verifyIdToken(token)).uid;
+  } catch {
+    throw new Error('UNAUTHORIZED');
+  }
 }
 
 function enc(value: string) {
@@ -287,7 +290,7 @@ export async function POST(request: Request) {
           method: 'POST',
           headers: {
             Prefer: clientMessageId
-              ? 'resolution=merge-duplicates,return=representation'
+              ? 'resolution=ignore-duplicates,return=representation'
               : 'return=representation',
           },
           body: JSON.stringify([{
@@ -300,6 +303,15 @@ export async function POST(request: Request) {
           }]),
         }
       );
+
+      if (clientMessageId && !rows?.length) {
+        // Retries may read their existing message but never replace it.
+        const existing = await supabaseAdminRest<any[]>(
+          `aria_mensajes?conversacion_id=eq.${enc(conversationId)}&client_message_id=eq.${enc(clientMessageId)}&select=*&limit=1`
+        );
+        if (!existing?.length) return json(request, { error: 'Message could not be saved' }, 409);
+        return json(request, { data: existing[0] });
+      }
 
       await supabaseAdminRest(
         `aria_conversaciones?id=eq.${enc(conversationId)}&user_id=eq.${enc(uid)}`,
@@ -1176,6 +1188,6 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     if (message === 'UNAUTHORIZED') return json(request, { error: 'Unauthorized' }, 401);
     console.error('[AJN arIA data]', error);
-    return json(request, { error: 'Central data service failed', details: message }, 500);
+    return json(request, { error: 'Central data service failed' }, 500);
   }
 }
