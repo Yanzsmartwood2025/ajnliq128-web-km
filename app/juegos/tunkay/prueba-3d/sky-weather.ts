@@ -12,15 +12,20 @@ function texture(w:number,h:number,paint:(ctx:CanvasRenderingContext2D)=>void) {
   return map
 }
 
-export function skyFloorPhoto(image:CanvasImageSource) {
-  return texture(384,192,g=>{
-    g.drawImage(image,490,521,494,105,0,0,384,192)
+export function skyFloorPhoto(image:CanvasImageSource, rim=false) {
+  return texture(512,256,g=>{
+    if(rim) g.drawImage(image,657,621,595,183,0,0,512,256)
+    else g.drawImage(image,943,666,337,140,0,0,512,256)
   })
 }
 
-function mistTexture(image?:CanvasImageSource) {
+function mistTexture(image?:CanvasImageSource, variant=0) {
   return texture(256,128,g=>{
-    if(image)g.drawImage(image,538,587,408,174,0,0,256,128)
+    if(image) {
+      const patches=[[538,587,408,174],[725,646,300,158],[1031,652,317,154]]
+      const [x,y,w,h]=patches[variant%patches.length]
+      g.drawImage(image,x,y,w,h,0,0,256,128)
+    }
     else {
       const gradient=g.createRadialGradient(123,65,5,128,65,115)
       gradient.addColorStop(0,"#d7eefb");gradient.addColorStop(.55,"#a0c9e8");gradient.addColorStop(1,"#6f9fca")
@@ -47,8 +52,8 @@ function digitsTexture(offset:number) {
 }
 
 export function createSkyWeather(scene:T.Scene) {
-  let mist=mistTexture()
-  const clouds:{sprite:T.Sprite,x:number,y:number,z:number,rate:number,phase:number}[]=[]
+  let mist=[0,1,2].map(i=>mistTexture(undefined,i))
+  const clouds:{sprite:T.Sprite,x:number,y:number,z:number,rate:number,phase:number,plume:number}[]=[]
   const positions=[
     [-8.4,1.35,-12.8,9.4,4.6,0.09], [7.1,2.9,-17.2,11,4.5,0.075],
     [-3.2,5.2,-18.0,6.5,3.1,0.10],[9.1,-.52,-8.4,8.2,4.2,.062],
@@ -59,42 +64,60 @@ export function createSkyWeather(scene:T.Scene) {
     [-2.6,-1.14,3.2,4.9,1.95,.20],[2.3,-1.12,3.18,4.95,1.8,.195],
   ]
   // Irregular volumes hug the true shell, rather than placing opaque boulders below it.
-  for(let i=0;i<22;i++){
-    const a=i*2.399963, r=.77+.21*((i*7)%11)/10
-    positions.push([Math.cos(a)*4.58*r,-.37-.28*((i*13)%9)/8,Math.sin(a)*2.64*r,
-      1.75+.72*((i*17)%7)/6,.86+.38*((i*11)%9)/8,.19+.055*Math.cos(i)])
+  for(let i=0;i<24;i++){
+    const a=i*2.399963, r=.78+.23*((i*7)%11)/10
+    positions.push([Math.cos(a)*4.58*r,-.26-.37*((i*13)%9)/8,Math.sin(a)*2.71*r,
+      1.93+.81*((i*17)%7)/6,.88+.48*((i*11)%9)/8,.225+.057*Math.cos(i)])
+  }
+  // Small overlapping rolls at the front lip make the source cloud forms visible near foot level.
+  for(let i=0;i<9;i++){
+    const x=-3.76+i*.94, z=2.07-.55*Math.pow(Math.abs(x)/4,2)
+    positions.push([x,-.118-.075*Math.sin(i*4),z,1.52+.35*(i%3),.43+.15*(i%4),.24+.032*Math.cos(i*3)])
+  }
+  // A low sunlit layer across the rear lip and the walk surface hides the mathematical outline.
+  for(let i=0;i<9;i++){
+    const x=-3.56+i*.89
+    positions.push([x,.035+.035*Math.sin(i*3),-1.53+.38*Math.cos(i*2),1.67+.31*(i%4),.44+.15*(i%3),.25+.042*Math.sin(i*3)])
+  }
+  for(let i=0;i<6;i++){
+    const x=-3.28+i*1.28
+    positions.push([x,-.008,.06+.70*Math.sin(i*3.5),2.22+.28*(i%3),.43+.12*(i%3),.145+.039*Math.cos(i)])
   }
   for(const [i,p] of positions.entries()){
     const [x,y,z,w,h,a]=p
-    const material=new T.SpriteMaterial({map:mist,color:i%3===1?"#e8f7ff":"#cfe8fb",transparent:true,
+    const plume=i<7 ? 0 : (i*7)%3
+    const material=new T.SpriteMaterial({map:mist[plume],color:i%3===1?"#e8f7ff":"#cfe8fb",transparent:true,
       opacity:a*(z>0?2.42:2.1),depthWrite:false,toneMapped:false})
     const sprite=new T.Sprite(material)
     sprite.scale.set(w,h,1);sprite.position.set(x,y,z)
     if(i>=13)sprite.renderOrder=2
     scene.add(sprite)
-    clouds.push({sprite,x,y,z,rate:.071+(i%4)*.073, phase:i*1.77})
+    clouds.push({sprite,x,y,z,rate:.071+(i%4)*.073, phase:i*1.77,plume})
   }
 
   const rack = new T.Group()
   scene.add(rack)
-  const rackFront = new T.MeshStandardMaterial({color:"#466782",roughness:.80,metalness:.17,transparent:true,opacity:.8,depthWrite:false})
-  const rackSide = new T.MeshStandardMaterial({color:"#597d9a",roughness:.86,metalness:.14,transparent:true,opacity:.84,depthWrite:false})
+  const rackFront = new T.MeshStandardMaterial({color:"#466782",roughness:.80,metalness:.17,transparent:true,opacity:.60,depthWrite:false})
+  const rackSide = new T.MeshStandardMaterial({color:"#597d9a",roughness:.86,metalness:.14,transparent:true,opacity:.59,depthWrite:false})
   const rackGeo=new T.BoxGeometry(1,1,1)
   const invisibleCap=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
   const conduits=new T.MeshStandardMaterial({color:"#617687",roughness:.91,metalness:.14})
   const bases=[
-    [-7.4,-11.6,6.95,1.44,1.15],[-5.88,-14.6,5.7,1.18,.84],[-3.37,-18.5,4.25,.91,.76],
-    [-2.17,-21.2,3.6,.86,.70],[2.0,-23.7,3.25,.84,.85],[3.53,-19.3,4.42,.89,.82],
-    [6.2,-13.5,5.31,1.22,.93],[8.3,-13.2,7.68,1.55,1.13],
+    [-7.2,-32.8,2.57,.53,.52],[-5.75,-30.4,2.1,.48,.45],[-4.15,-35.5,1.83,.41,.48],
+    [-2.72,-33.2,1.91,.43,.39],[-1.92,-37.7,1.27,.32,.33],
+    [2.27,-34.6,1.76,.42,.42],[3.9,-37.2,1.97,.48,.42],
+    [5.64,-30.0,2.38,.49,.52],[7.43,-35.5,2.64,.57,.49],
   ]
   for(const [i,[x,z,h,w,d]] of bases.entries()){
     const t=new T.Mesh(rackGeo,[rackSide,rackSide,rackSide,invisibleCap,rackFront,rackSide])
-    t.position.set(x,h*.5-2.16,z);t.scale.set(w,h+2.5,d);t.rotation.y=i%2?.20:-.24
+    const base=-2.04+z*.048
+    t.position.set(x,h*.50+base,z);t.scale.set(w,h+.76,d);t.rotation.y=i%2?.20:-.24
+    t.renderOrder=-5
     rack.add(t)
     if(i%3!==1)continue
     for(let j=0;j<2;j++){
       const pipe=new T.Mesh(rackGeo,conduits)
-      pipe.position.set(x+(j?.31:-.38)*w,h-.83,z);pipe.scale.set(.043,.54,.055)
+      pipe.position.set(x+(j?.31:-.38)*w,base+h+.46,z);pipe.scale.set(.022,.23,.028)
       rack.add(pipe)
     }
   }
@@ -116,10 +139,10 @@ export function createSkyWeather(scene:T.Scene) {
   let rackMaps:(T.CanvasTexture|null)[]=[]
   return {
     useOriginal(image:CanvasImageSource){
-      const next=mistTexture(image)
-      if(next){
-        for(const {sprite} of clouds){sprite.material.map=next;sprite.material.needsUpdate=true}
-        mist?.dispose();mist=next
+      const next=[0,1,2].map(i=>mistTexture(image,i))
+      if(next.some(Boolean)){
+        for(const {sprite,plume} of clouds){sprite.material.map=next[plume];sprite.material.needsUpdate=true}
+        mist.forEach(t=>t?.dispose());mist=next
       }
       function baseFog(g:CanvasRenderingContext2D,w:number,h:number){
         g.globalCompositeOperation="destination-in"
@@ -146,6 +169,6 @@ export function createSkyWeather(scene:T.Scene) {
         c.sprite.material.opacity=staticFrame?c.opacity:c.opacity*Math.min(1,cycle*6,(1-cycle)*6)
       }
     },
-    releaseTextures(){mist?.dispose();rackMaps.forEach(t=>t?.dispose());codeTextures.forEach(t=>t?.dispose())},
+    releaseTextures(){mist.forEach(t=>t?.dispose());rackMaps.forEach(t=>t?.dispose());codeTextures.forEach(t=>t?.dispose())},
   }
 }

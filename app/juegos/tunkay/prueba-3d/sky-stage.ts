@@ -12,18 +12,20 @@ const clamp = T.MathUtils.clamp
 
 function platformShell(rings:Array<[number,number]>) {
   const points:number[] = [], uv:number[] = [], indices:number[] = [], tint:number[] = []
-  for(const [radius,y] of rings) {
+  for(const [band,[radius,y]] of rings.entries()) {
     for(let i=0;i<vertices;i++) {
       const angle=outline(i)
       const outlineAmount = T.MathUtils.smoothstep(radius,.66,1.03)
       const corner=1+outlineAmount*(Math.sin(angle*7+.2)*.046+Math.cos(angle*11)*.027+Math.sin(angle*19)*.015)
       const x=Math.cos(angle)*radius*corner, z=Math.sin(angle)*radius*corner
       const roll=Math.max(0,.16-y)
-      const edge=outlineAmount*(Math.sin(angle*10+radius*3)*.078+Math.cos(angle*17-radius*2)*.052)
+      const edge=outlineAmount*(Math.sin(angle*10+radius*3)*.133+Math.cos(angle*17-radius*2)*.075)
       const thickness=Math.min(1,roll*3.5)
       points.push(x*4.68,y+edge*thickness,z*2.68)
-      uv.push(x*.5+.5,z*.42+.5+Math.min(1,roll)*.38)
-      const fade=1-T.MathUtils.smoothstep(roll + edge*.44,.14,1.34)
+      if(band<6)uv.push(x*.455+.5,z*.49+.5)
+      else uv.push(x*.455+.5,.93-Math.min(.86,roll*.65)+z*.071)
+      const backRim = .62*T.MathUtils.smoothstep(radius,.67,.997)*T.MathUtils.smoothstep(-z,.13,.85)
+      const fade=(1-T.MathUtils.smoothstep(roll+edge*.52,.09,1.16))*(1-backRim)
       tint.push(1,1,1,fade)
     }
   }
@@ -37,6 +39,9 @@ function platformShell(rings:Array<[number,number]>) {
   mesh.setAttribute("uv",new T.Float32BufferAttribute(uv,2))
   mesh.setAttribute("color",new T.Float32BufferAttribute(tint,4))
   mesh.setIndex(indices)
+  const slice=vertices*6*5
+  mesh.addGroup(0,slice,0)
+  mesh.addGroup(slice,indices.length-slice,1)
   mesh.computeVertexNormals()
   return mesh
 }
@@ -71,14 +76,17 @@ export function createSkyStage(target:HTMLElement) {
   scene.add(platform)
   const rotor=new T.Group()
   platform.add(rotor)
-  const surface = new T.MeshStandardMaterial({color:"#e2f3fd",roughness:1,side:T.DoubleSide,
-    emissive:"#638aa2",emissiveIntensity:.21,vertexColors:true,transparent:true,depthWrite:false})
+  // Preserve the baked bright/dark detail of the authored cumulus instead of shading the deck like glass.
+  const surface = new T.MeshBasicMaterial({color:"#fcffff",toneMapped:false,side:T.DoubleSide,
+    vertexColors:true,transparent:true,depthWrite:false})
+  const rim = new T.MeshStandardMaterial({color:"#d1e5f3",roughness:1,side:T.DoubleSide,
+    emissive:"#7aabd3",emissiveIntensity:.28,vertexColors:true,transparent:true,depthWrite:false})
   const shell = new T.Mesh(platformShell([[.001,DECK_Y],[.27,DECK_Y],[.56,DECK_Y],[.76,DECK_Y],
-    [.907,.145],[1,.038],[1.008,-.23],[.982,-.43],[.905,-.73],[.77,-.97],[.43,-1.18],[.001,-1.27]]),surface)
+    [.907,.145],[1,.038],[1.008,-.23],[.982,-.43],[.905,-.73],[.77,-.97],[.43,-1.18],[.001,-1.27]]),[surface,rim])
   shell.renderOrder=1
   platform.add(shell)
   // A faint residual circuit underneath the cloud, with no metallic floor in the play area.
-  const underMaterial=new T.MeshBasicMaterial({color:"#aff6ff",transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})
+  const underMaterial=new T.MeshBasicMaterial({color:"#aff6ff",transparent:true,opacity:.085,depthWrite:false,side:T.DoubleSide})
   const underRing=new T.Mesh(new T.TorusGeometry(2.28,.025,7,52,Math.PI*1.55),underMaterial)
   underRing.rotation.x=-Math.PI/2
   underRing.position.y=-1.33
@@ -108,7 +116,7 @@ export function createSkyStage(target:HTMLElement) {
       uniform float drift;
       uniform float rise;
       void main(){
-        float x=clamp(.5+(p.x-.5)*clamp(aspect*.54,.24,.92)+drift,.025,.975);
+        float x=clamp(.51+(p.x-.5)*clamp(aspect*.31,.20,.53)+drift*.65,.20,.82);
         // Exclude the arena's baked flat cloud floor. Keep original towers
         // and separate lower clouds, blended behind the new platform.
         vec3 upper=texture2D(source,vec2(x,clamp(mix(.39,.97,p.y)+rise,.38,.998))).rgb;
@@ -151,6 +159,7 @@ export function createSkyStage(target:HTMLElement) {
     renderer.render(scene,camera)
   }
   let deckPhoto:T.Texture|null=null
+  let rimPhoto:T.Texture|null=null
   const photo=new T.TextureLoader().load("/tunkay/aria-cloud.webp", loaded=>{
     if(!active){loaded.dispose();return}
     loaded.colorSpace=T.SRGBColorSpace
@@ -159,6 +168,9 @@ export function createSkyStage(target:HTMLElement) {
     if(deckPhoto)deckPhoto.wrapT=T.MirroredRepeatWrapping
     surface.map=deckPhoto
     surface.needsUpdate=true
+    rimPhoto=skyFloorPhoto(loaded.image,true)
+    rim.map=rimPhoto
+    rim.needsUpdate=true
     weather.useOriginal(loaded.image)
     distant.visible=true
     canvas.dataset.art="original"
@@ -272,7 +284,7 @@ export function createSkyStage(target:HTMLElement) {
       })
       geometries.forEach(g=>g.dispose())
       materials.forEach(m=>m.dispose())
-      weather.releaseTextures();deckPhoto?.dispose();photo.dispose();renderer.dispose()
+      weather.releaseTextures();deckPhoto?.dispose();rimPhoto?.dispose();photo.dispose();renderer.dispose()
       canvas.remove()
     }
   }
