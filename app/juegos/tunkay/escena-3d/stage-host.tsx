@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react"
 
 type ArenaId = "bridge" | "cloud" | "studio"
-type BattleFrame = {width:number; height:number; scale:number; center:number; floor:number; time:number; reducedMotion?:boolean}
+type BattleFrame = {width:number; height:number; scale:number; center:number; floor:number; time:number; reducedMotion?:boolean; atmosphere?:boolean; bridgeMotion?:{amount:number; x:number}}
 type Pass = "back" | "front"
 type Session = {
   drawBattle: (frame: BattleFrame, pass?: Pass) => HTMLCanvasElement | null
@@ -17,6 +17,7 @@ function validFrame(f: BattleFrame) {
     && f.width >= 1 && f.height >= 1 && f.width <= 1280 && f.height <= 1280
     && f.scale > 0 && f.scale < 20 && f.center > -200 && f.center < 1400
     && f.floor >= 0 && f.floor <= f.height && f.time >= 0
+    && (f.bridgeMotion == null || [f.bridgeMotion.amount,f.bridgeMotion.x].every(v=>Number.isFinite(v)&&v>=0&&v<=1))
 }
 
 export default function ArenaStageHost() {

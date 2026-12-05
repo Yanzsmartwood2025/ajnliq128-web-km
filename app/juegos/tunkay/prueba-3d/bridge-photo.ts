@@ -62,60 +62,49 @@ export function cliffPhoto(image: HTMLImageElement) {
   })
 }
 
-export function ravinePhoto(image: HTMLImageElement, high: boolean, realMountains?:HTMLImageElement|null) {
+export function ravineSkyPhoto(image: HTMLImageElement, realMountains?:HTMLImageElement|null) {
   return canvasTexture(1024, 384, g => {
-    if (high) {
-      // The untouched upper crop retains the original moon, cloud and mountains; no photographed bridges.
-      g.drawImage(image, 245, 0, 710, 240, 0, 0, 1024, 384)
-      if(realMountains){
-        const m=document.createElement("canvas")
-        m.width=740;m.height=180
-        const p=m.getContext("2d")
-        if(p){
-          const w=realMountains.naturalWidth,h=realMountains.naturalHeight
-          p.filter="saturate(.48) brightness(.70)"
-          p.drawImage(realMountains,w*.05,h*.545,w*.90,h*.40,0,0,m.width,m.height)
-          p.filter="none"
-          p.globalCompositeOperation="destination-in"
-          const v=p.createLinearGradient(0,0,0,m.height)
-          v.addColorStop(0,"transparent");v.addColorStop(.19,"white");v.addColorStop(.69,"white");v.addColorStop(1,"transparent")
-          p.fillStyle=v;p.fillRect(0,0,m.width,m.height)
-          const u=p.createLinearGradient(0,0,m.width,0)
-          u.addColorStop(0,"transparent");u.addColorStop(.14,"white");u.addColorStop(.87,"white");u.addColorStop(1,"transparent")
-          p.fillStyle=u;p.fillRect(0,0,m.width,m.height)
-          g.save();g.globalAlpha=.68;g.drawImage(m,110,109);g.restore()
-        }
-      }
-    } else {
-      // Omits the photographed deck completely. Replace the small baked waterfall with adjacent
-      // forest in a soft patch; the animated mesh will supply the independent falling water.
-      g.drawImage(image, 315, 449, 544, 204, 0, 0, 1024, 384)
-      const patch = document.createElement("canvas")
-      patch.width = 116
-      patch.height = 240
-      const p = patch.getContext("2d")
-      if (p) {
-        p.drawImage(image, 462, 451, 63, 128, 0, 0, patch.width, patch.height)
-        p.globalCompositeOperation = "destination-in"
-        const edge = p.createRadialGradient(56, 104, 12, 56, 106, 60)
-        edge.addColorStop(0, "white")
-        edge.addColorStop(.63, "white")
-        edge.addColorStop(1, "transparent")
-        p.save()
-        p.translate(0, -109)
-        p.scale(1, 2.05)
-        p.fillStyle = edge
-        p.fillRect(0, 0, 116, 240)
-        p.restore()
-        g.drawImage(patch, 175, 6)
+    // Keep the original moon, mountains and sky, but remove the lightning baked
+    // into the art. Feather a clean cloud sample across that specific sky region.
+    g.drawImage(image, 245, 0, 710, 240, 0, 0, 1024, 384)
+    const clean=document.createElement("canvas")
+    clean.width=215;clean.height=174
+    const shade=clean.getContext("2d")
+    if(shade){
+      shade.drawImage(image,397,46,149,109,0,0,215,174)
+      shade.globalCompositeOperation="destination-in"
+      const mask=shade.createRadialGradient(104,83,44,104,83,105)
+      mask.addColorStop(0,"white");mask.addColorStop(.62,"white");mask.addColorStop(1,"transparent")
+      shade.fillStyle=mask;shade.fillRect(0,0,215,174)
+      g.drawImage(clean,4,22)
+    }
+    if(realMountains){
+      const m=document.createElement("canvas")
+      m.width=740;m.height=180
+      const p=m.getContext("2d")
+      if(p){
+        const w=realMountains.naturalWidth,h=realMountains.naturalHeight
+        p.filter="saturate(.48) brightness(.70)"
+        p.drawImage(realMountains,w*.05,h*.545,w*.90,h*.40,0,0,m.width,m.height)
+        p.filter="none"
+        p.globalCompositeOperation="destination-in"
+        const v=p.createLinearGradient(0,0,0,m.height)
+        v.addColorStop(0,"transparent");v.addColorStop(.19,"white");v.addColorStop(.69,"white");v.addColorStop(1,"transparent")
+        p.fillStyle=v;p.fillRect(0,0,m.width,m.height)
+        const u=p.createLinearGradient(0,0,m.width,0)
+        u.addColorStop(0,"transparent");u.addColorStop(.14,"white");u.addColorStop(.87,"white");u.addColorStop(1,"transparent")
+        p.fillStyle=u;p.fillRect(0,0,m.width,m.height)
+        g.save();g.globalAlpha=.68;g.drawImage(m,110,109);g.restore()
       }
     }
+    // There is no second rectangular photo below this plate. The 3D canyon
+    // and separate cloud banks emerge through this broad horizon fade.
     g.globalCompositeOperation = "destination-in"
     const blend = g.createLinearGradient(0, 0, 0, 384)
-    blend.addColorStop(0, high ? "white" : "transparent")
-    if (!high) blend.addColorStop(.22, "white")
-    blend.addColorStop(high ? .64 : .90, "white")
-    blend.addColorStop(1, "transparent")
+    blend.addColorStop(0,"white")
+    blend.addColorStop(.44,"white")
+    blend.addColorStop(.72,"rgba(255,255,255,.72)")
+    blend.addColorStop(1,"transparent")
     g.fillStyle = blend
     g.fillRect(0, 0, 1024, 384)
     const sides = g.createLinearGradient(0, 0, 1024, 0)

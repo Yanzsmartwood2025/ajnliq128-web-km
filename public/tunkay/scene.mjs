@@ -1,4 +1,4 @@
-import { stageFrame } from './stage-depth.mjs?v=1'
+import { stageFrame } from './stage-depth.mjs?v=3'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs'
@@ -177,6 +177,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const artY = anchorY - h * artFloor
   const arena3d=match.arena??'bridge'
   const stage=depth ? stageFrame(width,height,scale,camera.x,anchorY,elapsed,reducedMotion) : null
+  if(stage)stage.atmosphere=effects!=='off'
   const drawn3d=stage && depth.draw(ctx,arena3d,stage,'back')
   if (!drawn3d && hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'

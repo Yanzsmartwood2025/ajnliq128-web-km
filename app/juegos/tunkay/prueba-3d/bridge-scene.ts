@@ -1,12 +1,12 @@
 import * as T from "three"
 import { createBridgeMountains } from "./bridge-mountains"
-import { cliffPhoto, deckPhoto, postPhoto, ravinePhoto, ropePhoto, sourceImage } from "./bridge-photo"
+import { cliffPhoto, deckPhoto, postPhoto, ravineSkyPhoto, ropePhoto, sourceImage } from "./bridge-photo"
 import { createWaterfall } from "./bridge-water"
 import { createBridgeWeather } from "./bridge-weather"
 
 interface Orbit { yaw: number; pitch: number }
 export interface BridgeBattleFrame {
-  width:number; height:number; scale:number; center:number; floor:number; time:number; reducedMotion?:boolean
+  width:number; height:number; scale:number; center:number; floor:number; time:number; reducedMotion?:boolean; atmosphere?:boolean; bridgeMotion?:{amount:number; x:number}
 }
 const deckY = (x: number) => .72 + .0077 * x * x
 const worldWidth = 13.6
@@ -73,7 +73,7 @@ export function createBridge(target: HTMLElement) {
   const scene = new T.Scene()
   const sky = skyTexture()
   scene.background = sky ?? new T.Color("#20334c")
-  scene.fog = new T.FogExp2("#4a6380", .029)
+  scene.fog = new T.FogExp2("#273c55", .021)
   const camera = new T.PerspectiveCamera(38, 1, .1, 150)
   camera.layers.enable(1)
   const battleCamera = new T.OrthographicCamera(-1,1,1,-1,.1,175)
@@ -112,15 +112,33 @@ export function createBridge(target: HTMLElement) {
   }
   const deckGeometry = unit.clone()
   const deck = new T.InstancedMesh(deckGeometry, wood, 46)
-  for (let i = 0; i < 46; i++) {
-    const x = -worldWidth + 2 * worldWidth * i / 45
-    anchor.position.set(x, deckY(x), .026 * Math.sin(i * 10))
-    anchor.rotation.set(.024 * Math.cos(i * 2.1), .017 * Math.sin(i * 5.4), .016 * x + .009 * Math.cos(i * 8.2))
-    anchor.scale.set(.57 + .024 * Math.sin(i * 2), .17 + .039 * Math.cos(i), 2.65 + .055 * Math.cos(i * 4))
-    anchor.updateMatrix()
-    deck.setMatrixAt(i, anchor.matrix)
-    deck.setColorAt(i, new T.Color().setRGB(.57 + .28 * ((i * 17) % 11) / 10, .53 + .27 * ((i * 23) % 13) / 12, .51 + .24 * ((i * 31) % 7) / 6))
+  deck.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  let justFlexed=false
+  function moveDeck(impact?:BridgeBattleFrame["bridgeMotion"], time=0) {
+    const a=impact?.amount ?? 0
+    if(a===0 && !justFlexed)return
+    const hit=T.MathUtils.lerp(-15.25,15.25,impact?.x ?? .5)
+    for (let i = 0; i < deck.count; i++) {
+      const x = -worldWidth + 2 * worldWidth * i / 45
+      const d=x-hit
+      const tether=1-.64*Math.pow(Math.abs(x)/worldWidth,5)
+      const load=a*tether*Math.exp(-d*d/6.0)
+      const shiver=Math.sin(time*31-Math.abs(d)*1.66)*.056
+      anchor.position.set(x,deckY(x)+load*(-.23+shiver),.026*Math.sin(i*10))
+      anchor.rotation.set(.024*Math.cos(i*2.1)+load*.083*Math.sin(time*18+d),.017*Math.sin(i*5.4),
+        .016*x+.009*Math.cos(i*8.2)+load*d*.058)
+      anchor.scale.set(.57+.024*Math.sin(i*2),.17+.039*Math.cos(i),2.65+.055*Math.cos(i*4))
+      anchor.updateMatrix()
+      deck.setMatrixAt(i,anchor.matrix)
+    }
+    deck.instanceMatrix.needsUpdate=true
+    justFlexed=a>0
+    renderer.domElement.dataset.bridgeFlex=a.toFixed(3)
   }
+  justFlexed=true
+  moveDeck()
+  for(let i=0;i<deck.count;i++)
+    deck.setColorAt(i,new T.Color().setRGB(.57+.28*((i*17)%11)/10,.53+.27*((i*23)%13)/12,.51+.24*((i*31)%7)/6))
   scene.add(deck)
   const tube = (points: T.Vector3[], radius: number, material: T.Material, smooth = 18, layer = 0) => {
     const path = new T.CatmullRomCurve3(points)
@@ -198,53 +216,48 @@ export function createBridge(target: HTMLElement) {
   }
   const mountains = createBridgeMountains(scene)
 
-  // A wide rock shelf sinks into the valley mist; its notched top is the waterfall's source.
-  // Columns: X, rim height, front face Z, visibility at that end of the shelf.
-  const shelf = [
-    [-18,3.1,-27,0],[-14.3,3.55,-25.8,.28],[-11.2,2.77,-23.5,.64],
-    [-8.4,2.43,-22.7,.80],[-6.8,2.32,-21.9,.86],[-5.15,1.96,-21.2,.94],
-    [-4.0,1.80,-20.96,1],[-3.80,1.15,-21.13,1],[-3.47,1.01,-21.38,1],[-3.01,1.00,-21.36,1],
-    [-2.60,1.16,-21.10,1],[-2.43,1.79,-20.98,1],[-1.70,2.14,-21.50,.99],[-.62,2.26,-22.20,.91],
-    [1.45,2.02,-23.80,.75],[3.85,1.50,-25.80,.52],[7.8,1.58,-27.8,.21],[10.7,1.2,-29,0],
-  ]
-  const rimFaces: number[] = [], rimUV: number[] = [], rimTints: number[] = [], rimIndex: number[] = []
-  for (const [i,[x,y,z,alpha]] of shelf.entries()) {
-    const centered = x>-4.03 && x<-2.42
-    rimFaces.push(x,y+.21,z-1.48, x,y,z, x+.18*Math.sin(i*6),y-2.19,z+.32*Math.sin(i*3),
-      x+.38*Math.cos(i*7),y-5.85,z-.4+.23*Math.cos(i*5), x,y-11.1,z-1.1)
-    for (const [row,a] of [alpha,alpha,alpha*.91,alpha*.62,0].entries()) {
-      const v = (centered ? .62 : .76) + .155*((i*3+row*4)%7)/6
-      rimUV.push(x*.43+.17*Math.sin(row+i), row*.71+i*.09)
-      rimTints.push(v*.91,v*.99,v,a)
-    }
-    if (i) for (let row=0;row<4;row++) {
-      const a=(i-1)*5+row,b=i*5+row
-      if ((i+row)%2) rimIndex.push(a,a+1,b+1,a,b+1,b)
-      else rimIndex.push(a,a+1,b,a+1,b+1,b)
-    }
+  // A compact rock notch, not a wall across the valley. The feeder begins
+  // between these real volumes; the drop stays visible all the way into mist.
+  const anchoredRock=new T.IcosahedronGeometry(1,3)
+  const rockPoints=anchoredRock.getAttribute("position")
+  const rockTint:number[]=[]
+  for(let i=0;i<rockPoints.count;i++){
+    const x=rockPoints.getX(i),y=rockPoints.getY(i),z=rockPoints.getZ(i)
+    const formation=.082*Math.sin(x*8+y*12)*Math.cos(z*8-y*5)
+      +.029*Math.sin(x*31-z*37)*Math.cos(y*23+x*9)
+    rockPoints.setXYZ(i,x*(1+formation),y*(1+formation),z*(1+formation))
+    const facet=.69+.22*Math.sin(y*51+x*13)*Math.cos(x*13+z*21)+.14*y
+    rockTint.push(facet,facet*1.027,facet*1.054)
   }
-  const rimGeometry = new T.BufferGeometry()
-  rimGeometry.setAttribute("position",new T.Float32BufferAttribute(rimFaces,3))
-  rimGeometry.setAttribute("uv",new T.Float32BufferAttribute(rimUV,2))
-  rimGeometry.setAttribute("color",new T.Float32BufferAttribute(rimTints,4))
-  rimGeometry.setIndex(rimIndex)
-  rimGeometry.computeVertexNormals()
-  const waterBank = new T.MeshStandardMaterial({ color:"#405471",roughness:1,flatShading:true,
-    vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide })
-  const rim = new T.Mesh(rimGeometry,waterBank)
-  rim.renderOrder = -1
-  scene.add(rim)
+  anchoredRock.setAttribute("color",new T.Float32BufferAttribute(rockTint,3))
+  const waterBank = new T.MeshStandardMaterial({color:"#536780",roughness:1,vertexColors:true})
+  const bank = [
+    [-5.8,.22,-23.0,2.05,1.95,1.10],
+    [-4.7,-1.6,-22.32,2.12,2.82,1.06],
+    [-1.73,-.3,-22.23,1.80,2.12,1.13],
+    [.08,-1.04,-23.92,2.57,2.26,1.20],
+    [-3.22,1.09,-22.12,1.40,.46,1.12],
+    [-4.05,-4.32,-22.65,2.62,3.19,1.25],
+    [-1.86,-3.72,-22.96,2.15,2.72,1.35],
+  ]
+  for(const [i,[x,y,z,sx,sy,sz]] of bank.entries()){
+    const outcrop=new T.Mesh(anchoredRock,waterBank)
+    outcrop.position.set(x,y,z)
+    outcrop.rotation.set(i*.135,i*1.07,Math.sin(i*5)*.37)
+    outcrop.scale.set(sx,sy,sz)
+    scene.add(outcrop)
+  }
 
   const photoTextures: T.Texture[] = []
-  const films: {mesh:T.Mesh; w:number; h:number; high:boolean}[] = []
-  const backdrop = (map: T.Texture, y: number, w: number, h: number, z: number, high: boolean) => {
+  const films: {mesh:T.Mesh; w:number; h:number}[] = []
+  const backdrop = (map: T.Texture, y: number, w: number, h: number, z: number) => {
     const film = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({
       map, transparent: true, toneMapped: false, fog: false, depthWrite: false,
     }))
     film.position.set(0,y,z)
     film.renderOrder = -3
     scene.add(film)
-    films.push({mesh:film,w,h,high})
+    films.push({mesh:film,w,h})
   }
   const falls = [
     createWaterfall(scene,-3.2,-4.8,-21,2.25,12.0,1),
@@ -275,9 +288,9 @@ export function createBridge(target: HTMLElement) {
     renderer.domElement.dataset.yaw = String(orbit.yaw)
     renderer.domElement.dataset.pitch = String(orbit.pitch)
     const portrait = width / height < .8
-    for (const [i, {mesh:film}] of films.entries()) {
+    for (const {mesh:film} of films) {
       film.scale.x = portrait ? .62 : Math.max(1,width/height * .45)
-      film.position.x = portrait && i === 1 ? -22 : 0
+      film.position.x = 0
     }
     const d = portrait ? 19.5 : 20.8
     const p = 3.0 + Math.sin(orbit.pitch) * d
@@ -328,22 +341,16 @@ export function createBridge(target: HTMLElement) {
     apply(cliff,cliffMap,"#aebfda")
     if (cliffMap) {
       waterBank.map = cliffMap
-      waterBank.color.set("#7891af")
-      cliffMap.wrapT = T.RepeatWrapping
-      cliffMap.needsUpdate = true
+      waterBank.color.set("#b4c3d5")
       waterBank.needsUpdate = true
     }
-    const upper = ravinePhoto(image,true,realMountains), lower = ravinePhoto(image,false)
-    if (upper && lower) {
-      photoTextures.push(upper,lower)
-      backdrop(lower,-13,132,37,-42,false)
-      backdrop(upper,2.4,134,43,-41,true)
+    const upper = ravineSkyPhoto(image,realMountains)
+    if (upper) {
+      photoTextures.push(upper)
+      backdrop(upper,3.6,134,43,-41)
       moonDisc.visible = false
-      renderer.domElement.dataset.art = "original"
-    } else {
-      upper?.dispose()
-      lower?.dispose()
     }
+    renderer.domElement.dataset.art = "original"
     change(current)
   }).catch(() => { /* Remains a real 3D scene if its optional photos cannot be read. */ })
   const mayAnimate = () => !dead && !battleMode && !contextLost && onscreen && !document.hidden && !motion.matches
@@ -411,15 +418,17 @@ export function createBridge(target: HTMLElement) {
       const height = battleHeight / pxPerWorld
       const forward = new T.Vector3(0,0,-1).applyQuaternion(battleCamera.quaternion)
       const up = new T.Vector3(0,1,0).applyQuaternion(battleCamera.quaternion)
-      for(const {mesh,w,h,high} of films){
-        const plateH=height*(high?.77:.64)
-        const plateW=Math.max(width*1.11,plateH*2.58)
+      for(const {mesh,w,h} of films){
+        const plateH=height*.85
+        const plateW=Math.max(width*1.18,plateH*2.58)
         mesh.scale.set(plateW/w,plateH/h,1)
         mesh.quaternion.copy(battleCamera.quaternion)
         mesh.position.copy(battleCamera.position)
-          .addScaledVector(forward,high?103:104)
-          .addScaledVector(up,height*(high?.13:-.24))
+          .addScaledVector(forward,103)
+          .addScaledVector(up,height*.17)
+        mesh.position.x -= x*.115
       }
+      weather.alignBattle(battleCamera,x)
     }
     const bg = scene.background
     try {
@@ -432,7 +441,8 @@ export function createBridge(target: HTMLElement) {
         renderer.setClearColor(0,1)
         const time = (motion.matches||f.reducedMotion) ? 0 : Math.max(0,f.time)
         for (const fall of falls) fall.update(time)
-        if (!motion.matches && !f.reducedMotion && !document.hidden) weather.update(time)
+        moveDeck(motion.matches || f.reducedMotion ? undefined : f.bridgeMotion,time)
+        if (!motion.matches && !f.reducedMotion && f.atmosphere!==false && !document.hidden) weather.update(time)
         else weather.clear()
       }
       renderer.render(scene,battleCamera)

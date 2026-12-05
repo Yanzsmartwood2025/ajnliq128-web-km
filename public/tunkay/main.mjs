@@ -1,4 +1,5 @@
-import { createStageDepth } from './stage-depth.mjs?v=1'
+import { createStageDepth } from './stage-depth.mjs?v=3'
+import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
@@ -15,7 +16,9 @@ import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
-const stageDepth=createStageDepth(document, {onChange:()=>syncActivity()})
+let stageThunderAt=0
+const bridgeMotion=createBridgeMotion()
+const stageDepth=createStageDepth(document, {onChange:()=>syncActivity(),bridgeMotion:bridgeMotion.read,onBridgeLightning:()=>{if(shouldRun()&&match.arena==='bridge')stageThunderAt=elapsed+.48}})
 const depthChoice=$('stage-depth')
 try { if(localStorage.getItem('tunkay-stage-depth')==='classic') depthChoice.dataset.value='classic' } catch {}
 
@@ -234,11 +237,37 @@ arenaMusic.addEventListener('error',()=>{
   }else if(shouldRun())musicRetry.hidden=false
 })
 musicRetry.onclick=()=>syncArenaMusic(shouldRun())
+const bridgeWood=new Audio('./audio/bridge-3d/wood.mp3')
+bridgeWood.preload='none'
+let woodAt=-Infinity, woodEnd=0, woodGain=0
+function stopBridgeWood(){
+  if(!bridgeWood.paused)bridgeWood.pause()
+  woodEnd=0
+}
+function playBridgeWood(events){
+  if(!shouldRun()||match.arena!=='bridge'||$('effects').value==='off')return
+  const strongest=events.reduce((best,event)=>!best||event.amount>best.amount?event:best,null)
+  if(!strongest)return
+  const landing=strongest.kind==='landing'
+  if(elapsed-woodAt<(landing?.14:.38))return
+  woodAt=elapsed
+  woodEnd=elapsed+(landing?.55:.36)
+  woodGain=landing?.11+strongest.amount*.13:.085+strongest.amount*.14
+  bridgeWood.volume=woodGain
+  bridgeWood.playbackRate=landing?.89:1.16
+  try{bridgeWood.currentTime=landing?.16:.22}catch{}
+  void bridgeWood.play().catch(()=>{})
+}
+function updateBridgeWood(){
+  if(!woodEnd)return
+  if(elapsed>=woodEnd){stopBridgeWood();return}
+  bridgeWood.volume=woodGain*Math.min(1,(woodEnd-elapsed)/.12)
+}
 const ambienceRoot=new URL('../../ambience/',soundRoot)
 const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
 rain.loop=true
 rain.volume=.30
-const thunder=new Audio(new URL('../sfx/thunder_distant.mp3',ambienceRoot))
+const thunder=new Audio('./audio/bridge-3d/thunder.mp3')
 thunder.volume=.38
 const batCall=new Audio(new URL('door-i-bat.mp3',ambienceRoot))
 batCall.volume=.24
@@ -246,9 +275,11 @@ let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
   if(!shouldRun() || match.flatArena || $('effects').value==='off'){
+    stageThunderAt=0
     rain.pause()
     thunder.pause()
     batCall.pause()
+    stopBridgeWood()
   } else if(rain.paused) void rain.play().catch(()=>{})
 }
 document.addEventListener('visibilitychange',syncAmbience)
@@ -671,6 +702,10 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound(previousWear = null) {
+  stageThunderAt=0
+  bridgeMotion.clear()
+  stopBridgeWood()
+  woodAt=-Infinity
   stageDepth.select(match.arena)
   controlHost.dataset.finished=''
   syncDurationChoice()
@@ -878,13 +913,17 @@ function loop(now){
   if(!paused&&!document.hidden){
     match.hitBursts=(match.hitBursts??[]).filter(burst=>(burst.age+=dt)<burst.duration)
     elapsed+=dt
+    bridgeMotion.advance(dt)
+    updateBridgeWood()
     if(breakerTime>0){
       breakerTime=Math.max(0,breakerTime-dt)
       if(!breakerTime)$('breaker-cue').textContent=''
     }
     updateMusicMix()
     const beat=Math.floor((elapsed+1.15)/12)
-    if(beat>stormBeat&&elapsed>10&&!match.flatArena&&$('effects').value!=='off'){
+    const timedThunder=stageThunderAt>0&&elapsed>=stageThunderAt
+    if(timedThunder)stageThunderAt=0
+    if((timedThunder||(beat>stormBeat&&elapsed>10&&!stageDepth.active()))&&!match.flatArena&&$('effects').value!=='off'){
       thunder.currentTime=0
       void thunder.play().catch(()=>{})
     }
@@ -954,6 +993,14 @@ function loop(now){
       ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
       : bufferedPad??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
+    if(wasActive&&match.arena==='bridge'){
+      const contacts=match.players.map((fighter,index)=>bridgeContact(before[index],fighter,match.fighters?.[index],dt)).filter(Boolean)
+      if(contacts.length){
+        bridgeMotion.add(contacts)
+        playBridgeWood(contacts)
+        nextDraw=0
+      }
+    }
     for(const event of match.defenseEvents??[])if(event.type==='breaker'){
       $('breaker-cue').dataset.side=event.fighter===1?'rival':'home'
       $('breaker-cue').textContent='RECHAZO'
@@ -1110,6 +1157,6 @@ function syncActivity(){
 }
 new ResizeObserver(()=>{resizeNeeded=true}).observe(canvas)
 document.addEventListener('visibilitychange',syncActivity)
-window.addEventListener('pagehide',event=>{if(!event.persisted)stageDepth.dispose()})
+window.addEventListener('pagehide',event=>{stopBridgeWood();if(!event.persisted)stageDepth.dispose()})
 syncDepthChoice()
 syncActivity()

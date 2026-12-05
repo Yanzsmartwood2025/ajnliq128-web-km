@@ -44,3 +44,33 @@ test('one same-origin stage at a time; absent, mismatched and lost stages fall b
   d.dispose()
   assert.equal(nodes.length,2)
 })
+
+test('only the active bridge iframe can report a thunder cue',()=>{
+  const frames=[]
+  let cues=0
+  const doc={
+    documentElement:{dataset:{}},
+    body:{appendChild(el){frames.push(el)}},
+    createElement(){
+      const listeners={}, stageListeners={}
+      return {
+        listeners,stageListeners,style:{},setAttribute(){},remove(){},
+        addEventListener(kind,fn){listeners[kind]=fn},
+        contentDocument:{addEventListener(kind,fn){stageListeners[kind]=fn}},
+      }
+    },
+  }
+  const depth=createStageDepth(doc,{onBridgeLightning:()=>cues++})
+  depth.select('bridge')
+  const frame=frames[0]
+  frame.listeners.load()
+  const emit=frame.stageListeners['tunkay-bridge-weather']
+  emit({detail:{kind:'gust'}})
+  emit({detail:{kind:'lightning'}})
+  assert.equal(cues,1)
+  depth.select('cloud')
+  frames[1].listeners.load()
+  assert.deepEqual(frames[1].stageListeners,{})
+  emit({detail:{kind:'lightning'}})
+  assert.equal(cues,1)
+})

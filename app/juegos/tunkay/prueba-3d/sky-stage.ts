@@ -1,52 +1,44 @@
 import * as T from "three"
+import { createSkyWeather, skyFloorPhoto } from "./sky-weather"
 
 type Orbit = { yaw:number, pitch:number }
-type BattleFrame = { width:number, height:number, scale:number, center:number, floor:number, time:number, reducedMotion?:boolean }
+type BattleFrame = { width:number, height:number, scale:number, center:number, floor:number, time:number, reducedMotion?:boolean, atmosphere?:boolean }
 const BATTLE_UNITS = 135 // 554 playable world units fit within the deck's 4.68-unit half-span.
 const DECK_Y = .16
 const home:Orbit = { yaw:.07, pitch:.27 }
-const vertices = 12
+const vertices = 72
 const outline = (i:number) => Math.PI * 2 * (i + .5) / vertices
 const clamp = T.MathUtils.clamp
 
 function platformShell(rings:Array<[number,number]>) {
-  const points:number[] = [], uv:number[] = [], indices:number[] = []
+  const points:number[] = [], uv:number[] = [], indices:number[] = [], tint:number[] = []
   for(const [radius,y] of rings) {
     for(let i=0;i<vertices;i++) {
-      const angle=outline(i), corner=i%3===0?.985:1
+      const angle=outline(i)
+      const outlineAmount = T.MathUtils.smoothstep(radius,.66,1.03)
+      const corner=1+outlineAmount*(Math.sin(angle*7+.2)*.046+Math.cos(angle*11)*.027+Math.sin(angle*19)*.015)
       const x=Math.cos(angle)*radius*corner, z=Math.sin(angle)*radius*corner
-      points.push(x*4.68,y,z*2.68)
-      uv.push(x*.5+.5,z*.5+.5)
+      const roll=Math.max(0,.16-y)
+      const edge=outlineAmount*(Math.sin(angle*10+radius*3)*.078+Math.cos(angle*17-radius*2)*.052)
+      const thickness=Math.min(1,roll*3.5)
+      points.push(x*4.68,y+edge*thickness,z*2.68)
+      uv.push(x*.5+.5,z*.42+.5+Math.min(1,roll)*.38)
+      const fade=1-T.MathUtils.smoothstep(roll + edge*.44,.14,1.34)
+      tint.push(1,1,1,fade)
     }
   }
   for(let row=1;row<rings.length;row++)for(let i=0;i<vertices;i++){
     const a=(row-1)*vertices+i, b=(row-1)*vertices+(i+1)%vertices
     const c=a+vertices, d=b+vertices
-    indices.push(a,c,b,b,c,d)
+    indices.push(a,b,c,b,d,c)
   }
   const mesh = new T.BufferGeometry()
   mesh.setAttribute("position",new T.Float32BufferAttribute(points,3))
   mesh.setAttribute("uv",new T.Float32BufferAttribute(uv,2))
+  mesh.setAttribute("color",new T.Float32BufferAttribute(tint,4))
   mesh.setIndex(indices)
   mesh.computeVertexNormals()
   return mesh
-}
-
-function skyCanvasTexture(){
-  const c=document.createElement("canvas")
-  c.width=c.height=96
-  const g=c.getContext("2d")
-  if(!g)return null
-  const haze=g.createRadialGradient(43,41,0,49,49,47)
-  haze.addColorStop(0,"#d8f1ff")
-  haze.addColorStop(.34,"#bde6ffbb")
-  haze.addColorStop(.65,"#98cef75a")
-  haze.addColorStop(1,"#88b6dc00")
-  g.fillStyle=haze
-  g.fillRect(0,0,96,96)
-  const tex=new T.CanvasTexture(c)
-  tex.colorSpace=T.SRGBColorSpace
-  return tex
 }
 
 export function createSkyStage(target:HTMLElement) {
@@ -79,69 +71,28 @@ export function createSkyStage(target:HTMLElement) {
   scene.add(platform)
   const rotor=new T.Group()
   platform.add(rotor)
-  const mat=(color:string, metalness:number,roughness:number)=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide})
-  const surface=mat("#7caccb",.38,.35)
-  const side=mat("#24456c",.63,.41)
-  const steel=mat("#426c92",.51,.45)
-  const trim=new T.MeshBasicMaterial({color:"#69c5f3",side:T.DoubleSide,toneMapped:false})
-  const highlight=new T.MeshBasicMaterial({color:"#beeefd",side:T.DoubleSide,toneMapped:false})
-  const inlay=new T.MeshBasicMaterial({color:"#437ca7",side:T.DoubleSide,toneMapped:false})
-  const ring=(bands:Array<[number,number]>,m:T.Material)=>{
-    const o=new T.Mesh(platformShell(bands),m)
-    platform.add(o)
-    return o
+  const surface = new T.MeshStandardMaterial({color:"#e2f3fd",roughness:1,side:T.DoubleSide,
+    emissive:"#638aa2",emissiveIntensity:.21,vertexColors:true,transparent:true,depthWrite:false})
+  const shell = new T.Mesh(platformShell([[.001,DECK_Y],[.27,DECK_Y],[.56,DECK_Y],[.76,DECK_Y],
+    [.907,.145],[1,.038],[1.008,-.23],[.982,-.43],[.905,-.73],[.77,-.97],[.43,-1.18],[.001,-1.27]]),surface)
+  shell.renderOrder=1
+  platform.add(shell)
+  // A faint residual circuit underneath the cloud, with no metallic floor in the play area.
+  const underMaterial=new T.MeshBasicMaterial({color:"#aff6ff",transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})
+  const underRing=new T.Mesh(new T.TorusGeometry(2.28,.025,7,52,Math.PI*1.55),underMaterial)
+  underRing.rotation.x=-Math.PI/2
+  underRing.position.y=-1.33
+  underRing.scale.y=.60
+  rotor.add(underRing)
+  const pulseGeometry=new T.BoxGeometry(.18,.047,.35)
+  for(let i=0;i<9;i++){
+    const a=i/9*Math.PI*2
+    const pulse=new T.Mesh(pulseGeometry,underMaterial)
+    pulse.position.set(Math.cos(a)*2.43,-1.29,Math.sin(a)*1.39)
+    pulse.rotation.y=-a+Math.PI/2
+    rotor.add(pulse)
   }
-  ring([[.001,.16],[.74,.16],[.91,.14],[.975,.065]],surface)
-  ring([[.975,.066],[1,.015],[.998,-.20],[.982,-.24]],steel)
-  ring([[.984,-.17],[.992,-.26],[.986,-.32],[.95,-.35]],trim)
-  ring([[.95,-.35],[.97,-.39],[.93,-.55],[.79,-.76]],side)
-  rotor.add(ring([[.80,-.73],[.75,-.82],[.64,-.86]],inlay))
-  rotor.add(ring([[.64,-.82],[.57,-.95],[.30,-1.2],[.025,-1.22]],steel))
-  rotor.add(ring([[.25,-1.203],[.19,-1.225],[.05,-1.238]],trim))
-  ring([[.891,.153],[.899,.152]],highlight)
-  ring([[.61,.164],[.614,.164]],inlay)
-
-  // Fine inlaid path rather than a floating decal on the deck.
-  const lineMaterial=new T.LineBasicMaterial({color:"#72a3c4",transparent:true,opacity:.67})
-  const strokes:T.Vector3[]=[]
-  for(let i=0;i<vertices;i++){
-    const a=outline(i), dx=Math.cos(a), dz=Math.sin(a)
-    strokes.push(new T.Vector3(dx*4.68*.622,.167,dz*2.68*.622),new T.Vector3(dx*4.68*.886,.163,dz*2.68*.886))
-    const b=a+.12
-    strokes.push(new T.Vector3(Math.cos(b)*4.68*.76,.168,Math.sin(b)*2.68*.76),new T.Vector3(Math.cos(b)*4.68*.82,.168,Math.sin(b)*2.68*.82))
-  }
-  platform.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(strokes),lineMaterial))
-  const nodeGeometry=new T.BoxGeometry(.37,.09,.20)
-  const braceGeometry=new T.BoxGeometry(.32,.38,.42)
-  for(let i=0;i<vertices;i++){
-    const a=outline(i)+Math.PI/vertices
-    const lamp=new T.Mesh(nodeGeometry,i%3===0?highlight:trim)
-    lamp.position.set(Math.cos(a)*4.54,-.25,Math.sin(a)*2.60)
-    lamp.rotation.y=-a-Math.PI/2
-    platform.add(lamp)
-    if(i%2)continue
-    const brace=new T.Mesh(braceGeometry,steel)
-    brace.position.set(Math.cos(a)*4.02,-.65,Math.sin(a)*2.26)
-    brace.rotation.set(0,-a,-.16)
-    rotor.add(brace)
-  }
-
-  const haze=skyCanvasTexture()
-  if(haze){
-    // Soft near clouds have independent positions; they cross at different
-    // speeds behind/below the platform when the viewer changes angle.
-    for(let i=0;i<14;i++){
-      const a=2.399963*i
-      const dist=2.35+.32*(i%5)
-      const cloud=new T.Sprite(new T.SpriteMaterial({
-        map:haze,transparent:true,opacity:.09 + .04*(i%4),depthWrite:false,toneMapped:false,
-        color:i%3===1?"#9ed4ef":"#c6e7ff",
-      }))
-      cloud.position.set(Math.cos(a)*dist*1.73,-1.90-.34*(i%5),Math.sin(a)*dist)
-      cloud.scale.set(3.36+.77*(i%4),1.16+.33*(i%3),1)
-      scene.add(cloud)
-    }
-  }
+  const weather=createSkyWeather(scene)
 
   const distantMaterial = new T.ShaderMaterial({
     uniforms:{source:{value:null as T.Texture|null}, aspect:{value:1}, drift:{value:0}, rise:{value:0}},
@@ -175,7 +126,9 @@ export function createSkyStage(target:HTMLElement) {
   distant.visible=false
   distant.renderOrder=-10
   scene.add(distant)
-  let active=true, lost=false, battle=false
+  let active=true, lost=false, battle=false, onscreen=true
+  let motion=window.matchMedia("(prefers-reduced-motion: reduce)")
+  let ambient=0, scheduled=0, lastRender=0
   let orbit={...home}
   let width=1,height=1,battleWidth=0,battleHeight=0
   function render(){
@@ -185,7 +138,9 @@ export function createSkyStage(target:HTMLElement) {
     // flattens a little on narrow phones instead of clipping its edges.
     const distance=Math.max(15.1,15.1/(Math.min(1,aspect)*.82+.18))
     const yaw=orbit.yaw,pitch=orbit.pitch
-    rotor.rotation.y=yaw*.27
+    weather.update(ambient,motion.matches)
+    canvas.dataset.skyTime=ambient.toFixed(2)
+    rotor.rotation.y=yaw*.27+(motion.matches?0:ambient*.061)
     camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance-.55,Math.cos(yaw)*Math.cos(pitch)*distance)
     camera.lookAt(0,-.64,0)
     distantMaterial.uniforms.aspect.value=aspect
@@ -200,15 +155,11 @@ export function createSkyStage(target:HTMLElement) {
     if(!active){loaded.dispose();return}
     loaded.colorSpace=T.SRGBColorSpace
     distantMaterial.uniforms.source.value=loaded
-    // Use a clean original patch of cloud as a surface finish, not as a screen
-    // overlay. It follows the shape, depth and lighting of the glass deck.
-    deckPhoto=loaded.clone()
-    deckPhoto.offset.set(.36,.315)
-    deckPhoto.repeat.set(.29,.037)
-    deckPhoto.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
-    deckPhoto.needsUpdate=true
+    deckPhoto=skyFloorPhoto(loaded.image)
+    if(deckPhoto)deckPhoto.wrapT=T.MirroredRepeatWrapping
     surface.map=deckPhoto
     surface.needsUpdate=true
+    weather.useOriginal(loaded.image)
     distant.visible=true
     canvas.dataset.art="original"
     render()
@@ -221,16 +172,42 @@ export function createSkyStage(target:HTMLElement) {
   }
   const observe=new ResizeObserver(resize)
   observe.observe(target)
-  const onLost=(event:Event)=>{event.preventDefault();lost=true}
-  const onRestored=()=>{lost=false;battleWidth=0;battleHeight=0;resize()}
+  const canAnimate=()=>active&&!lost&&!battle&&onscreen&&!document.hidden&&!motion.matches
+  function tick(n:number){
+    scheduled=0
+    if(!canAnimate())return
+    if(!lastRender || n-lastRender>=42){
+      if(lastRender)ambient+=Math.min(n-lastRender,100)*.001
+      lastRender=n
+      render()
+    }
+    scheduled=requestAnimationFrame(tick)
+  }
+  function syncMotion(){
+    if(canAnimate()){
+      if(!scheduled){lastRender=0;scheduled=requestAnimationFrame(tick)}
+    }else{
+      if(scheduled)cancelAnimationFrame(scheduled)
+      scheduled=0;lastRender=0
+    }
+  }
+  const updateMedia=()=>{syncMotion();if(motion.matches)render()}
+  const visible=new IntersectionObserver(([entry])=>{onscreen=entry.isIntersecting;syncMotion()})
+  visible.observe(target)
+  motion.addEventListener("change",updateMedia)
+  document.addEventListener("visibilitychange",syncMotion)
+  const onLost=(event:Event)=>{event.preventDefault();lost=true;syncMotion()}
+  const onRestored=()=>{lost=false;battleWidth=0;battleHeight=0;resize();syncMotion()}
   canvas.addEventListener("webglcontextlost",onLost)
   canvas.addEventListener("webglcontextrestored",onRestored)
   resize()
+  syncMotion()
   function leaveBattle(){
     if(!battle)return
     battle=false
     renderer.setPixelRatio(scenicDpr)
     resize()
+    syncMotion()
   }
   return {
     change(view:Orbit){
@@ -245,12 +222,16 @@ export function createSkyStage(target:HTMLElement) {
         || !Number.isFinite(frame.width)||!Number.isFinite(frame.height)
         || !Number.isFinite(frame.center)||!Number.isFinite(frame.floor))return null
       const w=Math.max(1,Math.round(frame.width)), h=Math.max(1,Math.round(frame.height))
-      if(!battle){battle=true;battleWidth=0;battleHeight=0;renderer.setPixelRatio(1)}
+      if(!battle){battle=true;battleWidth=0;battleHeight=0;renderer.setPixelRatio(1);syncMotion()}
       if(w!==battleWidth||h!==battleHeight){
         renderer.setSize(w,h,false)
         battleWidth=w;battleHeight=h
       }
-      rotor.rotation.y=!frame.reducedMotion&&Number.isFinite(frame.time)?(frame.time*.065)%(Math.PI*2):0
+      const still=Boolean(frame.reducedMotion)||motion.matches||frame.atmosphere===false
+      const time=Number.isFinite(frame.time)?Math.max(0,frame.time):0
+      rotor.rotation.y=!still?(time*.065)%(Math.PI*2):0
+      weather.update(time,still)
+      canvas.dataset.skyTime=(still?0:time).toFixed(2)
       const gain=BATTLE_UNITS*frame.scale
       const pitch=.16
       const centerX=(frame.center-600)/BATTLE_UNITS
@@ -273,21 +254,25 @@ export function createSkyStage(target:HTMLElement) {
     dispose(){
       if(!active)return
       active=false
+      syncMotion()
       observe.disconnect()
+      visible.disconnect()
+      motion.removeEventListener("change",updateMedia)
+      document.removeEventListener("visibilitychange",syncMotion)
       canvas.removeEventListener("webglcontextlost",onLost)
       canvas.removeEventListener("webglcontextrestored",onRestored)
       const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>()
       scene.traverse(node=>{
-        if(node instanceof T.Sprite)return // Three owns the shared Sprite geometry.
-        if("geometry" in node && node.geometry instanceof T.BufferGeometry)geometries.add(node.geometry)
+        if(!(node instanceof T.Sprite)&&"geometry" in node && node.geometry instanceof T.BufferGeometry)geometries.add(node.geometry)
         if("material" in node){
           const m=node.material
           if(m instanceof T.Material)materials.add(m)
+          else if(Array.isArray(m))m.forEach(x=>{if(x instanceof T.Material)materials.add(x)})
         }
       })
       geometries.forEach(g=>g.dispose())
       materials.forEach(m=>m.dispose())
-      haze?.dispose();deckPhoto?.dispose();photo.dispose();renderer.dispose()
+      weather.releaseTextures();deckPhoto?.dispose();photo.dispose();renderer.dispose()
       canvas.remove()
     }
   }
