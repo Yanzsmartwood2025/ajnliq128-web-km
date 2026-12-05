@@ -88,7 +88,7 @@ export default function BridgePreview() {
       <div className={styles.intro}>
         <p className={styles.eyebrow}>TUNKAY / LABORATORIO DE ESCENARIOS</p>
         <h1>Puente de Joziel <span>3D</span></h1>
-        <p>Un puente con madera, cuerdas y acantilados de verdad en tres dimensiones. Prueba la cámara; esta escena no cambia el juego.</p>
+        <p>El arte original viste el puente. Arrastra para ver el volumen y deja quieta la cámara para ver la cascada. Esta prueba no cambia el juego.</p>
       </div>
       <div className={styles.stage} data-status={status}>
         <div ref={surface} className={styles.surface} role="region" aria-label="Escena del puente" aria-describedby="bridge-camera-help"

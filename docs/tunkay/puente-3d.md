@@ -20,3 +20,13 @@ La ruta antigua de prueba redirigía al juego y no constituía una escena 3D.
 - [Three.js: material de sprites](https://threejs.org/docs/pages/SpriteMaterial.html) y [Godot: SpriteBase3D](https://docs.godotengine.org/en/stable/classes/class_spritebase3d.html) ilustran sprites transparentes en un mundo tridimensional y cómo orientar su plano. No implica migrar el juego a Godot.
 - [Arc System Works: dirección de arte de Guilty Gear Xrd](https://www.arcsystemworks.com/guilty-gear-xrds-art-style-the-x-factor-between-2d-and-3d-talk-from-gdc-2015-is-now-available-online/) muestra otra opción: modelos tridimensionales que conservan un aspecto 2D. Es una referencia para una fase más ambiciosa, no lo que se obtiene a partir de los sprites actuales.
 - [Khronos: glTF](https://www.khronos.org/gltf/) y [KTX](https://www.khronos.org/ktx/) son formatos que sirven para producir y distribuir geometría y texturas.
+
+## Del modelo gris al puente con su arte original
+
+En la siguiente versión de la maqueta, el puente conserva su geometría, pero usa el arte existente como material. El punto de partida son los dos WebP originales de 1160×653, sin reemplazarlos:
+
+- **Madera y fibra:** muestrear y enderezar fragmentos de veta, desgastes y trenzado del arte original sobre las superficies de tablones, postes y cuerdas. No proyectar la imagen del puente entero sobre un bloque: eso duplicaría la perspectiva, las juntas y la iluminación.
+- **Cielo y valle:** usar la parte limpia del paisaje en un plano distante, con borde inferior oculto o difuminado. Los elementos cercanos siguen siendo mallas y tapan el paisaje de manera natural. La foto lejana es una técnica deliberada para un giro corto, no un cielo panorámico de 360°.
+- **Cascada:** conservar el paisaje, separar la zona de caída de la foto y dibujar delante una lámina de agua con corriente y niebla en movimiento. Es un efecto visual en tiempo real, no una simulación de fluidos ni un video del fondo entero. Mantener lectura quieta cuando el navegador solicita reducir el movimiento y no animar una pestaña oculta.
+
+Esto combina [materiales de imagen](https://threejs.org/manual/pages/textures.html) con un [fondo distante](https://threejs.org/manual/pages/backgrounds.html), sin perder la geometría que revela el giro. [Epic también distingue fotografía, concept art y matte painting](https://www.unrealengine.com/blog/what-is-an-environment-artist?lang=en) como herramientas del arte de escenarios.

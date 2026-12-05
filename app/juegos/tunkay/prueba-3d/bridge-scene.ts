@@ -1,4 +1,6 @@
 import * as T from "three"
+import { cliffPhoto, deckPhoto, postPhoto, ravinePhoto, ropePhoto, sourceImage } from "./bridge-photo"
+import { createWaterfall } from "./bridge-water"
 
 interface Orbit { yaw: number; pitch: number }
 const deckY = (x: number) => .72 + .0077 * x * x
@@ -59,7 +61,7 @@ function skyTexture() {
 
 export function createBridge(target: HTMLElement) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.33
@@ -96,7 +98,8 @@ export function createBridge(target: HTMLElement) {
     scene.add(m)
     return m
   }
-  const deck = new T.InstancedMesh(unit, wood, 46)
+  const deckGeometry = unit.clone()
+  const deck = new T.InstancedMesh(deckGeometry, wood, 46)
   for (let i = 0; i < 46; i++) {
     const x = -worldWidth + 2 * worldWidth * i / 45
     anchor.position.set(x, deckY(x), .026 * Math.sin(i * 10))
@@ -109,7 +112,11 @@ export function createBridge(target: HTMLElement) {
   scene.add(deck)
   const tube = (points: T.Vector3[], radius: number, material: T.Material, smooth = 18) => {
     const path = new T.CatmullRomCurve3(points)
-    const m = new T.Mesh(new T.TubeGeometry(path, smooth, radius, 7, false), material)
+    const geo = new T.TubeGeometry(path, smooth, radius, 7, false)
+    const uv = geo.getAttribute("uv")
+    const repeat = Math.max(1, Math.round(path.getLength() / .68))
+    for (let i = 0; i < uv.count; i++) uv.setX(i,uv.getX(i)*repeat)
+    const m = new T.Mesh(geo, material)
     scene.add(m)
   }
   const endpoint = [-13.7, -7.6, 0, 7.6, 13.7]
@@ -161,12 +168,15 @@ export function createBridge(target: HTMLElement) {
   const rock = new T.IcosahedronGeometry(1, 0)
   const cliff = new T.MeshStandardMaterial({ color: "#52627b", roughness: 1, flatShading: true })
   const distant = new T.MeshStandardMaterial({ color: "#3c5672", roughness: 1, flatShading: true })
+  const distantLayer = new T.Group()
+  scene.add(distantLayer)
   const stone = (mat: T.Material, i: number, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
     const o = new T.Mesh(rock, mat)
     o.position.set(x, y, z)
     o.rotation.set(i * .23, i * 1.09, i * .84)
     o.scale.set(sx, sy, sz)
-    scene.add(o)
+    if (mat === distant) distantLayer.add(o)
+    else scene.add(o)
   }
   for (const side of [-1, 1]) {
     stone(cliff, 0, side * 16.5, -3.2, -.5, 5.2, 7.4, 3.5)
@@ -181,21 +191,49 @@ export function createBridge(target: HTMLElement) {
     const y = -4.5 + Math.sin(i * 1.84) * 2.2
     stone(distant, i, x, y, -17 - (i % 8) * 4.13, 4.5 + i % 3 * 2.2, 5 + Math.abs(Math.sin(i * 1.5)) * 10.5, 5.8)
   }
-  const water = new T.Mesh(new T.PlaneGeometry(150, 110), new T.MeshStandardMaterial({ color: "#344f67", roughness: .77, metalness: .16 }))
-  water.rotation.x = -Math.PI / 2
-  water.position.set(0, -8.2, -10)
-  scene.add(water)
+  const waterBank = new T.MeshStandardMaterial({ color: "#344657", map: null, roughness: 1, flatShading: true })
+  stone(waterBank, 0, -3.5, 1.20, -21.6, 1.79, .47, .75)
+  stone(waterBank, 2, -4.1, -9.6, -22.3, 2.10, 10.9, .94)
+
+  const photoTextures: T.Texture[] = []
+  const films: T.Mesh[] = []
+  const backdrop = (map: T.Texture, y: number, w: number, h: number, z: number) => {
+    const film = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({
+      map, transparent: true, toneMapped: false, fog: false, depthWrite: false,
+    }))
+    film.position.set(0,y,z)
+    film.renderOrder = -3
+    scene.add(film)
+    films.push(film)
+  }
+  const falls = [
+    createWaterfall(scene,-3.2,-4.8,-21,2.25,12.0,1),
+  ]
 
   renderer.domElement.setAttribute("aria-hidden", "true")
+  renderer.domElement.dataset.art = "procedural"
+
   target.append(renderer.domElement)
   let current = { ...final }
   let width = 1
   let height = 1
+  let dead = false
+  let onscreen = true
+  let contextLost = false
+  let frame = 0
+  let last = 0
+  let elapsed = 0
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const change = (orbit: Orbit) => {
     current = orbit
     renderer.domElement.dataset.yaw = String(orbit.yaw)
     renderer.domElement.dataset.pitch = String(orbit.pitch)
-    const d = width / height < .8 ? 19.5 : 20.8
+    const portrait = width / height < .8
+    for (const [i, film] of films.entries()) {
+      film.scale.x = portrait ? .62 : Math.max(1,width/height * .45)
+      film.position.x = portrait && i === 1 ? -22 : 0
+    }
+    const d = portrait ? 19.5 : 20.8
     const p = 3.0 + Math.sin(orbit.pitch) * d
     camera.position.set(Math.sin(orbit.yaw) * d, p, Math.cos(orbit.yaw) * d)
     camera.lookAt(.15, 1.1, 0)
@@ -212,11 +250,85 @@ export function createBridge(target: HTMLElement) {
   const observer = new ResizeObserver(size)
   observer.observe(target)
   size()
+  sourceImage("/tunkay/arena.webp").then(async image => {
+    const masked = await sourceImage("/tunkay/arena-foreground.webp").catch(() => null)
+    if (dead) return
+    const apply = (material: T.MeshStandardMaterial, map: T.Texture | null, color: string) => {
+      if (!map) return
+      map.wrapS = T.RepeatWrapping
+      photoTextures.push(map)
+      material.map = map
+      material.color.set(color)
+      material.needsUpdate = true
+    }
+    apply(wood,deckPhoto(image),"#ccd1d7")
+    // With source-textured planks preserve its brightness, varying only slightly by board.
+    for (let i=0;i<deck.count;i++) deck.setColorAt(i,new T.Color().setScalar(.77 + .20*((i*17)%11)/10))
+    if (deck.instanceColor) deck.instanceColor.needsUpdate = true
+    apply(beam,postPhoto(image),"#c0c7ce")
+    const braid = ropePhoto(masked ?? image, Boolean(masked))
+    apply(rope,braid,"#dac6a5")
+    if (braid) {
+      cord.map = braid
+      cord.color.set("#a7987d")
+      cord.needsUpdate = true
+    }
+    const cliffMap = cliffPhoto(image)
+    apply(cliff,cliffMap,"#aebfda")
+    if (cliffMap) {
+      waterBank.map = cliffMap
+      waterBank.color.set("#536580")
+      waterBank.needsUpdate = true
+    }
+    const upper = ravinePhoto(image,true), lower = ravinePhoto(image,false)
+    if (upper && lower) {
+      photoTextures.push(upper,lower)
+      backdrop(lower,-13,132,37,-42)
+      backdrop(upper,2.4,134,43,-41)
+      distantLayer.visible = false
+      moonDisc.visible = false
+      renderer.domElement.dataset.art = "original"
+    } else {
+      upper?.dispose()
+      lower?.dispose()
+    }
+    change(current)
+  }).catch(() => { /* Remains a real 3D scene if its optional photos cannot be read. */ })
+  const mayAnimate = () => !dead && !contextLost && onscreen && !document.hidden && !motion.matches
+  const tick = (n: number) => {
+    frame = 0
+    if (!mayAnimate()) return
+    if (!last || n-last >= 40) {
+      if (last) elapsed += Math.min(100,n-last) / 1000
+      last = n
+      for (const fall of falls) fall.update(elapsed)
+      renderer.domElement.dataset.waterTime = elapsed.toFixed(2)
+      renderer.render(scene,camera)
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  function syncMotion() {
+    if (mayAnimate() && !frame) {last = 0; frame = requestAnimationFrame(tick)}
+    if (!mayAnimate() && frame) {cancelAnimationFrame(frame);frame = 0;last = 0}
+  }
+  const loseContext = () => {contextLost = true;syncMotion()}
+  renderer.domElement.addEventListener("webglcontextlost",loseContext)
+  const visibility = new IntersectionObserver(([entry]) => {onscreen = entry.isIntersecting;syncMotion()})
+  visibility.observe(target)
+  motion.addEventListener("change",syncMotion)
+  document.addEventListener("visibilitychange",syncMotion)
+  syncMotion()
   return {
     change,
     reset: () => change(final),
     dispose() {
+      dead = true
+      syncMotion()
+      renderer.domElement.removeEventListener("webglcontextlost",loseContext)
       observer.disconnect()
+      visibility.disconnect()
+      motion.removeEventListener("change",syncMotion)
+      document.removeEventListener("visibilitychange",syncMotion)
       const geometries = new Set<T.BufferGeometry>()
       const materials = new Set<T.Material>()
       scene.traverse(node => {
@@ -228,6 +340,7 @@ export function createBridge(target: HTMLElement) {
       materials.forEach(m => m.dispose())
       tex?.dispose()
       sky?.dispose()
+      photoTextures.forEach(v=>v.dispose())
       renderer.dispose()
       renderer.domElement.remove()
     },
