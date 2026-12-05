@@ -174,7 +174,19 @@ export function tick(match, commands, dt) {
       const winner=matchChampion(match)
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (winner===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')) setPose(p,'victory',dt)
+        if (winner===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')){
+          if(p.state!=='victory'){
+            // The overall champion can lose the last round; clear that round's
+            // knockdown state so the score-selected winner can stand and celebrate.
+            p.downed=false
+            p.finalKO=false
+            p.koLandedFromAir=false
+            p.vy=0
+            p.hurt=0
+            p.eyeStun=0
+          }
+          setPose(p,'victory',dt)
+        }
         else if (winner!==i && (p.finalKO || p.hp===0)) setPose(p,'ko',dt)
       })
       return

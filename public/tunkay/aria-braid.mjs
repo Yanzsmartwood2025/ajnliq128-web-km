@@ -25,6 +25,43 @@ export function ariaBraidRoot(stem, frame, side, left, top, scale) {
   return {x: left + x * scale.x, y: top + y * scale.y, front: side === 'right'}
 }
 
+export const ARIA_BRAID_SEGMENTS = 12
+
+function dampedImpulse(phase, start, frequency, damping) {
+  const t = phase - start
+  return t > 0 ? Math.sin(t * frequency) * Math.exp(-t * damping) : 0
+}
+
+// Each link picks up the wind-up/recoil after its neighbor. Using attack time
+// instead of frame history keeps the same path at any render frequency.
+export function ariaBraidJointOffsets(phase, span, portal = false) {
+  const activity = smooth(phase / .1) * smooth((1 - phase) / .18)
+  const amplitude = Math.min(portal ? 33 : 46, Math.max(14, span * (portal ? .16 : .3)))
+  const joints = new Array(ARIA_BRAID_SEGMENTS + 1)
+  joints[0] = joints[ARIA_BRAID_SEGMENTS] = 0
+  for (let i = 1; i < ARIA_BRAID_SEGMENTS; i++) {
+    const u = i / ARIA_BRAID_SEGMENTS
+    const localPhase = phase - (portal ? .18 : .26) * u ** 1.16
+    const whip = dampedImpulse(localPhase, portal ? .055 : .10, 21, 3.4)
+    const recoil = dampedImpulse(localPhase, .48, 17, 4.3)
+    const envelope = Math.sin(Math.PI * u) * Math.sqrt(u) * (1 - .24 * u)
+    joints[i] = activity * amplitude * envelope * (whip - .66 * recoil)
+  }
+  return joints
+}
+
+function braidJointOffset(joints, t) {
+  const index = t * ARIA_BRAID_SEGMENTS
+  const i = Math.floor(index)
+  const u = index - i
+  const a = joints[Math.max(0, i - 1)]
+  const b = joints[i]
+  const c = joints[Math.min(ARIA_BRAID_SEGMENTS, i + 1)]
+  const d = joints[Math.min(ARIA_BRAID_SEGMENTS, i + 2)]
+  // Smooth the joins without changing the underlying delay of the links.
+  return b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * b - a - 3 * c + d)))
+}
+
 export function ariaBraidCurve(root, dir, time, portal) {
   const phase = clamp01((portal ? portal.time ?? time : time) / (portal ? .64 : .43))
   const reach = smooth((phase - .09) / .23) * (1 - smooth((phase - .49) / .51))
@@ -35,20 +72,23 @@ export function ariaBraidCurve(root, dir, time, portal) {
   const dx = endX - x
   const dy = endY - y
   const length = Math.hypot(dx, dy)
-  // Shape the emerging strand down along the hairline and let the outer
-  // braid follow with one delayed swing rather than snaking independently.
+  // Keep the authored resting path and endpoints; only the interior bends.
   const control1X = x - dir * (5 + 8 * windup)
   const control1Y = y + (portal ? -Math.min(16, length * .16) : 17 - 8 * reach)
   const control2X = endX - dx * .38
   const control2Y = endY - dy * .36 + (portal ? Math.min(27, length * .19) : 7 + 11 * reach)
   const slip = (portal ? 3 : 4 + 5 * reach) * Math.sin(phase * Math.PI * 2.2)
+  const joints = ariaBraidJointOffsets(phase, length, Boolean(portal))
+  const normalX = -dir * dy / Math.max(1, length)
+  const normalY = dir * dx / Math.max(1, length)
   const points = []
   for (let i = 0; i <= 26; i++) {
     const t = i / 26
     const envelope = Math.sin(Math.PI * t) * t
+    const bend = braidJointOffset(joints, t)
     points.push({
-      x: cubic(x, control1X, control2X, endX, t),
-      y: cubic(y, control1Y, control2Y, endY, t) + slip * envelope
+      x: cubic(x, control1X, control2X, endX, t) + normalX * bend,
+      y: cubic(y, control1Y, control2Y, endY, t) + slip * envelope + normalY * bend
     })
   }
   return points

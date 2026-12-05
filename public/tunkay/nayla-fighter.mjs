@@ -1,9 +1,10 @@
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
+import {victoryPoseIndex} from './victory-motion.mjs'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, landingKey} from './jump-motion.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
@@ -42,7 +43,8 @@ export function warmNayla(){
 export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
   const forwardFlip=firstJumpSomersault(p,'nayla')
-  const move=forwardFlip?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
+  const aerial=forwardFlip??airJumpKey(p,'nayla')
+  const move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
@@ -52,21 +54,18 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   if(p.state==='guard-high'||p.state==='guard-low'){
     frame=p.block>.09?2:p.block>0?3:p.frame<.055?0:1
   }
+  if(p.state==='victory')frame=victoryPoseIndex('nayla',p.frame)
   if(isKO)frame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   else if(p.state.endsWith('-down'))frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
   if(p.state==='crouch-rise')frame=[3,1,0][Math.min(2,Math.floor(p.frame*20))]
   if(p.state==='jump-prep')frame=p.frame<JUMP_PREP_TIME/2?1:2
-  if(p.state==='jump'||p.state==='short-hop'){
-    const phase=jumpPhase(p.vy,p.state==='short-hop')
-    frame=phase===0?1:phase===3?3:2
-  }
-  if(p.state==='landing')frame=Math.min(3,1+Math.floor(p.frame*14))
+  if(p.state==='landing')frame=landingKey(p.frame,'nayla')
   if(p.state==='charge-release')frame=Math.round((p.chargePose??0)/2)
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
   if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
-  if(forwardFlip)frame=forwardFlip.frame
+  if(aerial)frame=aerial.frame
   const left=jumpFacing(p)<0
   const flipRow=left?SPRITE_CELL:0
   if(!image.complete||!image.naturalWidth){
@@ -82,7 +81,13 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   const center=SPRITE_CELL/2
   ctx.save()
   ctx.translate(p.x,feetY-(spriteScale.soleRow-center)*spriteScale.y)
-  if(rotation)ctx.rotate(rotation)
+  if(rotation){
+    const planted=p.state==='jump-prep'||p.state==='landing'
+    const pivot=planted?(spriteScale.soleRow-center)*spriteScale.y:0
+    ctx.translate(0,pivot)
+    ctx.rotate(rotation)
+    ctx.translate(0,-pivot)
+  }
   ctx.scale(spriteScale.x,spriteScale.y)
   ctx.translate(-center,-center)
   const sx=tile?0:frame*SPRITE_CELL,sy=tile?0:flipRow

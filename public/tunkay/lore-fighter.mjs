@@ -1,7 +1,8 @@
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
+import {victoryPoseIndex} from './victory-motion.mjs'
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, LANDING_MOVING_TIME, firstJumpSomersault, jumpFacing, jumpPhase} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs'
 import {isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
@@ -144,6 +145,7 @@ export function lorePose(player) {
     return [recoil,lightHit,fallForward,downForward][koContactFrame(state,frame,player.koLandedFromAir)]
   }
   const [poses,fps=8,loop]=tracks[state]??tracks.idle
+  if(state==='victory')return poses[victoryPoseIndex('lore',frame)]
   if(isTimedNormal(state))return poses[strikeContactFrame(state.slice(6),frame,poses.length,1)]
   const step=Math.floor(frame*fps)
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
@@ -152,7 +154,8 @@ export function lorePose(player) {
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null){
   const {state,frame,vy,shortHop} = player
   const forwardFlip=firstJumpSomersault(player,'lore')
-  const detailState = forwardFlip?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
+  const aerial=forwardFlip??airJumpKey(player,'lore')
+  const detailState = aerial?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
   const detail = Object.hasOwn(detailFiles, detailState) ? loreDetailAtlas(detailState) : null
   const detailReady = detail?.complete && detail.naturalWidth
   const cell=movementCell(player,round)
@@ -165,7 +168,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   let lift=0
   if(detailReady){
     let column=0
-    if(forwardFlip) column=forwardFlip.frame
+    if(aerial) column=aerial.frame
     else if(state==='double-jump'){
       if(frame>=.42){
         column=3
@@ -176,7 +179,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
         if(aroundInversion)rotation-=Math.sign(angle)*Math.PI
       }
     }else if(state==='landing'){
-      column=frame<LANDING_MOVING_TIME/2?0:frame<.095?1:frame<.15?2:3
+      column=landingKey(frame,'lore')
     }else if(state==='melee-jab'||state==='melee-heavy-punch'){
       column=strikeContactFrame(state.slice(6),frame,4,1)
     }else if(state.startsWith('melee-')){
@@ -195,7 +198,12 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   const center=(scale.soleRow-SPRITE_CELL/2)*scale.y
   ctx.save()
   ctx.translate(player.x,feet-center-lift*scale.y)
-  if(rotation)ctx.rotate(rotation)
+  if(rotation){
+    const pivot=state==='jump-prep'||state==='landing'?center+lift*scale.y:0
+    ctx.translate(0,pivot)
+    ctx.rotate(rotation)
+    ctx.translate(0,-pivot)
+  }
   // Lore's original guard has one authored pose. Add a brief planted recoil at contact.
   if(state.startsWith('guard-')&&player.block>0){
     ctx.translate(0,center)

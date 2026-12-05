@@ -19,9 +19,59 @@ export function jumpFacing(fighter) {
     : facing
 }
 
+
+// Original pose keys; physics and collision boxes continue to use world position.
+// Ascending extension → knees gather at the apex → feet open for contact.
+const jozielKeys={
+  jump:[['jump-keys',0],['jump',2],['jump-keys',1],['jump',4],['jump',5]],
+  'short-hop':[['hop',1],['hop',1],['hop',2],['hop',2],['hop',3]]
+}
+const airKeys={
+  joziel:jozielKeys,black:jozielKeys,
+  aria:{
+    jump:[['jump-extended',1],['jump-extended',2],['jump',2],['jump',3],['jump-extended',3]],
+    'short-hop':[['hop',1],['hop',1],['hop',2],['hop',2],['hop',3]]
+  },
+  nayla:{
+    jump:[['jump',1],['jump',1],['jump',2],['landing',0],['jump',3]],
+    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',2],['short-hop',3]]
+  },
+  lore:{
+    jump:[['jump',1],['jump',1],['jump',2],['jump',3],['jump',3]],
+    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',2],['short-hop',3]]
+  }
+}
+export function airJumpKey(player,fighter){
+  const keys=airKeys[fighter]?.[player.state]
+  if(!keys)return null
+  const ratio=player.vy/(player.state==='short-hop'?SHORT_HOP_IMPULSE:JUMP_IMPULSE)
+  const phase=ratio<-.80?0:ratio<-.30?1:ratio<.16?2:ratio<.56?3:4
+  const [stem,frame]=keys[phase]
+  return {stem,frame,phase}
+}
+
+export function landingKey(time,fighter){
+  // The first 85 ms remain legible even when the player immediately moves.
+  if(fighter==='lore'||fighter==='nayla')return time<.035?1:time<.107?2:3
+  return time<.028?0:time<.075?1:time<.142?2:3
+}
+
+// A small counter-lean adds follow-through between drawings without rescaling art.
+// Landing leans pivot at the feet so the soles stay anchored to the arena.
+export function jumpFollowThrough(player,flip=false){
+  if(flip)return 0
+  const direction=jumpFacing(player)??1
+  if(player.state==='jump-prep')return direction*.038*Math.min(1,Math.max(0,player.frame/JUMP_PREP_TIME))
+  if(player.state==='landing')return direction*.035*Math.sin(Math.PI*Math.min(1,Math.max(0,player.frame/.105)))
+  if(player.state!=='jump'&&player.state!=='short-hop')return 0
+  const impulse=player.state==='short-hop'?SHORT_HOP_IMPULSE:JUMP_IMPULSE
+  const ratio=Math.max(-1,Math.min(1,player.vy/impulse))
+  return direction*(player.state==='short-hop'?.037:.055)*Math.sin(ratio*Math.PI)
+}
+
 // Use the character's directional air artwork; only roll forward on a full first jump.
 export function firstJumpSomersault(player, fighter) {
-  if (player.state !== 'jump' || !player.groundFlipDirection) return null
+  if (player.state !== 'jump' || !player.groundFlipDirection || player.frame>.53) return null
   const direction = player.groundFlipDirection
   const progress = Math.max(0, Math.min(1, (player.frame - .035) / .43))
   if (fighter === 'joziel' || fighter === 'black') {
