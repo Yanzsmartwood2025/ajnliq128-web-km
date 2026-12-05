@@ -93,3 +93,19 @@ test('a power tumble only turns an airborne body when motion is enabled',()=>{
   assert.equal(powerTumbleRotation({y:FLOOR-55,powerTumbleAngle:3},true),0)
   assert.equal(powerTumbleRotation({y:FLOOR-55,powerTumbleAngle:NaN}),0)
 })
+
+test('only the confirmed charged presentation gets a full-view wash with reduced-motion-safe light',()=>{
+  const render=(variant,reducedMotion,age=.25)=>{
+    const {ctx,calls}=canvas()
+    const actor={x:575,y:FLOOR,frame:age,chargePose:4,state:'aria-power-windup'}
+    const windup={cue:'aria-power-windup',character:'aria',variant,age,duration:.53,sourceX:575,sourceY:FLOOR-92}
+    drawAriaStageLight(ctx,{players:[actor],powerEffects:[windup]},390,844,653,reducedMotion,{cameraX:620,scale:1.7,floor:FLOOR})
+    return calls
+  }
+  const covers=calls=>calls.some(c=>c[0]==='fillRect'&&c.slice(1).join(',')==='0,0,390,844')
+  assert.ok(covers(render('charged',false)))
+  assert.ok(covers(render('charged',true)))
+  assert.ok(!covers(render('simple',false)))
+  assert.ok(render('charged',false).some(c=>c[0]==='quadraticCurveTo'))
+  assert.ok(render('charged',true).every(c=>c[0]!=='quadraticCurveTo'))
+})

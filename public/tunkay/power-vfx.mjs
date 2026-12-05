@@ -214,12 +214,19 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
     binaryStreaks(ctx,pal,a*.69,{count:reducedMotion?2:4,run:28,phase:reducedMotion?0:t})
     return
   }
-  const braid=fx.cue==='aria-braid-snap',finisher=fx.cue==='aria-binary-bomb'
+  const braid=fx.cue==='aria-braid-snap'||fx.cue==='aria-braid-recoil',finisher=fx.cue==='aria-binary-bomb'
   const a=(1-t)**1.55*(reducedMotion?.52:1)
   const radius=finisher?21+10*ease(t):braid?17:12
   sphere(ctx,0,0,radius,pal,a*(finisher?.63:.37))
   binaryStreaks(ctx,pal,a*.80,{count:reducedMotion?2:finisher?6:3,run:radius*1.9,slant:braid?-.55:-.25,phase:reducedMotion?0:t,font:finisher?9:8})
   if(braid&&!reducedMotion)stroke(ctx,pal.mid,1.25,a*.54,c=>{c.moveTo(-17,8);c.quadraticCurveTo(-4,-13,15,-6)})
+  const chargedStrike=ariaCharged(fx.variant)&&(braid||fx.cue==='aria-heavy-kick'||fx.cue==='aria-kick')
+  if(chargedStrike&&!reducedMotion){
+    const arc=radius*(1.25+ease(t)*.54), down=fx.cue==='aria-braid-recoil'?1:-1
+    stroke(ctx,pal.core,2.25,a*.77,c=>{c.moveTo(-arc,down*arc*.56);c.quadraticCurveTo(4,-down*arc*.76,arc,down*arc*.30)})
+    stroke(ctx,pal.mid,.8,a*.60,c=>{c.moveTo(-arc*.80,down*arc*.72);c.quadraticCurveTo(10,-down*arc*.58,arc*.82,down*arc*.43)})
+    embers(ctx,t,pal,compactBudget(budget),arc*1.45,false,down===1?9:5)
+  }
   if(finisher&&!reducedMotion){
     stroke(ctx,pal.mid,1.15,a*.67,c=>{c.moveTo(-radius,.5);c.lineTo(-6,.5);c.lineTo(0,-4);c.lineTo(5,-.5);c.lineTo(radius,-.5)})
     embers(ctx,t,pal,compactBudget(budget),radius*1.15,false,4)
@@ -452,7 +459,52 @@ export function drawPairedContact(ctx,contact,age,duration,{power=false,compact=
   ctx.restore()
 }
 
-export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=false){
+// One smooth light envelope, not repeated full-screen flashes. Behind fighters
+// and UI; reduced motion keeps a static wash without moving bands or particles.
+function drawAriaChargeSurge(ctx,fx,width,height,y,reduced,projection,actor){
+  const t=clamp(fx.age/fx.duration)
+  const swell=envelope(t,.54)
+  const hands=actor?ariaPowerHands(actor,projection?.feetOffset):[]
+  const average=(key,fallback)=>hands.length?hands.reduce((sum,p)=>sum+p[key],0)/hands.length:fallback
+  const x=projection ? width/2+(average('x',fx.sourceX)-projection.cameraX)*projection.scale : width/2
+  y=projection ? y+(average('y',fx.sourceY)-projection.floor)*projection.scale : y-height*.29
+  const size=Math.hypot(width,height)
+  const radius=size*(reduced?.52:.38+ease(t)*.46)
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  ctx.globalAlpha=swell*(reduced?.35:.90)
+  const wash=ctx.createRadialGradient(x,y,0,x,y,radius)
+  wash.addColorStop(0,'rgba(255,255,255,.83)')
+  wash.addColorStop(.21,'rgba(238,238,243,.38)')
+  wash.addColorStop(.60,'rgba(222,226,237,.18)')
+  wash.addColorStop(1,'rgba(222,226,237,0)')
+  ctx.fillStyle=wash
+  ctx.fillRect(0,0,width,height)
+  if(!reduced){
+    const curve=size*(.10+.78*ease(t))
+    for(let i=0;i<3;i++){
+      const tilt=(i-1)*.22,y0=y+(i-1)*curve*.23
+      stroke(ctx,'#eceefb',size*(.012-i*.002),swell*.14,c=>{
+        c.moveTo(x-curve,y0-curve*tilt)
+        c.quadraticCurveTo(x-curve*.28,y0+curve*.33,x+curve,y0-curve*(.19-tilt))
+      })
+      stroke(ctx,'#fff',Math.max(1,size*.002),swell*(i===1?.71:.38),c=>{
+        c.moveTo(x-curve,y0-curve*tilt)
+        c.quadraticCurveTo(x-curve*.28,y0+curve*.33,x+curve,y0-curve*(.19-tilt))
+      })
+    }
+    for(let i=0;i<14;i++){
+      const angle=i*2.399, r=curve*(.17+(i%6)*.13)
+      const px=x+Math.cos(angle)*r,py=y+Math.sin(angle)*r*.68
+      stroke(ctx,'#fff',Math.max(1,size*.001),swell*(.26+(i%4)*.11),c=>{
+        c.moveTo(px,py);c.lineTo(px+Math.cos(angle)*size*.033,py+Math.sin(angle)*size*.029)
+      })
+    }
+  }
+  ctx.restore()
+}
+
+export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=false,projection){
   const actorIndex=match.players?.findIndex(p=>p.state==='aria-power-windup')??-1
   const actor=match.players?.[actorIndex]
   let amount=actor?.frame>=0?Math.min(1,actor.frame/.16)*.76:0
@@ -465,6 +517,9 @@ export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=
   for(const fx of match.powerEffects??[]){
     if(fx.character!=='aria'||!Number.isFinite(fx.age))continue
     if(fx.cue==='aria-power-windup'&&actor?.state==='aria-power-windup')variant=fx.variant??variant
+    if(fx.cue==='aria-power-windup'&&ariaCharged(fx.variant)&&fx.duration>.40&&(actor||seq||match.players?.[fx.fighter]?.strike?.powerSpec)){
+      drawAriaChargeSurge(ctx,fx,width,height,anchorY,reducedMotion,projection,actor)
+    }
     if(!['aria-binary-bomb','aria-portal-burst'].includes(fx.cue))continue
     const t=clamp(fx.age/Math.min(.52,fx.duration))
     const strength=(.42+.58*Math.min(1,t/.13))*(1-t)**1.46*(fx.index===2?1:.64)
