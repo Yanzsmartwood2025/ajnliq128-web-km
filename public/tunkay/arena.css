@@ -322,3 +322,11 @@ main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
 .stage-loading p{margin:0;color:#edf6ff;font:700 clamp(20px,5vmin,38px)/1.2 Georgia,serif}
 .stage-loading-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .stage-loading-actions button{background:#0a1727;border-color:#527391;color:#e0ecff}
+
+#power-cue{position:absolute;z-index:3;top:155%;left:50%;transform:translateX(-50%);width:max-content;max-width:55vw;color:#f3f7ff;font:850 clamp(13px,3.5vmin,24px)/1.1 system-ui,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.07em;text-shadow:0 1px 4px #000,0 0 14px #1686ff;pointer-events:none}
+#power-cue[data-character=nayla]{color:#ffe7a4;text-shadow:0 1px 4px #000,0 0 12px #f5a747}
+#power-cue[data-character=aria]{color:#c5fffb;text-shadow:0 1px 4px #000,0 0 12px #13cbbd}
+#power-cue[data-character=lore]{color:#fff4f9;text-shadow:0 1px 4px #000,0 0 12px #f099bb}
+.fight-controls [data-action=power]{color:#c5d3e5;border-color:#60728b}
+.fight-controls [data-action=power][data-ready=energy]{color:#ffe3a0;border-color:#d3a756}
+.fight-controls [data-action=power][data-ready=yes]{background:#2c2058;border-color:#c7afff;color:#fff;box-shadow:0 0 11px #ae85f89e}

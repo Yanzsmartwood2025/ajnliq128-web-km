@@ -19,6 +19,21 @@ const cubic = (a, b, c, d, t) => {
   return rest ** 3 * a + 3 * rest ** 2 * t * b + 3 * rest * t ** 2 * c + t ** 3 * d
 }
 
+// Continuous gameplay arc for the braid tether; exact old takeoff and landing.
+export function ariaPortalArc(portal, floor, duration = .64) {
+  const t = clamp01(portal.time / duration)
+  if (t === 0) return {x:portal.fromX, y:portal.fromY}
+  if (t === 1) return {x:portal.toX, y:floor}
+  const u = smooth(t), phase = Math.PI * u
+  const x = portal.fromX + (portal.toX-portal.fromX) * (.5 - .5*Math.cos(phase))
+  const envelope = Math.sin(Math.PI*t)
+  const halfSpan = Math.abs(portal.toX-portal.fromX)*.5
+  const lift = Math.min(118, 55 + halfSpan*.28)
+  const hangingSag = Math.min(62, 14 + halfSpan*.24) * envelope**4
+  const y = portal.fromY + (floor-portal.fromY)*u - envelope*(lift-hangingSag)
+  return {x,y}
+}
+
 export function ariaBraidRoot(stem, frame, side, left, top, scale) {
   const roots = ROOTS[stem]?.[side]
   const [x, y] = roots?.[frame] ?? roots?.[0] ?? ROOTS.idle[side][0]
@@ -73,10 +88,11 @@ export function ariaBraidCurve(root, dir, time, portal) {
   const dy = endY - y
   const length = Math.hypot(dx, dy)
   // Keep the authored resting path and endpoints; only the interior bends.
-  const control1X = x - dir * (5 + 8 * windup)
-  const control1Y = y + (portal ? -Math.min(16, length * .16) : 17 - 8 * reach)
+  const tension = portal ? Math.sin(Math.PI * phase) ** 2 : 0
+  const control1X = portal ? x + dx*.27*tension - dir*5*(1-tension) : x-dir*(5+8*windup)
+  const control1Y = y + (portal ? dy*.30*tension - Math.min(16,length*.16)*(1-tension) : 17-8*reach)
   const control2X = endX - dx * .38
-  const control2Y = endY - dy * .36 + (portal ? Math.min(27, length * .19) : 7 + 11 * reach)
+  const control2Y = endY - dy * .36 + (portal ? Math.min(27, length * .19)*(1-tension) : 7 + 11 * reach)
   const slip = (portal ? 3 : 4 + 5 * reach) * Math.sin(phase * Math.PI * 2.2)
   const joints = ariaBraidJointOffsets(phase, length, Boolean(portal))
   const normalX = -dir * dy / Math.max(1, length)
@@ -85,7 +101,7 @@ export function ariaBraidCurve(root, dir, time, portal) {
   for (let i = 0; i <= 26; i++) {
     const t = i / 26
     const envelope = Math.sin(Math.PI * t) * t
-    const bend = braidJointOffset(joints, t)
+    const bend = braidJointOffset(joints, t)*(1-.84*tension)
     points.push({
       x: cubic(x, control1X, control2X, endX, t) + normalX * bend,
       y: cubic(y, control1Y, control2Y, endY, t) + slip * envelope + normalY * bend
