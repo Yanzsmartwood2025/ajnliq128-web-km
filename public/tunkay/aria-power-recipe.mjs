@@ -23,8 +23,10 @@ export const ARIA_POWER_COMBO = {
 // The charged rehearsal keeps the original finisher's three airborne relaunches.
 const relayDelay=.64
 export const ARIA_AERIAL_LASH_START=2.18+relayDelay
-export const ARIA_AERIAL_LASH_INTERVAL=.072
-const firstRiftExtension=.46
+export const ARIA_AERIAL_LASH_INTERVAL=.17
+export const ARIA_AERIAL_LASH_ZONES=['face','low','face','body','low','face']
+export const ARIA_AERIAL_LASH_BANDS={face:.87,body:.56,low:.28}
+const firstRiftExtension=.95
 const followup=relayDelay+firstRiftExtension
 export const ARIA_CHARGED_POWER_COMBO={
   ...ARIA_POWER_COMBO,windup:.48,chargeScreen:true,total:3.52+followup,
@@ -39,7 +41,7 @@ export const ARIA_CHARGED_POWER_COMBO={
     {at:2.10,state:'shoot'},
     {at:1.96+relayDelay,state:'charge',chargePose:4},
     {at:2.02+relayDelay,state:'shoot',frame:.11},
-    {at:ARIA_AERIAL_LASH_START-.045,state:'melee-braid',frame:.04,rate:.62,lash:'aerial'},
+    {at:ARIA_AERIAL_LASH_START-.085,state:'melee-braid',frame:.02,rate:.32,lash:'aerial'},
     {at:2.20+followup-.052,state:'shoot',frame:.17,rate:0},
     {at:2.35+followup,state:'charge',chargePose:4},
     {at:2.44+followup,state:'shoot',frame:.11},
@@ -57,12 +59,12 @@ export const ARIA_CHARGED_POWER_COMBO={
     {at:1.17,cue:'aria-braid-snap',damage:3,index:1,duration:.30},
     {at:1.53,cue:'aria-braid-recoil',damage:2,index:1,duration:.34},
     {at:1.90,cue:'aria-binary-gather',damage:0,index:2,duration:.32},
-    {...ARIA_POWER_COMBO.beats.at(-1),at:1.70+relayDelay,damage:11,launch:350,push:25},
-    {at:2.09+relayDelay,cue:'aria-portal-cast',index:0,damage:0,duration:.66},
-    ...Array.from({length:6},(_,index)=>({
+    {...ARIA_POWER_COMBO.beats.at(-1),at:1.70+relayDelay,damage:11,launch:350,push:56},
+    {at:2.09+relayDelay,cue:'aria-portal-cast',index:0,damage:0,duration:1.12},
+    ...ARIA_AERIAL_LASH_ZONES.map((_,index)=>({
       at:ARIA_AERIAL_LASH_START+index*ARIA_AERIAL_LASH_INTERVAL,
-      cue:'aria-braid-aerial',index,damage:1,duration:.15,
-      ...(index===0?{suspend:.402}:{})
+      cue:'aria-braid-aerial',index,damage:1,duration:.17,
+      ...(index===0?{suspend:.891}:{})
     })),
     {at:2.20+followup,cue:'aria-portal-burst',index:0,damage:3,launch:290,push:22,duration:.44},
     {at:2.51+followup,cue:'aria-portal-cast',index:1,damage:0,duration:.28},

@@ -1,10 +1,10 @@
-import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL} from './aria-power-recipe.mjs'
+import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
 import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-forcefield-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
-import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-forcefield-1'
+import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
@@ -204,19 +204,33 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const lash=sequence?.variant==='charged'&&sequence.recipe.poses[sequence.pose]?.lash
   const lashTarget=lash?match.players[sequence.target]:null
   const aerialLash=lash==='aerial'
-  const swingBeat=aerialLash?(sequence.time-ARIA_AERIAL_LASH_START)/ARIA_AERIAL_LASH_INTERVAL+.5:0
-  const pulse=aerialLash?swingBeat-Math.floor(swingBeat):0
-  const band=lash==='low'?.45:aerialLash?.575+Math.cos((swingBeat-.5)*Math.PI)*.095:.67
+  const swingBeat=aerialLash?(sequence.time-ARIA_AERIAL_LASH_START)/ARIA_AERIAL_LASH_INTERVAL:0
+  // On a contact hold use the exact counted beat, not a phase rounded a
+  // few milliseconds past it by the physics step.
+  const lashImpact=aerialLash?match.powerEffects?.findLast(fx=>fx.cue==='aria-braid-aerial'&&fx.hit):null
+  const held=lashImpact&&match.hitStop>0
+  const lastLash=ARIA_AERIAL_LASH_ZONES.length-1
+  const clampLash=n=>Math.max(0,Math.min(lastLash,n))
+  const index=held?lashImpact.index:clampLash(Math.round(swingBeat))
+  const pulse=held?0:Math.max(-.5,Math.min(.5,swingBeat-index))
+  const zone=ARIA_AERIAL_LASH_ZONES[index]
+  const otherZone=ARIA_AERIAL_LASH_ZONES[clampLash(index+Math.sign(pulse))]
+  const blend=Math.max(0,Math.min(.5,(Math.abs(pulse)-.12)/.72))
+  const band=lash==='low'?.45:aerialLash?ARIA_AERIAL_LASH_BANDS[zone]*(1-blend)+ARIA_AERIAL_LASH_BANDS[otherZone]*blend:.67
   for(const [i,p] of match.players.entries()){
     const whiteCharge=i===(sequence?.fighter??-1)&&sequence?.variant==='charged' ||
       p.state==='aria-power-windup'&&p.strike?.powerSpec?.chargeScreen===true
-    const braidAim=lashTarget&&i===sequence.fighter ? {x:lashTarget.x-p.facing*8,
-      y:lashTarget.y+(match.flatArena?0:deckOffset(lashTarget.x))-
-        fighterStandingHeight(match.fighters[sequence.target])*band,reducedMotion,aerial:aerialLash,pulse} : null
+    const targetHeight=lashTarget?fighterStandingHeight(match.fighters[sequence.target]):0
+    const braidAim=lashTarget&&i===sequence.fighter ? {
+      x:held?lashImpact.contact.x:lashTarget.x-p.facing*(aerialLash?targetHeight*.145*.44:8),
+      y:held?lashImpact.contact.y:lashTarget.y+(match.flatArena?0:deckOffset(lashTarget.x))-targetHeight*band,
+      reducedMotion,aerial:aerialLash,pulse,zone,index} : null
+    const reaction=lashImpact?.target===i&&lashImpact?.age<.156 ?
+      ariaLashReaction(lashImpact.contact.zone,lashImpact.age,p.facing,reducedMotion):null
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -231,7 +245,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction)
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -487,11 +501,19 @@ const ariaTracks={
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
   shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
+export function ariaLashReaction(zone,age,facing,reducedMotion=false){
+  const q=Math.max(0,Math.min(1,age/.156))
+  const recoil=(1-q)**1.4*(reducedMotion?0:-facing)
+  if(zone==='face')return {stem:'hurt-face',frame:age<.092?1:2,rotation:.13*recoil,pivot:.54}
+  if(zone==='low')return {stem:'airhit',frame:age<.097?0:3,rotation:-.27*recoil,pivot:.68}
+  return {stem:'hurt-body',frame:age<.092?1:2,rotation:-.14*recoil,pivot:.38}
+}
+
 export function powerTumbleRotation(p,reducedMotion=false){
   return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
 }
 
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -516,7 +538,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
   const forwardFlip=firstJumpSomersault(p,fighter)
   const tumble=powerTumbleRotation(p,reducedMotion)
-  const rotation=tumble||(forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
+  const rotation=tumble||lashReaction?.rotation||(forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
     : jumpFollowThrough(p)))
   if(fighter==='nayla'){
@@ -539,7 +561,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const isAria=fighter==='aria'
 
   const aerial=forwardFlip??airJumpKey(p,fighter)
-  const track=aerial ? {stem:aerial.stem,frames:[aerial.frame]}
+  const authoredReaction=lashReaction&&!isAria?lashReaction:null
+  const track=authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
+    :aerial ? {stem:aerial.stem,frames:[aerial.frame]}
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const side=jumpFacing(p)<0?'left':'right'
@@ -613,6 +637,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     : null
   if(rotation && ready){
     const pivotY=tumble?feetY-fighterStandingHeight(fighter)*.54
+      :lashReaction?feetY-fighterStandingHeight(fighter)*lashReaction.pivot
       :p.state==='landing'||p.state==='jump-prep'?feetY:top+bodyHeight/2
     ctx.save()
     ctx.translate(p.x,pivotY)
