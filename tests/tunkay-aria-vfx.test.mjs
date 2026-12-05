@@ -125,3 +125,25 @@ test('charged field is centered on Aria, with a reduced-motion shell but no stre
   assert.ok(!reduced.some(c=>c[0]==='quadraticCurveTo'))
   assert.ok(!render('simple',false).some(c=>c[0]==='bezierCurveTo'))
 })
+
+test('held braid spans out from the temple to each hit and Joziel uses three distinct original poses',async()=>{
+  const {ariaBraidCurve}=await import('../public/tunkay/aria-braid.mjs')
+  const {ariaLashReaction}=await import('../public/tunkay/scene.mjs')
+  for(const facing of [-1,1]){
+    const root={x:600,y:229}
+    for(const [zone,y,stem] of [['face',201,'hurt-face'],['body',242,'hurt-body'],['low',285,'airhit']]){
+      const to={aerial:true,pulse:0,zone,x:root.x+facing*103,y}
+      const line=ariaBraidCurve(root,facing,.14,null,to)
+      assert.deepEqual(line[0],root)
+      assert.ok(Math.abs(line.at(-1).x-to.x)<.01&&Math.abs(line.at(-1).y-to.y)<.01)
+      assert.ok((line[7].x-root.x)*facing>14)
+      assert.ok((line[13].x-root.x)*facing>35)
+      const idle=ariaBraidCurve(root,facing,.14,null,{...to,pulse:.46})
+      assert.ok(Math.abs(idle.at(-1).x-root.x)<72)
+      const react=ariaLashReaction(zone,.04,facing)
+      assert.equal(react.stem,stem)
+      assert.notEqual(react.rotation,0)
+      assert.equal(Math.abs(ariaLashReaction(zone,.04,facing,true).rotation),0)
+    }
+  }
+})

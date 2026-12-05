@@ -110,7 +110,7 @@ function note(event){
   if(event.kind==='power-start')hadPower=true
   if(event.kind==='power-start'||event.kind==='power-beat'||event.kind==='power-cast'){
     status.textContent=cast?'Lanzamiento '+ordinal+' de 3'
-      :burst?'Portal '+ordinal+' de 3 · impacto':event.cue==='aria-braid-aerial'?'Trenza en el aire · '+ordinal+' / 6':caption[event.cue]??status.textContent
+      :burst?'Portal '+ordinal+' de 3 · impacto':event.cue==='aria-braid-aerial'?'Trenza '+ordinal+' / 6 · '+({face:'Cara',body:'Abdomen',low:'Piernas'}[event.contact?.zone]??'Aire'):caption[event.cue]??status.textContent
     if(burst&&event.hit){
       portalCount.textContent='PORTAL '+ordinal+' / 3'
       portalCount.hidden=false

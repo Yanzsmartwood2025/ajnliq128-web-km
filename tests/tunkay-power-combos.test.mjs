@@ -320,7 +320,12 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
       assert.deepEqual(aerial.map(s=>s.event.index),[0,1,2,3,4,5])
       assert.ok(aerial.every(s=>s.event.hit&&s.event.contact.targetAirborne&&s.event.contact.limb==='braid'&&s.y<FLOOR-30))
       assert.ok(Math.max(...aerial.map(s=>s.y))-Math.min(...aerial.map(s=>s.y))<9,'the rival remains suspended between actual impacts')
-      assert.ok(aerial.at(-1).time-aerial[0].time<.40)
+      assert.ok(aerial.at(-1).time-aerial[0].time>.80&&aerial.at(-1).time-aerial[0].time<.90)
+      assert.deepEqual(aerial.map(s=>s.event.contact.zone),['face','low','face','body','low','face'])
+      assert.ok(aerial.every(s=>s.event.contact.hitStop>=.04))
+      const height=s=>s.event.contact.feet-s.event.contact.y
+      assert.ok(height(aerial[0])>height(aerial[3])+30&&height(aerial[3])>height(aerial[1])+30)
+      assert.ok(aerial.every(s=>(s.event.contact.x-f.a.x)*direction>80))
       assert.ok(f.events.indexOf(aerial[0].event)>f.events.indexOf(casts[0]))
       assert.ok(f.events.indexOf(aerial.at(-1).event)<f.events.indexOf(samples[0].event))
       const [x0,x1,x2]=samples.map(p=>p.event.portalX*direction)
@@ -373,7 +378,7 @@ test('charged Aria plays the full original recharge gesture, holds the final cas
 
     let finalX,peakAngle=0,advancedIntoOrdinaryFall=false,held=0,lowered=false
     let lastAngle=0
-    for(let i=0;i<360;i++){
+    for(let i=0;i<440;i++){
       const count=charged.events.length
       const wasX=charged.b.x
       charged.sample()
