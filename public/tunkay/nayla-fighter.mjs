@@ -77,7 +77,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   const charge=p.state==='charge'?Math.min(1,.22+p.frame*2.6):
     p.state==='charge-release'?Math.max(0,1-p.frame/.33)*(p.releasePose??0)/6:0
   if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,false)
-  const tile=filteredFrame(image,frame+(left?4:0),frame*SPRITE_CELL,flipRow,tone)
+  const tile=filteredFrame(image,frame+(left?4:0),frame*SPRITE_CELL,flipRow,tone,SPRITE_CELL,'nayla')
   const center=SPRITE_CELL/2
   ctx.save()
   ctx.translate(p.x,feetY-(spriteScale.soleRow-center)*spriteScale.y)
