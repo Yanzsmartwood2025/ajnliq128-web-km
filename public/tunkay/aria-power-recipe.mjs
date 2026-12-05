@@ -23,7 +23,7 @@ export const ARIA_POWER_COMBO = {
 // Showcase only: the same original sequence, followed by three separate
 // overhand casts and midair relaunches as the victim starts to descend.
 export const ARIA_CHARGED_POWER_COMBO={
-  ...ARIA_POWER_COMBO,total:3.52,
+  ...ARIA_POWER_COMBO,windup:.135,total:3.52,
   poses:[
     ...ARIA_POWER_COMBO.poses,
     {at:1.96,state:'charge',chargePose:4},
@@ -32,6 +32,9 @@ export const ARIA_CHARGED_POWER_COMBO={
     {at:2.44,state:'shoot',frame:.11},
     {at:2.82,state:'charge',chargePose:6},
     {at:2.92,state:'shoot',frame:.11},
+    {at:3.11,state:'shoot',frame:.25,rate:0},
+    {at:3.29,state:'shoot',frame:.25,rate:2.6},
+    {at:3.48,state:'ready'},
   ],
   beats:[
     ...ARIA_POWER_COMBO.beats.slice(0,-1),
@@ -41,6 +44,6 @@ export const ARIA_CHARGED_POWER_COMBO={
     {at:2.51,cue:'aria-portal-cast',index:1,damage:0,duration:.28},
     {at:2.62,cue:'aria-portal-burst',index:1,damage:7,launch:325,push:34,duration:.47},
     {at:2.99,cue:'aria-portal-cast',index:2,damage:0,duration:.28},
-    {at:3.10,cue:'aria-portal-burst',index:2,damage:10,launch:455,push:108,drag:7,duration:.85},
+    {at:3.10,cue:'aria-portal-burst',index:2,damage:10,launch:520,push:162,drag:5.5,tumble:true,duration:.85},
   ],
 }

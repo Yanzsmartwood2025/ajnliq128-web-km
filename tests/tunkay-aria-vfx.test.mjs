@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {ariaPowerHands,powerLimbPoints} from '../public/tunkay/limb-light.mjs'
+import {powerTumbleRotation} from '../public/tunkay/scene.mjs'
+import {FLOOR} from '../public/tunkay/combat.mjs'
 import {drawAriaStageLight,drawPowerVfx} from '../public/tunkay/power-vfx.mjs'
 
 function canvas(){
@@ -28,7 +30,7 @@ test('actual Aria charge uses both authored hands before contact, cast chooses f
   assert.deepEqual(powerLimbPoints(match),[])
 })
 
-test('each charged portal is grounded on given air-space coordinate with greater radius, red even in reduced mode',()=>{
+test('each charged portal is grounded on given air-space coordinate with greater radius, white even in reduced mode',()=>{
   const {calls,ctx}=canvas()
   for(let index=0;index<3;index++){
     drawPowerVfx(ctx,{powerEffects:[{kind:'power-beat',cue:'aria-portal-cast',character:'aria',index,variant:'charged',
@@ -38,7 +40,7 @@ test('each charged portal is grounded on given air-space coordinate with greater
   const rings=calls.filter(c=>c[0]==='ellipse').map(c=>c[3])
   assert.ok(rings[0]<rings[2]&&rings[2]<rings[4])
   assert.ok(calls.filter(c=>c[0]==='fillText').length===12)
-  assert.ok(calls.some(c=>c[0]==='stop'&&c[2]==='#fa486878'))
+  assert.ok(calls.some(c=>c[0]==='stop'&&c[2]==='#c5c5c578'))
 })
 
 test('startup edge light uses different colors and does not add light to scene center',()=>{
@@ -47,13 +49,13 @@ test('startup edge light uses different colors and does not add light to scene c
     drawAriaStageLight(ctx,{players:[{state:'aria-power-windup',frame:.14,powerVariant}]},390,844,653,true)
   }
   assert.ok(calls.some(c=>c[0]==='stop'&&c[2]==='#56cfffbe'))
-  assert.ok(calls.some(c=>c[0]==='stop'&&c[2]==='#fa4868be'))
+  assert.ok(calls.some(c=>c[0]==='stop'&&c[2]==='#c5c5c5be'))
   const rects=calls.filter(c=>c[0]==='fillRect')
   assert.equal(rects.length,4)
   assert.ok(rects.every(([,x,,w])=>x<0?x+w<195:x>195))
 })
 
-test('third confirmed rift adds an expanding red burst with 0 and 1; first two are unchanged',()=>{
+test('third confirmed rift adds an expanding white burst with 0 and 1; first two are unchanged',()=>{
   const witness=(index,age,reducedMotion=false,hit=true)=>{
     const {calls,ctx}=canvas()
     drawPowerVfx(ctx,{powerEffects:[{kind:'power-beat',cue:'aria-portal-burst',character:'aria',index,variant:'charged',
@@ -64,7 +66,11 @@ test('third confirmed rift adds an expanding red burst with 0 and 1; first two a
   const first=witness(0,.10),second=witness(1,.10),third=witness(2,.10)
   assert.ok(first.every(call=>call[0]!=='createLinearGradient'))
   assert.ok(second.every(call=>call[0]!=='createLinearGradient'))
-  assert.ok(third.some(call=>call[0]==='stop'&&call[2]==='#ff4d56'))
+  assert.ok(third.some(call=>call[0]==='stop'&&call[2]==='#d1d1d1'))
+  const hasSmoke=calls=>calls.some(call=>call[0]==='stop'&&call[2]==='rgba(89,89,94,.66)')
+  assert.ok(!hasSmoke(first)&&!hasSmoke(second)&&hasSmoke(third))
+  assert.ok(!hasSmoke(witness(2,0)))
+  assert.ok(third.some(call=>call[0]==='strokeText'&&call[1]==='1'))
   const digits=calls=>calls.filter(call=>call[0]==='fillText')
   const thirdBurst=digits(third).slice(-8)
   assert.equal(thirdBurst.length,8)
@@ -74,6 +80,16 @@ test('third confirmed rift adds an expanding red burst with 0 and 1; first two a
   assert.ok(span(witness(2,.24))>span(witness(2,.10)))
   const reduced=witness(2,.10,true)
   assert.ok(reduced.every(call=>call[0]!=='createLinearGradient'))
+  assert.ok(!hasSmoke(reduced))
   assert.equal(digits(reduced).length,8)
   assert.ok(witness(2,.10,false,false).every(call=>call[0]!=='createLinearGradient'))
+})
+
+
+test('a power tumble only turns an airborne body when motion is enabled',()=>{
+  assert.equal(powerTumbleRotation({y:FLOOR-35,powerTumbleAngle:1.32}),1.32)
+  assert.equal(powerTumbleRotation({y:FLOOR-35,powerTumbleAngle:-1.4}),-1.4)
+  assert.equal(powerTumbleRotation({y:FLOOR,powerTumbleAngle:1.32}),0)
+  assert.equal(powerTumbleRotation({y:FLOOR-55,powerTumbleAngle:3},true),0)
+  assert.equal(powerTumbleRotation({y:FLOOR-55,powerTumbleAngle:NaN}),0)
 })

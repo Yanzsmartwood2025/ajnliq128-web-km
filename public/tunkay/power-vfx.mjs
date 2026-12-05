@@ -9,9 +9,9 @@ const PALETTE=Object.freeze({
   lore:{outer:'#abbaf2',mid:'#e1e7ff',core:'#fffafa',haze:'rgba(215,230,255,0)'},
   aria:{outer:'#56cfff',mid:'#b6e6ff',core:'#f4fdff',haze:'rgba(65,183,255,0)'},
 })
-const ARIA_RED={outer:'#fa4868',mid:'#ff8c94',core:'#fff0e8',haze:'rgba(255,54,94,0)'}
+const ARIA_WHITE={outer:'#c5c5c5',mid:'#e6e6e6',core:'#ffffff',haze:'rgba(218,218,218,0)'}
 const ariaCharged=variant=>variant==='charged'||variant==='charged-portal'
-const ariaPalette=variant=>ariaCharged(variant)?ARIA_RED:PALETTE.aria
+const ariaPalette=variant=>ariaCharged(variant)?ARIA_WHITE:PALETTE.aria
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 const ease=t=>1-(1-t)**3
 const envelope=(t,rise=.13)=>Math.min(1,t/rise)*(1-t)**1.34
@@ -228,18 +228,19 @@ function aria(ctx,fx,t,pal,budget,reducedMotion){
 
 const compactBudget=budget=>Math.max(3,Math.min(7,budget))
 
-// Third strike only: a low red fireburst opens out from the planted rift.
+// Third strike only: a concentrated white fireburst opens out from the planted rift.
 function ariaFinalBurst(ctx,progress,pal,{compact,reducedMotion}){
   const spread=reducedMotion?.45:ease(progress)
   const brightness=(.82+.18*Math.min(1,progress/.12))*(1-progress)**1.45
-  const radius=18+spread*(compact?37:47)
-  sphere(ctx,0,-7,radius*.65,pal,brightness*(reducedMotion?.39:.76))
+  const radius=24+spread*(compact?49:61)
+  sphere(ctx,0,-7,radius*.70,pal,brightness*(reducedMotion?.39:.83))
+  sphere(ctx,0,-5,13+radius*.21,pal,brightness*(reducedMotion?.21:.83))
   if(!reducedMotion){
     const flame=ctx.createLinearGradient(0,4,0,-radius*.78)
-    flame.addColorStop(0,'#ffaf9b')
-    flame.addColorStop(.37,'#ff4d56')
-    flame.addColorStop(1,'#e6164800')
-    const lift=radius*.80
+    flame.addColorStop(0,'#ffffff')
+    flame.addColorStop(.37,'#d1d1d1')
+    flame.addColorStop(1,'#a0a0a000')
+    const lift=radius*.99
     ctx.save()
     ctx.globalAlpha=brightness*.69
     ctx.fillStyle=flame
@@ -263,7 +264,7 @@ function ariaFinalBurst(ctx,progress,pal,{compact,reducedMotion}){
     }
   }
   const count=reducedMotion?4:compact?8:10
-  const font=compact?11:13
+  const font=compact?12:14
   ctx.font=`800 ${font}px monospace`
   ctx.textAlign='center'
   ctx.textBaseline='middle'
@@ -274,9 +275,45 @@ function ariaFinalBurst(ctx,progress,pal,{compact,reducedMotion}){
     const x=Math.cos(theta)*r
     const y=Math.sin(theta)*r*.79-5-(i%2)*5
     ctx.globalAlpha=brightness*(reducedMotion?.66:.98)
+    ctx.strokeStyle='rgba(22,22,25,.9)'
+    ctx.lineWidth=1.75
+    ctx.strokeText(String(i%2),x,y)
     ctx.fillStyle=i%3===0?pal.mid:pal.core
     ctx.fillText(String(i%2),x,y)
   }
+}
+
+function ariaFinalSmoke(ctx,t,compact){
+  const opacity=Math.sin(Math.PI*clamp((t-.055)/.94))*.81
+  if(opacity<.028)return
+  const travel=ease(t)
+  ctx.save()
+  ctx.globalCompositeOperation='source-over'
+  for(let i=0;i<(compact?4:5);i++){
+    const side=i%2===0?-1:1
+    const x=side*(10+i*5+travel*(22+i*5))+Math.sin(t*4+i)*6
+    const y=-4-travel*(13+i*6)+Math.cos(t*2.5+i)*2
+    const r=12+travel*12+i*2
+    const smoke=ctx.createRadialGradient(x-2,y+3,r*.13,x,y,r)
+    smoke.addColorStop(0,'rgba(89,89,94,.66)')
+    smoke.addColorStop(.42,'rgba(150,150,152,.43)')
+    smoke.addColorStop(.69,'rgba(193,193,194,.23)')
+    smoke.addColorStop(1,'rgba(166,166,168,0)')
+    ctx.globalAlpha=opacity
+    ctx.fillStyle=smoke
+    ctx.fillRect(x-r,y-r,2*r,2*r)
+  }
+  ctx.restore()
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  for(let i=0;i<(compact?6:9);i++){
+    const theta=i*2.39996
+    const r=(15+(i%4)*9)*travel
+    const x=Math.cos(theta)*r
+    const y=-8-Math.abs(Math.sin(theta))*r-12*t
+    stroke(ctx,i%3===0?'#fff':'#d4d4d4',1.0,opacity*.70,c=>{c.moveTo(x,y);c.lineTo(x+Math.cos(theta)*4,y-3)})
+  }
+  ctx.restore()
 }
 
 function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
@@ -330,7 +367,10 @@ function ariaRift(ctx,fx,match,{compact,reducedMotion,feetOffset}){
     ctx.globalAlpha=alpha*(Math.sin(angle)>0?.93:.62)
     ctx.fillText(String((i+index)%2),Math.cos(angle)*width*.94,Math.sin(angle)*height*1.27)
   }
-  if(finale)ariaFinalBurst(ctx,t,pal,{compact,reducedMotion})
+  if(finale){
+    if(!reducedMotion)ariaFinalSmoke(ctx,t,compact)
+    ariaFinalBurst(ctx,t,pal,{compact,reducedMotion})
+  }
   // A brief upward seam links the rift to the exact physics contact. The
   // closing portal stays on its cast coordinate; it never follows knees.
   if(burst&&!reducedMotion&&fx.contact){
@@ -353,7 +393,18 @@ function actorAccent(ctx,match,compact,reducedMotion,feetOffset){
     ctx.translate(point.x,point.y)
     ctx.globalCompositeOperation='screen'
     const strength=point.strength*(reducedMotion?.40:.76)
-    sphere(ctx,0,0,compact?11:13,pal,strength*.62)
+    const chargedAria=point.char==='aria'&&ariaCharged(point.variant)
+    if(chargedAria){
+      sphere(ctx,0,0,compact?18:21,pal,strength*.75)
+      sphere(ctx,0,0,6,pal,strength*.94)
+      if(!reducedMotion){
+        ctx.globalAlpha=strength*.48
+        ctx.fillStyle=pal.core
+        ctx.beginPath()
+        ctx.ellipse(0,0,2.7,1.45,(point.side??1)*-.44,0,TAU)
+        ctx.fill()
+      }
+    }else sphere(ctx,0,0,compact?11:13,pal,strength*.62)
     if(point.char==='aria'){
       binaryStreaks(ctx,pal,strength,{count:reducedMotion?2:3,run:14,slant:(point.side??1)*-.42,font:8})
     }else diamond(ctx,point.warm?pal.mid:pal.core,0,0,1.6,strength)
@@ -406,6 +457,11 @@ export function drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion=
   const actor=match.players?.[actorIndex]
   let amount=actor?.frame>=0?Math.min(1,actor.frame/.16)*.76:0
   let variant=actor?.powerVariant??actor?.ariaPowerVariant??match.practiceAriaVariant
+  const seq=match.powerSequence
+  if(seq?.character==='aria'&&ariaCharged(seq.variant??variant)){
+    variant=seq.variant??variant
+    amount=Math.max(amount,.24)
+  }
   for(const fx of match.powerEffects??[]){
     if(fx.character!=='aria'||!Number.isFinite(fx.age))continue
     if(fx.cue==='aria-power-windup'&&actor?.state==='aria-power-windup')variant=fx.variant??variant

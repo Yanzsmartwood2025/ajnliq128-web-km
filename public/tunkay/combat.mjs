@@ -255,6 +255,8 @@ export function canStartPower(match,index){
 function clearForPower(p){
   p.strike=null
   p.swing=0
+  p.powerTumble=null
+  p.powerTumbleAngle=0
   p.hurt=0
   p.block=0
   p.downed=false
@@ -352,6 +354,21 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   return true
 }
 
+// This animation is a presentation response to the last practice portal.
+// Rotating twice brings the original silhouette back upright before landing.
+function advancePowerTumble(p,dt){
+  const tumble=p.powerTumble
+  if(!tumble)return
+  if(p.y===FLOOR){
+    p.powerTumble=null
+    p.powerTumbleAngle=0
+    return
+  }
+  tumble.age+=dt
+  const t=clamp(tumble.age/.79,0,1)
+  p.powerTumbleAngle=tumble.direction*4*Math.PI*(1-Math.pow(1-t,1.17))
+}
+
 function advancePowerSequence(match,dt){
   const sequence=match.powerSequence
   const {fighter,target,recipe,direction}=sequence
@@ -363,6 +380,7 @@ function advancePowerSequence(match,dt){
     p.vy=(p.vy??0)+1050*dt
     p.y=Math.min(FLOOR,p.y+p.vy*dt)
     if(p.y===FLOOR)p.vy=0
+    advancePowerTumble(p,dt)
   }
   if(sequence.push>0){
     const drag=sequence.pushDrag??13
@@ -388,6 +406,7 @@ function advancePowerSequence(match,dt){
       : null
     sequence.step++
     if(beat.launch)b.vy=-beat.launch
+    if(beat.tumble&&snapshot.targetAirborne)b.powerTumble={age:0,direction,drag:beat.drag}
     if(beat.actorLaunch)a.vy=-beat.actorLaunch
     const push=beat.push??(beat.cue==='aria-binary-bomb'?25:0)
     if(push>0){
@@ -429,7 +448,7 @@ function advancePowerSequence(match,dt){
   b.recovery=0
   b.hurt=0
   b.fall=b.y<FLOOR?'back':'front'
-  b.knockback=b.y<FLOOR?direction*76:0
+  b.knockback=b.y<FLOOR?direction*(b.powerTumble?sequence.push:76):0
   b.finalKO=b.hp===0&&decidedAfterRound(match,fighter)
   b.koLandedFromAir=false
   setPose(b,b.y<FLOOR?'back-air':b.finalKO?'ko-fall':'front-fall')
@@ -1149,10 +1168,18 @@ function advanceBreakerGravity(p,dt){
 
 function advanceFall(p, dt, betweenRounds = false) {
   if (p.y < FLOOR || p.vy < 0) {
-    p.x = clamp(p.x + p.knockback * dt, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+    let slide=p.knockback*dt
+    if(p.powerTumble){
+      const drag=p.powerTumble.drag
+      const remaining=p.knockback*Math.exp(-dt*drag)
+      slide=(p.knockback-remaining)/drag
+      p.knockback=remaining
+    }
+    p.x = clamp(p.x + slide, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     p.vy = p.y === FLOOR ? 0 : p.vy
+    advancePowerTumble(p,dt)
     if (p.finalKO && p.y === FLOOR) {
       p.koLandedFromAir = true
       setPose(p,'ko-fall')

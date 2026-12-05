@@ -1,5 +1,5 @@
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-code-rifts-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-white-rifts-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -203,7 +203,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i])
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion)
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -218,7 +218,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i])
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion)
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -474,7 +474,11 @@ const ariaTracks={
   crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
   shoot:{stem:'cast',frames:[0,1,2,3],once:true}
 }
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null) {
+export function powerTumbleRotation(p,reducedMotion=false){
+  return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
+}
+
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -498,9 +502,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
   const forwardFlip=firstJumpSomersault(p,fighter)
-  const rotation=forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
+  const tumble=powerTumbleRotation(p,reducedMotion)
+  const rotation=tumble||(forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
-    : jumpFollowThrough(p))
+    : jumpFollowThrough(p)))
   if(fighter==='nayla'){
     drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation,wear)
     return
@@ -594,7 +599,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ? animatedChargeHair(img,recolored,sx,sy,fighter,costume,side,p)
     : null
   if(rotation && ready){
-    const pivotY=p.state==='landing'||p.state==='jump-prep'?feetY:top+bodyHeight/2
+    const pivotY=tumble?feetY-fighterStandingHeight(fighter)*.54
+      :p.state==='landing'||p.state==='jump-prep'?feetY:top+bodyHeight/2
     ctx.save()
     ctx.translate(p.x,pivotY)
     ctx.rotate(rotation)

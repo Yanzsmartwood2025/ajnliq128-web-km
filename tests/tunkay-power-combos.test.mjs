@@ -276,7 +276,7 @@ test('Only explicitly opted-in charged Aria casts and connects exactly three seq
         const priorY=f.b.y
         const eventCount=f.events.length
         f.sample()
-        assert.ok(Math.abs(f.b.x-priorX)<13,'push is integrated, not a teleport')
+        assert.ok(Math.abs(f.b.x-priorX)<16,'push is integrated, not a teleport')
         assert.ok(Math.abs(f.b.y-priorY)<10,'relaunch escalates velocity, not position')
         for(const event of f.events.slice(eventCount)){
           if(event.cue==='aria-portal-cast')assert.equal(f.a.state,'shoot')
@@ -330,5 +330,68 @@ test('the charged Aria finale cannot push the airborne rival through either wall
     }
     assert.equal(f.events.filter(e=>e.cue==='aria-portal-burst'&&e.hit).length,3)
     assert.equal(f.b.y,FLOOR)
+  }
+})
+
+
+test('charged Aria has a shorter original charge, holds the final cast, and rolls the rival exactly twice in flight',()=>{
+  for(const direction of [-1,1]){
+    const simple=fixture('aria',direction,'nayla')
+    const charged=fixture('aria',direction,'nayla')
+    charged.match.practiceAriaVariant='charged'
+    const initialPoses=f=>{
+      const frames=[f.a.chargePose]
+      let ticks=0
+      for(;f.a.state==='aria-power-windup'&&ticks<60;ticks++){
+        f.sample()
+        if(f.a.state==='aria-power-windup')frames.push(f.a.chargePose)
+      }
+      assert.deepEqual([...new Set(frames)],[2,4,6])
+      return ticks
+    }
+    simple.sample({power:true})
+    charged.sample({power:true})
+    assert.ok(initialPoses(charged)<initialPoses(simple)-4)
+    for(let i=0;i<300;i++)simple.sample()
+    assert.ok(!simple.b.powerTumbleAngle)
+    assert.equal(simple.events.filter(e=>e.kind==='power-cast').length,0)
+
+    let finalX,peakAngle=0,advancedIntoOrdinaryFall=false,held=0,lowered=false
+    let lastAngle=0
+    for(let i=0;i<360;i++){
+      const count=charged.events.length
+      const wasX=charged.b.x
+      charged.sample()
+      const latest=charged.events.slice(count)
+      const burst=latest.find(e=>e.cue==='aria-portal-burst'&&e.index===2)
+      if(burst){
+        assert.ok(Math.abs(charged.b.x-wasX)<.2,'final impact adds velocity without a positional jump')
+        assert.equal(charged.b.vy,-520)
+        finalX=charged.b.x
+      }
+      const angle=(charged.b.powerTumbleAngle??0)*direction||0
+      if(finalX===undefined)assert.equal(angle,0)
+      else{
+        assert.ok((charged.b.x-wasX)*direction>=-1e-8)
+        assert.ok(Math.abs(charged.b.x-wasX)<16)
+        if(charged.b.y<FLOOR){
+          assert.ok(angle>=lastAngle-1e-8)
+          peakAngle=Math.max(angle,peakAngle)
+          if(!charged.match.powerSequence&&angle>lastAngle)advancedIntoOrdinaryFall=true
+        }else{
+          assert.equal(angle,0)
+          assert.equal(charged.b.powerTumble,null)
+          break
+        }
+        if(charged.a.state==='shoot'&&charged.a.frame===.25)held++
+        if(held>0&&charged.a.state==='shoot'&&charged.a.frame>.25)lowered=true
+      }
+      lastAngle=angle
+    }
+    assert.ok((charged.b.x-finalX)*direction>149)
+    assert.ok(held>=9&&lowered)
+    assert.ok(advancedIntoOrdinaryFall)
+    assert.equal(peakAngle,4*Math.PI)
+    assert.equal(charged.events.filter(e=>e.cue==='aria-portal-burst').length,3)
   }
 })
