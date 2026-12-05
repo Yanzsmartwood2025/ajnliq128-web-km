@@ -98,7 +98,7 @@ export function createBridgeAudio() {
       }
       if (now - woodTime >= 2) {
         woodTime = now
-        play("wood", .29 + .13 * level, .21, .84 + level * .13)
+        play("wood", .49 + .14 * level, .21, .84 + level * .13)
       }
     } else if (now - thunderTime >= 6) {
       thunderTime = now
@@ -122,7 +122,7 @@ export function createBridgeAudio() {
       sync()
       if (canPlay()) {
         woodTime = context.currentTime
-        play("wood", .28, .66, .91)
+        play("wood", .46, .66, .91)
       }
       return true
     },
