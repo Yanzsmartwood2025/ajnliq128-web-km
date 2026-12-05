@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMatch, tick, nextRound, FLOOR } from '../public/tunkay/combat.mjs'
 import { koContactFrame } from '../public/tunkay/ko-motion.mjs'
-import { lorePose } from '../public/tunkay/lore-fighter.mjs'
+import { drawLore, lorePose } from '../public/tunkay/lore-fighter.mjs'
 
 const neutral = {move:0, down:false, jump:false, attack:false, charge:false, fire:false}
 const roster = ['joziel','black','aria','nayla','lore']
@@ -83,10 +83,73 @@ test('losing the first round can recover for the next round',()=>{
   assert.equal(nextRound(m).players[1].hp,100)
 })
 
-test('Lore holds the original prone pose instead of the propped-up pose',()=>{
-  for(const state of ['ko','ko-down','ko-fall']){
+test('Lore never uses either reclining model pose for a grounded defeat',()=>{
+  for(const state of ['ko','ko-down','ko-fall','front-down','back-down']){
     assert.equal(lorePose({state,frame:4}),43)
+  }
+  for(const state of ['front-rise','back-rise']){
+    assert.deepEqual([0,.09,.18,.30].map(frame=>lorePose({state,frame})),[43,44,45,0])
   }
   assert.equal(koContactFrame('ko-fall',.025,true),2)
   assert.equal(koContactFrame('ko-fall',.12,true),3)
+})
+
+test('Lore actually lands injured after a non-final airborne KO and rises correctly in both directions',()=>{
+  for(const loreIndex of [0,1]){
+    const match=createMatch(99,'studio',false,3)
+    match.fighters=loreIndex===0?['lore','joziel']:['joziel','lore']
+    const lore=match.players[loreIndex], joziel=match.players[1-loreIndex]
+    lore.x=540+loreIndex*56;joziel.x=596-loreIndex*56
+    lore.facing=loreIndex===0?1:-1;joziel.facing=-lore.facing
+    lore.hp=1
+    const uppercut={...neutral,attack:true,down:true,strike:'heavy-punch'}
+    play(match,loreIndex===0?[neutral,uppercut]:[uppercut,neutral])
+    const rendered=new Map()
+    let airborne=false
+    for(let i=0;i<300&&!match.roundReady;i++){
+      play(match)
+      airborne ||= lore.y<FLOOR
+      if(!rendered.has(lore.state))rendered.set(lore.state,new Set())
+      rendered.get(lore.state).add(lorePose(lore))
+    }
+    assert.equal(airborne,true)
+    assert.equal(lore.finalKO,false)
+    assert.equal(match.roundReady,true)
+    assert.deepEqual([...rendered.get('back-down')],[43])
+    assert.deepEqual([...rendered.get('back-rise')],[43,44,45,0])
+    assert.ok([...rendered.values()].every(cells=>!cells.has(27)&&!cells.has(46)))
+  }
+})
+
+test('the Lore scene renderer crops the original injured cell and keeps its feet anchor in either direction',()=>{
+  const previousImage=globalThis.Image
+  globalThis.Image=class {
+    complete=true
+    naturalWidth=768
+  }
+  try{
+    for(const facing of [1,-1]){
+      const calls=[]
+      const ctx={
+        save(){}, restore(){}, translate(...args){calls.push(['translate',...args])},
+        scale(...args){calls.push(['scale',...args])},
+        drawImage(...args){calls.push(['draw',...args])},
+      }
+      const sample={state:'back-down',frame:.2,x:500,y:FLOOR,facing}
+      drawLore(ctx,sample,FLOOR,0,()=>null)
+      assert.deepEqual(calls[1],['scale',facing,1])
+      const [,atlas,sx,sy,sw,sh,left,top,width,height]=calls[2]
+      assert.equal(atlas.src,'./sprites/lore-poses.webp')
+      assert.deepEqual([sx,sy,sw,sh],[3*192,10*192,192,192])
+      assert.equal(left,-width/2)
+      assert.equal(top,-height/2)
+      // Keep the existing sole registration of row 188; no resize/reposition.
+      const [,x,y]=calls[0]
+      assert.equal(x,500)
+      assert.ok(Math.abs(y+top+188*(height/192)-FLOOR)<1e-8)
+    }
+  }finally{
+    if(previousImage===undefined)delete globalThis.Image
+    else globalThis.Image=previousImage
+  }
 })
