@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FLOOR, deckOffset } from '../public/tunkay/combat.mjs'
-import { createFightWear, updateFightWear, drawFightWear } from '../public/tunkay/fight-wear.mjs'
+import { createFightWear, updateFightWear, drawFightWear, drawFightSpray } from '../public/tunkay/fight-wear.mjs'
 
 const fighter = fields => ({ x: 275, y: FLOOR, hp: 100, state: 'idle', frame: 0, vy: 0, downed: false, recovery: 0, ...fields })
 const step = (wear, prior, next, hitBursts = [], dt = 1 / 60) => {
@@ -18,7 +18,7 @@ function canvasMock() {
     assert.ok(stack.length)
     ctx.globalAlpha = stack.pop()
   }
-  for (const m of ['translate', 'rotate', 'beginPath', 'ellipse', 'fill', 'moveTo']) {
+  for (const m of ['translate', 'rotate', 'beginPath', 'ellipse', 'fill', 'moveTo', 'quadraticCurveTo']) {
     ctx[m] = (...args) => calls.push([m, ...args])
   }
   return ctx
@@ -33,9 +33,15 @@ test('blocked contacts do not accumulate wear, while a strong face hit adds boun
   const hurt = fighter({ hp: 81 })
   step(wear, p, hurt, [{ x: p.x + 5, target: 0, age: 0, zone: 'face', strength: .8 }])
   assert.ok(wear.fighters[0].face > 0 && wear.fighters[0].body > 0)
-  assert.deepEqual(wear.marks.map(({ type, x }) => [type, x]), [['stain', p.x + 5]])
+  assert.equal(wear.marks.length, 0, 'liquid should not appear on the floor before impact')
+  assert.equal(wear.drops.length, 6)
+  const initial = wear.drops.map(({x,y})=>({x,y}))
   step(wear, hurt, fighter({ hp: 64 }))
-  assert.equal(wear.marks.length, 1, 'closely spaced hits do not cover the floor')
+  assert.equal(wear.drops.length, 6, 'closely spaced hits do not fill the air with extra drops')
+  assert.ok(wear.drops.every((drop, i) => drop.x > initial[i].x && drop.y < initial[i].y))
+  step(wear, hurt, hurt, [], .9)
+  assert.ok(wear.marks.length > 0 && wear.marks.every(mark => mark.type === 'stain'))
+  assert.equal(wear.drops.length, 0)
 })
 
 test('one hard landing per fall, dust expires and floor marks persist', () => {
@@ -99,6 +105,35 @@ test('CPU exhibition hits still show heavy cosmetic impact with reduced game dam
     {target:0,x:prior.x,age:0,zone:'face',strength:.675,blocked:false}
   ]}
   updateFightWear(wear,match,[prior,fighter()],1/60)
-  assert.equal(wear.marks[0].type,'stain')
+  assert.ok(wear.drops.length > 0, 'the hit launches a visible spray before ground contact')
   assert.ok(wear.fighters[0].face>.22)
+})
+
+test('liquid shows directional motion and wet highlights, then dries without erasing the footprint', () => {
+  const wear = createFightWear()
+  const prior = fighter()
+  const next = fighter({ hp: 76 })
+  const match = step(wear, prior, next, [{ target: 0, x: prior.x, feet: FLOOR, age: 0, zone: 'face', direction: -1, strength: .82 }])
+  const flying = canvasMock()
+  drawFightSpray(flying, wear)
+  assert.equal(flying.calls.filter(call => call[0] === 'translate').length, 6)
+  assert.ok(wear.drops.every(drop => drop.vx < 0 && drop.vy < 0))
+  const noMotion = canvasMock()
+  drawFightSpray(noMotion, wear, false, true)
+  assert.equal(noMotion.calls.length, 0)
+
+  for (let i = 0; i < 60; i++) step(wear, next, next)
+  const ground = wear.marks.filter(mark => mark.type === 'stain')
+  assert.ok(ground.every(mark => mark.x < prior.x && mark.age < 2.4))
+  assert.ok(ground.length > 0)
+  const wet = canvasMock()
+  drawFightWear(wet, wear, match)
+  const staticOnly = canvasMock()
+  drawFightWear(staticOnly, wear, match, false, true)
+  assert.ok(wet.calls.length > staticOnly.calls.length, 'wet patches draw a transient sheen')
+  step(wear, next, next, [], 3)
+  const dry = canvasMock()
+  drawFightWear(dry, wear, match)
+  assert.equal(dry.calls.length, staticOnly.calls.length)
+  assert.deepEqual(wear.marks.map(mark => mark.x), ground.map(mark => mark.x))
 })

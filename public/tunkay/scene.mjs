@@ -1,4 +1,4 @@
-import {drawFightWear} from './fight-wear.mjs'
+import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=liquid-hud-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
@@ -204,6 +204,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ctx.restore()
     } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i])
   }
+  if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
     if(!p.eyeStun)continue
     const x=p.x,y=p.y+(match.flatArena?0:deckOffset(p.x))-146

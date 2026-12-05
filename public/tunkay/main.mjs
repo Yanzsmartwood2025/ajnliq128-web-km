@@ -1,10 +1,11 @@
-import {createFightWear,updateFightWear} from './fight-wear.mjs'
+import {createFightWear,updateFightWear} from './fight-wear.mjs?v=liquid-hud-1'
+import {createHudWear} from './hud-wear.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { announcerClips } from './announcer.mjs'
 import { createMatch, nextRound, isFightFinished, tick, PROJECTILE_COST } from './combat.mjs'
 import { createOpponent } from './opponent.mjs'
-import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
+import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs?v=liquid-hud-1'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
@@ -40,17 +41,28 @@ let liveRematch=0, endEffect=0
 let frozenPadInput=null
 const controlMode=$('control-mode')
 const durationChoice=$('duration')
-let previousControl=controlMode.value, regularDuration=99, cpuDuration=60
-const bothCpu=()=>controlMode.value==='cpu'||controlMode.value==='live'
+let regularDuration=99, cpuDuration=60
+const inExhibition=()=>match.exhibition&&$('intro').hidden&&$('versus-menu').hidden
+const bothCpu=()=>inExhibition()||controlMode.value==='live'
+function syncDurationChoice(exhibition=inExhibition()){
+  durationChoice.value=String(exhibition?cpuDuration:regularDuration)
+  for(const button of durationChoice.querySelectorAll('button[data-value]')){
+    button.setAttribute('aria-pressed',String(button.dataset.value===durationChoice.value))
+  }
+}
 durationChoice.addEventListener('change',()=>{
-  if(controlMode.value==='cpu')cpuDuration=Number(durationChoice.value)
-  else regularDuration=Number(durationChoice.value)
+  const seconds=Number(durationChoice.value)
+  if(inExhibition())cpuDuration=seconds
+  else regularDuration=seconds
+  match.seconds=seconds
 })
 const controlHost=document.querySelector('main')
 const wearToggle=$('fight-wear')
+const hudWear=createHudWear(document.querySelector('.hud'))
 let showFightWear=true
 try{showFightWear=localStorage.getItem('tunkay-fight-wear')!=='off'}catch{}
 function updateWearLabel(){
+  hudWear.setEnabled(showFightWear)
   wearToggle.setAttribute('aria-pressed',String(showFightWear))
   wearToggle.textContent=showFightWear?'Marcas de combate activadas':'Marcas de combate desactivadas'
 }
@@ -70,7 +82,8 @@ rumbleOption.onclick=()=>{
   rumbleOption.textContent=rumbleOption.checked?'Vibración activada':'Vibración desactivada'
 }
 function updateControlDisplay(){
-  const mode=controlMode.value
+  const mode=inExhibition()?'cpu':controlMode.value
+  controlMode.disabled=inExhibition()
   const active=mode==='gamepad'&&!pad?'touch':mode
   if(controlHost.dataset.control!==active)controlHost.dataset.control=active
   const status=mode==='gamepad'
@@ -81,7 +94,7 @@ function updateControlDisplay(){
   $('rumble-setting').hidden=mode!=='gamepad'
 }
 function pollGamepad(){
-  if(controlMode.value!=='gamepad')return
+  if(inExhibition()||controlMode.value!=='gamepad')return
   let detected
   try {
     const pads=Array.from(navigator.getGamepads?.()??[])
@@ -105,7 +118,7 @@ function pollGamepad(){
   }else if(sample.confirm&&$('intro').hidden&&!$('options').open&&!$('result').hidden)$('next').click()
 }
 function vibrate(strong,weak,duration){
-  if(controlMode.value==='gamepad'&&rumbleOption.checked)rumble(pad,strong,weak,duration)
+  if(!inExhibition()&&controlMode.value==='gamepad'&&rumbleOption.checked)rumble(pad,strong,weak,duration)
 }
 let countdown=0
 let displayGo=0
@@ -445,8 +458,8 @@ const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
 const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
-function prepareFight(){
-  const fight=createMatch(Number(durationChoice.value),selectedArena.value,controlMode.value==='cpu')
+function prepareFight(exhibition=false){
+  const fight=createMatch(exhibition?cpuDuration:regularDuration,selectedArena.value,exhibition)
   fight.fighters=[selectedFighter,selectedRival]
   fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
   return fight
@@ -459,6 +472,7 @@ function updateFighterHud(){
     if(portrait.getAttribute('src')!==source)portrait.src=source
     portrait.classList.toggle('black-portrait',id==='black')
     portrait.classList.toggle('aria-hud-portrait',id==='aria')
+    hudWear.setFighter(i,id)
     const logo=$('hud-'+side+'-logo')
     const logoSource=fighterLogo(id)
     logo.hidden=!logoSource
@@ -507,7 +521,7 @@ function menuTick(confirm=false){
 }
 versusMenu.addEventListener('click',event=>{
   const button=event.target.closest('button')
-  if(button&&!button.disabled)menuTick(button.matches('#confirm-versus'))
+  if(button&&!button.disabled)menuTick(button.matches('#confirm-versus,#confirm-exhibition'))
 },true)
 function showFighterPortrait(side,id){
   const portrait=$('select-'+side+'-portrait')
@@ -555,7 +569,9 @@ function showVersus(preview=null){
   status.hidden=!preview
   status.textContent=preview?fighterNames[preview]+' · En preparación':''
   $('costume-picker').hidden=Boolean(preview&&!rivalStep)
-  $('confirm-versus').hidden=!selectedRival||Boolean(preview)
+  const canFight=Boolean(selectedRival)&&!preview
+  $('confirm-versus').hidden=!canFight
+  $('confirm-exhibition').hidden=!canFight
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
     const pressed=preview ? button.dataset.previewFighter===preview
       : rivalStep && button.dataset.fighter===selectedRival
@@ -624,6 +640,8 @@ $('versus-back').onclick=()=>{
   $('play').focus()
 }
 function startRound(previousWear = null) {
+  syncDurationChoice()
+  updateControlDisplay()
   match.wear=previousWear??createFightWear()
   $('result').hidden=true
   match.hitStop=0
@@ -632,6 +650,8 @@ function startRound(previousWear = null) {
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
   updateFighterHud()
+  hudWear.reset()
+  hudWear.sync(match.wear)
   opponent=createOpponent()
   liveOpponent=createOpponent()
   liveRematch=0
@@ -653,8 +673,8 @@ function startRound(previousWear = null) {
   syncActivity()
 }
 $('full').onclick=fullscreen
-$('confirm-versus').onclick=()=>{
-  if(!selectedRival||$('confirm-versus').hidden)return
+function confirmFight(exhibition){
+  if(versusMenu.hidden||!selectedRival||$('confirm-versus').hidden)return
   selectionVoice.pause()
   try {
     audio=menuAudio??new (window.AudioContext || window.webkitAudioContext)()
@@ -666,15 +686,18 @@ $('confirm-versus').onclick=()=>{
         .then(r=>r.ok?r.arrayBuffer():Promise.reject())
         .then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)]))
   } catch { /* Audio failure must not block play. */ }
-  match=prepareFight()
+  match=prepareFight(exhibition)
   $('intro').hidden=true
   versusMenu.hidden=true
   syncMenuMusic()
   menuMusic.currentTime=0
   paused=false
   startRound()
+  canvas.focus({preventScroll:true})
   void fullscreen()
 }
+$('confirm-versus').onclick=()=>confirmFight(false)
+$('confirm-exhibition').onclick=()=>confirmFight(true)
 const fireButton=document.querySelector('[data-action="fire"]')
 const joystick=$('joystick')
 let stickPointer=null, stickX=0, stickUp=false, stickDown=false
@@ -747,6 +770,8 @@ for(const button of document.querySelectorAll('[data-action]')){
   button.onclick=e=>{if(e.detail===0){pressed.add(action)}}
 }
 function showOptions(){
+  syncDurationChoice()
+  updateControlDisplay()
   const inMenu=!$('intro').hidden
   paused=true
   clear()
@@ -777,22 +802,12 @@ function leaveResult(toRoster){
 }
 $('result-roster').onclick=()=>leaveResult(true)
 $('result-menu').onclick=()=>leaveResult(false)
-$('restart').onclick=()=>{match=prepareFight();startRound();$('options').close()}
+$('restart').onclick=()=>{match=prepareFight(inExhibition());startRound();$('options').close()}
 $('choose-fighters').onclick=()=>{
   $('options').close()
   openRoster()
 }
 controlMode.onchange=()=>{
-  const changedExhibition=(previousControl==='cpu')!==(controlMode.value==='cpu')
-  previousControl=controlMode.value
-  if(changedExhibition){
-    const duration=controlMode.value==='cpu'?cpuDuration:regularDuration
-    durationChoice.querySelector('[data-value="'+duration+'"]').click()
-    if($('intro').hidden&&versusMenu.hidden&&selectedRival){
-      match=prepareFight()
-      startRound()
-    }
-  }
   clear()
   pad=null
   padIndex=null
@@ -804,10 +819,9 @@ controlMode.onchange=()=>{
 updateControlDisplay()
 selectedArena.addEventListener('change',()=>{
   if(!$('intro').hidden||!versusMenu.hidden)return
-  match=prepareFight()
+  match=prepareFight(inExhibition())
   startRound()
 })
-$('duration').onchange=()=>{match.seconds=Number($('duration').value)}
 function loop(now){
   frameRequest=0
   if(!shouldRun())return
@@ -878,12 +892,13 @@ function loop(now){
       strike:gamepadCommand.strike??frozenPadInput.strike
     }:gamepadCommand
     frozenPadInput=null
-    const exhibition=controlMode.value==='cpu'
+    const exhibition=match.exhibition
     const selected=bothCpu()
       ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity)
       : bufferedPad??human
     tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity)],dt)
     if(match.wear)updateFightWear(match.wear,match,before,dt)
+    hudWear.sync(match.wear,before,match.players,reduceCameraMotion.matches)
     if(wasActive){
       const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
       if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
@@ -931,7 +946,7 @@ function loop(now){
       endIdle+=dt
       if(match.arena==='cloud')endEffect=Math.min(1,endEffect+dt/1.2)
     }
-    if(controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
+    if(!exhibition&&controlMode.value==='live'&&match.result!==null&&match.players.some(p=>p.wins>=2))liveRematch+=dt
     else liveRematch=0
     if(match.roundReady||liveRematch>=3.2){
       const previousWear=match.roundReady&&!isMatchFinished()?match.wear:null
@@ -997,7 +1012,7 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (controlMode.value==='live' || !isMatchFinished() || endIdle<1.6)
+  return !paused && !document.hidden && (!inExhibition()&&controlMode.value==='live' || !isMatchFinished() || endIdle<1.6)
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
@@ -1025,7 +1040,7 @@ function syncActivity(){
     stopDrumstickAudio()
     for(const bank of fighterAudio)for(const clip of Object.values(bank))if(!clip.paused)clip.pause()
   }
-  const watchPad=!running&&!document.hidden&&controlMode.value==='gamepad'&&$('intro').hidden&&versusMenu.hidden
+  const watchPad=!running&&!document.hidden&&!inExhibition()&&controlMode.value==='gamepad'&&$('intro').hidden&&versusMenu.hidden
   if(watchPad&&!gamepadTimer)gamepadTimer=setInterval(pollGamepad,125)
   if(!watchPad&&gamepadTimer){clearInterval(gamepadTimer);gamepadTimer=0}
   const playFlame=running&&!compact&&!matchMedia('(prefers-reduced-motion:reduce)').matches

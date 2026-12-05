@@ -192,3 +192,13 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .result-actions button:hover,.result-actions button:focus-visible{border-color:#b5e7ff;background:#24465e}
 #options{background:linear-gradient(145deg,#16283b,#0b1422);border-color:#7b9ab7;border-radius:12px;box-shadow:0 10px 40px #0008}#options h2{margin:0 0 12px;font:700 27px Georgia,serif}#options button{cursor:pointer}
 @media(max-height:340px) and (orientation:landscape){.result{top:57%;gap:3px;padding:7px 14px}.result-brand img{width:24px;height:24px}.result-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.result-actions button{font-size:11px;min-height:34px;padding:3px}.result{width:min(440px,70vw)}}
+
+/* HUD feedback layers share the exact crop of the original photo. */
+.hud .hud-portrait-stack{position:relative;flex:none;isolation:isolate;--hud-portrait-focus:10%;mask-image:linear-gradient(#000 57%,transparent 100%)}
+.hud .hud-portrait-stack .fighter-portrait{display:block;mask-image:none;object-position:center var(--hud-portrait-focus)}
+.hud .hud-portrait-stack[data-fighter=aria]{--hud-portrait-focus:24%}
+.hud .hud-portrait-hit{position:absolute;inset:0;background:#d42037;opacity:0;pointer-events:none;mix-blend-mode:color;mask-image:var(--hud-portrait-art,none);mask-size:cover;mask-position:center var(--hud-portrait-focus);mask-repeat:no-repeat}
+.hud .rival .hud-portrait-stack:not([data-fighter=aria]) .hud-portrait-hit{transform:scaleX(-1)}
+.hud .hud-mouth-mark{position:absolute;pointer-events:none;opacity:0;left:0;top:0;width:clamp(3px,6%,7px);height:clamp(3px,7%,8px);transform:translate(-25%,-7%);clip-path:polygon(0 8%,24% 0,84% 2%,91% 27%,71% 46%,83% 82%,60% 100%,41% 68%,44% 38%,19% 36%);background:linear-gradient(145deg,#87333d 2%,#63202a 42%,#3c1019 89%)}
+.hud .rival .hud-portrait-stack:not([data-fighter=aria]) .hud-mouth-mark{transform:translate(-75%,-7%) scaleX(-1)}
+.hud[data-wear=off] .hud-mouth-mark{display:none}
