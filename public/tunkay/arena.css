@@ -349,3 +349,14 @@ main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
 .energy-max{flex:none;color:#e5fbff;font:900 clamp(9px,2.5vmin,15px)/1 system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 0 6px #269aff,0 1px 2px #021328}
 .energy-max[hidden]{display:none}
 .fight-controls [data-action=evade][data-ready=cross]{color:#d3f5ff;border-color:#72cfff}
+
+/* Beat's original binary profile faces left. Game UI supplies the frame. */
+.fighter-grid [data-preview-fighter=beat] .roster-face{height:100%;object-position:center;mask-image:none;transform:scaleX(-1)}
+.versus-menu[data-step=rival] .fighter-grid [data-preview-fighter=beat] .roster-face{transform:none}
+.versus-portrait > img:first-child[data-fighter=beat]{mask-image:none;object-fit:contain;object-position:center;transform:scaleX(-1)}
+.versus-portrait.adversary > img:first-child[data-fighter=beat]{transform:none}
+.hud .hud-portrait-stack[data-fighter=beat]{mask-image:none;--hud-portrait-focus:50%}
+.hud .hud-portrait-stack .beat-hud-portrait{width:clamp(29px,12vmin,86px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:0;transform:scaleX(-1)}
+.hud .rival .hud-portrait-stack .beat-hud-portrait{transform:none}
+.hud .hud-portrait-stack[data-fighter=beat] .hud-portrait-hit{transform:scaleX(-1)}
+.hud .rival .hud-portrait-stack[data-fighter=beat] .hud-portrait-hit{transform:none}

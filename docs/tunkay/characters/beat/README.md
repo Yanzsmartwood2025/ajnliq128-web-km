@@ -2,9 +2,10 @@
 
 ## Diseño
 
-Beat es una entidad digital con un cráneo legible construido a partir de ceros y unos blancos. Lleva un terno oscuro, con solapas definidas y un contorno que se desintegra en dígitos. Las cuencas, la nariz y los dientes deben seguir siendo reconocibles incluso en la casilla pequeña. Su silueta y sus poses deben ser propias. Pelea con las manos vacías.
+Beat es una entidad digital con un cráneo legible construido a partir de ceros y unos blancos. Lleva un terno oscuro, con solapas definidas y un contorno que se desintegra en dígitos. La calavera de combate conserva las cuencas y la nariz, pero la boca va cerrada y sin dientes expuestos. Su retrato de interfaz es distinto: muestra el perfil binario en sombra. Su silueta y sus poses deben ser propias. Pelea con las manos vacías.
 
-- Retrato del selector en `public/tunkay/brand/beat-portrait.webp`.
+- Retrato cuadrado del selector y HUD en `public/tunkay/brand/beat-portrait.webp`. El arte mira a la izquierda; se refleja solo en el lado izquierdo de pantalla para mirar al rival. No incluye marco, gema ni iconos.
+- Referencia de arte de combate con boca cerrada en `public/tunkay/characters/beat/combat-reference.webp`. Es una pose estática, no una hoja de sprites. La ficha del selector sigue en preparación hasta tener sus animaciones de combate.
 - Puerta digital con cráneo binario en `public/tunkay/characters/beat/door.webp`.
 - Voz del selector en `public/tunkay/audio/announcer/beat.mp3`.
 
