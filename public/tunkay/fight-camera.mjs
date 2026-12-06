@@ -3,6 +3,10 @@ import {fighterStandingHeight} from './fighter-scale.mjs'
 
 const STAGE_EDGE = 150
 const SIDE_MARGIN = 96
+const PORTRAIT_SIDE_MARGIN = 70
+const PORTRAIT_WIDTH = 418
+const PORTRAIT_RELEASE_DELAY = .30
+const PORTRAIT_RELEASE_SPEED = .18
 const TOP_SAFE = .14
 const BOTTOM_SAFE = .86
 // 285 world units put the 175 cm fighter at about 58% of the screen.
@@ -10,8 +14,33 @@ const DEFAULT_VIEW_HEIGHT = 285
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
 
-export function makeCamera({ariaCinematic = false} = {}) {
-  return {x: WORLD_WIDTH / 2, viewScale: 0, floor: 0, impact: 0, ariaCinematic}
+export function makeCamera({ariaCinematic = false, stablePortrait = false} = {}) {
+  return {x: WORLD_WIDTH / 2, viewScale: 0, floor: 0, impact: 0, ariaCinematic, stablePortrait,
+    portraitSpan:0, portraitRelease:0, portraitActive:false}
+}
+
+function portraitViewScale(camera, aspect, horizontal, vertical, safeSpan, step, initialized){
+  // The reference is canvas width, not height: Android's browser bars can
+  // change the available height without magnifying either fighter.
+  const target=Math.max(PORTRAIT_WIDTH,horizontal+42,aspect*(vertical+24)/safeSpan)
+  const hardSpan=Math.max(horizontal,aspect*vertical/safeSpan)
+  if(!initialized){
+    camera.portraitSpan=target
+    camera.portraitRelease=0
+  }else if(target>camera.portraitSpan){
+    camera.portraitSpan+=(target-camera.portraitSpan)*ease(11,step)
+    camera.portraitRelease=PORTRAIT_RELEASE_DELAY
+  }else if(camera.portraitRelease>0){
+    camera.portraitRelease=Math.max(0,camera.portraitRelease-step)
+  }else{
+    // Widen when a fighter can leave the frame, then ease back once the
+    // distance has actually closed. Never zoom for a close hit or short hop.
+    const shrink=Math.min((camera.portraitSpan-target)*ease(2.8,step),
+      camera.portraitSpan*PORTRAIT_RELEASE_SPEED*step)
+    camera.portraitSpan-=shrink
+  }
+  camera.portraitSpan=Math.max(hardSpan,camera.portraitSpan)
+  return aspect/camera.portraitSpan
 }
 
 function confirmedAriaFraming(camera, match, reducedMotion) {
@@ -39,22 +68,26 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   // Keep the floor and room above a raised arm or an airborne rotation in view.
   const top = Math.min(feetA - firstHeight, feetB - secondHeight) - 14
   const bottom = Math.max(0, feetA, feetB)
-  const cinematic = confirmedAriaFraming(camera, match, reducedMotion)
-  const sideMargin = SIDE_MARGIN - 34 * cinematic
+  const aspect = width / height
+  const portrait = camera.stablePortrait && aspect < .90
+  const initialized = camera.viewScale > 0 && portrait === camera.portraitActive
+  camera.portraitActive = portrait
+  const cinematic = portrait ? 0 : confirmedAriaFraming(camera, match, reducedMotion)
+  const sideMargin = portrait ? PORTRAIT_SIDE_MARGIN : SIDE_MARGIN - 34 * cinematic
   const topSafe = TOP_SAFE - .06 * cinematic
   const bottomSafe = BOTTOM_SAFE + .08 * cinematic
   const safeSpan = bottomSafe - topSafe
   const left = Math.min(a.x, b.x) - sideMargin
   const right = Math.max(a.x, b.x) + sideMargin
-  const aspect = width / height
   const fit = Math.min(aspect / (right - left), safeSpan / (bottom - top))
   // Leave a little lead room before enforcing the hard framing bounds.
   const softFit = Math.min(aspect / (right - left + 36 - 14 * cinematic), safeSpan / (bottom - top + 24 - 14 * cinematic))
   const impact = reducedMotion ? 0 : camera.impact
   const target = Math.min((1 + .075 * impact + .25 * cinematic) / DEFAULT_VIEW_HEIGHT, softFit)
-  const initialized = camera.viewScale > 0
   const zoomRate = cinematic > .01 ? 17 : target < camera.viewScale ? 11 : impact > .01 ? 12 : 4
-  camera.viewScale = Math.min(fit, initialized ? camera.viewScale + (target - camera.viewScale) * ease(zoomRate, step) : target)
+  camera.viewScale = portrait
+    ? portraitViewScale(camera,aspect,right-left,bottom-top,safeSpan,step,initialized)
+    : Math.min(fit, initialized ? camera.viewScale + (target - camera.viewScale) * ease(zoomRate, step) : target)
   const scale = camera.viewScale * height
   const halfView = width / (2 * scale)
 
@@ -74,7 +107,7 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
         Math.min(left + halfView, WORLD_WIDTH + STAGE_EDGE - halfView))
 
   const floor = match.arena === 'cloud' ? .76 : .79
-  camera.floor = clamp(camera.floor ? camera.floor + (floor - camera.floor) * panEase : floor,
+  camera.floor = clamp(camera.floor && initialized ? camera.floor + (floor - camera.floor) * panEase : floor,
     topSafe - top * camera.viewScale, bottomSafe - bottom * camera.viewScale)
   camera.impact = impact * Math.exp(-7 * step)
   return {scale, anchorY: camera.floor * height}

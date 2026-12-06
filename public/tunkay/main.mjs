@@ -12,10 +12,10 @@ import { createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreePr
 import { createOpponent } from './opponent.mjs?v=live-powers-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
-import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
+import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=portrait-steady-1'
 const $ = id => document.getElementById(id)
 const showcasePreset=new URLSearchParams(location.search).get('demostracion')==='joziel-aria'
-const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
+const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let stageThunderAt=0
 const bridgeMotion=createBridgeMotion()
@@ -574,7 +574,6 @@ document.addEventListener('pointerup',event=>{
 async function fullscreen() {
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
-    await screen.orientation?.lock?.('landscape')
   } catch { /* The layout still works when browser controls stay visible. */ }
 }
 const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3?v=clear-cues-1'
@@ -861,7 +860,7 @@ function startRound(previousWear = null) {
   $('result').hidden=true
   match.hitStop=0
   match.hitBursts=[]
-  if(match.round===1)Object.assign(camera,makeCamera())
+  if(match.round===1)Object.assign(camera,makeCamera({stablePortrait:true}))
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
   updateFighterHud()
