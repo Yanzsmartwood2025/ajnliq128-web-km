@@ -3,6 +3,8 @@ import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 
+import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_LOW,JOZIEL_HOOK_HIT,JOZIEL_HOOK_EXTENSION} from './joziel-rising-hook.mjs?v=2'
+
 const $=id=>document.getElementById(id)
 const canvas=$('arena'),ctx=canvas.getContext('2d',{alpha:false})
 const play=$('play'),mode=$('situation'),status=$('status'),hits=$('hits')
@@ -87,7 +89,7 @@ function reset(){
   camera=makeCamera()
   hits.textContent='0';hits.parentElement.hidden=true
   play.textContent=labels[mode.value]??'Ver poder'
-  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Se agacha, salta y extiende el puño en llamas.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
+  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Baja casi hasta el piso y se impulsa con el puño en llamas.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
   paint(.02)
 }
 function sound(clip){
@@ -150,9 +152,10 @@ function simulate(){
     }
   }
   if(strike==='uppercut'&&fighter.state==='melee-uppercut'){
-    const phase=fighter.y===FLOOR&&fighter.frame<.13?'Carga · rodillas flexionadas':
-      fighter.y<FLOOR&&fighter.vy<0?(fighter.frame<.21?'Despegue · sube el puño':
-        fighter.frame>.30?'Extensión · brazo arriba':''):null
+    const phase=fighter.y===FLOOR&&fighter.frame<JOZIEL_HOOK_TAKEOFF?
+      (fighter.frame<JOZIEL_HOOK_LOW?'Carga · flexiona las rodillas':'Impulso · casi al piso'):
+      fighter.y<FLOOR&&fighter.vy<0?(fighter.frame<JOZIEL_HOOK_HIT?'Despegue · sube el puño':
+        fighter.frame>JOZIEL_HOOK_EXTENSION?'Extensión · brazo arriba':''):null
     if(phase&&phase!==hookPhase){hookPhase=phase;status.textContent=phase}
   }
   if(strike&&done===null&&match.hitBursts.some(b=>b.move===strike&&!b.blocked)){

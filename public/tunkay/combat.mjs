@@ -1,4 +1,4 @@
-import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=1'
+import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=2'
 import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
 import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
 import {ariaPortalArc} from './aria-braid.mjs'
