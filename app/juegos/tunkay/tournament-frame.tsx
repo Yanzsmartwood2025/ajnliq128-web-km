@@ -6,6 +6,7 @@ import { tournamentVoice } from '@/public/tunkay/tournament-voices.mjs'
 
 const cueSet=new Set(['intro','fight','hurt','lead','win','draw','ads','return','next','end','round-win','sample'])
 const fighterSet=new Set(['aria','joziel','black','nayla','lore'])
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 const MAX_VOICE_BYTES=1_500_000
 
 export function TunkayTournamentFrame({src}:{src:string}) {
@@ -51,6 +52,26 @@ export function TunkayTournamentFrame({src}:{src:string}) {
     async function onMessage(event:MessageEvent){
       if(event.origin!==window.location.origin||event.source!==frame.current?.contentWindow)return
       if(event.data?.type==='TUNKAY_LIVE_ACCESS_REQUEST'){notify();return}
+      if(event.data?.type==='tunkay-tournament-facebook'&&event.ports[0]){
+        const port=event.ports[0]
+        const reply=(value:unknown)=>{port.postMessage(value);port.close()}
+        const {action,receipt,outcome}=event.data
+        if(!user||!liveAllowed||!(action==='reserve'||
+          (action==='outcome'&&typeof receipt==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(receipt)&&(outcome==='played'||outcome==='failed')))){
+          reply({ok:false});return
+        }
+        try{
+          const token=await user.getIdToken()
+          if(disposed||!liveAllowed){reply({ok:false});return}
+          const res=await fetch('/api/tunkay/torneo/publicidad',{
+            method:'POST',cache:'no-store',signal:AbortSignal.timeout(14300),
+            headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+            body:JSON.stringify(action==='reserve'?{action}:{action,receipt,outcome}),
+          })
+          reply(res.ok?await res.json():{ok:false})
+        }catch{reply({ok:false})}
+        return
+      }
       if(event.data?.type!=='TUNKAY_TOURNAMENT_VOICE'||!event.ports[0])return
       const port=event.ports[0], input=event.data.facts
       const reply=(message:unknown,transfer:Transferable[]=[])=>{
@@ -69,13 +90,16 @@ export function TunkayTournamentFrame({src}:{src:string}) {
       const controller=new AbortController()
       request=controller
       pendingCue=input.cue
-      const timer=window.setTimeout(()=>controller.abort(),9400)
+      const timer=window.setTimeout(()=>controller.abort(),12700)
       try{
         const idToken=await user.getIdToken()
         const facts:Record<string,string|number>={speaker:input.speaker,cue:input.cue}
         if(typeof input.voice==='string')facts.voice=input.voice
         for(const field of ['fighter','opponent'])if(fighterSet.has(input[field]))facts[field]=input[field]
         if(Number.isInteger(input.hp)&&input.hp>=0&&input.hp<=100)facts.hp=input.hp
+        if(input.cue!=='sample'&&typeof input.session==='string'&&typeof input.eventId==='string'&&uuid.test(input.session)&&uuid.test(input.eventId)){
+          facts.session=input.session;facts.eventId=input.eventId
+        }
         const res=await fetch('/api/tunkay/torneo/locucion',{
           method:'POST',signal:controller.signal,cache:'no-store',
           headers:{'Content-Type':'application/json',Authorization:'Bearer '+idToken},
@@ -89,9 +113,11 @@ export function TunkayTournamentFrame({src}:{src:string}) {
         const audio=await res.arrayBuffer()
         if(!audio.byteLength||audio.byteLength>MAX_VOICE_BYTES){reply({ok:false});return}
         const source=res.headers.get('X-Tunkay-Narration-Source')==='gemini'?'gemini':'script'
+        const reason=res.headers.get('X-Tunkay-Narration-Reason')||''
+        const memory=res.headers.get('X-Tunkay-Narration-Memory')||''
         let spoken=''
         try{spoken=decodeURIComponent(res.headers.get('X-Tunkay-Spoken-Text')||'').slice(0,180)}catch{}
-        reply({ok:true,mime,audio,source,spoken},[audio])
+        reply({ok:true,mime,audio,source,spoken,reason,memory},[audio])
       }catch{
         reply({ok:false})
       }finally{

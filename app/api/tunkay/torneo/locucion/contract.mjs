@@ -5,7 +5,8 @@ import {DEFAULT_TOURNAMENT_VOICES,tournamentVoice} from '../../../../../public/t
 export const CONCERT_ORIGIN = 'https://aria-llm.vercel.app'
 export const CONCERT_VOICES = DEFAULT_TOURNAMENT_VOICES
 const roster = Object.freeze({aria:'Aria',joziel:'Joziel',black:'Black',nayla:'Nayla',lore:'Lore'})
-const allowed = new Set(['speaker','cue','fighter','opponent','hp','voice'])
+const allowed = new Set(['speaker','cue','fighter','opponent','hp','voice','session','eventId'])
+export const isNarrationUuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v)
 const exact = (object,key) => typeof key==='string' && Object.hasOwn(object,key)
 const two = (maia,noa) => ({maia,noa})
 const fightersBody = (fighter,opponent) => fighter && opponent
@@ -21,6 +22,8 @@ const quick = {
 export function resolveSpokenCue(body){
   if(!body||typeof body!=='object'||Array.isArray(body)||!Object.keys(body).every(k=>allowed.has(k))
     ||!exact(CONCERT_VOICES,body.speaker)||typeof body.cue!=='string')return null
+  if((body.session!==undefined||body.eventId!==undefined)&&
+    (!isNarrationUuid(body.session)||!isNarrationUuid(body.eventId)||body.cue==='sample'))return null
   const voice=body.voice===undefined?CONCERT_VOICES[body.speaker]:tournamentVoice(body.voice)?.id
   if(!voice)return null
   for(const field of ['fighter','opponent'])if(body[field]!==undefined&&!exact(roster,body[field]))return null

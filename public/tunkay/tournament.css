@@ -46,3 +46,6 @@ main[data-tournament=on] #result .result-actions{display:none}
 .tournament-voice-settings button{min-height:36px;justify-self:start;padding:4px 9px;color:#f9e4ff;background:#2a2542;border:1px solid #a18ab7;border-radius:5px;font:inherit}
 .tournament-voice-settings [role=status]{min-height:1.3em}
 .tournament-caption[data-voice=unavailable]{border-color:#ffcda7}
+.tournament-ad-channel,.tournament-ad-sound{position:absolute;z-index:4;left:max(12px,env(safe-area-inset-left));padding:.45em .75em;background:#0c0b13e8;color:#fff6fa;border:1px solid #f1bad36b;border-radius:8px;font:650 clamp(13px,2.7vmin,18px)/1.2 system-ui}
+.tournament-ad-channel{top:max(12px,env(safe-area-inset-top));pointer-events:none}.tournament-ad-sound{bottom:max(14px,env(safe-area-inset-bottom));cursor:pointer}
+.tournament-ad-channel[hidden],.tournament-ad-sound[hidden]{display:none}

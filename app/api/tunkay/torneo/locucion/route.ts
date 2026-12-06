@@ -1,9 +1,12 @@
 import { adminAuth } from '@/lib/firebase-admin'
 import { resolveTournamentOperator } from '../live/operator.mjs'
 import { selectTournamentGeminiKey } from '../providers/gemini-narration.mjs'
+import { createTournamentMemory } from '../providers/tournament-memory.mjs'
 import { makeTournamentVoiceHandler } from './service.mjs'
 
 export const runtime = 'nodejs'
+
+const memory=createTournamentMemory({env:process.env.VERCEL_ENV==='preview'?{}:process.env})
 
 const operatorSettings = () => ({
   operatorEmail: (process.env.TUNKAY_LIVE_OPERATOR_EMAIL || '').trim(),
@@ -11,6 +14,7 @@ const operatorSettings = () => ({
 })
 
 export const POST = makeTournamentVoiceHandler({
+  memory,
   settings: () => {
     const deepgramKey = process.env.TUNKAY_DEEPGRAM_API_KEY?.trim()
     return {
@@ -25,6 +29,6 @@ export const POST = makeTournamentVoiceHandler({
       verifyToken: (token: string) => adminAuth.verifyIdToken(token, true),
     })
     if (!result.ok && result.status === 401) throw new Error('INVALID_FIREBASE_SESSION')
-    return result.ok
+    return result.ok?result.identity.uid:false
   },
 })

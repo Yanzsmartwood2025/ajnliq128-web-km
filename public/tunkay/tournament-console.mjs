@@ -1,3 +1,4 @@
+import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-1'
 import {DEFAULT_TOURNAMENT_VOICES,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-1'
 import {createTournamentFeed} from './tournament-feed.mjs?v=torneo-1'
 import {createTournamentDirector} from './tournament-director.mjs?v=torneo-1'
@@ -74,8 +75,24 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=''}
   }
   let publicIntro=true
+  const adSound=$('tournament-ad-sound'),adChannel=$('tournament-ad-channel')
+  let autoFacebook=false,pendingConcertAd=null
+  const queue=createConcertAdQueue({video:ad,
+    onMuted:muted=>{adSound.hidden=!muted},
+    onClip:clip=>{text(adChannel,'Facebook · '+(clip.channel==='Aria'?'Ariaoficial':'Joziel'));adChannel.hidden=false},
+    onComplete:()=>director.adEnded(activeAd??undefined),
+    onUnavailable:()=>{adChannel.hidden=true;text(title,'Volvemos enseguida');text(line,'No cargó la publicidad de Facebook. La próxima pelea sigue al terminar la pausa.')}
+  })
+  adSound.onclick=()=>queue.unmute()
+  let narrationSession
+  const voiceSourceLabel=({source,reason,memory})=>{
+    const explanation={quota:'cuota temporal de Gemini',cooldown:'Gemini en espera',timeout:'Gemini tardó',repeat:'frase repetida descartada',invalid:'respuesta no válida',provider:'Gemini no respondió',unconfigured:'Gemini no configurado',fixed:'dato del combate'}
+    const origin=source==='gemini'?'Gemini + Deepgram (frase nueva)':'Guion + Deepgram'+(Object.hasOwn(explanation,reason)?' ('+explanation[reason]+')':'')
+    return origin+(memory==='supabase'?' · memoria Supabase':memory==='local'?' · memoria temporal':'')
+  }
 
   function hidePlayer(){
+    queue.stop();adSound.hidden=true;adChannel.hidden=true;pendingConcertAd=null
     clearTimeout(adStartTimer)
     activeAd=null
     ad.onended=ad.onerror=null
@@ -101,7 +118,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     voicePending=true
     const bus=new MessageChannel()
     let finished=false
-    const timer=setTimeout(()=>complete(null),9900)
+    const timer=setTimeout(()=>complete(null),13200)
     const fail=()=>{text(voiceStatus,'No llegó audio de Deepgram. Revisa la configuración de voz.')}
     function complete(response){
       if(finished)return
@@ -127,10 +144,10 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       clip.onerror=failedPlayback
       void clip.play().then(()=>{
         if(generation!==voiceRequest)return
-        delete caption.dataset.voice
-        caption.removeAttribute('title')
+        caption.dataset.voice=response.source==='gemini'?'gemini':'script'
+        caption.title=voiceSourceLabel(response)
         if(!preview&&!caption.hidden&&response.spoken)text(captionLine,plain(response.spoken,180))
-        if(preview)text(voiceStatus,'Reproduciendo '+voiceName(who)+(response.source==='gemini'?' · Gemini + Deepgram.':' · guion preparado + Deepgram.'))
+        if(preview)text(voiceStatus,'Reproduciendo '+voiceName(who)+' · '+voiceSourceLabel(response))
       }).catch(failedPlayback)
     }
     const control=voiceControls[who]
@@ -139,6 +156,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       speaker:control.part,voice:selectedVoice(control).id,cue:facts.cue,
       fighter:fighterId(facts.fighter),opponent:fighterId(facts.opponent),
       hp:Number.isFinite(facts.hp)?Math.round(facts.hp):undefined,
+      session:preview?undefined:narrationSession,
+      eventId:(!preview&&narrationSession)?crypto.randomUUID():undefined,
     }},location.origin,[bus.port2])
   }
   narration.addEventListener('change',()=>{stopVoice();syncVoiceSettings()})
@@ -224,17 +243,38 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         else if(Number.isInteger(event.winner)&&lineup[event.winner])say(lineup[event.winner]+' se lleva la ronda.',{cue:'round-win',fighter:lineup[event.winner]})
         break
       case 'match-end':
+        if(autoFacebook&&event.adPending&&(!director.getState().settings.maxMatches||director.getState().completedMatches<director.getState().settings.maxMatches))
+          pendingConcertAd=concertAdRequest({action:'reserve'})
         say(event.winner==='draw'?'Este combate termina en empate.':
           name(lineup[event.winner],'El marcador')+(event.winner===0||event.winner===1?' gana este combate.':' cierra el combate.'),{priority:true,cue:event.winner==='draw'?'draw':'win',fighter:lineup[event.winner]})
         break
       case 'ad-start': {
         pauseFight()
         const played=mediaFor(event.url??event.adUrl??director.getState().settings.adUrl)
+        const usingConcert=autoFacebook&&!played
         activeAd=event.adId??null
-        unveil('ad',played?'Pausa publicitaria':'Volvemos enseguida',played?'El torneo continúa al regresar.':'El siguiente combate se está preparando.')
+        unveil('ad',(played||usingConcert)?'Pausa publicitaria':'Volvemos enseguida',(played||usingConcert)?'El torneo continúa al regresar.':'El siguiente combate se está preparando.')
         skip.hidden=false
-        say(played?'Hacemos una pausa publicitaria. Enseguida continúa el torneo.':'Una pausa breve. Enseguida volvemos a la arena.',
+        say((played||usingConcert)?'Hacemos una pausa publicitaria. Enseguida continúa el torneo.':'Una pausa breve. Enseguida volvemos a la arena.',
           {priority:true,cue:'ads'})
+        if(usingConcert){
+          const id=activeAd
+          const pending=pendingConcertAd??concertAdRequest({action:'reserve'})
+          pendingConcertAd=null
+          const latest=performance.now()+4500
+          const start=data=>{
+            if(activeAd!==id||director.getState().phase!=='ad')return
+            if(!data?.ok||!Array.isArray(data.clips)||!data.clips.length){text(title,'Volvemos enseguida');text(line,'No se pudieron cargar videos de Facebook. La siguiente pelea sigue al terminar la pausa.');return}
+            if(!pausedByOperator&&(voiceAudio||voicePending)&&performance.now()<latest){
+              adStartTimer=setTimeout(()=>start(data),100);return
+            }
+            stopVoice()
+            queue.pause(pausedByOperator)
+            queue.start(data.clips)
+          }
+          const delay=Math.min(1200,Math.max(0,(event.seconds??30)*1000-1400))
+          adStartTimer=setTimeout(()=>void pending.then(start),delay)
+        }
         if(played){
           const id=activeAd
           // Allow the verbal handoff before the ad audio starts.
@@ -309,7 +349,9 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     text(hint,'')
     if(objectUrl)URL.revokeObjectURL(objectUrl)
     objectUrl=liveAd&&file?URL.createObjectURL(file):''
+    autoFacebook=liveAd&&!file&&!url&&form.elements.namedItem('concertFacebookAds').checked
     voiceMode=form.elements.namedItem('voice').value
+    narrationSession=typeof crypto.randomUUID==='function'?crypto.randomUUID():undefined
     speaker=0;spokenAt=-Infinity;publicIntro=form.elements.namedItem('openingStyle').checked
     pausedByOperator=false
     text($('tournament-pause'),'Pausar')
@@ -335,8 +377,9 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     pausedByOperator=!pausedByOperator
     const control=$('tournament-pause')
     text(control,pausedByOperator?'Continuar':'Pausar')
+    queue.pause(pausedByOperator)
     if(pausedByOperator){ad.pause();stopVoice()}
-    else if(activeAd&&!ad.hidden)void ad.play().catch(()=>{})
+    else if(activeAd&&!ad.hidden&&!autoFacebook)void ad.play().catch(()=>{})
     pauseFight(pausedByOperator||director.getState().phase!=='fight')
   }
   skip.onclick=nextPhase
