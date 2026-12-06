@@ -49,3 +49,4 @@ main[data-tournament=on] #result .result-actions{display:none}
 .tournament-ad-channel,.tournament-ad-sound{position:absolute;z-index:4;left:max(12px,env(safe-area-inset-left));padding:.45em .75em;background:#0c0b13e8;color:#fff6fa;border:1px solid #f1bad36b;border-radius:8px;font:650 clamp(13px,2.7vmin,18px)/1.2 system-ui}
 .tournament-ad-channel{top:max(12px,env(safe-area-inset-top));pointer-events:none}.tournament-ad-sound{bottom:max(14px,env(safe-area-inset-bottom));cursor:pointer}
 .tournament-ad-channel[hidden],.tournament-ad-sound[hidden]{display:none}
+.tournament-mixer{display:grid;gap:.35rem;min-width:0}.tournament-mixer label{display:grid;grid-template-columns:minmax(5.5em,auto) minmax(3rem,1fr) 3.3em;align-items:center;gap:.35rem}.tournament-mixer input[type=range]{width:100%;min-width:0;accent-color:#66d9ed}.tournament-mixer output{font-variant-numeric:tabular-nums;text-align:right}

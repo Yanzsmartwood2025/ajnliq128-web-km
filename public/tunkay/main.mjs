@@ -1,5 +1,5 @@
 import {createPowerVoice} from './power-voice.mjs?v=1'
-import {mountTournament} from './tournament-console.mjs?v=fuego-live-memo-1'
+import {mountTournament} from './tournament-console.mjs?v=fuego-live-mix-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
@@ -76,9 +76,23 @@ const selectedArena=$('arena-choice')
 let match=createMatch(60), paused=true, last=0, elapsed=0
 let endIdle=0
 let opponent=createOpponent(), audio, cues={}
+let liveGameGain=1
+const gameMedia=new Map()
+const unit=n=>Math.max(0,Math.min(1,n))
+function gameLevel(media,base){
+  gameMedia.set(media,base)
+  media.volume=unit(base*liveGameGain)
+}
+const gameBase=media=>gameMedia.get(media)??0
+function applyLiveGameGain(gain){
+  liveGameGain=gain
+  for(const [media,base] of gameMedia)media.volume=unit(base*gain)
+  if(mix&&audio)mix.game.gain.setTargetAtTime(gain,audio.currentTime,.035)
+}
+
 const roundVoice=new Audio()
 roundVoice.preload='auto'
-roundVoice.volume=1
+gameLevel(roundVoice,1)
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
 let firstNoticeSide='left'
@@ -222,7 +236,7 @@ const arenaMusicFiles={
 const arenaMusic=new Audio()
 arenaMusic.preload='none'
 arenaMusic.loop=false
-arenaMusic.volume=0
+gameLevel(arenaMusic,0)
 const musicEntry=12
 let musicDuckedUntil=0
 let nextMixUpdate=0
@@ -231,7 +245,7 @@ function updateMusicMix(){
   if(elapsed<nextMixUpdate)return
   nextMixUpdate=elapsed+.065
   const target=musicSeeking?0:countdown>0?.12:elapsed<musicDuckedUntil?.24:.48
-  arenaMusic.volume+= (target-arenaMusic.volume)*.34
+  gameLevel(arenaMusic,gameBase(arenaMusic)+(target-gameBase(arenaMusic))*.34)
 }
 function duckMusic(seconds=.4){musicDuckedUntil=Math.max(musicDuckedUntil,elapsed+seconds)}
 function cueMusic(){
@@ -256,7 +270,7 @@ function syncArenaMusic(running){
   if(musicArena!==match.arena){
     musicArena=match.arena
     musicSeeking=true
-    arenaMusic.volume=0
+    gameLevel(arenaMusic,0)
     musicFromBodega=false
     musicRetry.hidden=true
     arenaMusic.src='./music/'+musicArena+'.mp3'
@@ -271,7 +285,7 @@ arenaMusic.addEventListener('error',()=>{
   if(!musicFromBodega&&musicArena&&shouldRun()){
     musicFromBodega=true
     musicSeeking=true
-    arenaMusic.volume=0
+    gameLevel(arenaMusic,0)
     arenaMusic.src=musicOrigin+arenaMusicFiles[musicArena]
     syncArenaMusic(true)
   }else if(shouldRun())musicRetry.hidden=false
@@ -293,7 +307,7 @@ function playBridgeWood(events){
   woodAt=elapsed
   woodEnd=elapsed+(landing?.55:.36)
   woodGain=landing?.11+strongest.amount*.13:.085+strongest.amount*.14
-  bridgeWood.volume=woodGain
+  gameLevel(bridgeWood,woodGain)
   bridgeWood.playbackRate=landing?.89:1.16
   try{bridgeWood.currentTime=landing?.16:.22}catch{}
   void bridgeWood.play().catch(()=>{})
@@ -301,16 +315,16 @@ function playBridgeWood(events){
 function updateBridgeWood(){
   if(!woodEnd)return
   if(elapsed>=woodEnd){stopBridgeWood();return}
-  bridgeWood.volume=woodGain*Math.min(1,(woodEnd-elapsed)/.12)
+  gameLevel(bridgeWood,woodGain*Math.min(1,(woodEnd-elapsed)/.12))
 }
 const ambienceRoot=new URL('../../ambience/',soundRoot)
 const rain=new Audio(new URL('door-i-rain.mp3',ambienceRoot))
 rain.loop=true
-rain.volume=.30
+gameLevel(rain,.30)
 const thunder=new Audio('./audio/bridge-3d/thunder.mp3')
-thunder.volume=.38
+gameLevel(thunder,.38)
 const batCall=new Audio(new URL('door-i-bat.mp3',ambienceRoot))
-batCall.volume=.24
+gameLevel(batCall,.24)
 let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
@@ -366,10 +380,13 @@ function createFightMix(context){
   limiter.threshold.value=-8
   limiter.knee.value=14
   limiter.ratio.value=5
-  voice.connect(limiter)
-  effects.connect(limiter)
+  const game=context.createGain()
+  game.gain.value=liveGameGain
+  voice.connect(game)
+  effects.connect(game)
+  game.connect(limiter)
   limiter.connect(context.destination)
-  return {voice,effects}
+  return {voice,effects,game}
 }
 function loadChargeBuffers(){
   if(!audio)return
@@ -417,7 +434,7 @@ function startCharge(index){
 function sound(name, volume=.45, index=0) {
   const clip=fighterAudio[index][name]
   if(voiceClips.has(name))duckMusic(name==='startCharge'?.6:.35)
-  clip.volume=Math.min(1,volume*(voiceClips.has(name)?1.34:1.12))
+  gameLevel(clip,Math.min(1,volume*(voiceClips.has(name)?1.34:1.12)))
   clip.currentTime=0
   void clip.play().catch(()=>{})
 }
@@ -425,7 +442,7 @@ function sound(name, volume=.45, index=0) {
 const contactOffsets={punchLight:.08,punchShort:.045,punchKungFu:.19,punchHeavyA:.40,punchHeavyB:.49,kickLight:.04,kickMedium:.14,braidWhip:.18,maleImpact:.06,spinShort:0}
 function playLocalEffect(key,index,volume,fallback=false){
   const clip=fighterAudio[index][key]
-  clip.volume=volume
+  gameLevel(clip,volume)
   try{clip.currentTime=contactOffsets[key]??0}catch{}
   void clip.play().catch(error=>{
     if(fallback&&error?.name!=='AbortError'&&shouldRun())sound('hit',.45,index)
@@ -500,7 +517,7 @@ function stopDrumstickAudio(){
     drumstickActive[i]=false
     const clip=fighterAudio[i].drumstickSpin
     clip.pause()
-    clip.volume=0
+    gameLevel(clip,0)
   }
 }
 function syncDrumstickAudio(dt){
@@ -509,14 +526,14 @@ function syncDrumstickAudio(dt){
     const active=match.result===null&&!match.ending&&match.shots.some(shot=>shot.baqueta&&shot.owner===i&&!shot.drop)
     if(active&&!drumstickActive[i]){
       drumstickActive[i]=true
-      clip.volume=.16
+      gameLevel(clip,.16)
       try{clip.currentTime=.10}catch{}
       void clip.play().catch(()=>{})
     }
     if(!active)drumstickActive[i]=false
     const target=active?.78:0
-    clip.volume=target>clip.volume?Math.min(target,clip.volume+dt*10):Math.max(target,clip.volume-dt*12)
-    if(!active&&clip.volume<=.01&&!clip.paused)clip.pause()
+    gameLevel(clip,target>gameBase(clip)?Math.min(target,gameBase(clip)+dt*10):Math.max(target,gameBase(clip)-dt*12))
+    if(!active&&gameBase(clip)<=.01&&!clip.paused)clip.pause()
   }
 }
 const punchSequence=[{light:0,heavy:0},{light:0,heavy:0}]
@@ -584,7 +601,7 @@ async function fullscreen() {
 const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3?v=clear-cues-1'
 const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
 const selectionVoice=new Audio()
-selectionVoice.volume=.95
+gameLevel(selectionVoice,.95)
 let activeAnnouncements=[]
 
 function announceSelection(fighter){
@@ -671,7 +688,7 @@ let rosterArena=null
 const menuMusic=new Audio()
 menuMusic.preload='none'
 menuMusic.loop=true
-menuMusic.volume=.32
+gameLevel(menuMusic,.32)
 let menuAudio
 function syncMenuMusic(){
   if(versusMenu.hidden||document.hidden){
@@ -692,7 +709,7 @@ function menuTick(confirm=false){
     oscillator.type='triangle'
     oscillator.frequency.setValueAtTime(confirm?510:370,now)
     oscillator.frequency.exponentialRampToValueAtTime(confirm?760:115,now+.055)
-    envelope.gain.setValueAtTime(.085,now)
+    envelope.gain.setValueAtTime(Math.max(.001,.085*liveGameGain),now)
     envelope.gain.exponentialRampToValueAtTime(.001,now+.085)
     oscillator.connect(envelope).connect(menuAudio.destination)
     oscillator.start(now)
@@ -1535,6 +1552,9 @@ syncActivity()
 
 tournament=mountTournament({
   canOperate:()=>liveAccess&&liveSelection,
+  setGameGain:applyLiveGameGain,
+  previewAudio(){primeArenaAudio();return audio},
+  audioContext:()=>audio,
   prime(){
     primeArenaAudio()
     void fullscreen()

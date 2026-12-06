@@ -27,3 +27,9 @@ export const TOURNAMENT_VOICES=Object.freeze(Object.entries(families).flatMap(([
   }))))
 const byId=new Map(TOURNAMENT_VOICES.map(voice=>[voice.id,voice]))
 export const tournamentVoice=id=>typeof id==='string'?byId.get(id)??null:null
+
+// Stage names and default performances for Fuego are independent of the concert.
+export const FUEGO_COMMENTATORS=Object.freeze({
+  maia:Object.freeze({name:'Vera',voice:'aura-2-olivia-es'}),
+  noa:Object.freeze({name:'Dante',voice:'aura-2-luciano-es'}),
+})

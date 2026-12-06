@@ -1,5 +1,6 @@
+import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-mix-1'
 import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-1'
-import {DEFAULT_TOURNAMENT_VOICES,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-1'
+import {FUEGO_COMMENTATORS,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-mix-1'
 import {createTournamentFeed} from './tournament-feed.mjs?v=torneo-1'
 import {createTournamentDirector} from './tournament-director.mjs?v=torneo-1'
 
@@ -9,7 +10,7 @@ const name=(v,fallback)=>typeof v==='string'&&v.trim()?v.trim():fallback
 const plain=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n)
 const uiNumber=(form,key)=>Number(form.elements.namedItem(key)?.value)||0
 
-export function mountTournament({prime,beginFight,pauseFight,finish,getMatchNames,getRounds,previewComment,canOperate=()=>false}){
+export function mountTournament({prime,beginFight,pauseFight,finish,getMatchNames,getRounds,previewComment,setGameGain=()=>{},previewAudio=()=>{},audioContext=()=>null,canOperate=()=>false}){
   const home=$('prepare-tournament'), start=$('confirm-tournament'), form=$('tournament-form')
   const dialog=$('tournament-options'), overlay=$('tournament-overlay'), title=$('tournament-title'), line=$('tournament-line')
   const countdown=$('tournament-countdown'), badge=$('tournament-badge'), ad=$('tournament-ad-video')
@@ -18,6 +19,38 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   const adInput=form.elements.namedItem('adFile')
   const narration=form.elements.namedItem('voice')
   narration.replaceChildren(new Option('Gemini + Deepgram','concert'),new Option('Solo subtítulos','caption'))
+  let levels=safeTournamentLevels()
+  try{levels=safeTournamentLevels(JSON.parse(localStorage.getItem('fuego-live-levels-v1')))}catch{}
+  let narrationNodes=null
+  const mixerPanels=[]
+  function refreshMixer(){
+    if(canOperate()&&director.getState().active)setGameGain(tournamentGain(levels,'game'))
+    ad.volume=Math.min(1,tournamentGain(levels,'ads'))
+    if(narrationNodes){
+      const {gain,context}=narrationNodes
+      gain.gain.setTargetAtTime(1.5*tournamentGain(levels,'voice'),context.currentTime,.025)
+    }else if(voiceAudio)voiceAudio.volume=Math.min(1,tournamentGain(levels,'voice'))
+    for(const entries of mixerPanels)for(const [channel,input,value] of entries){
+      input.value=String(levels[channel]);value.value=levels[channel]+'%'
+    }
+  }
+  function mixerPanel(host){
+    if(!host)return
+    const entries=Object.entries({master:'Volumen general',voice:'Comentaristas',game:'Juego',ads:'Publicidad'}).map(([channel,label])=>{
+      const field=document.createElement('label'),input=document.createElement('input'),value=document.createElement('output')
+      field.textContent=label+' ';input.type='range';input.min='0';input.max=String(tournamentMixLimits[channel])
+      input.value=String(levels[channel]);value.value=levels[channel]+'%'
+      field.append(input,value);host.append(field)
+      input.addEventListener('input',()=>{
+        levels=safeTournamentLevels({...levels,[channel]:Number(input.value)})
+        try{localStorage.setItem('fuego-live-levels-v1',JSON.stringify(levels))}catch{}
+        refreshMixer()
+      })
+      return [channel,input,value]
+    })
+    mixerPanels.push(entries)
+  }
+  mixerPanel($('tournament-mixer-setup'));mixerPanel($('tournament-mixer-live'))
   const voiceSettings=document.createElement('fieldset')
   voiceSettings.className='tournament-voice-settings'
   const voiceLegend=document.createElement('legend')
@@ -32,12 +65,12 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       const group=document.createElement('optgroup')
       group.label=title
       for(const voice of TOURNAMENT_VOICES.filter(row=>row.group===gender)){
-        const alias=voice.id===DEFAULT_TOURNAMENT_VOICES[part]?(index?'Noa · ':'Maia · '):''
+        const alias=voice.id===FUEGO_COMMENTATORS[part].voice?FUEGO_COMMENTATORS[part].name+' · ':''
         group.append(new Option(alias+voice.label,voice.id))
       }
       select.append(group)
     }
-    select.value=DEFAULT_TOURNAMENT_VOICES[part]
+    select.value=FUEGO_COMMENTATORS[part].voice
     label.append(select)
     const button=document.createElement('button')
     button.type='button'
@@ -50,11 +83,10 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   voiceStatus.setAttribute('role','status')
   voiceSettings.append(voiceStatus)
   narration.closest('fieldset').after(voiceSettings)
-  const selectedVoice=({part,select})=>tournamentVoice(select.value)??tournamentVoice(DEFAULT_TOURNAMENT_VOICES[part])
+  const selectedVoice=({part,select})=>tournamentVoice(select.value)??tournamentVoice(FUEGO_COMMENTATORS[part].voice)
   const voiceName=who=>{
     const control=voiceControls[who]
-    const chosen=selectedVoice(control)
-    return chosen.id===DEFAULT_TOURNAMENT_VOICES[control.part]?(who?'Noa':'Maia'):chosen.name
+    return FUEGO_COMMENTATORS[control.part].name
   }
   function syncVoiceSettings(){
     voiceSettings.hidden=narration.value!=='concert'
@@ -71,6 +103,10 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   }
   function stopClip(){
     if(voiceAudio)voiceAudio.pause()
+    if(narrationNodes){
+      for(const node of narrationNodes.nodes)node.disconnect()
+      narrationNodes=null
+    }
     voiceAudio=null
     if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=''}
   }
@@ -135,6 +171,18 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       stopClip()
       voiceObjectUrl=URL.createObjectURL(new Blob([response.audio],{type:response.mime}))
       const clip=voiceAudio=new Audio(voiceObjectUrl)
+      const context=audioContext()
+      if(context?.state==='running'){
+        try {
+          const source=context.createMediaElementSource(clip),compressor=context.createDynamicsCompressor(),gain=context.createGain(),limiter=context.createDynamicsCompressor()
+          compressor.threshold.value=-24;compressor.knee.value=18;compressor.ratio.value=3
+          limiter.threshold.value=-7;limiter.knee.value=6;limiter.ratio.value=16
+          gain.gain.value=1.5*tournamentGain(levels,'voice')
+          source.connect(compressor).connect(gain).connect(limiter).connect(context.destination)
+          narrationNodes={context,gain,nodes:[source,compressor,gain,limiter]}
+        }catch{/* Fallback to the element volume without Web Audio. */}
+      }
+      refreshMixer()
       clip.onended=()=>{if(voiceAudio===clip)stopClip()}
       const failedPlayback=()=>{
         if(voiceAudio!==clip)return
@@ -165,6 +213,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   voiceControls.forEach(({button,select},who)=>{
     button.onclick=()=>{
       if(!canOperate()||!dialog.open||narration.value!=='concert')return
+      previewAudio()
       stopVoice()
       text(voiceStatus,'Preparando una muestra de '+voiceName(who)+'…')
       concertVoice({cue:'sample'},who,{preview:true})
@@ -309,6 +358,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         clearTimeout(captionTimer);clearTimeout(commentTimer)
         hidePlayer();stopVoice()
         if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}
+        setGameGain(1)
         finish(event)
         break
     }
@@ -368,6 +418,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     dialog.close()
     prime()
     director.start(settings)
+    refreshMixer()
     if(!raf){last=0;raf=requestAnimationFrame(pulse)}
   })
   $('tournament-cancel').onclick=()=>dialog.close()
