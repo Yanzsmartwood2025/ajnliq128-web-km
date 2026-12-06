@@ -1,3 +1,4 @@
+import {drawBlueCapsule} from './blue-capsule.mjs?v=1'
 import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-glow-2'
 import {fighterSpriteScale} from './fighter-scale.mjs'
 
@@ -57,6 +58,7 @@ export function infernoEyeAnchors(actor,feet){
 export function drawBlueInferno(ctx,match,{front=false,compact=false,reducedMotion=false,deck=null}={}){
   const seq=match.powerSequence
   if(seq?.character!=='joziel'||seq?.variant!=='blue-inferno')return
+  drawBlueCapsule(ctx,match,{front,compact,reducedMotion,deck})
   const actor=match.players[seq.fighter]
   if(actor.state!=='charge'&&actor.state!=='charge-release')return
   const time=seq.time, strength=smooth((time-.27)/.51)*(1-smooth((time-2.14)/.32))

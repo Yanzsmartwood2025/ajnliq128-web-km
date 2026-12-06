@@ -75,8 +75,9 @@ export const JOZIEL_BLUE_INFERNO={
     {at:2.48,state:'ready'},
   ],
   beats:[
-    {at:.88,cue:'blue-inferno-rise',damage:7,duration:.58},
-    {at:1.43,cue:'blue-inferno-rise',damage:9,duration:.55},
+    {at:.87,cue:'blue-inferno-rain',index:0,damage:6,duration:.38},
+    {at:1.36,cue:'blue-inferno-rain',index:1,damage:6,duration:.38},
+    {at:1.83,cue:'blue-inferno-rain',index:2,damage:4,duration:.38},
     {at:2.07,cue:'blue-inferno-launch',damage:20,launch:465,push:115,duration:.83},
   ],
 }

@@ -55,10 +55,10 @@ function simulate(){
   for(const event of match.powerEvents??[]){
     if(event.kind==='power-start'){
       launched=true
-      status.textContent=variant==='charged'?'Agarre confirmado · se enciende el fuego azul':'Flama ascendente'
+      status.textContent=variant==='charged'?'Agarre confirmado · Joziel crea la cápsula azul':'Flama ascendente'
       if(variant==='charged')sound(chargeVoice)
     }
-    if(event.cue==='blue-inferno-rise')status.textContent='La llama azul se concentra y se encienden los ojos'
+    if(event.cue==='blue-inferno-rain')status.textContent='Llamarada '+((event.index??0)+1)+' de 3 · dentro de la cápsula'
     if(event.cue==='blue-inferno-launch'){
       chargeVoice.pause()
       sound(releaseVoice)
