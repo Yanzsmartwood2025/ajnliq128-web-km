@@ -1,6 +1,6 @@
 import {risingHookPose,JOZIEL_HOOK_ATLAS} from './joziel-rising-hook.mjs?v=3'
 import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact} from './receiver-impact.mjs?v=1'
-import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=4'
+import {drawBlueStrikeFire,drawBlueStrikeImpact,drawHookFlameWake} from './joziel-strike-fire.mjs?v=5'
 import {blueShotPose} from './joziel-shot-pose.mjs'
 import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joziel-shot.mjs?v=3'
 import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=9'
@@ -676,6 +676,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ? ariaBraidRoot(validFrame?track.stem:'idle',cell,side,left,top,scale) : null
   const braidDirection=side==='right'?1:-1
   if(braid&&!braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
+  if(validFrame&&hookPose?.stem===JOZIEL_HOOK_ATLAS)drawHookFlameWake(ctx,p,feetY,cell,reducedMotion)
   const composed=chargeTile??recolored
   if(!drawDigitalHitSprite(ctx,composed??img,composed?0:sx,composed?0:sy,
     composed?composed.width:w,composed?composed.height:h,left,top,bodyWidth,bodyHeight,receiver,reducedMotion)){
