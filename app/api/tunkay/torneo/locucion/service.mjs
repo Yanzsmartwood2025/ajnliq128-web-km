@@ -1,4 +1,5 @@
 import {CONCERT_ORIGIN,resolveSpokenCue} from './contract.mjs'
+import {canVaryTournamentLine,generateTournamentLine} from '../providers/gemini-narration.mjs'
 import {requestDirectDeepgram} from './deepgram-direct.mjs'
 
 const PRIVATE_HEADERS = Object.freeze({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
@@ -11,7 +12,10 @@ const RATE_LIMIT = 12
 const RATE_WINDOW = 60_000
 const TOKEN = /^Bearer ([A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})$/u
 const say = (status,error,extra={}) => Response.json({error},{status,headers:{...PRIVATE_HEADERS,...extra}})
-const audio = ({bytes,type}) => new Response(bytes.slice(0),{headers:{...PRIVATE_HEADERS,'Content-Type':type}})
+const audio = ({bytes,type,spoken,source}) => new Response(bytes.slice(0),{headers:{
+  ...PRIVATE_HEADERS,'Content-Type':type,'X-Tunkay-Narration-Source':source,
+  'X-Tunkay-Spoken-Text':encodeURIComponent(spoken),
+}})
 
 async function boundedRead(body,max) {
   if(!body)return null
@@ -37,17 +41,18 @@ async function boundedRead(body,max) {
 
 /**
  * @param {{
- *   settings:()=>{enabled:boolean,operatorUid?:string,deepgramKey?:string},
+ *   settings:()=>{enabled:boolean,operatorUid?:string,deepgramKey?:string,geminiKey?:string},
  *   authorizeOperator?:(token:string,request:Request)=>boolean|401|403|Promise<boolean|401|403>,
  *   verifyToken?:(token:string)=>Promise<{uid?:string}>,
  *   fetchAudio?:typeof fetch,
+ *   fetchGemini?:typeof fetch,
  *   now?:()=>number
  * }} options
  */
-export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined,verifyToken=undefined,fetchAudio=fetch,now=Date.now}){
+export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined,verifyToken=undefined,fetchAudio=fetch,fetchGemini=fetch,now=Date.now}){
   const clips=new Map()
   const inFlight=new Map()
-  let recent=[]
+  let recent=[],geminiAfter=0
   return async function POST(request){
     const config=settings()
     if(!config.enabled||(!config.operatorUid&&!authorizeOperator))return say(503,'La locución del concierto no está habilitada.')
@@ -66,15 +71,19 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
     if(type!=='application/json')return say(415,'Solo se acepta JSON.')
     const declaredBytes=Number(request.headers.get('content-length')||0)
     if(declaredBytes>REQUEST_MAX)return say(413,'El evento es demasiado largo.')
-    let cue
+    let cue,kind
     try{
       const data=await boundedRead(request.body,REQUEST_MAX)
       if(!data)return say(413,'El evento es demasiado largo.')
-      cue=resolveSpokenCue(JSON.parse(new TextDecoder().decode(data)))
+      const facts=JSON.parse(new TextDecoder().decode(data))
+      cue=resolveSpokenCue(facts)
+      kind=facts?.cue
     }catch{return say(400,'Evento de locución inválido.')}
     if(!cue)return say(400,'Evento de locución inválido.')
     const dedicatedKey=config.deepgramKey?.trim()
-    const key=(dedicatedKey?'direct':'concert')+'|'+cue.voice+'|'+cue.text
+    const geminiKey=dedicatedKey?config.geminiKey?.trim():''
+    const creative=Boolean(geminiKey)&&canVaryTournamentLine(kind)
+    const key=(dedicatedKey?'direct':'concert')+'|'+(creative?'gemini':'script')+'|'+cue.voice+'|'+cue.text
     const stamp=now()
     const cached=clips.get(key)
     if(cached&&stamp<cached.expires)return audio(cached)
@@ -87,7 +96,16 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
       pending=(async()=>{
         try {
           // Never send the Firebase token to Deepgram, or the key to the arIA relay.
-          const source=await (dedicatedKey?requestDirectDeepgram(dedicatedKey,cue,fetchAudio):fetchAudio(CONCERT_ORIGIN+'/api/voice/speak',{
+          let generated=null
+          if(creative&&now()>=geminiAfter){
+            // Space out Gemini calls without ever rotating to a different project on quota failures.
+            geminiAfter=now()+4000
+            const draft=await generateTournamentLine({key:geminiKey,text:cue.text,kind,fetchFn:fetchGemini})
+            generated=draft.line
+            if(draft.http===429||draft.http===402)geminiAfter=now()+120_000
+          }
+          const voiced={...cue,text:generated??cue.text}
+          const source=await (dedicatedKey?requestDirectDeepgram(dedicatedKey,voiced,fetchAudio):fetchAudio(CONCERT_ORIGIN+'/api/voice/speak',{
             method:'POST',redirect:'error',cache:'no-store',
             headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
             body:JSON.stringify(cue),signal:AbortSignal.timeout(7000)
@@ -99,7 +117,7 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
           }
           const bytes=await boundedRead(source.body,AUDIO_MAX)
           if(!bytes?.byteLength)return null
-          const clip={bytes,type,expires:now()+CACHE_AGE}
+          const clip={bytes,type,spoken:voiced.text,source:generated?'gemini':'script',expires:now()+(creative&&!generated?20_000:CACHE_AGE)}
           clips.set(key,clip)
           if(clips.size>CACHE_LIMIT)clips.delete(clips.keys().next().value)
           return clip

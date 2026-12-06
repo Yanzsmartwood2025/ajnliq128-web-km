@@ -17,3 +17,6 @@ public/sw.js
 
 # Sanitized one-build provider proof, never a source input.
 public/tunkay/api-signal-20261206.json
+
+# Sanitized, one-build verification of the composed narration.
+public/tunkay/api-duo-20261206.json

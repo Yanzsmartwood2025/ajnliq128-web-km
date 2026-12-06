@@ -199,3 +199,46 @@ test('direct configuration never serves a cached arIA clip',async()=>{
   assert.equal((await h(mk())).status,503)
   assert.deepEqual(hosts,['aria-llm.vercel.app','api.deepgram.com'])
 })
+
+test('authorized combined narration sends real model text to the dedicated Deepgram adapter, not to the relay',async()=>{
+  const written='¡Todo listo para la primera pelea de La Flama Blanca!'
+  let calls=0
+  const handler=fixtures({settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey:'voice-secret',geminiKey:'text-secret'}),
+    fetchGemini:async(url,init)=>{
+      calls++;assert.match(url,/gemini-3\.5-flash-lite:generateContent$/)
+      assert.equal(init.headers['x-goog-api-key'],'text-secret')
+      assert.ok(!JSON.stringify(init.headers).includes('voice-secret')&&!JSON.stringify(init.headers).includes(token))
+      return Response.json({candidates:[{content:{parts:[{text:written}]}}]})
+    },
+    fetchAudio:async(url,init)=>{
+      assert.equal(new URL(url).hostname,'api.deepgram.com')
+      assert.equal(init.headers.Authorization,'Token voice-secret')
+      assert.equal(JSON.parse(init.body).text,written)
+      return rendered()
+    },
+  })
+  const invalid=await handler(mk({speaker:'maia',cue:'intro',text:'user text'}))
+  assert.equal(invalid.status,400)
+  const denied=await handler(mk({speaker:'maia',cue:'intro'},''))
+  assert.equal(denied.status,401)
+  assert.equal(calls,0)
+  const r=await handler(mk({speaker:'maia',cue:'intro'}))
+  assert.equal(r.status,200);assert.equal(calls,1)
+  assert.equal(r.headers.get('X-Tunkay-Narration-Source'),'gemini')
+  assert.equal(decodeURIComponent(r.headers.get('X-Tunkay-Spoken-Text')),written)
+})
+test('Gemini quota uses written lines without trying any other key',async()=>{
+  let google=0,time=1000
+  const uttered=[]
+  const handler=fixtures({now:()=>time,settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey:'voice-secret',geminiKey:'text-secret'}),
+    fetchGemini:async()=>{google++;return new Response(null,{status:429})},
+    fetchAudio:async(_url,init)=>{uttered.push(JSON.parse(init.body).text);return rendered()},
+  })
+  const sample={speaker:'maia',cue:'sample'}
+  const other={speaker:'noa',cue:'intro'}
+  const r=await handler(mk(sample));time+=30_000
+  assert.equal((await handler(mk(other))).status,200)
+  assert.equal(r.headers.get('X-Tunkay-Narration-Source'),'script')
+  assert.deepEqual(uttered,[resolveSpokenCue(sample).text,resolveSpokenCue(other).text])
+  assert.equal(google,1)
+})

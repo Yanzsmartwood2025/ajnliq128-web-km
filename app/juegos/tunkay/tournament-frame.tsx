@@ -69,7 +69,7 @@ export function TunkayTournamentFrame({src}:{src:string}) {
       const controller=new AbortController()
       request=controller
       pendingCue=input.cue
-      const timer=window.setTimeout(()=>controller.abort(),7600)
+      const timer=window.setTimeout(()=>controller.abort(),9400)
       try{
         const idToken=await user.getIdToken()
         const facts:Record<string,string|number>={speaker:input.speaker,cue:input.cue}
@@ -88,7 +88,10 @@ export function TunkayTournamentFrame({src}:{src:string}) {
         }
         const audio=await res.arrayBuffer()
         if(!audio.byteLength||audio.byteLength>MAX_VOICE_BYTES){reply({ok:false});return}
-        reply({ok:true,mime,audio},[audio])
+        const source=res.headers.get('X-Tunkay-Narration-Source')==='gemini'?'gemini':'script'
+        let spoken=''
+        try{spoken=decodeURIComponent(res.headers.get('X-Tunkay-Spoken-Text')||'').slice(0,180)}catch{}
+        reply({ok:true,mime,audio,source,spoken},[audio])
       }catch{
         reply({ok:false})
       }finally{
