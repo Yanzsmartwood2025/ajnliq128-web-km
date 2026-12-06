@@ -30,7 +30,7 @@ export function drawBlueShotCharge(ctx,p,feet,reduced){
 export function drawBlueShotFlight(ctx,shot,reduced){
   const {age=0,direction}=shot
   const launch=clamp(age/.105)
-  const size=.62+launch*.57
+  const size=.67+launch*.70
   ctx.save();ctx.translate(shot.x,shot.y);ctx.scale(direction,1)
   ctx.globalCompositeOperation='screen'
   // A brief fan opens at release; the traveling asset then lengthens.
@@ -43,6 +43,17 @@ export function drawBlueShotFlight(ctx,shot,reduced){
     }
   }
   ctx.scale(size*(.83+launch*.29),size*(1.12-launch*.16))
+  // A translucent cobalt underside gives the white-blue folds contrast, even
+  // in a stage with a bright floor. Only the highlights are screen-blended.
+  ctx.globalCompositeOperation='source-over'
+  ctx.globalAlpha=.82
+  const volume=ctx.createRadialGradient(0,0,2,0,0,22)
+  volume.addColorStop(0,'#1669ecdc')
+  volume.addColorStop(.48,'#114ac38d')
+  volume.addColorStop(1,'#143ae800')
+  ctx.fillStyle=volume
+  ctx.fillRect(-23,-23,46,46)
+  ctx.globalCompositeOperation='screen'
   drawPlasmaOrb(ctx,{x:12,y:0,t:.45+age*2.7,angle:0,index:2},reduced?.78:1,reduced)
   ctx.restore()
 }
