@@ -10,9 +10,13 @@ const operatorSettings = () => ({
 })
 
 export const POST = makeTournamentVoiceHandler({
-  settings: () => ({
-    enabled: process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true' && Boolean(operatorSettings().operatorEmail),
-  }),
+  settings: () => {
+    const deepgramKey = process.env.TUNKAY_DEEPGRAM_API_KEY?.trim()
+    return {
+      enabled: Boolean(operatorSettings().operatorEmail) && (Boolean(deepgramKey) || process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true'),
+      deepgramKey,
+    }
+  },
   authorizeOperator: async (_token: string, request: Request) => {
     const result = await resolveTournamentOperator(request, {
       settings: operatorSettings,
