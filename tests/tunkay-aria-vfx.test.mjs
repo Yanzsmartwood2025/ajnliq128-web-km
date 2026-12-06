@@ -172,6 +172,7 @@ test('Joziel’s round electric field surrounds both fighters and ten individual
     assert.equal(blueCapsuleFrame(match),null)
     const waves=seq.recipe.beats.filter(beat=>beat.cue==='blue-inferno-rain')
     assert.equal(waves.length,10)
+    const approaches=new Set()
     for(const wave of waves){
       let previous
       for(const elapsed of [.178,.093,.0001]){
@@ -184,6 +185,13 @@ test('Joziel’s round electric field surrounds both fighters and ten individual
         assert.equal(streams.length,1)
         assert.ok(streams.every(stream=>stream.x>frame.x0&&stream.x<frame.x1&&stream.y>frame.roof&&stream.y<FLOOR))
         const central=streams.find(s=>s.primary)
+        assert.ok(Number.isFinite(central.angle))
+        if(elapsed>.17){
+          if((central.x-frame.b.x)*direction>28)approaches.add('behind')
+          if((central.x-frame.b.x)*direction< -28)approaches.add('ahead')
+          if(central.y<frame.targetFeet-frame.targetHeight)approaches.add('overhead')
+          if(central.y>frame.targetFeet-frame.targetHeight*.32)approaches.add('low')
+        }
         if(previous!==undefined)assert.ok(central.t>previous)
         previous=central.t
         const radius=((central.x-frame.center)/frame.rx)**2+((central.y-frame.cy)/frame.ry)**2
@@ -194,6 +202,11 @@ test('Joziel’s round electric field surrounds both fighters and ten individual
         assert.equal(calls.filter(c=>c[0]==='clip').length,1)
       }
     }
+    assert.deepEqual([...approaches].sort(),['ahead','behind','low','overhead'])
+    const {ctx,calls}=canvas()
+    drawBlueCapsule(ctx,match,{front:false})
+    assert.equal(calls.filter(c=>c[0]==='stroke').length,0,'no solid outline around the fog')
+    assert.ok(calls.filter(c=>c[0]==='createRadialGradient').length>10)
     seq.time=BLUE_CAPSULE_BREAK+.29
     assert.equal(blueCapsuleFrame(match),null)
   }
