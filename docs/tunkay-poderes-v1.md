@@ -92,3 +92,7 @@ y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fi
   de Joziel. La técnica de [flipbooks de Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-flipbook-baker-quick-start-guide-in-unreal-engine)
   permite pasar a texturas por cuadros si hiciera falta; en esta prueba el
   fuego se dibuja en capas ligeras y no necesita imágenes nuevas del personaje.
+
+En el probador fuerte, la cápsula se forma tras un agarre confirmado. En ella
+caen tres llamaradas en contactos separados; el estallido la rompe y expulsa
+al rival. El daño total no cambia y el poder simple no se toca.

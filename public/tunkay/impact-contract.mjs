@@ -8,7 +8,7 @@ const powerProfiles={
   'drum-kick':{limb:'foot',zone:'body',band:.69,pause:.055,move:'heavy-kick'},
   'baqueta-burst':{limb:'stick',zone:'body',band:.61,pause:.045,origin:[46,95]},
   uppercut:{limb:'fist',zone:'face',band:.76,pause:.066,move:'uppercut'},
-  'blue-inferno-rise':{limb:'energy',zone:'body',band:.54,pause:.059,groundOrigin:true},
+  'blue-inferno-rain':{limb:'energy',zone:'body',band:.54,pause:.059,groundOrigin:true},
   'blue-inferno-launch':{limb:'energy',zone:'body',band:.66,pause:.082,groundOrigin:true},
   'blue-pillar':{limb:'energy',zone:'body',band:.57,pause:.066,groundOrigin:true},
   'final-cry':{limb:'energy',zone:'body',band:.63,pause:.076},

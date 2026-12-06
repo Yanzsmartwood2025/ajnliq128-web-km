@@ -530,7 +530,8 @@ test('charged Joziel is opt-in, holds the original charge pose, and expels only 
     assert.ok(holding>=72)
     assert.ok(launched)
     assert.deepEqual(f.events.filter(e=>e.hit).map(e=>e.cue),
-      ['confirm','blue-inferno-rise','blue-inferno-rise','blue-inferno-launch'])
+      ['confirm','blue-inferno-rain','blue-inferno-rain','blue-inferno-rain','blue-inferno-launch'])
+    assert.equal(f.events.filter(e=>e.hit).reduce((sum,e)=>sum+e.damage,0),41)
     const guarded=fixture('joziel',dir,'aria',56)
     guarded.match.practiceJozielVariant='charged'
     enter(guarded,{move:dir})

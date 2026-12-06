@@ -162,3 +162,37 @@ test('charged windup has a single expanding foot-level pressure ring, disabled i
   assert.equal(measure('charged',true,.29),undefined)
   assert.equal(measure('simple',false,.29),undefined)
 })
+
+test('Joziel’s capsule surrounds both fighters and each scheduled flame volley lands inside',async()=>{
+  const {blueCapsuleFrame,blueCapsuleRain,drawBlueCapsule,BLUE_CAPSULE_BREAK}=await import('../public/tunkay/blue-capsule.mjs')
+  const {JOZIEL_BLUE_INFERNO}=await import('../public/tunkay/power-combos.mjs')
+  for(const direction of [-1,1]){
+    const seq={character:'joziel',variant:'blue-inferno',fighter:0,target:1,direction,recipe:JOZIEL_BLUE_INFERNO,time:0}
+    const match={players:[{x:575,y:FLOOR,facing:direction},{x:575+direction*56,y:FLOOR}],fighters:['joziel','aria'],powerSequence:seq}
+    assert.equal(blueCapsuleFrame(match),null)
+    const waves=seq.recipe.beats.filter(beat=>beat.cue==='blue-inferno-rain')
+    assert.equal(waves.length,3)
+    for(const wave of waves){
+      let previous
+      for(const elapsed of [.24,.13,.001]){
+        seq.time=wave.at-elapsed
+        const frame=blueCapsuleFrame(match)
+        assert.ok(frame.x0<Math.min(frame.a.x,frame.b.x)-50)
+        assert.ok(frame.x1>Math.max(frame.a.x,frame.b.x)+50)
+        assert.ok(frame.roof<FLOOR-190&&frame.ground>FLOOR)
+        const streams=blueCapsuleRain(frame)
+        assert.equal(streams.length,3)
+        assert.ok(streams.every(stream=>stream.x>frame.x0&&stream.x<frame.x1&&stream.y>frame.roof&&stream.y<FLOOR))
+        const central=streams.find(s=>s.primary)
+        if(previous)assert.ok(central.y>previous)
+        previous=central.y
+        if(elapsed<.01)assert.ok(Math.abs(central.x-frame.b.x)<1)
+        const {ctx,calls}=canvas()
+        drawBlueCapsule(ctx,match,{front:true,reducedMotion:true})
+        assert.equal(calls.filter(c=>c[0]==='clip').length,1)
+      }
+    }
+    seq.time=BLUE_CAPSULE_BREAK+.29
+    assert.equal(blueCapsuleFrame(match),null)
+  }
+})
