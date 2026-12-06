@@ -1,3 +1,4 @@
+import {drawPlasmaLightning,drawPlasmaOrb} from './blue-plasma.mjs?v=1'
 import {fighterStandingHeight} from './fighter-scale.mjs'
 import {blueFlameBand} from './impact-contract.mjs'
 
@@ -47,7 +48,6 @@ export function blueCapsuleRain(frame){
     const speed=.68+.64*t
     return [{x:mix(x0,tx,q),y:mix(y0,ty,q)+Math.sin(t*Math.PI)*bend,t,
       angle:Math.atan2((ty-y0)*speed+Math.cos(t*Math.PI)*Math.PI*bend,(tx-x0)*speed),
-      flip:seq.direction,
       primary:true,index:beat.index}]
   })
 }
@@ -82,73 +82,6 @@ function vapor(ctx,f,front,compact,reduced,pulse){
     hazePuff(ctx,x,y,r,power*weight*(front?.16:.43)*(1+pulse),i%3===0)
   }
 }
-function bolt(ctx,f,time,index,count){
-  const phase=index*TAU/count+time*.44
-  const sweep=index%2?1.24:-1.12
-  ctx.beginPath()
-  for(let i=0;i<9;i++){
-    const a=phase+sweep*i/8
-    const d=.64+Math.sin(i*2.89+index*5.3+time*3)*.12+
-      Math.sin(i*1.54-index-time)*.07-.19*Math.sin(i/8*Math.PI)
-    const x=f.center+Math.cos(a)*f.rx*d
-    const y=f.cy+Math.sin(a)*f.ry*d
-    if(i===0)ctx.moveTo(x,y)
-    else ctx.lineTo(x,y)
-    if(i===4){
-      const branch=a+sweep*.37
-      ctx.lineTo(f.center+Math.cos(branch)*f.rx*(d+.24),f.cy+Math.sin(branch)*f.ry*(d+.24))
-      ctx.moveTo(x,y)
-    }
-  }
-}
-function flameHead(ctx,s,power){
-  ctx.save()
-  ctx.translate(s.x,s.y)
-  ctx.rotate(s.angle)
-  // The contact is the nose of a compact fireball, not the midpoint of a streak.
-  ctx.scale(1,s.flip)
-  const length=36+8*s.t
-  const live=ease(s.t/.20)
-  const alpha=power*live*(.83+.17*s.t)
-  const lobe=Math.sin(s.t*10+s.index*2.7)*3
-  const glow=ctx.createRadialGradient(-10,0,2,-10,0,22)
-  glow.addColorStop(0,'#b7f3ffb0');glow.addColorStop(.42,'#388dff8c');glow.addColorStop(1,'#2861ff00')
-  ctx.globalAlpha=alpha*.86
-  ctx.fillStyle=glow;ctx.fillRect(-33,-23,46,46)
-
-  const gradient=ctx.createLinearGradient(-length,0,1,0)
-  gradient.addColorStop(0,'#2969ff00');gradient.addColorStop(.26,'#2969ff82')
-  gradient.addColorStop(.61,'#348cff');gradient.addColorStop(.88,'#75ddff')
-  gradient.addColorStop(1,'#b9f5ff')
-  ctx.globalAlpha=alpha
-  ctx.fillStyle=gradient
-  ctx.beginPath()
-  ctx.moveTo(0,0)
-  ctx.bezierCurveTo(0,-10,-11,-15,-24,-10)
-  ctx.quadraticCurveTo(-34,-10+lobe,-length,-17+lobe)
-  ctx.quadraticCurveTo(-40,-6+lobe,-27,-5)
-  ctx.quadraticCurveTo(-31,0,-length-4,1+lobe)
-  ctx.quadraticCurveTo(-35,8,-24,7)
-  ctx.quadraticCurveTo(-30,13,-length+3,16-lobe)
-  ctx.bezierCurveTo(-24,21,-3,16,0,0)
-  ctx.fill()
-  const core=ctx.createRadialGradient(-8,-1,1,-8,-1,14)
-  core.addColorStop(0,'#ffffff');core.addColorStop(.33,'#e3fcff')
-  core.addColorStop(.69,'#69dbff');core.addColorStop(1,'#47c2ff00')
-  ctx.fillStyle=core
-  ctx.beginPath();ctx.ellipse(-10,0,12,8.8,0,0,TAU);ctx.fill()
-
-  // Two hot fragments trail the flame as its curls move.
-  ctx.globalAlpha=alpha*.62
-  ctx.fillStyle='#70caff'
-  for(let i=0;i<3;i++){
-    const x=-29-(s.t*29+i*12)%29
-    const y=Math.sin(s.index*4+i*2.9+s.t*7)*(9+i*2)
-    ctx.beginPath();ctx.ellipse(x,y,2.7-i*.4,.8,0,0,TAU);ctx.fill()
-  }
-  ctx.restore()
-}
-
 export function drawBlueCapsule(ctx,match,{front=false,deck=null,compact=false,reducedMotion=false}={}){
   const f=blueCapsuleFrame(match,deck)
   if(!f)return
@@ -171,16 +104,8 @@ export function drawBlueCapsule(ctx,match,{front=false,deck=null,compact=false,r
     // The soft vapor is not clipped. Only electricity and projectiles are confined.
     globePath(ctx,f,3)
     ctx.clip()
-    const motion=reducedMotion?0:f.time
-    const count=reducedMotion?3:compact?5:7
-    for(let i=0;i<count;i++){
-      bolt(ctx,f,motion,i,count)
-      ctx.strokeStyle='#2372ff';ctx.lineWidth=4.4;ctx.globalAlpha=power*(reducedMotion?.22:.55+pulse)
-      ctx.stroke()
-      ctx.strokeStyle='#88dfff';ctx.lineWidth=1.25;ctx.globalAlpha=power*(reducedMotion?.47:.86)
-      ctx.stroke()
-    }
-    for(const s of blueCapsuleRain(f))flameHead(ctx,s,power*(reducedMotion?.68:1))
+    drawPlasmaLightning(ctx,f,reducedMotion,compact)
+    for(const s of blueCapsuleRain(f))drawPlasmaOrb(ctx,s,power*(reducedMotion?.72:1),reducedMotion)
   }
   ctx.restore()
 }
