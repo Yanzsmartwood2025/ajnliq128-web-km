@@ -1,4 +1,4 @@
-import {drawBlueCapsule} from './blue-capsule.mjs?v=1'
+import {drawBlueCapsule} from './blue-capsule.mjs?v=2'
 import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-glow-2'
 import {fighterSpriteScale} from './fighter-scale.mjs'
 
@@ -61,7 +61,7 @@ export function drawBlueInferno(ctx,match,{front=false,compact=false,reducedMoti
   drawBlueCapsule(ctx,match,{front,compact,reducedMotion,deck})
   const actor=match.players[seq.fighter]
   if(actor.state!=='charge'&&actor.state!=='charge-release')return
-  const time=seq.time, strength=smooth((time-.27)/.51)*(1-smooth((time-2.14)/.32))
+  const time=seq.time, strength=smooth((time-.27)/.51)*(1-smooth((time-2.93)/.32))
   if(strength<.02)return
   const feet=actor.y+(deck?.(actor.x)??0)
   if(!front){

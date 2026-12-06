@@ -74,9 +74,15 @@ export function buildImpactContact({
   }
 }
 
+const blueFlameBands=[.72,.50,.78,.37,.62,.82,.43,.58,.72,.52]
+export const blueFlameBand=index=>blueFlameBands[index]??.58
 export function powerImpactProfile(cue,pose,step){
   const profile=powerProfiles[cue]
   if(!profile)return null
+  if(cue==='blue-inferno-rain'){
+    const band=blueFlameBand(step)
+    return {...profile,band,zone:band>.70?'face':band<.45?'low':'body',pause:.042}
+  }
   if(cue==='aria-braid-aerial'){
     const zone=ARIA_AERIAL_LASH_ZONES[step]??'body'
     return {...profile,zone,band:ARIA_AERIAL_LASH_BANDS[zone]}

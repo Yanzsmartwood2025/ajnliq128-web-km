@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {canStartPower,createMatch,FLOOR,POWER_COST,tick,isFightFinished,WALK_EDGE,WORLD_WIDTH,deckOffset} from '../public/tunkay/combat.mjs'
+import {availableBreaker,canStartPower,createMatch,FLOOR,POWER_COST,tick,isFightFinished,WALK_EDGE,WORLD_WIDTH,deckOffset} from '../public/tunkay/combat.mjs'
 import {powerComboFor} from '../public/tunkay/power-combos.mjs'
 
 const idle={move:0}
@@ -530,7 +530,7 @@ test('charged Joziel is opt-in, holds the original charge pose, and expels only 
     assert.ok(holding>=72)
     assert.ok(launched)
     assert.deepEqual(f.events.filter(e=>e.hit).map(e=>e.cue),
-      ['confirm','blue-inferno-rain','blue-inferno-rain','blue-inferno-rain','blue-inferno-launch'])
+      ['confirm',...Array(10).fill('blue-inferno-rain'),'blue-inferno-launch'])
     assert.equal(f.events.filter(e=>e.hit).reduce((sum,e)=>sum+e.damage,0),41)
     const guarded=fixture('joziel',dir,'aria',56)
     guarded.match.practiceJozielVariant='charged'
@@ -541,4 +541,42 @@ test('charged Joziel is opt-in, holds the original charge pose, and expels only 
   }
   assert.equal(powerComboFor('joziel').presentation,undefined)
   assert.equal(powerComboFor('black',null,'charged').presentation,undefined)
+})
+
+
+test('the blue sphere’s grab can be rejected only during its telegraph, without consuming Joziel’s MAX',()=>{
+  for(const direction of [-1,1]){
+    const f=fixture('joziel',direction,'aria',56)
+    f.match.practiceJozielVariant='charged'
+    const reserve=f.b.energy
+    assert.equal(availableBreaker(f.b,f.a),null)
+    f.sample({power:true},{breaker:true})
+    assert.equal(f.b.energy,reserve)
+    for(let i=0;i<12&&!availableBreaker(f.b,f.a);i++)f.sample()
+    assert.equal(availableBreaker(f.b,f.a),'breaker')
+    f.sample({},{breaker:true})
+    assert.ok(f.match.defenseEvents.some(e=>e.type==='breaker'&&e.fighter===1))
+    assert.equal(f.b.energy,reserve-20)
+    assert.equal(f.a.energy,100)
+    for(let i=0;i<90;i++)f.sample()
+    assert.equal(f.events.filter(e=>e.hit).length,0)
+    assert.equal(f.match.powerSequence,undefined)
+    const low=fixture('joziel',direction,'aria',56)
+    low.match.practiceJozielVariant='charged'
+    enter(low,{down:true,move:direction})
+    assert.equal(low.a.energy,100)
+    assert.equal(low.b.hp,100)
+    assert.equal(low.match.powerSequence,undefined)
+    const clean=fixture('joziel',direction,'aria',56)
+    clean.match.practiceJozielVariant='charged'
+    clean.b.energy=19
+    enter(clean,{breaker:true})
+    assert.ok(clean.match.powerSequence)
+    assert.equal(clean.b.energy,19)
+    // Once caught, attempts do not interrupt the sequence or buy a rewind.
+    clean.b.energy=40
+    for(let i=0;i<95;i++)clean.sample({},{breaker:true})
+    assert.ok(clean.match.powerSequence)
+    assert.equal(clean.b.energy,40)
+  }
 })
