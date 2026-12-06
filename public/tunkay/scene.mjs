@@ -1,5 +1,6 @@
+import {risingHookCell} from './joziel-rising-hook.mjs?v=1'
 import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact} from './receiver-impact.mjs?v=1'
-import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=2'
+import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=3'
 import {blueShotPose} from './joziel-shot-pose.mjs'
 import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joziel-shot.mjs?v=3'
 import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=9'
@@ -601,7 +602,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(isTimedDirectional(p.state))clipFrame=directionalContactFrame(fighter,p.state,p.frame,p.facing)
-  if(p.state==='melee-uppercut')clipFrame=strikeContactFrame('uppercut',p.frame)
+  if(p.state==='melee-uppercut')clipFrame=fighter==='joziel'&&practiceBlueStrike==='uppercut'?
+    risingHookCell(p.frame):strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')clipFrame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='double-jump'){
     clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
