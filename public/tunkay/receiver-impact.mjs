@@ -1,21 +1,24 @@
 import {drawPlasmaOrb} from './blue-plasma.mjs?v=2'
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
-const type=fighter=>fighter==='aria'?'digital':fighter==='joziel'||fighter==='black'?'flame':null
+const type=(fighter,blue,binary)=>fighter==='aria'?'digital':fighter==='joziel'||fighter==='black'||blue?'flame':binary?'bits':null
+export const receiverFxActive=match=>Boolean(match.livePowers||match.practiceReceiverFx)
+const flameBeats=new Set(['blue-inferno-rain','blue-inferno-launch','blue-pillar','final-cry'])
 
 // Presentation only, for confirmed hits. Geometry stays with combat.
 export function receiverImpacts(match){
-  if(!match.practiceReceiverFx)return []
+  if(!receiverFxActive(match))return []
   const raw=[
-    ...(match.blueShotFx??[]).filter(e=>e.kind==='impact'&&Number.isInteger(e.target)).map(e=>({...e,anchor:e.anchor??e.x})),
-    ...(match.powerEffects??[]).filter(e=>e.cue==='blue-inferno-rain'&&e.hit&&e.contact)
-      .map(e=>({...e,...e.contact,anchor:e.x})),
-    ...(match.hitBursts??[]).filter(e=>!e.blocked&&e.contact?.kind==='hit')
+    ...(match.blueShotFx??[]).filter(e=>e.kind==='impact'&&Number.isInteger(e.target))
+      .map(e=>({...e,blueFire:e.style!=='digital'&&e.style!=='binary',anchor:e.anchor??e.x})),
+    ...(match.powerEffects??[]).filter(e=>flameBeats.has(e.cue)&&e.hit&&e.contact?.kind!=='block'&&e.contact)
+      .map(e=>({...e,...e.contact,blueFire:true,anchor:e.x})),
+    ...(match.hitBursts??[]).filter(e=>!e.blocked&&e.contact?.kind==='hit'&&(e.blueFire||match.practiceReceiverFx))
       .map(e=>({...e,...e.contact,anchor:e.x+e.direction*15})),
   ]
   const result=[]
   for(const e of raw){
-    const actor=match.players[e.target],material=type(match.fighters[e.target])
+    const actor=match.players[e.target],material=type(match.fighters[e.target],e.blueFire,e.binary||e.style==='digital')
     if(!actor||!material||!Number.isFinite(e.x)||!Number.isFinite(e.y)||e.age<0||e.age>.245)continue
     const x=actor.x+clamp(e.x-e.anchor,-19,19)
     const y=clamp(e.y,actor.y-(material==='digital'?143:122),actor.y-28)
@@ -56,7 +59,14 @@ export function drawReceiverImpact(ctx,fx,reduced){
   const {x,y,life:t,material,direction=1}=fx
   ctx.save();ctx.translate(x,y)
   const fade=(1-t)**1.3
-  if(material==='digital'){
+  if(fx.blueFire&&material==='digital'&&t<.72){
+    ctx.save()
+    ctx.globalCompositeOperation='screen';ctx.scale(.60+fade*.15,.62)
+    drawPlasmaOrb(ctx,{x:0,y:-2-t*8,t:.48+t*.4,angle:-1.44,index:9,core:t<.13},
+      (1-t/.72)**2*.78,reduced)
+    ctx.restore()
+  }
+  if(material==='digital'||material==='bits'){
     const glow=ctx.createRadialGradient(0,0,1,0,0,30)
     glow.addColorStop(0,'#ecf9ffab');glow.addColorStop(.31,'#98d9ff65');glow.addColorStop(1,'#64a4ff00')
     ctx.globalCompositeOperation='screen';ctx.fillStyle=glow;ctx.globalAlpha=fade*.74
@@ -80,8 +90,9 @@ export function drawReceiverImpact(ctx,fx,reduced){
     ctx.fillStyle=smoke;ctx.globalAlpha=fade*.65
     ctx.fillRect(-35,-51,70,81)
     ctx.globalCompositeOperation='screen'
-    ctx.scale(1.05,1.23)
-    drawPlasmaOrb(ctx,{x:3*direction,y:-6-t*15,t:.45+t*.5,angle:-Math.PI*.50,index:6},fade,reduced)
+    ctx.scale(.89+fade*.10,.87+fade*.21)
+    drawPlasmaOrb(ctx,{x:3*direction,y:-6-t*15,t:.45+t*.5,angle:-Math.PI*.50,index:6,core:t<.17},
+      fade*fade*.90,reduced)
   }
   ctx.restore()
 }
