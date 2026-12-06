@@ -1,5 +1,5 @@
-import {drawBlueCapsule} from './blue-capsule.mjs?v=5'
-import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-plasma-6'
+import {drawBlueCapsule} from './blue-capsule.mjs?v=6'
+import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-receiver-9'
 import {fighterSpriteScale} from './fighter-scale.mjs'
 
 const tau=2*Math.PI

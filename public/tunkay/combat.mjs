@@ -586,7 +586,7 @@ export function tick(match, commands, dt) {
   const guardCrossStarts=match.players.map((p,i)=>!breakerModes[i]&&commands[i].evade&&availableGuardCross(p,match.players[1-i],match.fighters[i]))
   const guardCrossProtected=new Set(match.players.filter((p,i)=>p.guardCross||guardCrossStarts[i]))
   const floorOffset = match.flatArena ? () => 0 : deckOffset
-  if(match.practiceBlueShot){
+  if(match.practiceBlueShot||match.practiceReceiverFx){
     match.blueShotFx=(match.blueShotFx??[]).filter(e=>(e.age+=dt)<.27)
   }
   match.players.forEach((p, i) => {
@@ -1118,15 +1118,16 @@ export function tick(match, commands, dt) {
     const target = match.players[1-shot.owner]
     if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
-      if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
-      if(shot.layered)match.blueShotFx.push({kind:'impact',x:shot.x,y:shot.y,impulse:shot.impulse,age:0})
-      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null })
+      if(shot.binary&&!match.practiceReceiverFx)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
+      const withReceiver=match.practiceReceiverFx&&(shot.layered||shot.binary)
+      const projectile=withReceiver||shot.layered?{shot,targetIndex:1-shot.owner,x:shot.x,y:shot.y}:null
+      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null,projectile })
       if(shot.baqueta){shot.hit=true;return true}
       return false
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, projectile, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
@@ -1177,6 +1178,10 @@ export function tick(match, commands, dt) {
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    if(dealt>0&&projectile){
+      const {shot,targetIndex,x,y}=projectile
+      match.blueShotFx.push({kind:'impact',x,y,impulse:shot.impulse,age:0,target:targetIndex,direction,anchor:target.x})
+    }
     if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+9)
     target.meleeImpact=Boolean(chainMove)
     if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact,impactBefore)

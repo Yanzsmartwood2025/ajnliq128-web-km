@@ -59,6 +59,14 @@ export function drawPlasmaOrb(ctx,s,power,reduced){
     ctx.globalAlpha=alpha
     ctx.drawImage(tex,-58,-22,73,44)
   }
+  if(s.core){
+    // A light-facing hotspot and cobalt falloff read as a rounded nucleus.
+    const core=ctx.createRadialGradient(-7,-3,.7,-4,0,15)
+    core.addColorStop(0,'#ffffff');core.addColorStop(.17,'#d1f7ff')
+    core.addColorStop(.40,'#4bd0ffc5');core.addColorStop(.72,'#285de877');core.addColorStop(1,'#274ef000')
+    ctx.globalAlpha=alpha*.83
+    ctx.fillStyle=core;ctx.fillRect(-21,-17,35,34)
+  }
   ctx.fillStyle='#73caff'
   for(let i=0;i<(reduced?3:8);i++){
     const life=(s.t*.91+i*.147)%1

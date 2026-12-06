@@ -1,4 +1,4 @@
-import {drawPlasmaLightning,drawPlasmaOrb} from './blue-plasma.mjs?v=1'
+import {drawPlasmaLightning,drawPlasmaOrb} from './blue-plasma.mjs?v=2'
 import {fighterStandingHeight} from './fighter-scale.mjs'
 import {blueFlameBand} from './impact-contract.mjs'
 
@@ -92,7 +92,7 @@ function volleyFlame(ctx,s,power,reduced,gathering){
   ctx.fillStyle=g
   ctx.fillRect(-30,-22,43,44)
   ctx.globalCompositeOperation='screen'
-  drawPlasmaOrb(ctx,{x:0,y:0,angle:0,t:gathering?.28+buildup*.40:.19+s.t*.85,index:s.index},strength,reduced)
+  drawPlasmaOrb(ctx,{x:0,y:0,angle:0,t:gathering?.28+buildup*.40:.19+s.t*.85,index:s.index,core:true},strength,reduced)
   ctx.restore()
 }
 

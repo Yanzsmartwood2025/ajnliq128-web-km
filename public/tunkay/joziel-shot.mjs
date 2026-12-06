@@ -1,5 +1,5 @@
 import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
-import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=1'
+import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 
 const clamp=t=>Math.max(0,Math.min(1,t))
 
@@ -54,7 +54,7 @@ export function drawBlueShotFlight(ctx,shot,reduced){
   ctx.fillStyle=volume
   ctx.fillRect(-23,-23,46,46)
   ctx.globalCompositeOperation='screen'
-  drawPlasmaOrb(ctx,{x:12,y:0,t:.45+age*2.7,angle:0,index:2},reduced?.78:1,reduced)
+  drawPlasmaOrb(ctx,{x:12,y:0,t:.45+age*2.7,angle:0,index:2,core:true},reduced?.78:1,reduced)
   ctx.restore()
 }
 

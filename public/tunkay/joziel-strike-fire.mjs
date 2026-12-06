@@ -1,5 +1,5 @@
 import {fighterSpriteScale} from './fighter-scale.mjs'
-import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=1'
+import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 
 // Landmarks in the existing 192px tiles. Separate atlases preserve tattoo,
 // handedness and the fist/boot silhouettes instead of drawing a new limb.
@@ -32,7 +32,7 @@ export function drawBlueStrikeFire(ctx,fighter,feet,move,cell,reduced){
   ctx.globalCompositeOperation='screen'
   ctx.scale(n,n)
   const isHit=cell===hitCell
-  drawPlasmaOrb(ctx,{x:8,y:0,t:.48+fighter.frame,angle:hook?-1.35:-.1,index:hook?12:8},alpha*(reduced?.74:.98),reduced)
+  drawPlasmaOrb(ctx,{x:8,y:0,t:.48+fighter.frame,angle:hook?-1.35:-.1,index:hook?12:8,core:hook},alpha*(reduced?.74:.98),reduced)
   if(isHit&&!reduced){
     ctx.globalAlpha=.45;ctx.strokeStyle='#4a96ff';ctx.lineWidth=2.5
     ctx.beginPath()
