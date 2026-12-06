@@ -31,17 +31,24 @@ export function blueCapsuleFrame(match,deck){
 // Alternating entrances above, in front of and behind the defender.
 const ANGLES=[-1.22,.02,-2.8,2.51,-.57,-1.72,.56,-.24,2.88,-.92]
 
-// At most one incoming flame per authored impact. Positions follow the actual
-// receiver and alternate around the globe, rather than falling as a curtain.
+const FLIGHT_TIME=.195
+const GATHER_TIME=.12
+const rainBeats=seq=>seq.recipe.beats.filter(beat=>beat.cue==='blue-inferno-rain')
+function rainOrigin(frame,beat){
+  const {seq,center,cy,rx,ry}=frame
+  const angle=ANGLES[beat.index%ANGLES.length]
+  return {x:center+Math.cos(angle)*rx*.83*seq.direction,y:cy+Math.sin(angle)*ry*.83}
+}
+
+// At most one primary flying flame per authored impact. The next one
+// visibly gathers on the rim before launch, while the current one flies.
 export function blueCapsuleRain(frame){
   if(!frame)return []
-  const {seq,time,center,cy,rx,ry,b,targetFeet,targetHeight}=frame
-  return seq.recipe.beats.filter(beat=>beat.cue==='blue-inferno-rain').flatMap(beat=>{
-    const t=(time-(beat.at-.195))/.195
+  const {seq,time,b,targetFeet,targetHeight}=frame
+  return rainBeats(seq).flatMap(beat=>{
+    const t=(time-beat.at+FLIGHT_TIME)/FLIGHT_TIME
     if(t<0||t>1)return []
-    const angle=ANGLES[beat.index%ANGLES.length]
-    const x0=center+Math.cos(angle)*rx*.83*seq.direction
-    const y0=cy+Math.sin(angle)*ry*.83
+    const {x:x0,y:y0}=rainOrigin(frame,beat)
     const tx=b.x-seq.direction*targetHeight*.145*.44
     const ty=targetFeet-targetHeight*blueFlameBand(beat.index)
     const q=t*(.68+.32*t), bend=8*(beat.index%2?1:-1)
@@ -50,6 +57,84 @@ export function blueCapsuleRain(frame){
       angle:Math.atan2((ty-y0)*speed+Math.cos(t*Math.PI)*Math.PI*bend,(tx-x0)*speed),
       primary:true,index:beat.index}]
   })
+}
+
+export function blueCapsuleGather(frame){
+  if(!frame)return null
+  const beat=rainBeats(frame.seq).find(beat=>{
+    const remaining=beat.at-frame.time-FLIGHT_TIME
+    return remaining>0&&remaining<GATHER_TIME
+  })
+  if(!beat)return null
+  const t=1-(beat.at-frame.time-FLIGHT_TIME)/GATHER_TIME
+  const {x,y}=rainOrigin(frame,beat)
+  return {x,y,t,index:beat.index,angle:Math.atan2(frame.targetFeet-frame.targetHeight*blueFlameBand(beat.index)-y,frame.b.x-x)}
+}
+
+function volleyFlame(ctx,s,power,reduced,gathering){
+  if(!s)return
+  const buildup=gathering?ease(s.t):1
+  const size=gathering?.34+buildup*.44:.88+ease(s.t)*.31
+  const strength=power*(gathering?buildup*.66:1)
+  if(strength<.02)return
+  ctx.save()
+  ctx.translate(s.x,s.y)
+  ctx.rotate(s.angle)
+  ctx.scale(size,size)
+  // Saturated blue under the luminous pattern retains the ball against the
+  // bright ripples, electricity and translucent floor reflections.
+  const g=ctx.createRadialGradient(-7,0,1,-8,0,21)
+  g.addColorStop(0,'#216debde')
+  g.addColorStop(.48,'#1f55cd9c')
+  g.addColorStop(1,'#234eff00')
+  ctx.globalCompositeOperation='source-over'
+  ctx.globalAlpha=strength*(gathering?1:.82)
+  ctx.fillStyle=g
+  ctx.fillRect(-30,-22,43,44)
+  ctx.globalCompositeOperation='screen'
+  drawPlasmaOrb(ctx,{x:0,y:0,angle:0,t:gathering?.28+buildup*.40:.19+s.t*.85,index:s.index},strength,reduced)
+  ctx.restore()
+}
+
+// One contained discharge, anchored to the authored launch contact.
+// Forks begin on its channel; the halo never lights the whole screen.
+export function blueCapsuleStrike(ctx,frame,event,reduced){
+  const {x,y}=event?.contact??{}
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(event?.age)||event.age<0||event.age>=.23)return
+  const life=event.age/.23
+  const power=(1-life)**1.5*(reduced?.68:1)
+  const ax=frame.center-frame.seq.direction*frame.rx*.38,ay=frame.roof+14
+  const route=(x0,y0,x1,y1,segments,spread,seed)=>{
+    const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy)||1
+    return Array.from({length:segments+1},(_,i)=>{
+      const t=i/segments
+      const d=i===0||i===segments?0:Math.sin(i*12.127+seed)*Math.sin(t*Math.PI)*spread
+      return [x0+dx*t-dy/len*d,y0+dy*t+dx/len*d]
+    })
+  }
+  const main=route(ax,ay,x,y,reduced?14:22,12,1.2)
+  const stroke=(points,width,color,alpha)=>{
+    ctx.strokeStyle=color
+    ctx.lineWidth=width
+    ctx.globalAlpha=power*alpha
+    ctx.beginPath();ctx.moveTo(...points[0])
+    for(let i=1;i<points.length;i++)ctx.lineTo(...points[i])
+    ctx.stroke()
+  }
+  ctx.save()
+  ctx.lineCap='round';ctx.lineJoin='round'
+  stroke(main,18,'#143bfc',.15)
+  stroke(main,6,'#3485ff',.58)
+  stroke(main,1.8,'#e4f9ff',1)
+  for(let i=0;i<(reduced?3:6);i++){
+    const [bx,by]=main[Math.round((.19+i*.10)*(main.length-1))]
+    const side=i%2?-1:1
+    const branch=route(bx,by,bx+side*(25+((i*19)%29)),by+22+(i%3)*12,8,6,i*1.61)
+    stroke(branch,2.9,'#397fff',.47)
+    stroke(branch,.72,'#aeddff',.76)
+  }
+  hazePuff(ctx,x,y,20+life*12,power*.74,true)
+  ctx.restore()
 }
 
 function globePath(ctx,f,inset=0){
@@ -104,8 +189,15 @@ export function drawBlueCapsule(ctx,match,{front=false,deck=null,compact=false,r
     // The soft vapor is not clipped. Only electricity and projectiles are confined.
     globePath(ctx,f,3)
     ctx.clip()
-    drawPlasmaLightning(ctx,f,reducedMotion,compact)
-    for(const s of blueCapsuleRain(f))drawPlasmaOrb(ctx,s,power*(reducedMotion?.72:1),reducedMotion)
+    const finalStrike=(match.powerEffects??[]).findLast(e=>e.cue==='blue-inferno-launch'&&e.hit&&e.age<.23)
+    if(finalStrike){
+      blueCapsuleStrike(ctx,f,finalStrike,reducedMotion)
+    }else{
+      drawPlasmaLightning(ctx,f,reducedMotion,compact)
+      const strength=power*(reducedMotion?.74:1)
+      if(!reducedMotion)volleyFlame(ctx,blueCapsuleGather(f),strength,false,true)
+      for(const s of blueCapsuleRain(f))volleyFlame(ctx,s,strength,reducedMotion,false)
+    }
   }
   ctx.restore()
 }

@@ -1,4 +1,4 @@
-import {drawBlueCapsule} from './blue-capsule.mjs?v=4'
+import {drawBlueCapsule} from './blue-capsule.mjs?v=5'
 import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-plasma-6'
 import {fighterSpriteScale} from './fighter-scale.mjs'
 
