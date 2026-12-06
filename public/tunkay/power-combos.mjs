@@ -63,6 +63,24 @@ const combos={
   },
 }
 
+export const JOZIEL_BLUE_INFERNO={
+  starter:'throw',entry:'close-grab',reach:58,opening:5,
+  presentation:'blue-inferno',total:2.83,
+  poses:[
+    {at:0,state:'melee-throw',frame:.145,rate:0},
+    {at:.22,state:'charge',chargePose:2},
+    {at:.43,state:'charge',chargePose:4},
+    {at:.62,state:'charge',chargePose:6},
+    {at:2.16,state:'charge-release',chargePose:6},
+    {at:2.48,state:'ready'},
+  ],
+  beats:[
+    {at:.88,cue:'blue-inferno-rise',damage:7,duration:.58},
+    {at:1.43,cue:'blue-inferno-rise',damage:9,duration:.55},
+    {at:2.07,cue:'blue-inferno-launch',damage:20,launch:465,push:115,duration:.83},
+  ],
+}
+
 export function registerPowerCombo(character,recipe){
   if(typeof character!=='string'||!recipe||!Number.isFinite(recipe.total)||recipe.total<=0||
     !Array.isArray(recipe.beats)||!recipe.beats.length||!Array.isArray(recipe.poses)||!recipe.poses.length)return false
@@ -70,7 +88,8 @@ export function registerPowerCombo(character,recipe){
   return true
 }
 
-export const powerComboFor=(character,practiceAriaVariant)=>
+export const powerComboFor=(character,practiceAriaVariant,practiceJozielVariant)=>
+  character==='joziel'&&practiceJozielVariant==='charged'?JOZIEL_BLUE_INFERNO:
   character==='aria'&&practiceAriaVariant==='charged'?ARIA_CHARGED_POWER_COMBO:
   character==='black'?combos.joziel:
   Object.hasOwn(combos,character)?combos[character]:null

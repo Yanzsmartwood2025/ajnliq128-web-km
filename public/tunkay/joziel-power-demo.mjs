@@ -1,0 +1,104 @@
+import {createMatch,tick,FLOOR,POWER_COST} from './combat.mjs'
+import {makeCamera} from './fight-camera.mjs'
+import {renderFrame,warmBattleArt} from './scene.mjs'
+import {fightCanvasResolution} from './fighter-clarity.mjs'
+
+const $=id=>document.getElementById(id)
+const canvas=$('arena'),ctx=canvas.getContext('2d',{alpha:false})
+const play=$('play'),mode=$('situation'),status=$('status'),hits=$('hits')
+const small=matchMedia('(max-width:700px)'), reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const variants=[...document.querySelectorAll('[data-variant]')]
+const chargeVoice=new Audio('./audio/charge-voice-held.mp3')
+const releaseVoice=new Audio('./audio/charge-voice-release.mp3')
+chargeVoice.volume=.65
+releaseVoice.volume=.70
+const idle={move:0}
+const step=1/120
+let variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false
+function paint(dt){
+  const size=fightCanvasResolution(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,small.matches,navigator.deviceMemory)
+  if(canvas.width!==size.width)canvas.width=size.width
+  if(canvas.height!==size.height)canvas.height=size.height
+  renderFrame(ctx,canvas.width,canvas.height,camera,match,time,dt,'off',0,small.matches,reduced.matches)
+}
+function reset(){
+  cancelAnimationFrame(request)
+  request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false
+  chargeVoice.pause()
+  releaseVoice.pause()
+  match=createMatch(99,'studio',false,1)
+  match.fighters=['joziel','aria']
+  match.practiceJozielVariant=variant
+  const [a,b]=match.players
+  a.x=mode.value==='shot'?515:575
+  b.x=mode.value==='shot'?845:631
+  a.y=b.y=FLOOR
+  a.energy=mode.value==='shot'?0:POWER_COST
+  match.costumes=[0,0]
+  camera=makeCamera()
+  hits.textContent='0';hits.parentElement.hidden=true
+  play.textContent=mode.value==='shot'?'Ver proyectil':'Ver poder'
+  status.textContent=mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':'Pulsa «Ver poder» para iniciar la prueba.'
+  paint(.02)
+}
+function sound(clip){
+  clip.currentTime=0
+  void clip.play().catch(()=>{})
+}
+function simulate(){
+  time+=step
+  match.hitBursts=(match.hitBursts??[]).filter(b=>(b.age+=step)<b.duration)
+  if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-step);return}
+  const shot=mode.value==='shot'
+  tick(match,[armed?{move:0,[shot?'fire':'power']:true}:idle,mode.value==='guard'?{move:1}:idle],step)
+  armed=false
+  for(const event of match.powerEvents??[]){
+    if(event.kind==='power-start'){
+      launched=true
+      status.textContent=variant==='charged'?'Agarre confirmado · se enciende el fuego azul':'Flama ascendente'
+      if(variant==='charged')sound(chargeVoice)
+    }
+    if(event.cue==='blue-inferno-rise')status.textContent='El fuego sube y se encienden los ojos'
+    if(event.cue==='blue-inferno-launch'){
+      chargeVoice.pause()
+      sound(releaseVoice)
+      status.textContent='Estallido final · expulsión'
+    }
+    if(event.hit){
+      hits.parentElement.hidden=false
+      hits.textContent=String(match.players[0].combo.hits)
+    }
+    if(event.kind==='power-end')done=time
+  }
+  if(shot&&time>.28&&match.shots.length===0&&done===null)done=time
+  if(!shot&&!launched&&mode.value==='guard'&&match.hitBursts.some(b=>b.blocked)&&done===null)done=time
+}
+function loop(now){
+  const dt=Math.min(.04,(now-(previous||now))/1000)
+  previous=now;acc+=dt
+  while(acc>=step){simulate();acc-=step}
+  paint(dt)
+  if(done!==null&&time>done+.95||time>6){
+    const text=mode.value==='shot'?'Proyectil lanzado sin gastar energía.':launched?'Listo. Puedes repetir el poder.':match.players[0].energy===POWER_COST?'Entrada bloqueada; Joziel conservó MAX.':'No se confirmó la entrada.'
+    status.textContent=text
+    play.textContent='Repetir'
+    request=0
+    return
+  }
+  request=requestAnimationFrame(loop)
+}
+for(const button of variants)button.onclick=()=>{
+  variant=button.dataset.variant
+  for(const candidate of variants)candidate.setAttribute('aria-pressed',String(candidate===button))
+  reset()
+}
+mode.onchange=reset
+play.onclick=()=>{
+  reset()
+  armed=true
+  play.textContent='Volver a empezar'
+  request=requestAnimationFrame(loop)
+}
+warmBattleArt('studio',['joziel','aria'])
+reset()
+addEventListener('resize',()=>paint(.02))

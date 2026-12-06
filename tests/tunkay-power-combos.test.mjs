@@ -486,3 +486,58 @@ test('charged Aria grip can be covered from standing or crouching without damage
     }
   }
 })
+
+test('each fighter can launch a free standard projectile at zero energy without stacking shots',()=>{
+  for(const character of ['joziel','black','aria','nayla','lore']){
+    const f=fixture(character,1,'aria',440)
+    f.a.energy=0
+    let launched=false
+    for(let i=0;i<90;i++){
+      f.sample({fire:i===0})
+      const shots=f.match.shots.filter(s=>s.owner===0)
+      assert.ok(shots.length<=1)
+      if(shots.length){
+        launched=true
+        if(['joziel','black'].includes(character))assert.ok(shots[0].blueFire)
+      }
+    }
+    assert.ok(launched,character)
+    assert.equal(f.a.energy,0)
+  }
+  const eye=fixture('nayla',1,'aria',180)
+  eye.a.energy=0
+  eye.sample({charge:true,fire:true})
+  assert.notEqual(eye.a.state,'eye-flash','the stun is not a free projectile')
+  assert.equal(eye.match.shots.length,0)
+  const max=fixture('joziel',1,'aria',440)
+  max.sample({fire:true})
+  assert.equal(max.a.energy,100,'free projectiles also preserve MAX')
+})
+
+test('charged Joziel is opt-in, holds the original charge pose, and expels only after confirmed blue fire',()=>{
+  for(const dir of [-1,1]){
+    const f=fixture('joziel',dir,'aria',56)
+    f.match.practiceJozielVariant='charged'
+    enter(f)
+    assert.equal(f.match.powerSequence.variant,'blue-inferno')
+    assert.equal(f.a.energy,0)
+    let holding=0,launched=false
+    for(let i=0;i<350&&f.match.powerSequence;i++){
+      f.sample()
+      if(f.a.state==='charge'&&f.a.chargePose===6&&f.a.y===FLOOR)holding++
+      if(f.b.vy<0)launched=true
+    }
+    assert.ok(holding>=72)
+    assert.ok(launched)
+    assert.deepEqual(f.events.filter(e=>e.hit).map(e=>e.cue),
+      ['confirm','blue-inferno-rise','blue-inferno-rise','blue-inferno-launch'])
+    const guarded=fixture('joziel',dir,'aria',56)
+    guarded.match.practiceJozielVariant='charged'
+    enter(guarded,{move:dir})
+    assert.equal(guarded.a.energy,100)
+    assert.equal(guarded.b.hp,100)
+    assert.equal(guarded.match.powerSequence,undefined)
+  }
+  assert.equal(powerComboFor('joziel').presentation,undefined)
+  assert.equal(powerComboFor('black',null,'charged').presentation,undefined)
+})

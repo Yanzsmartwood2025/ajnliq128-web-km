@@ -72,3 +72,23 @@ y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fi
   sin golpe automático. Si no hay sitio o falta energía no gasta nada.
   La rodada normal fuera del bloqueo sigue siendo gratis.
 - Estas reglas aplican a controles manuales y CPU, en vertical y horizontal.
+
+## Joziel: proyectil azul y prueba del poder fuerte
+
+- El lanzamiento normal de todos los luchadores es gratis con respecto al
+  medidor de MAX, incluso con barra vacía. Solo puede haber uno activo por
+  luchador y se conserva una pausa de lanzamiento. La baqueta tiene que volver.
+  El destello que aturde de Nayla no es un proyectil y conserva su propio costo.
+- En PC vs. PC el medidor sube poco a poco mientras corre el combate, además
+  de los golpes y bloqueos. Al llegar a MAX, la PC busca acercarse y aprovechar
+  una apertura real. Los poderes, bloqueos y esquivas conservan sus reglas.
+- El poder simple de Joziel no se modifica. El fuerte queda en un probador:
+  contacto al agarrar, pausa con la postura original, llamas desde varias
+  posiciones del suelo, luz en los iris originales y una expulsión final. La
+  llama ambiente no causa daño; solo cuentan los contactos que confirma el motor.
+- Referencias: [guía oficial de Dhalsim](https://www.youtube.com/watch?v=eiK61LHLLm8)
+  para una silueta de fuego que se lee al avanzar; [Capcom sobre Akuma](https://blog.playstation.com/2024/04/29/akuma-rages-into-street-fighter-6-on-may-22/)
+  para una acumulación que culmina en una ignición. El azul y las poses son
+  de Joziel. La técnica de [flipbooks de Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-flipbook-baker-quick-start-guide-in-unreal-engine)
+  permite pasar a texturas por cuadros si hiciera falta; en esta prueba el
+  fuego se dibuja en capas ligeras y no necesita imágenes nuevas del personaje.

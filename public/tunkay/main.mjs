@@ -8,8 +8,8 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
-import { createMatch, nextRound, isFightFinished, matchChampion, tick, PROJECTILE_COST, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
-import { createOpponent } from './opponent.mjs?v=max-capsules-1'
+import { createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
+import { createOpponent } from './opponent.mjs?v=blue-flame-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
@@ -1318,9 +1318,9 @@ function loop(now){
   if(powerButton.dataset.ready!==readyPower)powerButton.dataset.ready=readyPower
   const powerHint=readyPower==='yes'?'Poder listo':readyPower==='energy'?'Poder: acércate a un rival de pie':'Poder: requiere MAX, cinco cápsulas llenas'
   if(powerButton.getAttribute('aria-label')!==powerHint)powerButton.setAttribute('aria-label',powerHint)
-  const projectileReady=match.players[0].energy>=PROJECTILE_COST
+  const projectileReady=hasFreeProjectile(match.players[0],match.shots,0)
   const fireLabel=match.fighters?.[0]==='nayla'?'Lanzar baqueta':'Lanzar proyectil'
-  const readiness=projectileReady?fireLabel:fireLabel+': mantén Recargar para recuperar energía'
+  const readiness=projectileReady?fireLabel:fireLabel+': espera a que termine el lanzamiento'
   if(fireButton.getAttribute('aria-label')!==readiness)fireButton.setAttribute('aria-label',readiness)
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
