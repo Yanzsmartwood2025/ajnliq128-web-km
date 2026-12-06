@@ -4,6 +4,6 @@ export default async function JozielPowerPage({ searchParams }: { searchParams: 
   const query = await searchParams
   const modo = typeof query.modo === "string" && ["proyectil", "impulso", "gancho", "patada", "recepcion"].includes(query.modo) ? query.modo : ""
   const lado = modo === "gancho" && query.lado === "derecha" ? "&lado=derecha" : ""
-  return <iframe title="Joziel: prueba de fuego azul" src={`/tunkay/joziel-power-demo.html?v=13${modo ? `&modo=${modo}` : ""}${lado}`}
+  return <iframe title="Joziel: prueba de fuego azul" src={`/tunkay/joziel-power-demo.html?v=joziel-voz-1${modo ? `&modo=${modo}` : ""}${lado}`}
     className="fixed inset-0 h-[100dvh] w-full border-0 bg-black" />
 }
