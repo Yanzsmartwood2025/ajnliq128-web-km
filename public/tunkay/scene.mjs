@@ -1,7 +1,7 @@
-import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=2'
+import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=3'
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=blue-flame-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=joziel-glow-2'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -553,6 +553,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
   const aura=whiteCharge&&p.state==='aria-power-windup'?Math.min(.96,p.frame*3.4):p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
+  const chargeStrength=blueInferno?Math.min(1,aura*1.32):aura
+  const chargeTime=blueInferno&&reducedMotion?0:p.frame
   if(fighter==='lore'){
     ctx.fillStyle='rgba(0,0,0,.35)'
     ctx.beginPath()
@@ -599,7 +601,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   ctx.beginPath()
   ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
   ctx.fill()
-  if(aura>0&&!isAria&&!blueInferno)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
+  if(chargeStrength>0&&!isAria)drawFighterCharge(ctx,p.x,feetY,chargeTime,chargeStrength,false,compact)
   if (p.state==='double-jump' && p.frame<.33) {
     const t=p.frame/.33
     const kickY=feetY+(.5*1350*p.frame-DOUBLE_JUMP_IMPULSE)*-p.frame
@@ -671,7 +673,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
       drawBinaryOrb(ctx,p.x+(extended?ARIA_SHOT_REACH:14)*p.facing,
         feetY-(extended?ARIA_SHOT_HEIGHT:91),p.frame,Math.min(1,.26+p.frame/ARIA_SHOT_WINDUP))
     }
-  }else if(aura>0&&!blueInferno)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
+  }else if(chargeStrength>0)drawFighterCharge(ctx,p.x,feetY,chargeTime,chargeStrength,true,compact)
   if (p.state.startsWith('hurt') && p.frame<.14 && !p.meleeImpact) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65

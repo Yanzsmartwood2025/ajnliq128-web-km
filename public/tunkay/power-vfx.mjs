@@ -95,10 +95,10 @@ function tongues(ctx,t,pal,height,a,count,width=.36){
 function joziel(ctx,fx,t,pal,budget){
   const pillar=fx.cue==='blue-pillar'||fx.cue==='final-cry'||fx.cue.startsWith('blue-inferno-')
   const radius=pillar?39:26
-  const peak=envelope(t,.08),swell=ease(t)
+  const peak=envelope(t,.08)*(fx.visualStrength??1),swell=ease(t)
   steam(ctx,t,radius*1.28,4)
   if(pillar){
-    const height=(fx.cue==='final-cry'?88:71)*(1+t*.19)
+    const height=(fx.cue==='final-cry'?88:71)*(1+t*.19)*(fx.heightScale??1)
     sphere(ctx,0,-height*.39,radius,pal,peak*.61)
     sphere(ctx,0,2,27,pal,peak*.51)
     ctx.globalAlpha=peak*.43
@@ -127,6 +127,18 @@ function joziel(ctx,fx,t,pal,budget){
     stroke(ctx,pal.core,2.6,peak*.87,c=>{c.moveTo(-12,9);c.lineTo(2,-5);c.lineTo(11,-8);c.lineTo(16,-17)})
     embers(ctx,t,pal,budget+2,44,true)
   }
+}
+// Reuse the luminous pillar that's already used on real blue-fire impacts.
+// This version is a visual charge accent, not an impact event.
+export function drawJozielChargeFlame(ctx,x,feet,time,strength,compact,reducedMotion){
+  if(strength<.02)return
+  const phase=reducedMotion?.19:.19+Math.sin(time*15)*.041
+  ctx.save()
+  ctx.translate(x,feet-2)
+  ctx.globalCompositeOperation='screen'
+  joziel(ctx,{cue:'blue-pillar',visualStrength:strength,heightScale:1.09},phase,PALETTE.joziel,
+    reducedMotion?2:compact?4:6)
+  ctx.restore()
 }
 function arrivingBaqueta(ctx,fx,pal,index){
   // Trace the just-confirmed arrival from its actual source, not a new shot.
