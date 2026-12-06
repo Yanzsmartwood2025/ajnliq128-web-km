@@ -1,3 +1,4 @@
+import {DEFAULT_TOURNAMENT_VOICES,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-1'
 import {createTournamentFeed} from './tournament-feed.mjs?v=torneo-1'
 import {createTournamentDirector} from './tournament-director.mjs?v=torneo-1'
 
@@ -7,19 +8,66 @@ const name=(v,fallback)=>typeof v==='string'&&v.trim()?v.trim():fallback
 const plain=(v,n)=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n)
 const uiNumber=(form,key)=>Number(form.elements.namedItem(key)?.value)||0
 
-export function mountTournament({prime,beginFight,pauseFight,finish,getMatchNames,getRounds,previewComment}){
+export function mountTournament({prime,beginFight,pauseFight,finish,getMatchNames,getRounds,previewComment,canOperate=()=>false}){
   const home=$('prepare-tournament'), start=$('confirm-tournament'), form=$('tournament-form')
   const dialog=$('tournament-options'), overlay=$('tournament-overlay'), title=$('tournament-title'), line=$('tournament-line')
   const countdown=$('tournament-countdown'), badge=$('tournament-badge'), ad=$('tournament-ad-video')
   const controls=$('tournament-operator'), skip=$('tournament-skip'), comment=$('tournament-comment-display')
   const caption=$('tournament-caption'), captionSpeaker=$('tournament-speaker'), captionLine=$('tournament-caption-line')
   const adInput=form.elements.namedItem('adFile')
+  const narration=form.elements.namedItem('voice')
+  narration.replaceChildren(new Option('Deepgram · voces de arIA','concert'),new Option('Solo subtítulos','caption'))
+  const voiceSettings=document.createElement('fieldset')
+  voiceSettings.className='tournament-voice-settings'
+  const voiceLegend=document.createElement('legend')
+  voiceLegend.textContent='Comentaristas del Modo Live'
+  voiceSettings.append(voiceLegend)
+  const voiceControls=['maia','noa'].map((part,index)=>{
+    const label=document.createElement('label')
+    label.textContent='Voz '+(index+1)
+    const select=document.createElement('select')
+    select.name=part+'Voice'
+    for(const [gender,title] of [['female','Voces femeninas'],['male','Voces masculinas']]){
+      const group=document.createElement('optgroup')
+      group.label=title
+      for(const voice of TOURNAMENT_VOICES.filter(row=>row.group===gender)){
+        const alias=voice.id===DEFAULT_TOURNAMENT_VOICES[part]?(index?'Noa · ':'Maia · '):''
+        group.append(new Option(alias+voice.label,voice.id))
+      }
+      select.append(group)
+    }
+    select.value=DEFAULT_TOURNAMENT_VOICES[part]
+    label.append(select)
+    const button=document.createElement('button')
+    button.type='button'
+    button.textContent='Probar voz '+(index+1)
+    label.append(button)
+    voiceSettings.append(label)
+    return {part,select,button}
+  })
+  const voiceStatus=document.createElement('p')
+  voiceStatus.setAttribute('role','status')
+  voiceSettings.append(voiceStatus)
+  narration.closest('fieldset').after(voiceSettings)
+  const selectedVoice=({part,select})=>tournamentVoice(select.value)??tournamentVoice(DEFAULT_TOURNAMENT_VOICES[part])
+  const voiceName=who=>{
+    const control=voiceControls[who]
+    const chosen=selectedVoice(control)
+    return chosen.id===DEFAULT_TOURNAMENT_VOICES[control.part]?(who?'Noa':'Maia'):chosen.name
+  }
+  function syncVoiceSettings(){
+    voiceSettings.hidden=narration.value!=='concert'
+    text(voiceStatus,'Escucha una muestra antes de empezar. Si Deepgram no responde, el torneo sigue con subtítulos.')
+  }
   const feed=createTournamentFeed()
   const commentForm=$('tournament-comment-form')
-  let raf=0,last=0,objectUrl='',activeAd=null,voiceMode='local',speaker=0,spokenAt=-Infinity,captionTimer,commentTimer
+  let raf=0,last=0,objectUrl='',activeAd=null,voiceMode='concert',speaker=0,spokenAt=-Infinity,captionTimer,commentTimer
   let lineup=['Joziel','Aria'], clockPhase='',selected=false,pausedByOperator=false
-  let voiceRequest=0, voiceAudio=null, voiceObjectUrl='', adStartTimer, favorite
-  const fighterId=value=>plain(value,20).toLowerCase()
+  let voiceRequest=0, voicePending=false, voiceAudio=null, voiceObjectUrl='', adStartTimer, favorite
+  const fighterId=value=>{
+    const id=plain(value,20).toLowerCase()
+    return ['aria','joziel','black','nayla','lore'].includes(id)?id:undefined
+  }
   function stopClip(){
     if(voiceAudio)voiceAudio.pause()
     voiceAudio=null
@@ -35,8 +83,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     if(ad.hasAttribute('src')){ad.removeAttribute('src');ad.load()}
   }
   function stopVoice(){
-    globalThis.speechSynthesis?.cancel()
     voiceRequest++
+    voicePending=false
     stopClip()
   }
   function unveil(kind,label,description){
@@ -47,59 +95,76 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     overlay.hidden=false
     clockPhase=kind
   }
-  function localVoice(message,who){
-    if(!globalThis.speechSynthesis||typeof SpeechSynthesisUtterance!=='function')return
-    const api=globalThis.speechSynthesis
-    const list=api.getVoices().filter(v=>/^es([_-]|$)/i.test(v.lang))
-    const preferred=[...list].sort((a,b)=>Number(b.localService)-Number(a.localService))
-    const audio=new SpeechSynthesisUtterance(message)
-    audio.lang=preferred[0]?.lang??'es-EC'
-    if(preferred.length)audio.voice=preferred[who%preferred.length]
-    audio.rate=who?.99:.90;audio.pitch=who?1.15:.92
-    api.speak(audio)
-  }
-  function concertVoice(facts,message,who){
-    if(window.parent===window||!facts.cue||facts.cue==='hurt'&&!(facts.hp>0&&facts.hp<=35)){localVoice(message,who);return}
+  function concertVoice(facts,who,{preview=false}={}){
+    if(!canOperate()||window.parent===window||!facts.cue)return
     const generation=++voiceRequest
+    voicePending=true
     const bus=new MessageChannel()
-    const timer=setTimeout(()=>complete(null),4900)
+    let finished=false
+    const timer=setTimeout(()=>complete(null),8200)
+    const fail=()=>{text(voiceStatus,'No llegó audio de Deepgram. Revisa la conexión con arIA.')}
     function complete(response){
+      if(finished)return
+      finished=true
       clearTimeout(timer);bus.port1.close()
-      if(generation!==voiceRequest||!director.getState().active||pausedByOperator)return
-      if(!response?.ok||!(response.audio instanceof ArrayBuffer)||typeof response.mime!=='string'){
-        localVoice(message,who);return
+      if(generation!==voiceRequest)return
+      voicePending=false
+      if(!canOperate()||(preview?!dialog.open:!director.getState().active||pausedByOperator))return
+      if(!response?.ok||!(response.audio instanceof ArrayBuffer)||response.audio.byteLength===0||typeof response.mime!=='string'){
+        if(preview)fail()
+        else {caption.dataset.voice='unavailable';caption.title='Deepgram no disponible · mostrando subtítulos'}
+        return
       }
       stopClip()
       voiceObjectUrl=URL.createObjectURL(new Blob([response.audio],{type:response.mime}))
       const clip=voiceAudio=new Audio(voiceObjectUrl)
       clip.onended=()=>{if(voiceAudio===clip)stopClip()}
-      void clip.play().catch(()=>{
+      const failedPlayback=()=>{
         if(voiceAudio!==clip)return
         stopClip()
-        if(generation===voiceRequest)localVoice(message,who)
-      })
+        if(generation===voiceRequest&&preview)text(voiceStatus,'Llegó audio de Deepgram, pero este navegador no lo pudo reproducir.')
+      }
+      clip.onerror=failedPlayback
+      void clip.play().then(()=>{
+        if(generation!==voiceRequest)return
+        delete caption.dataset.voice
+        caption.removeAttribute('title')
+        if(preview)text(voiceStatus,'Reproduciendo '+voiceName(who)+' · Deepgram.')
+      }).catch(failedPlayback)
     }
+    const control=voiceControls[who]
     bus.port1.onmessage=event=>complete(event.data)
     window.parent.postMessage({type:'TUNKAY_TOURNAMENT_VOICE',facts:{
-      speaker:who?'noa':'maia',cue:facts.cue,
+      speaker:control.part,voice:selectedVoice(control).id,cue:facts.cue,
       fighter:fighterId(facts.fighter),opponent:fighterId(facts.opponent),
       hp:Number.isFinite(facts.hp)?Math.round(facts.hp):undefined,
     }},location.origin,[bus.port2])
   }
+  narration.addEventListener('change',()=>{stopVoice();syncVoiceSettings()})
+  dialog.addEventListener('close',()=>{if(!director.getState().active)stopVoice()})
+  voiceControls.forEach(({button,select},who)=>{
+    button.onclick=()=>{
+      if(!canOperate()||!dialog.open||narration.value!=='concert')return
+      stopVoice()
+      text(voiceStatus,'Solicitando muestra de '+voiceName(who)+' a Deepgram…')
+      concertVoice({cue:'sample'},who,{preview:true})
+    }
+    select.addEventListener('change',()=>{stopVoice();syncVoiceSettings()})
+  })
+  syncVoiceSettings()
   function say(message,{priority=false,quiet=false,...facts}={}){
-    if(!message)return
+    if(!message||!canOperate())return
     const time=performance.now()
     if(!priority&&time-spokenAt<6900)return
-    if(!priority&&(voiceAudio||globalThis.speechSynthesis?.speaking))return
+    if(!priority&&(voiceAudio||voicePending))return
     if(priority)stopVoice()
     const who=speaker++%2
     spokenAt=time
     clearTimeout(captionTimer)
-    text(captionSpeaker,who?'Noa':'Maia');text(captionLine,message)
+    text(captionSpeaker,voiceName(who));text(captionLine,message)
     caption.hidden=false
     captionTimer=setTimeout(()=>{caption.hidden=true},Math.max(4300,message.length*52))
-    if(!quiet&&voiceMode==='local')localVoice(message,who)
-    if(!quiet&&voiceMode==='concert')concertVoice(facts,message,who)
+    if(!quiet&&voiceMode==='concert')concertVoice(facts,who)
   }
   function mediaFor(url){
     if(typeof url!=='string'||!url)return ''
@@ -146,7 +211,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       }
       case 'damage': {
         const subject=typeof event.fighter==='number'?lineup[event.fighter]:event.name??event.fighter
-        if(typeof subject==='string')say(subject+' acaba de recibir un golpe fuerte. Veamos cómo se recupera.',{cue:'hurt',fighter:subject,hp:event.hp?.[event.fighter]})
+        const hp=event.hp?.[event.fighter]
+        if(typeof subject==='string'&&hp>0&&hp<=35)say(subject+' está en peligro. Le queda poca vida.',{cue:'hurt',fighter:subject,hp})
         break
       }
       case 'favorite':
@@ -154,7 +220,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         break
       case 'round-end':
         if(event.winner==='draw')say('Ronda en empate.',{cue:'draw'})
-        else if(Number.isInteger(event.winner))say(lineup[event.winner]+' se lleva la ronda.')
+        else if(Number.isInteger(event.winner)&&lineup[event.winner])say(lineup[event.winner]+' se lleva la ronda.',{cue:'round-win',fighter:lineup[event.winner]})
         break
       case 'match-end':
         say(event.winner==='draw'?'Este combate termina en empate.':
@@ -218,7 +284,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     if(state.active)raf=requestAnimationFrame(pulse)
   }
   function menu(){
-    if(!selected)return
+    if(!selected||!canOperate())return
+    syncVoiceSettings()
     lineup=getMatchNames()
     text($('tournament-matchup'),lineup.join(' vs. '))
     form.elements.namedItem('rounds').value=String(getRounds())
@@ -226,7 +293,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   }
   form.addEventListener('submit',event=>{
     event.preventDefault()
-    if(!selected||director.getState().active)return
+    if(!selected||!canOperate()||director.getState().active)return
     const mode=form.elements.namedItem('adMode').value
     const file=adInput.files?.[0]
     const url=plain(form.elements.namedItem('adUrl').value,1024)
@@ -254,6 +321,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       adSeconds:uiNumber(form,'adSeconds'),adUrl:liveAd?objectUrl||mediaFor(url):'',
       transitionSeconds:4,maxMatches:uiNumber(form,'matches'),
     }
+    stopVoice()
     dialog.close()
     prime()
     director.start(settings)
@@ -273,7 +341,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   skip.onclick=nextPhase
   start.onclick=menu
   function presentComment(displayName,message){
-    if(!director.getState().active)return false
+    if(!director.getState().active||!canOperate())return false
     const entry=feed.push({source:'manual',author:displayName,text:message})
     if(!entry)return false
     text(comment,entry.author+': '+entry.text)

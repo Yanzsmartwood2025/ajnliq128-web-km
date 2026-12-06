@@ -1,5 +1,5 @@
 import {createPowerVoice} from './power-voice.mjs?v=1'
-import {mountTournament} from './tournament-console.mjs?v=torneo-1'
+import {mountTournament} from './tournament-console.mjs?v=fuego-live-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
@@ -17,6 +17,7 @@ import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=portrait-steady-1'
 const $ = id => document.getElementById(id)
 let tournament=null
+let liveAccess=false, liveSelection=false
 const showcasePreset=new URLSearchParams(location.search).get('demostracion')==='joziel-aria'
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -80,7 +81,7 @@ roundVoice.preload='auto'
 roundVoice.volume=1
 let pad=null, padIndex=null, padHeld={}, gamepadCommand=null
 let liveOpponent=createOpponent()
-let liveRematch=0, firstNoticeSide='left'
+let firstNoticeSide='left'
 let frozenPadInput=null
 const controlMode=$('control-mode')
 if (depthChoice.dataset.value==='classic') depthChoice.value='classic'
@@ -114,10 +115,7 @@ function syncRoundChoice(){
 syncRoundChoice()
 let regularDuration=60, cpuDuration=60
 const inExhibition=()=>match.exhibition&&$('intro').hidden&&$('versus-menu').hidden
-const bothCpu=()=>inExhibition()||controlMode.value==='live'
-// The separate live broadcast option keeps its opt-in repeat; a roster PC vs. PC
-// set stops at the result even when the underlying live control is also selected.
-const autoRepeatLive=()=>!match.exhibition&&controlMode.value==='live'&&!tournament?.active()
+const bothCpu=()=>inExhibition()
 function syncDurationChoice(exhibition=inExhibition()){
   durationChoice.value=String(exhibition?cpuDuration:regularDuration)
   for(const button of durationChoice.querySelectorAll('button[data-value]')){
@@ -163,7 +161,7 @@ function updateControlDisplay(){
   const status=mode==='gamepad'
     ? pad?'Mando conectado · A/✕ saltar · X/□ puño · L1 puño fuerte · R1 patada · R2 patada fuerte · X/□ + R1 esquiva · L1 + R2 Breaker · Y/△ recargar · B/○ rayo · Start/Options pausa'
       :'Conecta el mando y pulsa un botón. Los controles táctiles siguen disponibles.'
-    : mode==='cpu'?'Exhibición: ambos luchadores son IA. Empate si la vida queda igual al agotarse el tiempo.':mode==='live'?'La IA controla a ambos luchadores elegidos.':''
+    : mode==='cpu'?'Exhibición: ambos luchadores son IA. Empate si la vida queda igual al agotarse el tiempo.':''
   if($('pad-status').textContent!==status)$('pad-status').textContent=status
   $('rumble-setting').hidden=mode!=='gamepad'
 }
@@ -748,9 +746,13 @@ const selectingArena=()=>versusMenu.dataset.step==='arena'
 function refreshArenaSelection(){
   const ready=selectingArena()&&Boolean(rosterArena)
   for(const button of arenaCards)button.setAttribute('aria-pressed',String(button.dataset.matchArena===rosterArena))
-  $('confirm-versus').disabled=!ready
-  $('confirm-exhibition').disabled=!ready
-  tournament.setAvailable(ready)
+  const inLive=liveAccess&&liveSelection
+  $('confirm-versus').hidden=inLive
+  $('confirm-versus').disabled=!ready||inLive
+  $('confirm-exhibition').hidden=inLive
+  $('confirm-exhibition').disabled=!ready||inLive
+  $('confirm-tournament').hidden=!inLive
+  tournament.setAvailable(ready&&inLive)
   versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[rosterArena??selectedArena.value]+'")')
 }
 function showVersus(preview=null){
@@ -760,7 +762,8 @@ function showVersus(preview=null){
   if(ariaRosterFace.getAttribute('src')!==ariaFace)ariaRosterFace.src=ariaFace
   const rival=arenaStep ? selectedRival : rivalStep ? preview??selectedRival : null
   const status=$('roster-status')
-  $('select-heading').textContent=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
+  const stepLabel=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
+  $('select-heading').textContent=liveSelection?'Modo Live · '+stepLabel:stepLabel
   status.hidden=!preview
   status.textContent=preview?fighterNames[preview]+' · En preparación':''
   $('costume-picker').hidden=arenaStep||Boolean(preview&&!rivalStep)
@@ -783,7 +786,9 @@ for(const button of arenaCards)button.onclick=()=>{
   stageDepth.select(rosterArena)
   refreshArenaSelection()
 }
-function openRoster() {
+function openRoster(modeLive=false) {
+  if(modeLive&&!liveAccess)return
+  liveSelection=modeLive
   clearStageWait()
   paused=true
   resetStageChoice()
@@ -851,6 +856,7 @@ $('versus-back').onclick=()=>{
     $('select-heading').focus()
     return
   }
+  liveSelection=false
   versusMenu.hidden=true
   syncMenuMusic()
   $('intro').hidden=false
@@ -882,7 +888,6 @@ function startRound(previousWear = null) {
   hudWear.sync(match.wear)
   opponent=createOpponent()
   liveOpponent=createOpponent()
-  liveRematch=0
   match.breakerBursts=[]
   for(const panel of fightNotices){
     panel.defenseTime=panel.powerTime=0
@@ -924,6 +929,7 @@ function primeArenaAudio(){
   } catch { /* Audio failure must not block play. */ }
 }
 function confirmFight(exhibition,tour=null){
+  if(tour?(!liveAccess||!liveSelection):liveSelection)return
   if(!selectedRival||!rosterArena||(!tour&&(versusMenu.hidden||!selectingArena())))return
   // For broadcast rematches, set the chosen scene without dispatching the
   // ordinary settings change, which would start a second, old bout.
@@ -1370,15 +1376,10 @@ function loop(now){
     }
     const complete=isMatchFinished()
     if(complete)endIdle+=dt
-    liveRematch=complete&&autoRepeatLive()?liveRematch+dt:0
     if(match.roundReady&&!complete){
       const previousWear=match.wear
       match=nextRound(match)
       startRound(previousWear)
-    }else if(liveRematch>=3.2){
-      match=prepareFight(false)
-      resetStageChoice()
-      startRound()
     }
   }
   }
@@ -1489,7 +1490,7 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (autoRepeatLive() || !isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
+  return !paused && !document.hidden && (!isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
@@ -1533,6 +1534,7 @@ syncDepthChoice()
 syncActivity()
 
 tournament=mountTournament({
+  canOperate:()=>liveAccess&&liveSelection,
   prime(){
     primeArenaAudio()
     void fullscreen()
@@ -1550,6 +1552,7 @@ tournament=mountTournament({
     syncActivity()
   },
   finish(){
+    liveSelection=false
     delete controlHost.dataset.tournament
     leaveResult(false)
   },
@@ -1557,6 +1560,23 @@ tournament=mountTournament({
   getRounds:()=>roundLimit,
 })
 $('prepare-tournament').onclick=()=>{
-  openRoster()
-  $('select-heading').textContent='Torneo · elige tu luchador'
+  if(!liveAccess)return
+  openRoster(true)
 }
+window.addEventListener('message',event=>{
+  if(window.parent===window||event.source!==window.parent||event.origin!==window.location.origin||
+    event.data?.type!=='TUNKAY_LIVE_ACCESS')return
+  const next=event.data.allowed===true
+  $('tunkay-account').hidden=event.data.signedOut!==true
+  if(liveAccess===next)return
+  liveAccess=next
+  $('prepare-tournament').hidden=!liveAccess
+  if(!liveAccess&&liveSelection){
+    liveSelection=false
+    if($('tournament-options').open)$('tournament-options').close()
+    if(tournament.active())tournament.stop()
+    else leaveResult(false)
+  }
+  refreshArenaSelection()
+})
+if(window.parent!==window)window.parent.postMessage({type:'TUNKAY_LIVE_ACCESS_REQUEST'},window.location.origin)
