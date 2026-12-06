@@ -16,3 +16,7 @@ El movimiento conserva el porte de un luchador con terno y los cambios bruscos d
 ## Sprites
 
 Dibujar ambas direcciones con cuerpo completo, tamaño común, apoyo de suelo uniforme y fondo transparente. Mantener la forma del cráneo, el corte del terno y el contraste blanco y negro en todas las hojas.
+
+## Entrada
+
+La vista previa del selector enlaza la entrada animada de 5,5 s en `public/tunkay/beat-intro.html`. Beat entra con máscara binaria y sin cabello, se cubre la cabeza con ambas manos, se forman los dígitos y sale la calavera con cabello. Es una entrada visual independiente; no desbloquea el combate ni reemplaza las animaciones de otros luchadores.
