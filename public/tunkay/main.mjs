@@ -642,7 +642,7 @@ $('fighter-heights').textContent=Object.entries(fighterNames)
 const ariaPlayer=side=>side==='right'?2:1
 const ariaArt=(use,side)=>'./brand/aria-'+use+'-j'+ariaPlayer(side)+'.webp'
 const fighterPortrait=(id,side='left')=>id==='aria'?ariaArt('hud',side):
-  './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
+  id==='beat'?'./brand/beat-portrait.webp?v=beat-square-1':'./brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:id==='aria'?'./brand/aria-wordmark-tight.webp':'./brand/'+id+'.webp'
 let selectedFighter='joziel'
 let selectedRival=null
@@ -666,6 +666,7 @@ function updateFighterHud(){
     if(portrait.getAttribute('src')!==source)portrait.src=source
     portrait.classList.toggle('black-portrait',id==='black')
     portrait.classList.toggle('aria-hud-portrait',id==='aria')
+    portrait.classList.toggle('beat-hud-portrait',id==='beat')
     hudWear.setFighter(i,id)
     const logo=$('hud-'+side+'-logo')
     const logoSource=fighterLogo(id)
