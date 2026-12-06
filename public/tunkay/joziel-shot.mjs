@@ -12,7 +12,7 @@ function light(ctx,x,y,r,alpha){
   ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
 }
 
-export function drawBlueShotCharge(ctx,p,feet,reduced){
+export function drawBlueShotCharge(ctx,p,feet,reduced,impulse=false){
   if(p.state!=='shoot'||p.frame>=BLUE_SHOT_RELEASE)return
   const point=blueShotPose(p,feet)
   const charge=clamp((p.frame-.028)/(BLUE_SHOT_RELEASE-.06))
@@ -21,8 +21,8 @@ export function drawBlueShotCharge(ctx,p,feet,reduced){
   ctx.globalCompositeOperation='screen'
   ctx.scale(p.facing,1)
   // Local spill and a small flame stay attached to the actual glove.
-  light(ctx,-2,1,10+charge*19,charge*(reduced?.66:.91))
-  ctx.scale(.23+charge*.32,.29+charge*.40)
+  light(ctx,-2,1,10+charge*(impulse?29:19),charge*(reduced?.66:.91))
+  ctx.scale(.23+charge*(impulse?.43:.32),.29+charge*.40)
   drawPlasmaOrb(ctx,{x:5,y:0,t:.23+charge*.53,angle:-.32,index:1},charge*.86,reduced)
   ctx.restore()
 }
@@ -30,12 +30,12 @@ export function drawBlueShotCharge(ctx,p,feet,reduced){
 export function drawBlueShotFlight(ctx,shot,reduced){
   const {age=0,direction}=shot
   const launch=clamp(age/.105)
-  const size=.67+launch*.70
+  const size=(.67+launch*.70)*(shot.impulse?1.26:1)
   ctx.save();ctx.translate(shot.x,shot.y);ctx.scale(direction,1)
   ctx.globalCompositeOperation='screen'
   // A brief fan opens at release; the traveling asset then lengthens.
   if(launch<1){
-    light(ctx,-10,0,20+launch*22,(1-launch)*.82)
+    light(ctx,-10,0,20+launch*(shot.impulse?34:22),(1-launch)*.82)
     if(!reduced)for(const [i,angle] of [-.37,.19].entries()){
       ctx.save();ctx.rotate(angle);ctx.scale(.64+launch*.3,.78)
       drawPlasmaOrb(ctx,{x:-5-launch*17,y:0,t:.34+launch*.56,angle:0,index:i+5},(1-launch)*.74,false)
@@ -62,7 +62,7 @@ export function drawBlueShotAftermath(ctx,event,reduced){
   if(event.kind==='release'){
     const t=clamp(event.age/.12)
     ctx.save();ctx.globalCompositeOperation='screen'
-    light(ctx,event.x,event.y,11+t*23,(1-t)**2*(reduced?.56:.90))
+    light(ctx,event.x,event.y,11+t*(event.impulse?38:23),(1-t)**2*(reduced?.56:.90))
     ctx.restore()
   }else{
     drawPlasmaImpact(ctx,event,{age:event.age,index:3},reduced)

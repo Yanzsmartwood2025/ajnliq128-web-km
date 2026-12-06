@@ -814,10 +814,16 @@ export function tick(match, commands, dt) {
           hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true})
         }
       }
+      if(match.practiceBlueShot==='impulse'&&joziel&&p.state==='shoot'){
+        const stride=(t)=>clamp((t-.12)/.16,0,1)**2
+        const advance=(stride(p.frame+dt)-stride(p.frame))*44
+        const gap=(other.x-p.x)*p.facing
+        p.x=clamp(p.x+p.facing*Math.min(advance,Math.max(0,gap-56)),WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      }
       if(match.practiceBlueShot&&joziel&&p.state==='shoot'&&p.frame<BLUE_SHOT_RELEASE-1e-8&&p.frame+dt>=BLUE_SHOT_RELEASE-1e-8){
         const origin=blueShotPose(p,p.y+floorOffset(p.x),BLUE_SHOT_RELEASE)
-        match.shots.push({...origin,direction:p.facing,owner:i,blueFire:true,layered:true,age:-dt})
-        match.blueShotFx.push({kind:'release',...origin,age:0})
+        match.shots.push({...origin,direction:p.facing,owner:i,blueFire:true,layered:true,impulse:match.practiceBlueShot==='impulse',age:-dt})
+        match.blueShotFx.push({kind:'release',...origin,impulse:match.practiceBlueShot==='impulse',age:0})
       }
       if (p.binaryShot && p.frame+dt>=ARIA_SHOT_WINDUP){
         p.binaryShot=false
@@ -1107,13 +1113,13 @@ export function tick(match, commands, dt) {
       }
     }
     if(shot.layered)shot.age+=dt
-    shot.x += shot.direction * 610 * (shot.layered&&shot.age<1e-8?0:dt)
+    shot.x += shot.direction * (shot.impulse?805:610) * (shot.layered&&shot.age<1e-8?0:dt)
     if(shot.baqueta)shot.x=clamp(shot.x,20,WORLD_WIDTH-20)
     const target = match.players[1-shot.owner]
     if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
-      if(shot.layered)match.blueShotFx.push({kind:'impact',x:shot.x,y:shot.y,age:0})
+      if(shot.layered)match.blueShotFx.push({kind:'impact',x:shot.x,y:shot.y,impulse:shot.impulse,age:0})
       hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null })
       if(shot.baqueta){shot.hit=true;return true}
       return false
