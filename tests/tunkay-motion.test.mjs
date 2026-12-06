@@ -105,3 +105,71 @@ test('Aria rehearsal only tightens framing on a confirmed charged grab, then ret
     assert.ok(Math.abs(tight.scale-initial)<.001)
   }
 })
+
+test('real portrait keeps one sprite size through close fighting, jump, hit-stop and browser-bar resize',()=>{
+  const match=createMatch(60,'studio',true)
+  match.fighters=['joziel','aria']
+  const [a,b]=match.players
+  a.x=548;b.x=652
+  const camera=makeCamera({stablePortrait:true})
+  const normal=frameFightCamera(camera,match,390,844,1/60).scale
+  const old=makeCamera()
+  const oldSizes=new Set()
+  for(let i=0;i<240;i++){
+    a.x=548+40*Math.sin(i*.13)
+    b.x=650+37*Math.cos(i*.20)
+    a.y=FLOOR-106*Math.abs(Math.sin(i*.04))
+    b.y=FLOOR-115*Math.abs(Math.sin(i*.05))
+    cueCameraImpact(camera,1)
+    const height=i%23<7?760:844
+    const {scale}=frameFightCamera(camera,match,390,height,1/60)
+    assert.ok(Math.abs(scale-normal)<1e-8)
+    oldSizes.add(Math.round(frameFightCamera(old,match,390,height,1/60).scale*100))
+  }
+  assert.ok(oldSizes.size>30,'original camera visibly changed sprite sizes through the same close sequence')
+})
+
+test('real portrait backs off to frame wide action and eases in only after fighters close',()=>{
+  for(const [width,height] of [[360,800],[390,844],[430,932]])for(const arena of ['bridge','studio','cloud']){
+    const match=createMatch(60,arena,true)
+    match.fighters=['joziel','aria']
+    const [a,b]=match.players
+    const camera=makeCamera({stablePortrait:true})
+    a.x=552;b.x=650
+    const {scale:close}=frameFightCamera(camera,match,width,height,1/60)
+    a.x=130;b.x=1100;b.y=FLOOR-142
+    const {scale:wide,anchorY}=frameFightCamera(camera,match,width,height,1/60)
+    assert.ok(wide<close)
+    for(const [i,p] of match.players.entries()){
+      const x=width/2+(p.x-camera.x)*wide
+      assert.ok(x>=width*.04&&x<=width*.96)
+      const feet=p.y-FLOOR+(match.flatArena?0:deckOffset(p.x))
+      assert.ok(anchorY+(feet-fighterStandingHeight(match.fighters[i]))*wide>=height*.14-.001)
+      assert.ok(anchorY+feet*wide<=height*.86+.001)
+    }
+    a.x=550;b.x=650;b.y=FLOOR
+    let last=wide
+    for(let i=0;i<360;i++){
+      const {scale}=frameFightCamera(camera,match,width,height,1/60)
+      if(i<16)assert.ok(Math.abs(scale-wide)<1e-8)
+      assert.ok(scale>=last-1e-8&&scale<=last*1.00302)
+      last=scale
+    }
+    assert.ok(last>close*.95&&last<=close+1e-8)
+  }
+})
+
+test('real landscape keeps the original dynamic framing and can rotate back to portrait',()=>{
+  const match=createMatch(60,'studio',true)
+  const [a,b]=match.players
+  const classic=makeCamera(),current=makeCamera({stablePortrait:true})
+  for(let i=0;i<150;i++){
+    a.x=540+i;b.x=653+i*.5
+    a.y=FLOOR-Math.sin(i*.12)**2*65
+    cueCameraImpact(classic,.73);cueCameraImpact(current,.73)
+    assert.deepEqual(frameFightCamera(current,match,844,390,1/60),frameFightCamera(classic,match,844,390,1/60))
+  }
+  const rotated=frameFightCamera(current,match,390,844,1/60)
+  const fresh=frameFightCamera(makeCamera({stablePortrait:true}),match,390,844,1/60)
+  assert.deepEqual(rotated,fresh)
+})
