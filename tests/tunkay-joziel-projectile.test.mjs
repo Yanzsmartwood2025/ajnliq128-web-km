@@ -77,3 +77,38 @@ test('Joziel’s showcase gancho and high kick hit through existing authored con
     assert.ok(b.hp<100)
   }
 })
+
+test('preview uppercut crouches, connects off the floor and extends through apex in both directions',async()=>{
+  const {risingHookCell,JOZIEL_HOOK_HIT}=await import('../public/tunkay/joziel-rising-hook.mjs')
+  assert.equal(risingHookCell(.09),0)
+  assert.equal(risingHookCell(.16),1)
+  assert.equal(risingHookCell(JOZIEL_HOOK_HIT),2)
+  assert.equal(risingHookCell(.39),2)
+  assert.equal(risingHookCell(.56),3)
+  for(const direction of [-1,1])for(const practice of [false,true]){
+    const match=createMatch(99,'studio',false,1)
+    match.fighters=['joziel','aria']
+    if(practice)match.practiceBlueStrike='uppercut'
+    const [a,b]=match.players
+    a.x=600;b.x=600+direction*50
+    const idle={move:0},dt=1/120
+    tick(match,[{strike:'uppercut',attack:true,move:0},idle],dt)
+    let apex=FLOOR,atHit=null
+    for(let i=0;i<146;i++){
+      tick(match,[idle,idle],dt)
+      apex=Math.min(apex,a.y)
+      if(atHit===null&&b.hp<100)atHit=a.y
+    }
+    assert.equal(b.hp,85)
+    assert.ok(atHit!==null)
+    assert.equal(a.y,FLOOR)
+    if(practice){
+      assert.ok(atHit<FLOOR-18)
+      assert.ok(apex<FLOOR-47)
+      assert.ok((a.x-600)*direction>=8)
+    }else{
+      assert.equal(atHit,FLOOR)
+      assert.equal(apex,FLOOR)
+    }
+  }
+})

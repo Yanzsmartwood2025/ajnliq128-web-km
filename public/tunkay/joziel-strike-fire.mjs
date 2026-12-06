@@ -27,7 +27,7 @@ export function drawBlueStrikeFire(ctx,fighter,feet,move,cell,reduced){
   const hook=move==='uppercut',hitCell=hook?2:1
   const alpha=sat((fighter.frame-.035)/.11)*(cell===hitCell?1:cell>hitCell?.19:.66)
   if(alpha<.02)return
-  const n=hook?.82:.94
+  const n=hook?(cell===hitCell?1.02:.73):.94
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(fighter.facing,1)
   ctx.globalCompositeOperation='screen'
   ctx.scale(n,n)
@@ -36,7 +36,7 @@ export function drawBlueStrikeFire(ctx,fighter,feet,move,cell,reduced){
   if(isHit&&!reduced){
     ctx.globalAlpha=.45;ctx.strokeStyle='#4a96ff';ctx.lineWidth=2.5
     ctx.beginPath()
-    if(hook){ctx.moveTo(-15,27);ctx.quadraticCurveTo(16,17,9,-19)}
+    if(hook){ctx.moveTo(-25,44);ctx.bezierCurveTo(3,36,19,5,8,-21)}
     else{ctx.moveTo(-33,19);ctx.quadraticCurveTo(-9,14,16,-10)}
     ctx.stroke()
   }

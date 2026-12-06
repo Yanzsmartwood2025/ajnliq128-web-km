@@ -1,3 +1,4 @@
+import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=1'
 import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
 import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
 import {ariaPortalArc} from './aria-braid.mjs'
@@ -795,6 +796,13 @@ export function tick(match, commands, dt) {
     else if (p.swing) {
       if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
+      if(match.practiceBlueStrike==='uppercut'&&match.fighters?.[i]==='joziel'&&p.state==='melee-uppercut'){
+        if(p.frame<JOZIEL_HOOK_TAKEOFF&&p.frame+dt>=JOZIEL_HOOK_TAKEOFF&&p.y===FLOOR)
+          p.vy=-JOZIEL_HOOK_LIFT
+        const step=hookRushDistance(p.frame,p.frame+dt)
+        const gap=(other.x-p.x)*p.facing
+        p.x=clamp(p.x+Math.min(step,Math.max(0,gap-33))*p.facing,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      }
       if(p.strike&&!p.strike.powered&&p.strike.powerSpec?.entry!=='close-grab'){
         const {target,direction,stats,move}=p.strike
         const step=meleeApproach({fighter:match.fighters?.[i],defender:match.fighters?.[1-i],
@@ -937,7 +945,9 @@ export function tick(match, commands, dt) {
         p.pursuitTime=0
         p.pursuitAttack=null
       }
-      const stats=STRIKES[move]
+      const normal=STRIKES[move]
+      const rising=move==='uppercut'&&match.practiceBlueStrike==='uppercut'&&match.fighters?.[i]==='joziel'
+      const stats=rising?{...normal,windup:JOZIEL_HOOK_HIT,duration:JOZIEL_HOOK_DURATION}:normal
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
       const powered = !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30

@@ -58,7 +58,7 @@ function thunderSound(){
   })
 }
 const step=1/120
-let shotPhase='',variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false,rejected=false
+let shotPhase='',hookPhase='',variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false,rejected=false
 function paint(dt){
   const size=fightCanvasResolution(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,small.matches,navigator.deviceMemory)
   if(canvas.width!==size.width)canvas.width=size.width
@@ -67,7 +67,7 @@ function paint(dt){
 }
 function reset(){
   cancelAnimationFrame(request)
-  shotPhase='';request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
+  shotPhase='';hookPhase='';request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
   chargeVoice.pause()
   releaseVoice.pause()
   if(thunderSource){try{thunderSource.stop()}catch{} thunderSource=null}
@@ -78,7 +78,7 @@ function reset(){
   match.practiceBlueStrike=strikeMode()
   match.practiceReceiverFx=true
   const [a,b]=match.players
-  const positions=shotMode()||receiverMode()?[495,803]:mode.value==='hook'?[632,590]:mode.value==='kick'?[554,654]:[575,631]
+  const positions=shotMode()||receiverMode()?[495,803]:mode.value==='hook'?[640,590]:mode.value==='kick'?[554,654]:[575,631]
   ;[a.x,b.x]=positions
   canvas.setAttribute('aria-label',mode.value==='hook'?'Joziel a la derecha y Aria a la izquierda':'Joziel a la izquierda y Aria a la derecha')
   a.y=b.y=FLOOR
@@ -87,7 +87,7 @@ function reset(){
   camera=makeCamera()
   hits.textContent='0';hits.parentElement.hidden=true
   play.textContent=labels[mode.value]??'Ver poder'
-  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Gancho de fuego con el puño cerrado.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
+  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Se agacha, salta y extiende el puño en llamas.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
   paint(.02)
 }
 function sound(clip){
@@ -149,8 +149,14 @@ function simulate(){
       done=time
     }
   }
+  if(strike==='uppercut'&&fighter.state==='melee-uppercut'){
+    const phase=fighter.y===FLOOR&&fighter.frame<.13?'Carga · rodillas flexionadas':
+      fighter.y<FLOOR&&fighter.vy<0?(fighter.frame<.21?'Despegue · sube el puño':
+        fighter.frame>.30?'Extensión · brazo arriba':''):null
+    if(phase&&phase!==hookPhase){hookPhase=phase;status.textContent=phase}
+  }
   if(strike&&done===null&&match.hitBursts.some(b=>b.move===strike&&!b.blocked)){
-    status.textContent=strike==='uppercut'?'Impacto del puño · gancho azul':'Impacto de la bota · patada azul'
+    status.textContent=strike==='uppercut'?'Impacto · gancho ascendente de fuego':'Impacto de la bota · patada azul'
     hits.textContent=String(fighter.combo.hits)
     hits.parentElement.hidden=false
     flameSound(strike==='uppercut'?1:2)
