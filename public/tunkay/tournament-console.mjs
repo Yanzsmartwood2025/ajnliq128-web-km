@@ -1,6 +1,6 @@
-import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-mix-1'
+import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-dupla-1'
 import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-1'
-import {FUEGO_COMMENTATORS,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-mix-1'
+import {FUEGO_COMMENTATORS,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-dupla-1'
 import {createTournamentFeed} from './tournament-feed.mjs?v=torneo-1'
 import {createTournamentDirector} from './tournament-director.mjs?v=torneo-1'
 
@@ -74,7 +74,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     label.append(select)
     const button=document.createElement('button')
     button.type='button'
-    button.textContent='Probar voz '+(index+1)
+    button.textContent='Probar voz de '+FUEGO_COMMENTATORS[part].name
     label.append(button)
     voiceSettings.append(label)
     return {part,select,button}
