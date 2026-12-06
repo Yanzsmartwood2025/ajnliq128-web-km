@@ -1,3 +1,4 @@
+import {createPowerVoice} from './power-voice.mjs?v=1'
 import {mountTournament} from './tournament-console.mjs?v=torneo-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
@@ -356,8 +357,9 @@ const fighterAudio=Array.from({length:2},()=>{
 const chargePlaying=[false,false]
 const chargeSources=[null,null]
 const chargeTokens=[0,0]
-let chargeBuffers
+let chargeBuffers, heldVoice
 let mix
+const powerVoice=createPowerVoice({context:()=>audio,buffer:()=>heldVoice,destination:()=>mix?.voice})
 const voiceClips=new Set(['startCharge','release','hurt','attack'])
 function createFightMix(context){
   const voice=context.createGain()
@@ -377,7 +379,10 @@ function loadChargeBuffers(){
     fetch('./audio/'+name).then(response=>{
       if(!response.ok)throw Error('Charge audio unavailable')
       return response.arrayBuffer()
-    }).then(bytes=>audio.decodeAudioData(bytes))
+    }).then(bytes=>audio.decodeAudioData(bytes)).then(buffer=>{
+      if(name==='charge-voice-held.mp3')heldVoice=buffer
+      return buffer
+    })
   )).catch(()=>null)
 }
 function startCharge(index){
@@ -468,18 +473,18 @@ function playInfernoThunder(){
     source.start(now,0,Math.min(2.4,buffer.duration))
   })
 }
-function playPowerBeat(beat){
+function playPowerBeat(beat,hasPowerVoice=false){
   const cue=beat.cue??''
   if(beat.character==='nayla'){
     if(/kick|launch/.test(cue)&&!/burst/.test(cue))playLocalEffect('kickMedium',beat.target,.53,true)
     else playPowerTom(beat)
   }else if(beat.character==='joziel'||beat.character==='black'){
     if(cue==='final-cry'){
-      sound('release',.7,beat.fighter)
+      if(!hasPowerVoice)sound('release',.7,beat.fighter)
       sound('fire',.45,beat.fighter)
     }else if(cue==='blue-inferno-rain')playPowerTom(beat)
     else if(cue==='blue-inferno-launch'){
-      sound('release',.68,beat.fighter)
+      if(!hasPowerVoice)sound('release',.68,beat.fighter)
       playInfernoThunder()
     }else if(cue==='blue-pillar')sound('fire',.36,beat.fighter)
     else playLocalEffect('punchHeavyA',beat.target,.55,true)
@@ -899,6 +904,7 @@ function startRound(previousWear = null) {
   if(roundVoice.getAttribute('src')!==src)roundVoice.src=src
   else roundVoice.currentTime=0
   counter.textContent=roundGreeting>0?'':roundCue.label
+  powerVoice.stop()
   syncRoundVoice()
   syncActivity()
 }
@@ -1293,6 +1299,8 @@ function loop(now){
       playLocalEffect(crossed||escaped?'spinShort':'punchShort',crossed?event.fighter:event.target,crossed?.32:escaped?.56:.48,true)
       if(event.fighter===0)vibrate(.32,.50,95)
     }
+    const hasPowerVoice=powerVoice.sync(match.powerSequence)
+    if(hasPowerVoice)duckMusic(.24)
     for(const beat of match.powerEvents??[]){
       if(beat.kind==='power-start'){
         stopCharge()
@@ -1304,7 +1312,7 @@ function loop(now){
         if(beat.character==='aria'&&beat.cue==='aria-braid-snap')playPowerBeat(beat)
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
-        playPowerBeat(beat)
+        playPowerBeat(beat,hasPowerVoice)
         nextDraw=0
       }
     }
@@ -1503,6 +1511,7 @@ function syncActivity(){
   }else if(!running){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
+    powerVoice.stop()
     stopCharge()
     stopDrumstickAudio()
     for(const bank of fighterAudio)for(const clip of Object.values(bank))if(!clip.paused)clip.pause()

@@ -1,3 +1,4 @@
+import {createPowerVoice} from './power-voice.mjs?v=1'
 import {createMatch,tick,FLOOR,POWER_COST,availableBreaker} from './combat.mjs'
 import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
@@ -10,9 +11,7 @@ const canvas=$('arena'),ctx=canvas.getContext('2d',{alpha:false})
 const play=$('play'),mode=$('situation'),status=$('status'),hits=$('hits')
 const small=matchMedia('(max-width:700px)'), reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const variants=[...document.querySelectorAll('[data-variant]')]
-const chargeVoice=new Audio('./audio/charge-voice-held.mp3')
 const releaseVoice=new Audio('./audio/charge-voice-release.mp3')
-chargeVoice.volume=.65
 releaseVoice.volume=.70
 const idle={move:0}
 const shotMode=()=>mode.value==='shot'||mode.value==='impulse'
@@ -22,13 +21,16 @@ const labels={shot:'Ver proyectil',impulse:'Ver disparo con impulso',hook:'Ver g
 const params=new URLSearchParams(location.search)
 const hookFacingRight=params.get('lado')==='derecha'
 const choices={proyectil:'shot',impulso:'impulse',gancho:'hook',patada:'kick',recepcion:'receive'}
-let soundContext,thunderBuffer,thunderSource,flameBuffer
+let soundContext,thunderBuffer,thunderSource,flameBuffer,heldVoice
+const chargeBytes=fetch('./audio/charge-voice-held.mp3').then(res=>res.ok?res.arrayBuffer():null).catch(()=>null)
+const powerVoice=createPowerVoice({context:()=>soundContext,buffer:()=>heldVoice,destination:()=>soundContext.destination})
 function armEffectsAudio(){
   try{
     const AudioEngine=window.AudioContext??window.webkitAudioContext
     if(!AudioEngine)return
     if(!soundContext){
       soundContext=new AudioEngine()
+      void chargeBytes.then(bytes=>bytes&&soundContext.decodeAudioData(bytes)).then(buffer=>{heldVoice=buffer}).catch(()=>{})
       flameBuffer=soundContext.createBuffer(1,Math.round(soundContext.sampleRate*.09),soundContext.sampleRate)
       const wave=flameBuffer.getChannelData(0)
       for(let i=0;i<wave.length;i++)wave[i]=(Math.random()*2-1)*(1-i/wave.length)**3
@@ -72,7 +74,7 @@ function paint(dt){
 function reset(){
   cancelAnimationFrame(request)
   shotPhase='';hookPhase='';request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
-  chargeVoice.pause()
+  powerVoice.stop()
   releaseVoice.pause()
   if(thunderSource){try{thunderSource.stop()}catch{} thunderSource=null}
   match=createMatch(99,'studio',false,1)
@@ -115,19 +117,19 @@ function simulate(){
     status.textContent='Rechazo a tiempo · el agarre no conectó'
   }
   armed=false
+  const hasPowerVoice=powerVoice.sync(document.hidden?null:match.powerSequence)
   for(const event of match.powerEvents??[]){
     if(event.kind==='power-start'){
       launched=true
       status.textContent=variant==='charged'?'Agarre confirmado · Joziel crea la esfera azul':'Flama ascendente'
-      if(variant==='charged')sound(chargeVoice)
     }
     if(event.cue==='blue-inferno-rain'&&event.hit){
       status.textContent='Llamarada '+((event.index??0)+1)+' de 10 · dentro de la esfera'
       flameSound(event.index??0)
     }
+    if(event.cue==='final-cry'&&!hasPowerVoice)sound(releaseVoice)
     if(event.cue==='blue-inferno-launch'){
-      chargeVoice.pause()
-      sound(releaseVoice)
+      if(!hasPowerVoice)sound(releaseVoice)
       thunderSound()
       status.textContent='Trueno final · expulsión'
     }
@@ -179,6 +181,7 @@ function loop(now){
     status.textContent=text
     play.textContent='Repetir'
     request=0
+    powerVoice.stop()
     return
   }
   request=requestAnimationFrame(loop)
@@ -204,3 +207,5 @@ if(Object.hasOwn(choices,requested))mode.value=choices[requested]
 warmBattleArt('studio',['joziel','aria'],{practiceBlueHook:true})
 reset()
 addEventListener('resize',()=>paint(.02))
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden)powerVoice.stop()})
