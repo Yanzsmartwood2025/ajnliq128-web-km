@@ -621,7 +621,7 @@ const ariaPlayer=side=>side==='right'?2:1
 const ariaArt=(use,side)=>'./brand/aria-'+use+'-j'+ariaPlayer(side)+'.webp'
 const fighterPortrait=(id,side='left')=>id==='aria'?ariaArt('hud',side):
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
-const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'
+const fighterLogo=id=>id==='black'||id==='beat'?null:id==='aria'?'./brand/aria-wordmark-tight.webp':'./brand/'+id+'.webp'
 let selectedFighter='joziel'
 let selectedRival=null
 const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
