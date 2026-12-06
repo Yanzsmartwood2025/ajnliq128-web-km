@@ -76,22 +76,33 @@ export function drawBlueInferno(ctx,match,{front=false,compact=false,reducedMoti
     const age=reducedMotion?.55:(phase*(1.11+i%3*.14)+i*.293)%1
     const x=actor.x+(i/(tongues-1)-.5)*(front?119:237)+(front?0:(rival.x-actor.x)*.4)
     const y=(deck?deck(x)-deck(actor.x):0)+feet
-    const peak=(front?55:155)*(.60+.4*Math.sin(age*Math.PI))*(.6+power*.55)
-    const drift=Math.sin(age*tau+i*1.9)*(front?10:24)
-    const spread=front?8+i%3*2:13+i%4*3
-    const gradient=ctx.createLinearGradient(x,y,x,y-peak)
-    gradient.addColorStop(0,'#dbfaff')
-    gradient.addColorStop(.19,'#64d8ff')
-    gradient.addColorStop(.58,'#2471ffb8')
-    gradient.addColorStop(1,'#104bff00')
-    ctx.globalAlpha=power*(front?.58:.82)*(reducedMotion?.55:1)*(.61+.24*Math.sin(age*Math.PI))
-    ctx.fillStyle=gradient
-    ctx.beginPath()
-    ctx.moveTo(x-spread,y)
-    ctx.bezierCurveTo(x-spread*1.6,y-peak*.36,x+drift,y-peak*.52,x+drift*.66,y-peak)
-    ctx.bezierCurveTo(x+drift*1.7,y-peak*.59,x+spread*1.29,y-peak*.23,x+spread,y)
-    ctx.closePath()
-    ctx.fill()
+    const peak=(front?51:148)*(.50+.5*Math.sin(age*Math.PI))*(.59+power*.52)
+    const drift=Math.sin(age*tau+i*1.9)*(front?12:31)
+    const spread=front?7+i%3*2:11+i%4*3
+    const glow=power*(front?.65:.86)*(reducedMotion?.62:1)*(.56+.39*Math.sin(age*Math.PI))
+    const y0=y+5
+    // Taper the base into the floor, and bend twice on each side so
+    // neighboring tongues read like turbulent fire instead of triangles.
+    for(let layer=0;layer<(compact?1:2);layer++){
+      const h=peak*(layer?.70:1),w=spread*(layer?.53:1),d=drift*(layer?.58:1)
+      const g=ctx.createLinearGradient(x,y0,x,y0-h)
+      g.addColorStop(0,'#4289ff00')
+      g.addColorStop(.135,layer?'#edfaff':'#a8edffff')
+      g.addColorStop(.36,layer?'#6fe0ff':'#448effd9')
+      g.addColorStop(.74,'#276aff9c')
+      g.addColorStop(1,'#135aff00')
+      ctx.globalAlpha=glow*(layer?.77:1)
+      ctx.fillStyle=g
+      ctx.beginPath()
+      ctx.moveTo(x-2,y0)
+      ctx.bezierCurveTo(x-w*1.46,y0-h*.19,x-w*.40,y0-h*.32,x-w*.73+d*.25,y0-h*.47)
+      ctx.bezierCurveTo(x-w*1.43+d*.44,y0-h*.62,x+d*.96,y0-h*.78,x+d*.62,y0-h)
+      ctx.bezierCurveTo(x+w*.65+d*1.21,y0-h*.74,x+w*.01+d*.46,y0-h*.54,x+w*.78+d*.31,y0-h*.47)
+      ctx.bezierCurveTo(x+w*1.55,y0-h*.33,x+w*.34,y0-h*.22,x+2,y0)
+      ctx.closePath()
+      ctx.fill()
+    }
+
   }
   if(front){
     for(const eye of infernoEyeAnchors(actor,feet)){
