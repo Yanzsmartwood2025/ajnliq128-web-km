@@ -1,6 +1,7 @@
+import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=1'
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=aria-cinema-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=blue-flame-1'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -200,6 +201,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.translate(-camera.x,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  drawBlueInferno(ctx,match,{compact,reducedMotion,deck:match.flatArena?null:deckOffset})
   const sequence=match.powerSequence
   const lash=sequence?.character==='aria'&&sequence.recipe.poses[sequence.pose]?.lash
   const lashTarget=lash?match.players[sequence.target]:null
@@ -265,6 +267,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   for (const shot of match.shots) {
     if(shot.baqueta){drawNaylaShot(ctx,shot);continue}
+    if(shot.blueFire){drawBlueProjectile(ctx,shot,elapsed,compact,reducedMotion);continue}
     if(shot.binary){drawBinaryOrb(ctx,shot.x,shot.y,elapsed,1);continue}
     ray ??= picture('./vfx/projectile.webp')
     drawProjectileSmoke(ctx,shot,elapsed)
@@ -287,6 +290,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.fill()
     ctx.shadowBlur=0
   }
+  drawBlueInferno(ctx,match,{front:true,compact,reducedMotion,deck:match.flatArena?null:deckOffset})
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[])drawContactSpark(ctx,burst,match,compact,reducedMotion)
   for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)

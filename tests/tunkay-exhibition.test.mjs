@@ -70,8 +70,8 @@ test('a complete CPU duel can finish in a natural tie after all 60 seconds',()=>
   const match=createMatch(60,'studio',true,1)
   match.fighters=['joziel','nayla']
   const [a,b]=match.players
-  // This deterministic pair reaches an unforced 20–20 timeout.
-  const bots=[createOpponent(randomFrom(62)),createOpponent(randomFrom(681))]
+  // This deterministic pair reaches an unforced timeout with equal positive HP.
+  const bots=[createOpponent(randomFrom(81)),createOpponent(randomFrom(700))]
   for(let i=0;i<8800&&!isFightFinished(match);i++){
     if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
     tick(match,[
@@ -118,7 +118,7 @@ test('CPU distinguishes a guard rejection from a genuine two-hit Breaker',()=>{
 
 test('complete PC duels actually cross and use both context-legal Breaker types',()=>{
   const totals={cross:0,guard:0,combo:0}
-  for(const [sa,sb] of [[2,621],[3,622]]){
+  for(const [sa,sb] of [[2,621],[8,627]]){
     const m=createMatch(60,'studio',true,1)
     m.fighters=['joziel','nayla']
     const [a,b]=m.players

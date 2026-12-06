@@ -9,7 +9,9 @@ import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_M
 export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
 export const FLOOR = 380
-export const PROJECTILE_COST = 25
+export const NAYLA_FLASH_COST = 25
+const PROJECTILE_COOLDOWN = .95
+export const hasFreeProjectile = (fighter,shots,index) => !(fighter.projectileCooldown>0)&&!shots.some(shot=>shot.owner===index)
 export const BREAKER_COST = ENERGY_PER_CAPSULE
 export const COMBO_BREAKER_COST = ENERGY_PER_CAPSULE
 export const GUARD_CROSS_COST = ENERGY_PER_CAPSULE
@@ -255,7 +257,7 @@ function advanceRoundIntermission(match,dt){
 
 export function canStartPower(match,index){
   const fighter=match.players?.[index], target=match.players?.[1-index]
-  const recipe=powerComboFor(match.fighters?.[index],match.practiceAriaVariant)
+  const recipe=powerComboFor(match.fighters?.[index],match.practiceAriaVariant,match.practiceJozielVariant)
   if(!recipe||!STRIKES[recipe.starter]||!fighter||!target||match.result!==null||match.ending>0||
     match.powerSequence||match.time<=0||fighter.energy<POWER_COST||fighter.powerCooldown>0||
     fighter.hp<=0||target.hp<=0||fighter.y!==FLOOR||target.y!==FLOOR||
@@ -337,7 +339,7 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   const sequence=match.powerSequence={
     character:match.fighters[fighter],fighter,target:victim,direction,
     time:0,total:recipe.total,step:0,pose:0,push:0,recipe,
-    ...(recipe.chargeScreen?{variant:'charged'}:{})
+    ...(recipe.chargeScreen?{variant:'charged'}:recipe.presentation?{variant:recipe.presentation}:{})
   }
   const snapshot=poseSnapshot(attacker,target,FLOOR)
   clearForPower(attacker)
@@ -569,9 +571,10 @@ export function tick(match, commands, dt) {
   if(match.powerSequence){advancePowerSequence(match,dt);return}
   match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
+  if(match.showcaseMeter)for(const p of match.players)p.energy=Math.min(POWER_COST,p.energy+1.8*dt)
   const hits = []
   const breakers = []
-  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i],match.practiceAriaVariant):null)
+  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i],match.practiceAriaVariant,match.practiceJozielVariant):null)
   const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
   const guardCrossStarts=match.players.map((p,i)=>!breakerModes[i]&&commands[i].evade&&availableGuardCross(p,match.players[1-i],match.fighters[i]))
   const guardCrossProtected=new Set(match.players.filter((p,i)=>p.guardCross||guardCrossStarts[i]))
@@ -581,6 +584,7 @@ export function tick(match, commands, dt) {
     const c = commands[i]
     const powerStarter=powerOpeners[i]
     p.powerCooldown=Math.max(0,(p.powerCooldown??0)-dt)
+    p.projectileCooldown=Math.max(0,(p.projectileCooldown??0)-dt)
     if(p.y===FLOOR && !p.downed)p.juggleHits=0
     const aria = match.fighters?.[i] === 'aria'
     const joziel = isJoziel(match.fighters?.[i])
@@ -882,21 +886,20 @@ export function tick(match, commands, dt) {
       p.strike={target:other,direction:p.facing,stats:STRIKES.braid,move:'braid',beat:0}
       state='melee-braid'
     }
-    else if (eyeSpecial && p.energy>=PROJECTILE_COST) {
-      p.energy-=PROJECTILE_COST
+    else if (eyeSpecial && p.energy>=NAYLA_FLASH_COST) {
+      p.energy-=NAYLA_FLASH_COST
       p.eyeFlashPending=true
       p.swing=1.05
       state='eye-flash'
     }
-    else if (p.fireBuffer > 0 && p.energy >= PROJECTILE_COST &&
-      (!nayla || !match.shots.some(shot=>shot.baqueta && shot.owner===i))) {
+    else if (p.fireBuffer > 0 && hasFreeProjectile(p,match.shots,i)) {
       p.fireBuffer = 0
-      p.energy -= PROJECTILE_COST
+      p.projectileCooldown=PROJECTILE_COOLDOWN
       p.swing = .48
       state = 'shoot'
       if(aria)p.binaryShot=true
       else if(nayla)p.baquetaPending=true
-      else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i })
+      else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump && !(c.down && c.attack)) state = c.down ? 'guard-low' : 'guard-high'
     else if (startingAttack || p.slideBuffer > 0 && p.y === FLOOR) {

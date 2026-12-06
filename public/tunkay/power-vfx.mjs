@@ -93,7 +93,7 @@ function tongues(ctx,t,pal,height,a,count,width=.36){
   }
 }
 function joziel(ctx,fx,t,pal,budget){
-  const pillar=fx.cue==='blue-pillar'||fx.cue==='final-cry'
+  const pillar=fx.cue==='blue-pillar'||fx.cue==='final-cry'||fx.cue.startsWith('blue-inferno-')
   const radius=pillar?39:26
   const peak=envelope(t,.08),swell=ease(t)
   steam(ctx,t,radius*1.28,4)
@@ -659,7 +659,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
       if(isCast||contact.kind==='block')continue
     }
     const gatherPoint=isGather?ariaPowerHands(match.players?.[fx.fighter],feetOffset)[0]:null
-    const groundPillar=fx.cue==='blue-pillar'&&contact?.sourceMode==='effect'
+    const groundPillar=(fx.cue==='blue-pillar'||fx.cue.startsWith('blue-inferno-'))&&contact?.sourceMode==='effect'
     const x=gatherPoint?.x??(isGather?fx.sourceX:contact.x)
     // Plant the blue pillar at the receiving fighter's foot, not at midair.
     const y=gatherPoint?.y??(isGather?fx.sourceY:groundPillar?contact.sourceY:contact.y)
