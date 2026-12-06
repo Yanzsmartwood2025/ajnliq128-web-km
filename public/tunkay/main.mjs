@@ -617,12 +617,15 @@ $('fighter-heights').textContent=Object.entries(fighterNames)
   .filter(([id])=>fighterHeightCm(id)!==undefined)
   .map(([id,name])=>name+' '+fighterHeightCm(id)+' cm')
   .join(' · ')
-const fighterPortrait=id=>id==='aria'?'./brand/aria-digital-portrait.webp':
+const ariaPlayer=side=>side==='right'?2:1
+const ariaArt=(use,side)=>'./brand/aria-'+use+'-j'+ariaPlayer(side)+'.webp'
+const fighterPortrait=(id,side='left')=>id==='aria'?ariaArt('hud',side):
   './brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:'./brand/'+id+'.webp'
 let selectedFighter='joziel'
 let selectedRival=null
 const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
+const ariaRosterFace=$('fighter-grid').querySelector('[data-fighter="aria"] .roster-face')
 const selectedCostumes={}
 const defaultTone=fighter=>fighter==='black'?100:0
 const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
@@ -637,7 +640,7 @@ function updateFighterHud(){
   for(const [i,side] of ['left','right'].entries()){
     const id=(match.fighters??['joziel','black'])[i]
     const portrait=$('hud-'+side+'-portrait')
-    const source=fighterPortrait(id)
+    const source=fighterPortrait(id,side)
     if(portrait.getAttribute('src')!==source)portrait.src=source
     portrait.classList.toggle('black-portrait',id==='black')
     portrait.classList.toggle('aria-hud-portrait',id==='aria')
@@ -700,7 +703,8 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  portrait.src=id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id)
+  const image=id==='aria'?ariaArt('select',side):id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id,side)
+  if(portrait.getAttribute('src')!==image)portrait.src=image
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
   portrait.style.removeProperty('filter')
@@ -744,6 +748,8 @@ function refreshArenaSelection(){
 function showVersus(preview=null){
   const rivalStep=selectingRival()
   const arenaStep=selectingArena()
+  const ariaFace=ariaArt('hud',rivalStep?'right':'left')
+  if(ariaRosterFace.getAttribute('src')!==ariaFace)ariaRosterFace.src=ariaFace
   const rival=arenaStep ? selectedRival : rivalStep ? preview??selectedRival : null
   const status=$('roster-status')
   $('select-heading').textContent=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
