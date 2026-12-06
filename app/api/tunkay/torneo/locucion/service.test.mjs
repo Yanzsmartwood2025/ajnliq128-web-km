@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {makeTournamentVoiceHandler} from './service.mjs'
+import {CONCERT_ORIGIN,CONCERT_VOICES,resolveSpokenCue} from './contract.mjs'
+
+const token='abcdefgh.ijklmnop.qrstuvwx'
+const base={speaker:'maia',cue:'ads'}
+const mk=(body=base,auth='Bearer '+token,headers={})=>new Request('https://example.org/api/tunkay/torneo/locucion',{
+  method:'POST',headers:{Authorization:auth,'Content-Type':'application/json',...headers},body:JSON.stringify(body)
+})
+const bytes=new Uint8Array([82,73,70,70])
+const rendered=()=>new Response(bytes,{headers:{'Content-Type':'audio/wav'}})
+const fixtures=(overrides={})=>makeTournamentVoiceHandler({
+  settings:()=>({enabled:true,operatorUid:'test-owner'}),
+  verifyToken:async()=>({uid:'test-owner'}),
+  fetchAudio:async()=>rendered(),
+  ...overrides,
+})
+
+test('Maia and Noa use the actual concert IDs and a fixed close-ended script',()=>{
+  assert.deepEqual(CONCERT_VOICES,{maia:'aura-2-celeste-es',noa:'aura-2-estrella-es'})
+  for(const speaker of Object.keys(CONCERT_VOICES)){
+    for(const cue of ['intro','fight','hurt','lead','win','draw','ads','return','next','end']){
+      const value=resolveSpokenCue({speaker,cue,fighter:'aria',opponent:'joziel',hp:24})
+      assert.ok(value?.text.length>10)
+      assert.equal(value.role,'maestra')
+      assert.equal(value.language,'es')
+      assert.equal(value.voice,CONCERT_VOICES[speaker])
+    }
+  }
+  for(const body of [{...base,text:'freeform'},{...base,model:'custom'},{...base,location:'https://test.org'},{...base,fighter:'<script>'},{...base,opponent:'JoZiEl'},{...base,cue:'hurt',fighter:'aria',hp:100},{...base,cue:'win'},{...base,hp:5.6},{...base,speaker:'__proto__'},{...base,cue:'__proto__'}])assert.equal(resolveSpokenCue(body),null)
+})
+
+test('provider disabled, invalid, revoked, nonoperator and malformed requests never hit upstream',async()=>{
+  let calls=0
+  const fetchAudio=async()=>{calls++;return rendered()}
+  assert.equal((await fixtures({settings:()=>({enabled:false,operatorUid:'test-owner'}),fetchAudio})(mk())).status,503)
+  assert.equal((await fixtures({settings:()=>({enabled:true}),fetchAudio})(mk())).status,503)
+  assert.equal((await fixtures({fetchAudio})(mk(base,''))).status,401)
+  assert.equal((await fixtures({verifyToken:async()=>{throw Error('revoked')},fetchAudio})(mk())).status,401)
+  assert.equal((await fixtures({verifyToken:async()=>({uid:'someone'}),fetchAudio})(mk())).status,403)
+  assert.equal((await fixtures({fetchAudio})(mk({...base,text:'anything'}))).status,400)
+  assert.equal((await fixtures({fetchAudio})(mk({...base,cue:'z'.repeat(500)}))).status,413)
+  assert.equal((await fixtures({fetchAudio})(mk(base,'Bearer '+token,{'Content-Type':'text/plain'}))).status,415)
+  assert.equal(calls,0)
+})
+
+test('verified operator gets audio from the pinned concert role, never through redirects',async()=>{
+  let calls=0
+  const handler=fixtures({verifyToken:async value=>{assert.equal(value,token);return{uid:'test-owner'}},fetchAudio:async(url,init)=>{
+    calls++
+    assert.equal(url,CONCERT_ORIGIN+'/api/voice/speak')
+    assert.equal(init.redirect,'error')
+    assert.equal(init.headers.Authorization,'Bearer '+token)
+    assert.deepEqual(JSON.parse(init.body),resolveSpokenCue({speaker:'noa',cue:'return'}))
+    return rendered()
+  }})
+  const body={speaker:'noa',cue:'return'}
+  const batch=await Promise.all([handler(mk(body)),handler(mk(body)),handler(mk(body))])
+  for(const r of batch){
+    assert.equal(r.status,200)
+    assert.equal(r.headers.get('cache-control'),'private, no-store')
+    assert.deepEqual(new Uint8Array(await r.arrayBuffer()),bytes)
+  }
+  assert.equal(calls,1)
+  assert.equal((await handler(mk(body))).status,200)
+  assert.equal(calls,1)
+})
+
+test('upstream errors/HTML/oversized audio become fallback, no leaking logs or provider status',async()=>{
+  for(const response of [new Response('login page',{headers:{'Content-Type':'text/html'}}),new Response('provider quota',{status:429}),new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':1_500_001}})]){
+    const r=await fixtures({fetchAudio:async()=>response})(mk())
+    assert.equal(r.status,503)
+    assert.deepEqual(await r.json(),{error:'No se pudo recuperar la voz del concierto.'})
+  }
+  const redirected=await fixtures({fetchAudio:async()=>{throw Error('refused redirect')}})(mk())
+  assert.equal(redirected.status,503)
+})
+
+test('bounded calls on distinct uncached event text recover next minute',async()=>{
+  let calls=0,time=1
+  const h=fixtures({now:()=>time,fetchAudio:async()=>{calls++;return rendered()}})
+  const requests=[]
+  for(const speaker of ['maia','noa'])for(const cue of ['intro','ads','return','end','draw','next','hurt'])
+    requests.push({speaker,cue,fighter:'joziel',hp:28})
+  for(const body of requests.slice(0,12))assert.equal((await h(mk(body))).status,200)
+  const limited=await h(mk(requests[12]))
+  assert.equal(limited.status,429)
+  assert.equal(limited.headers.get('retry-after'),'60')
+  assert.equal(calls,12)
+  time=61_001
+  assert.equal((await h(mk(requests[12]))).status,200)
+  assert.equal(calls,13)
+})
