@@ -9,11 +9,12 @@ import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { roundAnnouncement } from './round-announcer.mjs'
 import { createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
-import { createOpponent } from './opponent.mjs?v=blue-flame-1'
+import { createOpponent } from './opponent.mjs?v=live-powers-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs'
 const $ = id => document.getElementById(id)
+const showcasePreset=new URLSearchParams(location.search).get('demostracion')==='joziel-aria'
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera()
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let stageThunderAt=0
@@ -442,6 +443,29 @@ function playPowerTom(beat){
   osc.onended=()=>{osc.disconnect();gain.disconnect()}
   osc.start(now);osc.stop(now+.23)
 }
+let infernoThunder
+function queueInfernoThunder(){
+  if(!audio||infernoThunder)return
+  infernoThunder=fetch('./audio/bridge-3d/thunder.mp3').then(response=>{
+    if(!response.ok)throw Error('Thunder audio unavailable')
+    return response.arrayBuffer()
+  }).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)
+}
+function playInfernoThunder(){
+  if(!audio||audio.state!=='running')return
+  queueInfernoThunder()
+  const eventMatch=match
+  void infernoThunder?.then(buffer=>{
+    if(!buffer||match!==eventMatch||!shouldRun())return
+    const source=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime
+    source.buffer=buffer
+    gain.gain.setValueAtTime(.35,now)
+    gain.gain.exponentialRampToValueAtTime(.012,now+2.2)
+    source.connect(gain);gain.connect(mix?.effects??audio.destination)
+    source.onended=()=>{source.disconnect();gain.disconnect()}
+    source.start(now,0,Math.min(2.4,buffer.duration))
+  })
+}
 function playPowerBeat(beat){
   const cue=beat.cue??''
   if(beat.character==='nayla'){
@@ -451,6 +475,10 @@ function playPowerBeat(beat){
     if(cue==='final-cry'){
       sound('release',.7,beat.fighter)
       sound('fire',.45,beat.fighter)
+    }else if(cue==='blue-inferno-rain')playPowerTom(beat)
+    else if(cue==='blue-inferno-launch'){
+      sound('release',.68,beat.fighter)
+      playInfernoThunder()
     }else if(cue==='blue-pillar')sound('fire',.36,beat.fighter)
     else playLocalEffect('punchHeavyA',beat.target,.55,true)
   }else if(beat.character==='lore'){
@@ -602,6 +630,7 @@ const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
 function prepareFight(exhibition=false){
   const fight=createMatch(exhibition?cpuDuration:regularDuration,selectedArena.value,exhibition,roundLimit,exhibition)
   fight.fighters=[selectedFighter,selectedRival]
+  fight.livePowers=true
   fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
   return fight
 }
@@ -761,7 +790,16 @@ function openRoster() {
 $('play').onclick=()=>{
   void fullscreen()
   openRoster()
+  if(showcasePreset){
+    selectedFighter='joziel'
+    selectedRival='aria'
+    rosterArena='studio'
+    versusMenu.dataset.step='arena'
+    showVersus()
+    $('confirm-exhibition').focus()
+  }
 }
+if(showcasePreset)$('play').textContent='Preparar PC vs PC · Joziel y Aria'
 for(const button of fighterCards){
   button.onclick=()=>{
     const id=button.dataset.fighter
@@ -840,7 +878,7 @@ function startRound(previousWear = null) {
     panel.combo.hidden=panel.host.hidden=true
   }
   endIdle=0
-  warmBattleArt(match.arena,match.fighters)
+  warmBattleArt(match.arena,match.fighters,{practiceBlueHook:match.livePowers&&match.fighters.includes('joziel')})
   document.querySelector('main').dataset.arena=match.arena
   clear()
   roundCue=roundAnnouncement(match.round,match.roundLimit)
@@ -867,6 +905,7 @@ function confirmFight(exhibition){
     mix=createFightMix(audio)
     void audio.resume().catch(()=>{})
     loadChargeBuffers()
+    queueInfernoThunder()
     cues=Object.fromEntries(['ko','time','fight','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
       fetch(announcerAudioPath(id))
         .then(r=>r.ok?r.arrayBuffer():Promise.reject())
@@ -916,6 +955,8 @@ function updateEnergyMeter(index,energy){
 const breakerButton=document.querySelector('[data-action="breaker"]')
 const powerButton=document.querySelector('[data-action="power"]')
 const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',black:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
+const showPowerName=beat=>beat.character==='joziel'&&(beat.variant==='charged'||beat.variant==='blue-inferno')?'Inferno azul':
+  beat.character==='aria'&&beat.variant==='charged'?'Código explosivo · Cargado':powerNames[beat.character]??'Poder'
 const fightNotices=[0,1].map(i=>{
   const combo=$('combo'+i)
   return {host:$('fight-notices'+i),defense:$('defense-notice'+i),power:$('power-notice'+i),
@@ -1193,11 +1234,21 @@ function loop(now){
       power:gamepadCommand.power||frozenPadInput.power
     }:gamepadCommand
     frozenPadInput=null
-    const exhibition=match.exhibition
-    const selected=bothCpu()
-      ? liveOpponent(rival,p,dt,match.shots,0,match.fighters?.[0],match.flatArena,exhibition?match.time:Infinity,match.fighters?.[1],canStartPower(match,0),Boolean(powerNames[match.fighters?.[0]]))
-      : bufferedPad??human
-    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters?.[1],match.flatArena,exhibition?match.time:Infinity,match.fighters?.[0],canStartPower(match,1),Boolean(powerNames[match.fighters?.[1]]))],dt)
+    const exhibition=match.exhibition, automated=bothCpu()
+    const remaining=exhibition?match.time:Infinity
+    const powerChoices=i=>automated?{simple:canStartPower(match,i,'simple'),charged:canStartPower(match,i,'charged')}:null
+    const playerCommand=bufferedPad??human
+    const playerId=match.fighters[0]
+    // Down + Power selects the other recipe. Down + Fire is the free impulse shot.
+    if(!automated&&playerCommand.down){
+      if(playerCommand.power&&['joziel','aria'].includes(playerId))
+        playerCommand.powerVariant=playerId==='joziel'?'simple':'charged'
+      if(playerCommand.fire&&playerId==='joziel')playerCommand.shotVariant='impulse'
+    }
+    const selected=automated
+      ? liveOpponent(rival,p,dt,match.shots,0,playerId,match.flatArena,remaining,match.fighters[1],canStartPower(match,0),Boolean(powerNames[playerId]),powerChoices(0))
+      : playerCommand
+    tick(match,[selected,opponent(p,rival,dt,match.shots,1,match.fighters[1],match.flatArena,remaining,playerId,canStartPower(match,1),Boolean(powerNames[match.fighters[1]]),powerChoices(1))],dt)
     if(wasActive&&match.arena==='bridge'){
       const contacts=match.players.map((fighter,index)=>bridgeContact(before[index],fighter,match.fighters?.[index],dt)).filter(Boolean)
       if(contacts.length){
@@ -1228,7 +1279,7 @@ function loop(now){
         stopDrumstickAudio()
         const panel=fightNotices[beat.fighter]
         panel.power.dataset.character=beat.character
-        setFightNotice(panel.power,powerNames[beat.character]??'Poder')
+        setFightNotice(panel.power,showPowerName(beat))
         panel.powerTime=1.8
         if(beat.character==='aria'&&beat.cue==='aria-braid-snap')playPowerBeat(beat)
         nextDraw=0

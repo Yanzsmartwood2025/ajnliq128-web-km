@@ -668,7 +668,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
     const pal=char==='aria'?ariaPalette(fx.variant):PALETTE[char]
     if(!pal)continue
     if(fx.cue==='blue-inferno-rain'){
-      if(match.practiceReceiverFx)continue
+      if(match.practiceReceiverFx||match.livePowers)continue
       if(contact?.kind!=='block'&&Number.isFinite(contact?.x)&&Number.isFinite(contact?.y))
         drawPlasmaImpact(ctx,contact,fx,reducedMotion)
       continue

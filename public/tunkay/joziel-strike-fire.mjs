@@ -9,6 +9,10 @@ const MARKS={
     right:[[114,114],[112,106],[123,85],[120,140]],
     left:[[97,132],[63,79],[68,44],[76,116]],
   },
+  'heavy-punch':{
+    right:[[78,126],[164,93],[86,117]],
+    left:[[98,130],[25,98],[92,126]],
+  },
   'heavy-kick':{
     right:[[121,157],[176,93],[120,155]],
     left:[[60,157],[23,92],[59,156]],
@@ -53,9 +57,9 @@ function plasmaSegment(ctx,from,to,elapsed,index,width,length,power,reduced){
   ctx.restore()
 }
 
-export function drawHookFlameWake(ctx,fighter,feet,cell,reduced){
+export function drawHookFlameWake(ctx,fighter,feet,cell,reduced,flameScale=1){
   const spine=hookFlameSpine(fighter,feet,cell)
-  const power=authoredFlame(cell,fighter.frame)
+  const power=authoredFlame(cell,fighter.frame)*flameScale
   if(!spine||power<.02)return
   const {fist,elbow,behind,tip}=spine,d=fighter.facing
   ctx.save()
@@ -90,16 +94,16 @@ export function drawHookFlameWake(ctx,fighter,feet,cell,reduced){
   ctx.restore()
 }
 
-export function drawBlueStrikeFire(ctx,fighter,feet,move,cell,reduced,stem){
+export function drawBlueStrikeFire(ctx,fighter,feet,move,cell,reduced,stem,flameScale=1){
   const authored=stem===JOZIEL_HOOK_ATLAS
   const p=blueStrikePoint(fighter,feet,move,cell,stem)
   if(!p)return
   const hook=move==='uppercut',hitCell=hook?2:1
-  const alpha=authored
+  const alpha=flameScale*(authored
     ? authoredFlame(cell,fighter.frame)
-    : sat((fighter.frame-.035)/.11)*(cell===hitCell?1:cell>hitCell?.19:.66)
+    : sat((fighter.frame-.035)/.11)*(cell===hitCell?1:cell>hitCell?.19:.66))
   if(alpha<.02)return
-  const n=hook?(cell===hitCell?1.02:.73):.94
+  const n=hook?(cell===hitCell?1.02:.73):move==='heavy-punch'?.84:.94
   const isHit=cell===hitCell
   if(authored){
     const {fist,elbow}=hookFlameSpine(fighter,feet,cell)

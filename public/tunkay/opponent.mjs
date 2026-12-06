@@ -55,6 +55,12 @@ export function createOpponent(random = Math.random) {
   let backdashTap = 0
   const recentlyUsed = []
   let pursuitConsidered=false
+  let preferredPower='charged'
+  let queuedPower=null
+  let observePower=0
+  let seekGrab=0
+  let missedGrabs=0
+  let impulseNext=false
 
   function attack(move) {
     lastAttack = move.id
@@ -65,7 +71,7 @@ export function createOpponent(random = Math.random) {
     return {move:0,attack:true,strike:move.strike,down:move.down,charge:move.charge}
   }
 
-  return (target, fighter, dt, shots = [], index = 1, character = 'joziel', flatArena = true, remaining = Infinity, targetCharacter = 'joziel', powerReady=false, powerKit=false) => {
+  return (target, fighter, dt, shots = [], index = 1, character = 'joziel', flatArena = true, remaining = Infinity, targetCharacter = 'joziel', powerReady=false, powerKit=false, livePower=null) => {
     assess -= dt
     attackCooldown -= dt
     specialCooldown -= dt
@@ -74,12 +80,29 @@ export function createOpponent(random = Math.random) {
     chargeCooldown -= dt
     breakerCooldown -= dt
     rollCooldown -= dt
+    const hasVariants=character==='joziel'||character==='aria'
+    const liveReady=livePower&&powerKit&&fighter.energy>=POWER_COST
+    if(queuedPower){
+      observePower-=dt
+      // Only a confirmed power spends MAX. Allow a shorter approach
+      // after two missed grabs instead of retrying the same setup forever.
+      if(fighter.energy<8&&fighter.powerCooldown>0){
+        preferredPower=queuedPower==='charged'?'simple':'charged'
+        queuedPower=null
+        missedGrabs=0
+      }else if(observePower<=0){
+        if(queuedPower==='charged'&&liveReady)missedGrabs++
+        queuedPower=null
+      }
+    }
+    if(!liveReady){seekGrab=0;missedGrabs=0}
     const gap = target.x - fighter.x
     const direction = Math.sign(gap) || fighter.facing
     const distance = Math.abs(gap)
     const away = -direction
     const grounded = fighter.y === FLOOR
     const exhibition=Number.isFinite(remaining)
+    const targetOpen=!target.block&&!LOW_GUARDS.has(target.state)&&target.state!=='guard-high'
     const urgent=exhibition&&remaining<17&&fighter.hp<=target.hp
     if(fighter.cancelFrom!=='uppercut')pursuitConsidered=false
     const heightGap = target.y - fighter.y
@@ -168,7 +191,7 @@ export function createOpponent(random = Math.random) {
           return attack(choices[Math.floor(random()*choices.length)])
         }
       }
-      if (character === 'aria' && !airAttack && distance > 190 && distance < 310 &&
+      if (character === 'aria' && !liveReady && !airAttack && distance > 190 && distance < 310 &&
         hasFreeProjectile(fighter,shots,index) && specialCooldown <= 0 && fighter.vy > 0) {
         specialCooldown = 2.25
         return {move:0,charge:true,fire:true}
@@ -240,7 +263,27 @@ export function createOpponent(random = Math.random) {
     if (attackCooldown <= 0 && distance < 81 && heightGap < -12 && heightGap > -78 && target.vy > 0) {
       return attack({id:'uppercut',strike:'heavy-punch',down:true})
     }
-    if(powerReady&&attackCooldown<=0&&!target.block&&!LOW_GUARDS.has(target.state)&&target.state!=='guard-high'&&
+    if(liveReady&&attackCooldown<=0&&targetOpen&&!target.swing&&target.y===FLOOR&&!target.downed&&!incoming){
+      const wantGrab=hasVariants&&preferredPower==='charged'&&missedGrabs<2
+      const grab=hasVariants&&livePower.charged
+      // Give the close grab one short opportunity, then prefer a legal
+      // simple opener rather than walking into the same counter forever.
+      if(wantGrab&&!grab&&livePower.simple&&distance<95&&!urgent&&seekGrab<.64){
+        seekGrab+=assess
+        return movement={move:direction*.73}
+      }
+      const variant=wantGrab&&grab?'charged':livePower.simple?'simple':grab?'charged':null
+      if(variant){
+        queuedPower=variant
+        observePower=1.35
+        seekGrab=0
+        attackCooldown=.48
+        specialCooldown=1.8
+        movement=WAIT
+        return {move:0,power:true,powerVariant:variant}
+      }
+    }
+    if(!livePower&&powerReady&&attackCooldown<=0&&targetOpen&&
        roll<(exhibition?1:urgent?.77:.45)){
       specialCooldown=2.9
       attackCooldown=.55
@@ -254,12 +297,15 @@ export function createOpponent(random = Math.random) {
         action.id !== lastAttack && (!action.stats.groundOnly || target.y === FLOOR) && fighter.energy >= action.energy &&
         (!lowGuard || action.stats.zone === 'face' || action.stats.throw) &&
         (!highGuard || action.stats.zone === 'low' || action.stats.throw) &&
+        (!action.powered || !liveReady) &&
         (!action.charge || action.move === 'combo' || highGuard || lowGuard || roll < .32))
       if (options.length) {
         const fresh=exhibition?options.filter(move=>!recentlyUsed.includes(move.id)):[]
         const pool=fresh.length?fresh:options
         const kicks = ['lore','nayla'].includes(character) ? pool.filter(move=>move.strike.endsWith('-kick')) : []
-        const choices = kicks.length && roll<.64 ? kicks : pool
+        const flame=livePower&&character==='joziel'&&roll<.58
+          ? pool.filter(move=>['heavy-punch','heavy-kick','uppercut'].includes(move.move)) : []
+        const choices = flame.length ? flame : kicks.length && roll<.64 ? kicks : pool
         return attack(choices[Math.floor(random()*choices.length)])
       }
     }
@@ -278,7 +324,9 @@ export function createOpponent(random = Math.random) {
         (target.state === 'charge' || roll < (distance > 210 ? .48 : .22))) {
         specialCooldown = 1.3 + random()*.85
         movement = WAIT
-        return {move:0,fire:true,charge:flash}
+        const impulse=livePower&&character==='joziel'&&distance>=180&&distance<=380&&impulseNext
+        if(livePower&&character==='joziel')impulseNext=!impulseNext
+        return {move:0,fire:true,charge:flash,...(impulse?{shotVariant:'impulse'}:{})}
       }
     }
 

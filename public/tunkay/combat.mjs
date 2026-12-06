@@ -69,6 +69,23 @@ const CHAIN_ROUTES={
 }
 const JUGGLE_LIMIT=3
 const isJoziel = fighter => fighter === 'joziel' || fighter === 'black'
+const liveBlueStrikes=new Set(['uppercut','heavy-punch','heavy-kick'])
+function armBlueStrike(match,p,index,move){
+  const active=match.fighters?.[index]==='joziel'&&
+    ((match.livePowers&&liveBlueStrikes.has(move))||match.practiceBlueStrike===move)
+  p.blueStrike=active?move:null
+  p.risingBlueHook=p.blueStrike==='uppercut'
+  p.blueStrikeContact=null
+  return p.risingBlueHook?{...STRIKES[move],windup:JOZIEL_HOOK_HIT,duration:JOZIEL_HOOK_DURATION}:STRIKES[move]
+}
+function keepBluePose(p,state){
+  if(p.blueStrike&&state!=='melee-'+p.blueStrike){
+    p.blueStrike=null
+    p.risingBlueHook=false
+    p.blueStrikeContact=null
+  }
+  if(p.blueShotMode&&state!=='shoot')p.blueShotMode=null
+}
 export const hasFullFightKit = fighter => isJoziel(fighter)||fighter==='aria'||fighter==='nayla'||fighter==='lore'
 export const canStartEvade = (fighter,character) => hasFullFightKit(character)&&fighter.y===FLOOR&&!(fighter.evadeCooldown>0)
 const isAirStrike = move => move === 'air-punch' || move === 'air-kick'
@@ -195,6 +212,7 @@ export function nextRound(match) {
   const fresh = createMatch(match.seconds,match.arena,match.exhibition,match.roundLimit,match.showcaseMeter)
   fresh.fighters = match.fighters
   fresh.costumes = match.costumes
+  if(match.livePowers)fresh.livePowers=true
   if (isFightFinished(match)) return fresh
   fresh.round = match.round + 1
   fresh.roundResults = [...match.roundResults]
@@ -263,9 +281,17 @@ function advanceRoundIntermission(match,dt){
   }
 }
 
-export function canStartPower(match,index){
+const explicitPowerVariant=variant=>variant==='simple'||variant==='charged'?variant:undefined
+function selectedPower(match,index,variant){
+  const character=match.fighters?.[index]
+  const requested=match.livePowers?explicitPowerVariant(variant):undefined
+  const aria=match.practiceAriaVariant??requested
+  const joziel=match.practiceJozielVariant??requested??(match.livePowers?'charged':undefined)
+  return powerComboFor(character,aria,joziel)
+}
+export function canStartPower(match,index,variant){
   const fighter=match.players?.[index], target=match.players?.[1-index]
-  const recipe=powerComboFor(match.fighters?.[index],match.practiceAriaVariant,match.practiceJozielVariant)
+  const recipe=selectedPower(match,index,variant)
   if(!recipe||!STRIKES[recipe.starter]||!fighter||!target||match.result!==null||match.ending>0||
     match.powerSequence||match.time<=0||fighter.energy<POWER_COST||fighter.powerCooldown>0||
     fighter.hp<=0||target.hp<=0||fighter.y!==FLOOR||target.y!==FLOOR||
@@ -287,6 +313,11 @@ function clearForPower(p){
   p.recovery=0
   p.knockback=0
   p.fireBuffer=0
+  p.bufferedBlueShot=null
+  p.blueShotMode=null
+  p.blueStrike=null
+  p.risingBlueHook=false
+  p.blueStrikeContact=null
   p.slide=0
   p.slideBuffer=0
   p.evadeTime=0
@@ -308,7 +339,7 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
   const floorOffset=match.flatArena?0:deckOffset(b.x)
   const event={
     kind,character,fighter,target,cue,direction,
-    ...(character==='aria'?{variant:match.practiceAriaVariant==='charged'?'charged':'simple'}:{}),
+    ...(character==='aria'||character==='joziel'?{variant:['charged','blue-inferno'].includes(sequence.variant)?'charged':'simple'}:{}),
     x:b.x,y:b.y+floorOffset-94,feet:b.y+floorOffset,
     sourceX:a.x,sourceY:a.y+(match.flatArena?0:deckOffset(a.x))-92,
     damage,hit:damage>0,blocked:false,beat:sequence.step,index:meta.index??sequence.step,
@@ -504,7 +535,9 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     damage>=14?.08:.04
   match.hitStop=Math.max(match.hitStop??0,pause)
   const bursts=match.hitBursts??(match.hitBursts=[])
-  const targetIndex=match.players.indexOf(target),source=match.players[1-targetIndex]
+  const targetIndex=match.players.indexOf(target),sourceIndex=1-targetIndex,source=match.players[sourceIndex]
+  const blueFire=!blocked&&source.blueStrike===move&&source.state==='melee-'+move
+  if(blueFire)source.blueStrikeContact={move,frame:source.frame,hitAt:source.frame}
   const contact=buildImpactContact({
     source,target,character:match.fighters?.[1-targetIndex],defender:match.fighters?.[targetIndex],
     direction,kind:blocked?'block':'hit',zone,move,calibrated,hitStop:pause,
@@ -513,7 +546,8 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
   bursts.push({
     x:target.x-direction*15,
     feet:target.y+(match.flatArena?0:deckOffset(target.x)),
-    target:match.players.indexOf(target),direction,zone,move,
+    target:targetIndex,source:sourceIndex,direction,zone,move,
+    ...(blueFire?{blueFire:true,blueFlame:true}:{}),
     strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
     blocked,knockout,age:0,duration:pause+.17,
     contact,hitStop:pause,
@@ -526,6 +560,9 @@ export function tick(match, commands, dt) {
   match.punchContacts=[]
   match.defenseEvents=[]
   match.powerEvents=[]
+  if(match.livePowers||match.practiceBlueShot||match.practiceReceiverFx||match.blueShotFx){
+    match.blueShotFx=(match.blueShotFx??[]).filter(e=>(e.age+=dt)<.27)
+  }
   match.powerEffects=(match.powerEffects??[]).filter(effect=>(effect.age+=dt)<effect.duration)
   for(const p of match.players)p.combo.age+=dt
   match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
@@ -582,14 +619,14 @@ export function tick(match, commands, dt) {
   if(match.showcaseMeter)for(const p of match.players)p.energy=Math.min(POWER_COST,p.energy+1.8*dt)
   const hits = []
   const breakers = []
-  const powerOpeners=match.players.map((p,i)=>commands[i].power&&canStartPower(match,i)?powerComboFor(match.fighters[i],match.practiceAriaVariant,match.practiceJozielVariant):null)
+  const powerOpeners=match.players.map((p,i)=>{
+    const c=commands[i]
+    return c.power&&canStartPower(match,i,c.powerVariant)?selectedPower(match,i,c.powerVariant):null
+  })
   const breakerModes=match.players.map((p,i)=>commands[i].breaker?availableBreaker(p,match.players[1-i]):null)
   const guardCrossStarts=match.players.map((p,i)=>!breakerModes[i]&&commands[i].evade&&availableGuardCross(p,match.players[1-i],match.fighters[i]))
   const guardCrossProtected=new Set(match.players.filter((p,i)=>p.guardCross||guardCrossStarts[i]))
   const floorOffset = match.flatArena ? () => 0 : deckOffset
-  if(match.practiceBlueShot||match.practiceReceiverFx){
-    match.blueShotFx=(match.blueShotFx??[]).filter(e=>(e.age+=dt)<.27)
-  }
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
@@ -618,6 +655,8 @@ export function tick(match, commands, dt) {
     const braidSpecial=aria && c.charge && c.fire && !c.down
     const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
     p.fireBuffer = legacyEvade || evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    if(!p.fireBuffer)p.bufferedBlueShot=null
+    else if(c.fire)p.bufferedBlueShot=c.shotVariant==='impulse'?'impulse':'normal'
     p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
     const breaker=fullKit?breakerModes[i]:null
     if(breaker){
@@ -778,7 +817,7 @@ export function tick(match, commands, dt) {
       state='jump-prep'
     }
     else if(chain){
-      const stats=STRIKES[followup]
+      const stats=armBlueStrike(match,p,i,followup)
       const separation=isAirStrike(followup) ? Math.max(0,(other.knockback??0)*p.facing)*stats.windup : 0
       const step=Math.max(0,Math.abs(other.x-p.x)-stats.reach+4+separation)
       p.x=clamp(p.x+Math.min(15,step)*p.facing,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
@@ -796,7 +835,7 @@ export function tick(match, commands, dt) {
     else if (p.swing) {
       if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
-      if(match.practiceBlueStrike==='uppercut'&&match.fighters?.[i]==='joziel'&&p.state==='melee-uppercut'){
+      if(p.risingBlueHook&&p.state==='melee-uppercut'){
         if(p.frame<JOZIEL_HOOK_TAKEOFF&&p.frame+dt>=JOZIEL_HOOK_TAKEOFF&&p.y===FLOOR)
           p.vy=-JOZIEL_HOOK_LIFT
         const step=hookRushDistance(p.frame,p.frame+dt)
@@ -822,16 +861,17 @@ export function tick(match, commands, dt) {
           hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true})
         }
       }
-      if(match.practiceBlueShot==='impulse'&&joziel&&p.state==='shoot'){
+      if(p.blueShotMode==='impulse'&&p.state==='shoot'){
         const stride=(t)=>clamp((t-.12)/.16,0,1)**2
         const advance=(stride(p.frame+dt)-stride(p.frame))*44
         const gap=(other.x-p.x)*p.facing
         p.x=clamp(p.x+p.facing*Math.min(advance,Math.max(0,gap-56)),WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       }
-      if(match.practiceBlueShot&&joziel&&p.state==='shoot'&&p.frame<BLUE_SHOT_RELEASE-1e-8&&p.frame+dt>=BLUE_SHOT_RELEASE-1e-8){
+      if(p.blueShotMode&&p.state==='shoot'&&p.frame<BLUE_SHOT_RELEASE-1e-8&&p.frame+dt>=BLUE_SHOT_RELEASE-1e-8){
         const origin=blueShotPose(p,p.y+floorOffset(p.x),BLUE_SHOT_RELEASE)
-        match.shots.push({...origin,direction:p.facing,owner:i,blueFire:true,layered:true,impulse:match.practiceBlueShot==='impulse',age:-dt})
-        match.blueShotFx.push({kind:'release',...origin,impulse:match.practiceBlueShot==='impulse',age:0})
+        const impulse=p.blueShotMode==='impulse'
+        match.shots.push({...origin,direction:p.facing,owner:i,blueFire:true,layered:true,impulse,age:-dt})
+        match.blueShotFx.push({kind:'release',...origin,impulse,age:0})
       }
       if (p.binaryShot && p.frame+dt>=ARIA_SHOT_WINDUP){
         p.binaryShot=false
@@ -900,7 +940,7 @@ export function tick(match, commands, dt) {
       state=windup?'aria-power-windup':'melee-'+move
       if(windup){
         p.chargePose=powerStarter.chargeScreen?0:2
-        publishPower(match,{fighter:i,target:1-i,character:match.fighters[i],direction:p.facing,step:0},
+        publishPower(match,{fighter:i,target:1-i,character:match.fighters[i],direction:p.facing,step:0,variant:powerStarter.chargeScreen?'charged':'simple'},
           'power-windup','aria-power-windup',0,{duration:powerStarter.chargeScreen?windup+.17:windup})
       }
     }
@@ -925,11 +965,15 @@ export function tick(match, commands, dt) {
     else if (p.fireBuffer > 0 && hasFreeProjectile(p,match.shots,i)) {
       p.fireBuffer = 0
       p.projectileCooldown=PROJECTILE_COOLDOWN
-      p.swing = match.practiceBlueShot&&joziel ? .58 : .48
+      p.blueShotMode=match.practiceBlueShot&&joziel
+        ? match.practiceBlueShot==='impulse'?'impulse':'normal'
+        : match.livePowers&&match.fighters?.[i]==='joziel'?p.bufferedBlueShot??'normal':null
+      p.bufferedBlueShot=null
+      p.swing = p.blueShotMode ? .58 : .48
       state = 'shoot'
       if(aria)p.binaryShot=true
       else if(nayla)p.baquetaPending=true
-      else if(!joziel||!match.practiceBlueShot)match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
+      else if(!p.blueShotMode)match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump && !(c.down && c.attack)) state = c.down ? 'guard-low' : 'guard-high'
     else if (startingAttack || p.slideBuffer > 0 && p.y === FLOOR) {
@@ -945,9 +989,7 @@ export function tick(match, commands, dt) {
         p.pursuitTime=0
         p.pursuitAttack=null
       }
-      const normal=STRIKES[move]
-      const rising=move==='uppercut'&&match.practiceBlueStrike==='uppercut'&&match.fighters?.[i]==='joziel'
-      const stats=rising?{...normal,windup:JOZIEL_HOOK_HIT,duration:JOZIEL_HOOK_DURATION}:normal
+      const stats=armBlueStrike(match,p,i,sliding?null:move)
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
       const powered = !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
@@ -1042,8 +1084,7 @@ export function tick(match, commands, dt) {
       p.doubleJump = false
       if(state!=='jump-prep') p.groundFlipDirection=0
     }
-    p.frame = state === p.state ? p.frame + dt : 0
-    p.state = state
+    setPose(p,state,dt)
   })
   for(const event of breakers){
     const rival=match.players[event.target]
@@ -1128,8 +1169,9 @@ export function tick(match, commands, dt) {
     const target = match.players[1-shot.owner]
     if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
-      if(shot.binary&&!match.practiceReceiverFx)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
-      const withReceiver=match.practiceReceiverFx&&(shot.layered||shot.binary)
+      const useReceiver=match.practiceReceiverFx||match.livePowers
+      if(shot.binary&&!useReceiver)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
+      const withReceiver=useReceiver&&(shot.layered||shot.binary)
       const projectile=withReceiver||shot.layered?{shot,targetIndex:1-shot.owner,x:shot.x,y:shot.y}:null
       hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null,projectile })
       if(shot.baqueta){shot.hit=true;return true}
@@ -1190,7 +1232,10 @@ export function tick(match, commands, dt) {
     target.hp -= dealt
     if(dealt>0&&projectile){
       const {shot,targetIndex,x,y}=projectile
-      match.blueShotFx.push({kind:'impact',x,y,impulse:shot.impulse,age:0,target:targetIndex,direction,anchor:target.x})
+      const fx=match.blueShotFx??(match.blueShotFx=[])
+      fx.push({kind:'impact',x,y,impulse:shot.impulse,age:0,source:shot.owner,target:targetIndex,
+        direction,anchor:target.x,style:shot.binary?'digital':'flame',binary:!!shot.binary,blueFire:!!shot.layered})
+      if(fx.length>12)fx.shift()
     }
     if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+9)
     target.meleeImpact=Boolean(chainMove)
@@ -1268,6 +1313,7 @@ export function tick(match, commands, dt) {
 }
 
 function setPose(p, state, dt = 0) {
+  keepBluePose(p,state)
   p.frame = p.state === state ? p.frame + dt : 0
   p.state = state
 }
