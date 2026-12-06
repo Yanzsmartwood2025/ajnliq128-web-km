@@ -1,4 +1,4 @@
-import {createMatch,tick,FLOOR,POWER_COST} from './combat.mjs'
+import {createMatch,tick,FLOOR,POWER_COST,availableBreaker} from './combat.mjs'
 import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
@@ -14,7 +14,7 @@ chargeVoice.volume=.65
 releaseVoice.volume=.70
 const idle={move:0}
 const step=1/120
-let variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false
+let variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false,rejected=false
 function paint(dt){
   const size=fightCanvasResolution(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,small.matches,navigator.deviceMemory)
   if(canvas.width!==size.width)canvas.width=size.width
@@ -23,7 +23,7 @@ function paint(dt){
 }
 function reset(){
   cancelAnimationFrame(request)
-  request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false
+  request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
   chargeVoice.pause()
   releaseVoice.pause()
   match=createMatch(99,'studio',false,1)
@@ -38,7 +38,7 @@ function reset(){
   camera=makeCamera()
   hits.textContent='0';hits.parentElement.hidden=true
   play.textContent=mode.value==='shot'?'Ver proyectil':'Ver poder'
-  status.textContent=mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':'Pulsa «Ver poder» para iniciar la prueba.'
+  status.textContent=mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
   paint(.02)
 }
 function sound(clip){
@@ -50,15 +50,22 @@ function simulate(){
   match.hitBursts=(match.hitBursts??[]).filter(b=>(b.age+=step)<b.duration)
   if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-step);return}
   const shot=mode.value==='shot'
-  tick(match,[armed?{move:0,[shot?'fire':'power']:true}:idle,mode.value==='guard'?{move:1}:idle],step)
+  const [fighter,rival]=match.players
+  const reject=mode.value==='reject'&&!rejected&&fighter.frame>=.13&&availableBreaker(rival,fighter)==='breaker'
+  tick(match,[armed?{move:0,[shot?'fire':'power']:true}:idle,mode.value==='guard'?{move:1}:reject?{move:0,breaker:true}:idle],step)
+  if(reject&&match.defenseEvents.some(event=>event.type==='breaker'&&event.fighter===1)){
+    rejected=true
+    done=time
+    status.textContent='Rechazo a tiempo · el agarre no conectó'
+  }
   armed=false
   for(const event of match.powerEvents??[]){
     if(event.kind==='power-start'){
       launched=true
-      status.textContent=variant==='charged'?'Agarre confirmado · Joziel crea la cápsula azul':'Flama ascendente'
+      status.textContent=variant==='charged'?'Agarre confirmado · Joziel crea la esfera azul':'Flama ascendente'
       if(variant==='charged')sound(chargeVoice)
     }
-    if(event.cue==='blue-inferno-rain')status.textContent='Llamarada '+((event.index??0)+1)+' de 3 · dentro de la cápsula'
+    if(event.cue==='blue-inferno-rain')status.textContent='Llamarada '+((event.index??0)+1)+' de 10 · dentro de la esfera'
     if(event.cue==='blue-inferno-launch'){
       chargeVoice.pause()
       sound(releaseVoice)
@@ -79,7 +86,7 @@ function loop(now){
   while(acc>=step){simulate();acc-=step}
   paint(dt)
   if(done!==null&&time>done+.95||time>6){
-    const text=mode.value==='shot'?'Proyectil lanzado sin gastar energía.':launched?'Listo. Puedes repetir el poder.':match.players[0].energy===POWER_COST?'Entrada bloqueada; Joziel conservó MAX.':'No se confirmó la entrada.'
+    const text=rejected?'Entrada rechazada; Joziel conservó MAX.':mode.value==='shot'?'Proyectil lanzado sin gastar energía.':launched?'Listo. Puedes repetir el poder.':match.players[0].energy===POWER_COST?'Entrada bloqueada; Joziel conservó MAX.':'No se confirmó la entrada.'
     status.textContent=text
     play.textContent='Repetir'
     request=0
@@ -89,6 +96,9 @@ function loop(now){
 }
 for(const button of variants)button.onclick=()=>{
   variant=button.dataset.variant
+  const rejectOption=mode.querySelector('[value=reject]')
+  rejectOption.disabled=variant!=='charged'
+  if(rejectOption.disabled&&mode.value==='reject')mode.value='near'
   for(const candidate of variants)candidate.setAttribute('aria-pressed',String(candidate===button))
   reset()
 }

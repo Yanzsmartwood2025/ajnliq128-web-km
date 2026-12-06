@@ -93,6 +93,9 @@ y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fi
   permite pasar a texturas por cuadros si hiciera falta; en esta prueba el
   fuego se dibuja en capas ligeras y no necesita imágenes nuevas del personaje.
 
-En el probador fuerte, la cápsula se forma tras un agarre confirmado. En ella
-caen tres llamaradas en contactos separados; el estallido la rompe y expulsa
-al rival. El daño total no cambia y el poder simple no se toca.
+En el probador fuerte, una esfera redonda y eléctrica se expande a partir
+del aura original tras el agarre. Diez flamas pequeñas llegan de distintos
+ángulos y golpean por separado antes del remate. Se puede bloquear alto o
+bajo, y usar Rechazo (una cápsula de la barra) durante la preparación del
+agarre. Tras el contacto ya comienza la secuencia. La defensa exitosa no
+consume MAX de Joziel. El poder simple y el daño total no cambian.

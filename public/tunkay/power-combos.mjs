@@ -65,20 +65,20 @@ const combos={
 
 export const JOZIEL_BLUE_INFERNO={
   starter:'throw',entry:'close-grab',reach:58,opening:5,
-  presentation:'blue-inferno',total:2.83,
+  presentation:'blue-inferno',total:3.62,guardRejectBeforeContact:true,grabContact:.305,
   poses:[
-    {at:0,state:'melee-throw',frame:.145,rate:0},
+    {at:0,state:'melee-throw',frame:.305,rate:0},
     {at:.22,state:'charge',chargePose:2},
     {at:.43,state:'charge',chargePose:4},
     {at:.62,state:'charge',chargePose:6},
-    {at:2.16,state:'charge-release',chargePose:6},
-    {at:2.48,state:'ready'},
+    {at:2.99,state:'charge-release',chargePose:6},
+    {at:3.32,state:'ready'},
   ],
   beats:[
-    {at:.87,cue:'blue-inferno-rain',index:0,damage:6,duration:.38},
-    {at:1.36,cue:'blue-inferno-rain',index:1,damage:6,duration:.38},
-    {at:1.83,cue:'blue-inferno-rain',index:2,damage:4,duration:.38},
-    {at:2.07,cue:'blue-inferno-launch',damage:20,launch:465,push:115,duration:.83},
+    ...[2,1,2,1,2,1,2,1,2,2].map((damage,index)=>({
+      at:.80+index*.206,cue:'blue-inferno-rain',index,damage,duration:.215,
+    })),
+    {at:2.88,cue:'blue-inferno-launch',damage:20,launch:465,push:115,duration:.83},
   ],
 }
 

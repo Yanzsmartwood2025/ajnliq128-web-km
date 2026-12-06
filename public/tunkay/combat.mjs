@@ -82,9 +82,15 @@ export function availableBreaker(fighter, opponent){
     && opponent.combo?.hits>=2&&opponent.combo.age<COMBO_WINDOW&&fighter.meleeImpact
     && (fighter.hurt>0||isJuggle(fighter))
     && !fighter.finalKO&&Math.abs(dx)<=COMBO_BREAKER_REACH&&Math.abs(opponent.y-fighter.y)<=110)return 'combo-breaker'
-  if(fighter.energy>=BREAKER_COST&&fighter.block>0&&fighter.blockedMelee
-    && !fighter.hurt&&!fighter.downed&&!opponent.downed&&fighter.y===FLOOR&&opponent.y===FLOOR
-    && dx*fighter.facing>0&&Math.abs(dx)<=BREAKER_REACH)return 'breaker'
+  if(fighter.energy>=BREAKER_COST&&!fighter.hurt&&!fighter.downed&&!opponent.downed
+    &&fighter.y===FLOOR&&opponent.y===FLOOR&&dx*fighter.facing>0&&Math.abs(dx)<=BREAKER_REACH){
+    if(fighter.block>0&&fighter.blockedMelee)return 'breaker'
+    const strike=opponent.strike
+    // Joziel's charged grab advertises an opening before its first active frame.
+    if(strike?.powerSpec?.guardRejectBeforeContact&&strike.target===fighter&&!fighter.swing&&!fighter.guardCross&&
+      !(fighter.evadeTime>0)&&opponent.frame>=.085&&
+      opponent.swing>strike.stats.duration-strike.stats.windup)return 'breaker'
+  }
   return null
 }
 // The paid cross is a guard cancel, not the free neutral roll. It needs a
@@ -859,7 +865,8 @@ export function tick(match, commands, dt) {
       // The power touches with the original outstretched grab drawing (cell 1).
       // This entry is not the regular unblockable throw.
       const stats=powerStarter.entry==='close-grab'
-        ? {...STRIKES[move],reach:powerStarter.reach,windup:.135,duration:.35}
+        ? {...STRIKES[move],reach:powerStarter.reach,windup:powerStarter.grabContact??.135,
+           duration:powerStarter.grabContact ? .54 : .35}
         : STRIKES[move]
       p.facing=Math.sign(other.x-p.x)||p.facing
       clearCancel(p)
