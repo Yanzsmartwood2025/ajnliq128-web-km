@@ -1,10 +1,11 @@
-import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=1'
+import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact} from './receiver-impact.mjs?v=1'
+import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=2'
 import {blueShotPose} from './joziel-shot-pose.mjs'
-import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joziel-shot.mjs?v=2'
-import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=8'
+import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joziel-shot.mjs?v=3'
+import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=9'
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=joziel-plasma-6'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=joziel-receiver-9'
 import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -223,6 +224,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const otherZone=ARIA_AERIAL_LASH_ZONES[clampLash(index+Math.sign(pulse))]
   const blend=Math.max(0,Math.min(.5,(Math.abs(pulse)-.12)/.72))
   const band=lash==='low'?.45:aerialLash?ARIA_AERIAL_LASH_BANDS[zone]*(1-blend)+ARIA_AERIAL_LASH_BANDS[otherZone]*blend:.67
+  const reactions=receiverImpacts(match)
   for(const [i,p] of match.players.entries()){
     const whiteCharge=i===(sequence?.fighter??-1)&&sequence?.variant==='charged' ||
       p.state==='aria-power-windup'&&p.strike?.powerSpec?.chargeScreen===true
@@ -236,7 +238,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,match.practiceBlueShot,match.practiceBlueStrike)
+      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,match.practiceBlueShot,match.practiceBlueStrike,reactions[i])
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -251,7 +253,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,match.practiceBlueShot,match.practiceBlueStrike)
+    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,match.practiceBlueShot,match.practiceBlueStrike,reactions[i])
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -295,11 +297,12 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
     ctx.shadowBlur=0
   }
   drawBlueInferno(ctx,match,{front:true,compact,reducedMotion,deck:match.flatArena?null:deckOffset})
-  for(const fx of match.blueShotFx??[])drawBlueShotAftermath(ctx,fx,reducedMotion)
+  for(const fx of match.blueShotFx??[])if(fx.kind!=='impact'||!match.practiceReceiverFx)drawBlueShotAftermath(ctx,fx,reducedMotion)
+  for(const fx of reactions)if(fx)drawReceiverImpact(ctx,fx,reducedMotion)
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[]){
-    drawContactSpark(ctx,burst,match,compact,reducedMotion)
-    if(match.practiceBlueStrike&&match.practiceBlueStrike===burst.move&&burst.contact?.kind==='hit')
+    if(!reactions[burst.target]||burst.blocked)drawContactSpark(ctx,burst,match,compact,reducedMotion)
+    if(!match.practiceReceiverFx&&match.practiceBlueStrike&&match.practiceBlueStrike===burst.move&&burst.contact?.kind==='hit')
       drawBlueStrikeImpact(ctx,burst.contact,burst.age,reducedMotion)
   }
   for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)
@@ -527,7 +530,7 @@ export function powerTumbleRotation(p,reducedMotion=false){
   return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
 }
 
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null,receiver=null) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -666,8 +669,12 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ? ariaBraidRoot(validFrame?track.stem:'idle',cell,side,left,top,scale) : null
   const braidDirection=side==='right'?1:-1
   if(braid&&!braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
-  if(chargeTile || recolored)ctx.drawImage(chargeTile??recolored,left,top,bodyWidth,bodyHeight)
-  else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
+  const composed=chargeTile??recolored
+  if(!drawDigitalHitSprite(ctx,composed??img,composed?0:sx,composed?0:sy,
+    composed?composed.width:w,composed?composed.height:h,left,top,bodyWidth,bodyHeight,receiver,reducedMotion)){
+    if(composed)ctx.drawImage(composed,left,top,bodyWidth,bodyHeight)
+    else ctx.drawImage(img,sx,sy,w,h,left,top,bodyWidth,bodyHeight)
+  }
   const marks=fighterWearOverlay(img,sx,sy,w,wear,fighter,side==='left'?-1:1,!forwardFlip&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,left,top,bodyWidth,bodyHeight)
   if(braid&&braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)

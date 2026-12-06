@@ -14,9 +14,10 @@ chargeVoice.volume=.65
 releaseVoice.volume=.70
 const idle={move:0}
 const shotMode=()=>mode.value==='shot'||mode.value==='impulse'
+const receiverMode=()=>mode.value==='receive'
 const strikeMode=()=>mode.value==='hook'?'uppercut':mode.value==='kick'?'heavy-kick':null
-const labels={shot:'Ver proyectil',impulse:'Ver disparo con impulso',hook:'Ver gancho',kick:'Ver patada'}
-const choices={proyectil:'shot',impulso:'impulse',gancho:'hook',patada:'kick'}
+const labels={shot:'Ver proyectil',impulse:'Ver disparo con impulso',hook:'Ver gancho',kick:'Ver patada',receive:'Ver impacto en Joziel'}
+const choices={proyectil:'shot',impulso:'impulse',gancho:'hook',patada:'kick',recepcion:'receive'}
 let soundContext,thunderBuffer,thunderSource,flameBuffer
 function armEffectsAudio(){
   try{
@@ -75,8 +76,9 @@ function reset(){
   match.practiceJozielVariant=variant
   match.practiceBlueShot=mode.value==='impulse'?'impulse':shotMode()
   match.practiceBlueStrike=strikeMode()
+  match.practiceReceiverFx=true
   const [a,b]=match.players
-  const positions=shotMode()?[495,803]:mode.value==='hook'?[632,590]:mode.value==='kick'?[554,654]:[575,631]
+  const positions=shotMode()||receiverMode()?[495,803]:mode.value==='hook'?[632,590]:mode.value==='kick'?[554,654]:[575,631]
   ;[a.x,b.x]=positions
   canvas.setAttribute('aria-label',mode.value==='hook'?'Joziel a la derecha y Aria a la izquierda':'Joziel a la izquierda y Aria a la derecha')
   a.y=b.y=FLOOR
@@ -85,7 +87,7 @@ function reset(){
   camera=makeCamera()
   hits.textContent='0';hits.parentElement.hidden=true
   play.textContent=labels[mode.value]??'Ver poder'
-  status.textContent=mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Gancho de fuego con el puño cerrado.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
+  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Gancho de fuego con el puño cerrado.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
   paint(.02)
 }
 function sound(clip){
@@ -96,11 +98,13 @@ function simulate(){
   time+=step
   match.hitBursts=(match.hitBursts??[]).filter(b=>(b.age+=step)<b.duration)
   if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-step);return}
-  const shot=shotMode(),strike=strikeMode()
+  const reverse=receiverMode(),shot=shotMode()||reverse,strike=strikeMode()
   const [fighter,rival]=match.players
   const reject=mode.value==='reject'&&!rejected&&fighter.frame>=.13&&availableBreaker(rival,fighter)==='breaker'
   const command=strike?{move:0,attack:true,strike}:shot?{move:0,fire:true}:{move:0,power:true}
-  tick(match,[armed?command:idle,mode.value==='guard'?{move:1}:reject?{move:0,breaker:true}:idle],step)
+  const inputs=reverse?[idle,armed?command:idle]:
+    [armed?command:idle,mode.value==='guard'?{move:1}:reject?{move:0,breaker:true}:idle]
+  tick(match,inputs,step)
   if(reject&&match.defenseEvents.some(event=>event.type==='breaker'&&event.fighter===1)){
     rejected=true
     done=time
@@ -130,17 +134,17 @@ function simulate(){
     if(event.kind==='power-end')done=time
   }
   if(shot){
-    const flying=match.shots.find(s=>s.layered)
+    const flying=match.shots.find(s=>reverse?s.binary:s.layered)
     const impact=match.blueShotFx?.some(e=>e.kind==='impact')
-    const phase=impact?'Impacto · el fuego se dispersa':flying?
-      (flying.age<.105?'Salida · la llama se abre':'Vuelo · el fuego se alarga'):
-      fighter.state==='shoot'&&!shotPhase?'Carga · nace en la mano':null
+    const phase=impact?(reverse?'Impacto · fuego y humo en Joziel':'Impacto · Aria se deshace en 0 y 1'):flying?
+      (reverse?'Vuelo · proyectil de Aria':flying.age<.105?'Salida · la llama se abre':'Vuelo · el fuego se alarga'):
+      (reverse?rival:fighter).state==='shoot'&&!shotPhase?'Carga · nace en la mano':null
     if(phase&&phase!==shotPhase){
       shotPhase=phase
       status.textContent=phase
     }
     if(impact&&done===null){
-      hits.textContent=String(fighter.combo.hits)
+      hits.textContent=String((reverse?rival:fighter).combo.hits)
       hits.parentElement.hidden=false
       done=time
     }
@@ -160,7 +164,7 @@ function loop(now){
   while(acc>=step){simulate();acc-=step}
   paint(dt)
   if(done!==null&&time>done+.95||time>6){
-    const text=rejected?'Entrada rechazada; Joziel conservó MAX.':shotMode()?'Proyectil lanzado sin gastar energía.':strikeMode()?(done===null?'El golpe no conectó.':'Listo. Puedes repetir el golpe.'):launched?'Listo. Puedes repetir el poder.':match.players[0].energy===POWER_COST?'Entrada bloqueada; Joziel conservó MAX.':'No se confirmó la entrada.'
+    const text=rejected?'Entrada rechazada; Joziel conservó MAX.':receiverMode()?'Listo. Puedes repetir el impacto en Joziel.':shotMode()?'Proyectil lanzado sin gastar energía.':strikeMode()?(done===null?'El golpe no conectó.':'Listo. Puedes repetir el golpe.'):launched?'Listo. Puedes repetir el poder.':match.players[0].energy===POWER_COST?'Entrada bloqueada; Joziel conservó MAX.':'No se confirmó la entrada.'
     status.textContent=text
     play.textContent='Repetir'
     request=0
