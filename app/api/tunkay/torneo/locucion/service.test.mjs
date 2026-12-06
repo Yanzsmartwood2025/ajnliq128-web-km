@@ -1,3 +1,4 @@
+import {createTournamentMemory} from '../providers/tournament-memory.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {TOURNAMENT_VOICES} from '../../../../../public/tunkay/tournament-voices.mjs'
@@ -241,4 +242,32 @@ test('Gemini quota uses written lines without trying any other key',async()=>{
   assert.equal(r.headers.get('X-Tunkay-Narration-Source'),'script')
   assert.deepEqual(uttered,[resolveSpokenCue(sample).text,resolveSpokenCue(other).text])
   assert.equal(google,1)
+})
+
+test('new events do not replay old voice clips; verified session context rejects exact repeats',async()=>{
+  const memory=createTournamentMemory({env:{}})
+  const calls=[]
+  let time=1000,uid='operator-one'
+  const h=fixtures({memory,now:()=>time,authorizeOperator:async()=>uid,
+    settings:()=>({enabled:true,deepgramKey:'voice-secret',geminiKey:'text-secret'}),
+    fetchGemini:async(_url,init)=>{
+      calls.push(JSON.parse(JSON.parse(init.body).contents[0].parts[0].text))
+      return Response.json({candidates:[{content:{parts:[{text:'¡Enciendan las luces! La Flama Blanca comienza bajo un cielo inquieto.'}]}}]})
+    },fetchAudio:async()=>rendered(),
+  })
+  const session='11111111-1111-4111-8111-111111111111'
+  const facts=(n)=>({speaker:'maia',cue:'intro',session,eventId:'22222222-2222-4222-8222-'+String(n).padStart(12,'0')})
+  const first=await h(mk(facts(1)))
+  assert.equal(first.headers.get('X-Tunkay-Narration-Source'),'gemini')
+  assert.equal(first.headers.get('X-Tunkay-Narration-Memory'),'local')
+  assert.equal((await h(mk(facts(1)))).headers.get('X-Tunkay-Narration-Source'),'gemini')
+  assert.equal(calls.length,1)
+  time+=2200
+  const rest=await h(mk(facts(2)))
+  assert.equal(rest.headers.get('X-Tunkay-Narration-Reason'),'repeat')
+  assert.equal(calls[1].notasRecientes.length,1)
+  uid='operator-two'
+  time+=2200
+  await h(mk(facts(3)))
+  assert.equal(calls[2].notasRecientes.length,0)
 })
