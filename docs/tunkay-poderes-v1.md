@@ -83,8 +83,8 @@ y [tráiler de combate de Tekken 8](https://www.bandainamcoent.com/es_mx/news/fi
   de los golpes y bloqueos. Al llegar a MAX, la PC busca acercarse y aprovechar
   una apertura real. Los poderes, bloqueos y esquivas conservan sus reglas.
 - El poder simple de Joziel no se modifica. El fuerte queda en un probador:
-  contacto al agarrar, pausa con la postura original, llamas desde varias
-  posiciones del suelo, luz en los iris originales y una expulsión final. La
+  contacto al agarrar, pausa con la recarga original reforzada y una sola
+  llama brillante junto a Joziel, luz en los iris originales y una expulsión final. La
   llama ambiente no causa daño; solo cuentan los contactos que confirma el motor.
 - Referencias: [guía oficial de Dhalsim](https://www.youtube.com/watch?v=eiK61LHLLm8)
   para una silueta de fuego que se lee al avanzar; [Capcom sobre Akuma](https://blog.playstation.com/2024/04/29/akuma-rages-into-street-fighter-6-on-may-22/)

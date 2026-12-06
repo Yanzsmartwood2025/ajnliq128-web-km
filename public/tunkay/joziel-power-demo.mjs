@@ -58,7 +58,7 @@ function simulate(){
       status.textContent=variant==='charged'?'Agarre confirmado · se enciende el fuego azul':'Flama ascendente'
       if(variant==='charged')sound(chargeVoice)
     }
-    if(event.cue==='blue-inferno-rise')status.textContent='El fuego sube y se encienden los ojos'
+    if(event.cue==='blue-inferno-rise')status.textContent='La llama azul se concentra y se encienden los ojos'
     if(event.cue==='blue-inferno-launch'){
       chargeVoice.pause()
       sound(releaseVoice)

@@ -1,3 +1,4 @@
+import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-glow-2'
 import {fighterSpriteScale} from './fighter-scale.mjs'
 
 const tau=2*Math.PI
@@ -56,61 +57,26 @@ export function infernoEyeAnchors(actor,feet){
 export function drawBlueInferno(ctx,match,{front=false,compact=false,reducedMotion=false,deck=null}={}){
   const seq=match.powerSequence
   if(seq?.character!=='joziel'||seq?.variant!=='blue-inferno')return
-  const actor=match.players[seq.fighter], rival=match.players[seq.target]
-  // The field is cosmetic. Real damage comes only from the engine's three confirmed beats.
-  const t=seq.time, power=smooth((t-.20)/.68)*(1-smooth((t-2.19)/.58))
-  if(power<.01)return
+  const actor=match.players[seq.fighter]
+  if(actor.state!=='charge'&&actor.state!=='charge-release')return
+  const time=seq.time, strength=smooth((time-.27)/.51)*(1-smooth((time-2.14)/.32))
+  if(strength<.02)return
   const feet=actor.y+(deck?.(actor.x)??0)
-  const phase=reducedMotion?0:t
-  ctx.save()
   if(!front){
-    halo(ctx,actor.x,feet-67,136,power*.30,'#236cf8','#1844a9')
-    for(let i=0;i<(compact?3:4);i++){
-      const x=actor.x+(i-1.6)*45+Math.sin(phase*3+i)*12
-      halo(ctx,x,feet-42-i*16,37+i*6,power*.22,'#344967','#17243a')
-    }
+    // One original-style pillar close to her stance. No ribbons, columns or
+    // decorative flame walls beside the fighters.
+    const x=actor.x-actor.facing*18
+    drawJozielChargeFlame(ctx,x,actor.y+(deck?.(x)??0),time,
+      strength*(reducedMotion?.46:.93),compact,reducedMotion)
+    return
   }
+  ctx.save()
   ctx.globalCompositeOperation='screen'
-  const tongues=reducedMotion?(front?3:6):compact?(front?5:9):(front?7:13)
-  for(let i=0;i<tongues;i++){
-    const age=reducedMotion?.55:(phase*(1.11+i%3*.14)+i*.293)%1
-    const x=actor.x+(i/(tongues-1)-.5)*(front?119:237)+(front?0:(rival.x-actor.x)*.4)
-    const y=(deck?deck(x)-deck(actor.x):0)+feet
-    const peak=(front?51:148)*(.50+.5*Math.sin(age*Math.PI))*(.59+power*.52)
-    const drift=Math.sin(age*tau+i*1.9)*(front?12:31)
-    const spread=front?7+i%3*2:11+i%4*3
-    const glow=power*(front?.65:.86)*(reducedMotion?.62:1)*(.56+.39*Math.sin(age*Math.PI))
-    const y0=y+5
-    // Taper the base into the floor, and bend twice on each side so
-    // neighboring tongues read like turbulent fire instead of triangles.
-    for(let layer=0;layer<(compact?1:2);layer++){
-      const h=peak*(layer?.70:1),w=spread*(layer?.53:1),d=drift*(layer?.58:1)
-      const g=ctx.createLinearGradient(x,y0,x,y0-h)
-      g.addColorStop(0,'#4289ff00')
-      g.addColorStop(.135,layer?'#edfaff':'#a8edffff')
-      g.addColorStop(.36,layer?'#6fe0ff':'#448effd9')
-      g.addColorStop(.74,'#276aff9c')
-      g.addColorStop(1,'#135aff00')
-      ctx.globalAlpha=glow*(layer?.77:1)
-      ctx.fillStyle=g
-      ctx.beginPath()
-      ctx.moveTo(x-2,y0)
-      ctx.bezierCurveTo(x-w*1.46,y0-h*.19,x-w*.40,y0-h*.32,x-w*.73+d*.25,y0-h*.47)
-      ctx.bezierCurveTo(x-w*1.43+d*.44,y0-h*.62,x+d*.96,y0-h*.78,x+d*.62,y0-h)
-      ctx.bezierCurveTo(x+w*.65+d*1.21,y0-h*.74,x+w*.01+d*.46,y0-h*.54,x+w*.78+d*.31,y0-h*.47)
-      ctx.bezierCurveTo(x+w*1.55,y0-h*.33,x+w*.34,y0-h*.22,x+2,y0)
-      ctx.closePath()
-      ctx.fill()
-    }
-
-  }
-  if(front){
-    for(const eye of infernoEyeAnchors(actor,feet)){
-      halo(ctx,eye.x,eye.y,reducedMotion?7:12,power*(reducedMotion?.46:.91))
-      ctx.globalAlpha=power*.87
-      ctx.fillStyle='#d9f9ff'
-      ctx.beginPath();ctx.ellipse(eye.x,eye.y,2.7,1.5,0,0,tau);ctx.fill()
-    }
+  for(const eye of infernoEyeAnchors(actor,feet)){
+    halo(ctx,eye.x,eye.y,reducedMotion?6:9,strength*(reducedMotion?.38:.72))
+    ctx.globalAlpha=strength*.82
+    ctx.fillStyle='#d9f9ff'
+    ctx.beginPath();ctx.ellipse(eye.x,eye.y,2.4,1.4,0,0,tau);ctx.fill()
   }
   ctx.restore()
 }
