@@ -14,7 +14,7 @@ chargeVoice.volume=.65
 releaseVoice.volume=.70
 const idle={move:0}
 const step=1/120
-let variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false,rejected=false
+let shotPhase='',variant='charged',match,camera,request=0,time=0,previous=0,acc=0,launched=false,done=null,armed=false,rejected=false
 function paint(dt){
   const size=fightCanvasResolution(canvas.clientWidth,canvas.clientHeight,devicePixelRatio,small.matches,navigator.deviceMemory)
   if(canvas.width!==size.width)canvas.width=size.width
@@ -23,15 +23,16 @@ function paint(dt){
 }
 function reset(){
   cancelAnimationFrame(request)
-  request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
+  shotPhase='';request=0;time=0;previous=0;acc=0;launched=false;done=null;armed=false;rejected=false
   chargeVoice.pause()
   releaseVoice.pause()
   match=createMatch(99,'studio',false,1)
   match.fighters=['joziel','aria']
   match.practiceJozielVariant=variant
+  match.practiceBlueShot=mode.value==='shot'
   const [a,b]=match.players
-  a.x=mode.value==='shot'?515:575
-  b.x=mode.value==='shot'?845:631
+  a.x=mode.value==='shot'?495:575
+  b.x=mode.value==='shot'?803:631
   a.y=b.y=FLOOR
   a.energy=mode.value==='shot'?0:POWER_COST
   match.costumes=[0,0]
@@ -77,7 +78,22 @@ function simulate(){
     }
     if(event.kind==='power-end')done=time
   }
-  if(shot&&time>.28&&match.shots.length===0&&done===null)done=time
+  if(shot){
+    const flying=match.shots.find(s=>s.layered)
+    const impact=match.blueShotFx?.some(e=>e.kind==='impact')
+    const phase=impact?'Impacto · el fuego se dispersa':flying?
+      (flying.age<.105?'Salida · la llama se abre':'Vuelo · el fuego se alarga'):
+      fighter.state==='shoot'&&!shotPhase?'Carga · nace en la mano':null
+    if(phase&&phase!==shotPhase){
+      shotPhase=phase
+      status.textContent=phase
+    }
+    if(impact&&done===null){
+      hits.textContent=String(fighter.combo.hits)
+      hits.parentElement.hidden=false
+      done=time
+    }
+  }
   if(!shot&&!launched&&mode.value==='guard'&&match.hitBursts.some(b=>b.blocked)&&done===null)done=time
 }
 function loop(now){
@@ -109,6 +125,7 @@ play.onclick=()=>{
   play.textContent='Volver a empezar'
   request=requestAnimationFrame(loop)
 }
+if(new URLSearchParams(location.search).get('modo')==='proyectil')mode.value='shot'
 warmBattleArt('studio',['joziel','aria'])
 reset()
 addEventListener('resize',()=>paint(.02))
