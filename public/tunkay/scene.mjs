@@ -1,4 +1,4 @@
-import {risingHookCell} from './joziel-rising-hook.mjs?v=1'
+import {risingHookPose} from './joziel-rising-hook.mjs?v=2'
 import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact} from './receiver-impact.mjs?v=1'
 import {drawBlueStrikeFire,drawBlueStrikeImpact} from './joziel-strike-fire.mjs?v=3'
 import {blueShotPose} from './joziel-shot-pose.mjs'
@@ -148,7 +148,7 @@ export function warmBattleArt(arena,fighters){
   for(const side of ['left','right']){
     for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
       'hurt-front','hurt-back','ko','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
-      'crouch','jump','jump-keys','hop','double-jump','landing'])fighterSprite(stem,side)
+      'crouch','uppercut','jump','jump-keys','hop','double-jump','landing'])fighterSprite(stem,side)
     if(fighters?.includes('aria')){
       for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory'])fighterSprite(stem,side,'aria')
     }
@@ -582,7 +582,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
 
   const aerial=forwardFlip??airJumpKey(p,fighter)
   const authoredReaction=lashReaction&&!isAria?lashReaction:null
-  const track=authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
+  const hookPose=fighter==='joziel'&&practiceBlueStrike==='uppercut'&&p.state==='melee-uppercut'?risingHookPose(p.frame):null
+  const track=hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
+    :authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
     :aerial ? {stem:aerial.stem,frames:[aerial.frame]}
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
   const frames=p.facing > 0 && track.rightFrames || track.frames
@@ -602,8 +604,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(isTimedDirectional(p.state))clipFrame=directionalContactFrame(fighter,p.state,p.frame,p.facing)
-  if(p.state==='melee-uppercut')clipFrame=fighter==='joziel'&&practiceBlueStrike==='uppercut'?
-    risingHookCell(p.frame):strikeContactFrame('uppercut',p.frame)
+  if(p.state==='melee-uppercut')clipFrame=hookPose?.cell??strikeContactFrame('uppercut',p.frame)
   if(p.state==='melee-low-spin')clipFrame=strikeContactFrame('low-spin',p.frame)
   if(p.state==='double-jump'){
     clipFrame=isAria?(p.frame<.055?0:p.frame<.42?1:3):Math.min(7,Math.floor(p.frame*19))
@@ -682,7 +683,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(braid&&braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
   if(rotation && ready)ctx.restore()
   if(layeredShot&&ready)drawBlueShotCharge(ctx,p,feetY,reducedMotion,practiceBlueShot==='impulse')
-  if(ready&&fighter==='joziel'&&practiceBlueStrike&&p.state==='melee-'+practiceBlueStrike)
+  if(ready&&fighter==='joziel'&&practiceBlueStrike&&p.state==='melee-'+practiceBlueStrike&&hookPose?.stem!=='crouch')
     drawBlueStrikeFire(ctx,p,feetY,practiceBlueStrike,frame,reducedMotion)
   if(p.state==='idle-flame' && ready)drawIdleFlame(ctx,p,feetY)
   if(isAria){
