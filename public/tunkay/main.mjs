@@ -782,6 +782,7 @@ function showVersus(preview=null){
   const status=$('roster-status')
   const stepLabel=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
   $('select-heading').textContent=liveSelection?'Modo Live · '+stepLabel:stepLabel
+  $('beat-intro-link').hidden=preview!=='beat'
   status.hidden=!preview
   status.textContent=preview?fighterNames[preview]+' · En preparación':''
   $('costume-picker').hidden=arenaStep||Boolean(preview&&!rivalStep)
