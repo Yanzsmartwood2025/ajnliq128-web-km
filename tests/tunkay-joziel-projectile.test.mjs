@@ -79,14 +79,17 @@ test('Joziel’s showcase gancho and high kick hit through existing authored con
 })
 
 test('preview uppercut crouches, connects off the floor and extends through apex in both directions',async()=>{
-  const {risingHookPose,JOZIEL_HOOK_HIT,JOZIEL_HOOK_TAKEOFF}=await import('../public/tunkay/joziel-rising-hook.mjs')
-  assert.deepEqual([0,.03,.06,.09,.13,.20,.24].map(risingHookPose),
-    [0,1,2,3,4,4,5].map(cell=>({stem:'crouch',cell})))
-  assert.deepEqual(risingHookPose(JOZIEL_HOOK_TAKEOFF),{stem:'uppercut',cell:0})
-  assert.deepEqual(risingHookPose(.30),{stem:'uppercut',cell:1})
-  assert.deepEqual(risingHookPose(JOZIEL_HOOK_HIT),{stem:'uppercut',cell:2})
-  assert.deepEqual(risingHookPose(.49),{stem:'uppercut',cell:2})
+  const {risingHookPose,JOZIEL_HOOK_ATLAS,JOZIEL_HOOK_HIT,JOZIEL_HOOK_TAKEOFF}=await import('../public/tunkay/joziel-rising-hook.mjs')
+  const {blueStrikePoint}=await import('../public/tunkay/joziel-strike-fire.mjs')
+  assert.deepEqual([0,.03,.06,.09].map(risingHookPose),[0,1,2,3].map(cell=>({stem:'crouch',cell})))
+  assert.deepEqual([.13,JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,.42].map(risingHookPose),
+    [0,1,2,3].map(cell=>({stem:JOZIEL_HOOK_ATLAS,cell})))
   assert.deepEqual(risingHookPose(.70),{stem:'uppercut',cell:3})
+  for(const facing of [-1,1]){
+    const path=[1,2,3].map(cell=>blueStrikePoint({x:600,facing},FLOOR,'uppercut',cell,JOZIEL_HOOK_ATLAS))
+    assert.ok(path[0].y>path[1].y&&path[1].y>path[2].y)
+    assert.ok(path.slice(1).every(hand=>(hand.x-600)*facing>20))
+  }
   for(const direction of [-1,1])for(const practice of [false,true]){
     const match=createMatch(99,'studio',false,1)
     match.fighters=['joziel','aria']
@@ -98,10 +101,10 @@ test('preview uppercut crouches, connects off the floor and extends through apex
     let apex=FLOOR,atHit=null,lowestFrames=0
     for(let i=0;i<146;i++){
       tick(match,[idle,idle],dt)
-      if(practice&&a.state==='melee-uppercut'&&risingHookPose(a.frame).stem==='crouch'){
+      if(practice&&a.state==='melee-uppercut'&&a.frame<JOZIEL_HOOK_TAKEOFF-1e-8){
         assert.equal(a.y,FLOOR)
         assert.equal(a.vy,0)
-        if(risingHookPose(a.frame).cell===4)lowestFrames++
+        if(risingHookPose(a.frame).stem===JOZIEL_HOOK_ATLAS&&risingHookPose(a.frame).cell===0)lowestFrames++
       }
       apex=Math.min(apex,a.y)
       if(atHit===null&&b.hp<100)atHit=a.y
@@ -110,7 +113,7 @@ test('preview uppercut crouches, connects off the floor and extends through apex
     assert.ok(atHit!==null)
     assert.equal(a.y,FLOOR)
     if(practice){
-      assert.ok(lowestFrames>=11)
+      assert.ok(lowestFrames>=10)
       assert.ok(atHit<FLOOR-18)
       assert.ok(apex<FLOOR-47)
       assert.ok((a.x-600)*direction>=8)

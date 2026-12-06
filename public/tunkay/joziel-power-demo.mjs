@@ -3,7 +3,7 @@ import {makeCamera} from './fight-camera.mjs'
 import {renderFrame,warmBattleArt} from './scene.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 
-import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_LOW,JOZIEL_HOOK_HIT,JOZIEL_HOOK_EXTENSION} from './joziel-rising-hook.mjs?v=2'
+import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_LOW,JOZIEL_HOOK_HIT,JOZIEL_HOOK_EXTENSION} from './joziel-rising-hook.mjs?v=3'
 
 const $=id=>document.getElementById(id)
 const canvas=$('arena'),ctx=canvas.getContext('2d',{alpha:false})
@@ -19,6 +19,8 @@ const shotMode=()=>mode.value==='shot'||mode.value==='impulse'
 const receiverMode=()=>mode.value==='receive'
 const strikeMode=()=>mode.value==='hook'?'uppercut':mode.value==='kick'?'heavy-kick':null
 const labels={shot:'Ver proyectil',impulse:'Ver disparo con impulso',hook:'Ver gancho',kick:'Ver patada',receive:'Ver impacto en Joziel'}
+const params=new URLSearchParams(location.search)
+const hookFacingRight=params.get('lado')==='derecha'
 const choices={proyectil:'shot',impulso:'impulse',gancho:'hook',patada:'kick',recepcion:'receive'}
 let soundContext,thunderBuffer,thunderSource,flameBuffer
 function armEffectsAudio(){
@@ -80,16 +82,16 @@ function reset(){
   match.practiceBlueStrike=strikeMode()
   match.practiceReceiverFx=true
   const [a,b]=match.players
-  const positions=shotMode()||receiverMode()?[495,803]:mode.value==='hook'?[640,590]:mode.value==='kick'?[554,654]:[575,631]
+  const positions=shotMode()||receiverMode()?[495,803]:mode.value==='hook'?(hookFacingRight?[590,640]:[640,590]):mode.value==='kick'?[554,654]:[575,631]
   ;[a.x,b.x]=positions
-  canvas.setAttribute('aria-label',mode.value==='hook'?'Joziel a la derecha y Aria a la izquierda':'Joziel a la izquierda y Aria a la derecha')
+  canvas.setAttribute('aria-label',mode.value==='hook'&&!hookFacingRight?'Joziel a la derecha y Aria a la izquierda':'Joziel a la izquierda y Aria a la derecha')
   a.y=b.y=FLOOR
   a.energy=shotMode()||strikeMode()?0:POWER_COST
   match.costumes=[0,0]
   camera=makeCamera()
   hits.textContent='0';hits.parentElement.hidden=true
   play.textContent=labels[mode.value]??'Ver poder'
-  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Baja casi hasta el piso y se impulsa con el puño en llamas.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
+  status.textContent=receiverMode()?'Aria dispara. Mira cómo responde Joziel al impacto.':mode.value==='impulse'?'Paso de impulso y flama azul más grande.':mode.value==='hook'?'Agache, despegue explosivo y barrido de flama azul.':mode.value==='kick'?'Solo esta patada alta lleva fuego azul.':mode.value==='shot'?'Joziel empieza con la barra vacía.':mode.value==='guard'?'Comprueba que el bloqueo no consume MAX.':mode.value==='reject'?'El rival usa Rechazo antes del contacto.':'Pulsa «Ver poder» para iniciar la prueba.'
   paint(.02)
 }
 function sound(clip){
@@ -197,8 +199,8 @@ play.onclick=()=>{
   play.textContent='Volver a empezar'
   request=requestAnimationFrame(loop)
 }
-const requested=new URLSearchParams(location.search).get('modo')
+const requested=params.get('modo')
 if(Object.hasOwn(choices,requested))mode.value=choices[requested]
-warmBattleArt('studio',['joziel','aria'])
+warmBattleArt('studio',['joziel','aria'],{practiceBlueHook:true})
 reset()
 addEventListener('resize',()=>paint(.02))

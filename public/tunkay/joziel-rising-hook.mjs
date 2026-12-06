@@ -1,21 +1,32 @@
-// Timeline for the Joziel-only showcase; normal uppercuts keep their timings.
-export const JOZIEL_HOOK_TAKEOFF=.25
-export const JOZIEL_HOOK_HIT=JOZIEL_HOOK_TAKEOFF+.075
-export const JOZIEL_HOOK_DURATION=JOZIEL_HOOK_TAKEOFF+.585
-export const JOZIEL_HOOK_LOW=.118
-export const JOZIEL_HOOK_EXTENSION=JOZIEL_HOOK_TAKEOFF+.165
-export const JOZIEL_HOOK_LIFT=372
+// The demo-only takeoff has its own timing and calibrated source cells.
+export const JOZIEL_HOOK_TAKEOFF=.225
+export const JOZIEL_HOOK_HIT=.2833333333333333
+export const JOZIEL_HOOK_DURATION=.835
+export const JOZIEL_HOOK_LOW=.114
+export const JOZIEL_HOOK_EXTENSION=.342
+export const JOZIEL_HOOK_LIFT=405
+export const JOZIEL_HOOK_ATLAS='hook-launch'
+export const HOOK_FISTS={
+  left:[[94,181],[64,142],[61,99],[63,75]],
+  right:[[88,180],[124,136],[128,100],[128,74]],
+}
 
 export function risingHookPose(time){
-  if(time<JOZIEL_HOOK_TAKEOFF){
-    // Use the original low crouch art, keeping the soles on the ground.
-    const cell=time<.024?0:time<.052?1:time<.083?2:time<JOZIEL_HOOK_LOW?3:time<.225?4:5
+  if(time<JOZIEL_HOOK_LOW){
+    const cell=time<.024?0:time<.052?1:time<.083?2:3
     return {stem:'crouch',cell}
   }
-  const cell=time<JOZIEL_HOOK_TAKEOFF+.034?0:time<JOZIEL_HOOK_HIT-1e-8?1:time<JOZIEL_HOOK_TAKEOFF+.361?2:3
-  return {stem:'uppercut',cell}
+  if(time<.54){
+    const cell=time<.203?0:time<.258?1:time<JOZIEL_HOOK_EXTENSION?2:3
+    return {stem:JOZIEL_HOOK_ATLAS,cell}
+  }
+  return {stem:'uppercut',cell:3}
 }
+
 export function hookRushDistance(from,to){
-  const position=t=>15*Math.max(0,Math.min(1,(t-JOZIEL_HOOK_TAKEOFF)/.16))
+  const position=t=>{
+    const p=Math.max(0,Math.min(1,(t-JOZIEL_HOOK_TAKEOFF)/.125))
+    return 21*(1-(1-p)**2)
+  }
   return Math.max(0,position(to)-position(from))
 }
