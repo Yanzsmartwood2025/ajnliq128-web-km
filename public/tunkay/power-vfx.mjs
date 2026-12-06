@@ -1,3 +1,4 @@
+import {drawPlasmaImpact} from './blue-plasma.mjs?v=1'
 import {ariaPowerHands,powerLimbPoints} from './limb-light.mjs?v=aria-code-rifts-1'
 
 // Render only: the engine owns trigger, contact, damage and timing. Coordinates
@@ -666,6 +667,11 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
     const char=fx.character==='black'?'joziel':fx.character
     const pal=char==='aria'?ariaPalette(fx.variant):PALETTE[char]
     if(!pal)continue
+    if(fx.cue==='blue-inferno-rain'){
+      if(contact?.kind!=='block'&&Number.isFinite(contact?.x)&&Number.isFinite(contact?.y))
+        drawPlasmaImpact(ctx,contact,fx,reducedMotion)
+      continue
+    }
     if(!isGather){
       drawPairedContact(ctx,contact,fx.age,Math.min(fx.duration,.155),{power:true,compact,reducedMotion,tint:char==='aria'?pal:null})
       if(isCast||contact.kind==='block')continue

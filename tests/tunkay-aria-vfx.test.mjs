@@ -211,3 +211,12 @@ test('Joziel’s round electric field surrounds both fighters and ten individual
     assert.equal(blueCapsuleFrame(match),null)
   }
 })
+
+test('Joziel’s incoming plasma bursts at contact rather than opening a pillar at the feet',()=>{
+  const {ctx,calls}=canvas()
+  const contact={kind:'hit',x:608,y:289,sourceX:619,sourceY:426,sourceMode:'effect'}
+  drawPowerVfx(ctx,{powerEffects:[{kind:'power-beat',cue:'blue-inferno-rain',character:'joziel',
+    variant:'blue-inferno',index:4,age:.04,duration:.215,hit:true,contact}]})
+  assert.deepEqual(calls.filter(c=>c[0]==='translate'),[['translate',608,289]])
+  assert.equal(calls.filter(c=>c[0]==='createRadialGradient').length,1)
+})
