@@ -281,12 +281,16 @@ function advanceRoundIntermission(match,dt){
   }
 }
 
+// Preserve the cinematic rehearsal and full confirmed sequence. The live
+// grab needs a shorter opening like Joziel's: .24 s charge + .09 s reach.
+const LIVE_ARIA_GRAB={...powerComboFor('aria','charged'),windup:.24,grabContact:.09,grabDuration:.35}
 const explicitPowerVariant=variant=>variant==='simple'||variant==='charged'?variant:undefined
 function selectedPower(match,index,variant){
   const character=match.fighters?.[index]
   const requested=match.livePowers?explicitPowerVariant(variant):undefined
   const aria=match.practiceAriaVariant??requested
   const joziel=match.practiceJozielVariant??requested??(match.livePowers?'charged':undefined)
+  if(match.livePowers&&character==='aria'&&aria==='charged'&&!match.practiceAriaVariant)return LIVE_ARIA_GRAB
   return powerComboFor(character,aria,joziel)
 }
 export function canStartPower(match,index,variant){
@@ -929,7 +933,7 @@ export function tick(match, commands, dt) {
       // This entry is not the regular unblockable throw.
       const stats=powerStarter.entry==='close-grab'
         ? {...STRIKES[move],reach:powerStarter.reach,windup:powerStarter.grabContact??.135,
-           duration:powerStarter.grabContact ? .54 : .35}
+           duration:powerStarter.grabDuration??(powerStarter.grabContact ? .54 : .35)}
         : STRIKES[move]
       p.facing=Math.sign(other.x-p.x)||p.facing
       clearCancel(p)
