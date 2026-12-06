@@ -10,10 +10,12 @@ test('live mixer has independent, bounded channels and common master',()=>{
   assert.deepEqual(safeTournamentLevels({master:999,game:-12,voice:999,ads:NaN}),{master:100,game:0,voice:175,ads:90})
   assert.equal(tournamentGain(safeTournamentLevels({master:0}),'voice'),0)
 })
-test('Vera and Dante have valid Spanish voices distinct from the concert defaults',()=>{
-  assert.deepEqual(Object.values(FUEGO_COMMENTATORS).map(v=>v.name),['Vera','Dante'])
+test('Luciana and Emilia have valid Spanish voices distinct from the concert defaults',()=>{
+  assert.deepEqual(Object.values(FUEGO_COMMENTATORS).map(v=>v.name),['Luciana','Emilia'])
+  assert.match(tournamentVoice(FUEGO_COMMENTATORS.maia.voice).label,/Colombia/)
+  assert.match(tournamentVoice(FUEGO_COMMENTATORS.noa.voice).label,/Argentina/)
   for(const v of Object.values(FUEGO_COMMENTATORS)){
-    assert.ok(tournamentVoice(v.voice))
+    assert.equal(tournamentVoice(v.voice).group,'female')
     assert.ok(!Object.values(DEFAULT_TOURNAMENT_VOICES).includes(v.voice))
   }
 })

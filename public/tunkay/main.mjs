@@ -1,5 +1,5 @@
 import {createPowerVoice} from './power-voice.mjs?v=1'
-import {mountTournament} from './tournament-console.mjs?v=fuego-live-mix-1'
+import {mountTournament} from './tournament-console.mjs?v=fuego-live-dupla-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
