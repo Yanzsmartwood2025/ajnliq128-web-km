@@ -1,5 +1,6 @@
 import { adminAuth } from '@/lib/firebase-admin'
 import { resolveTournamentOperator } from '../live/operator.mjs'
+import { selectTournamentGeminiKey } from '../providers/gemini-narration.mjs'
 import { makeTournamentVoiceHandler } from './service.mjs'
 
 export const runtime = 'nodejs'
@@ -15,6 +16,7 @@ export const POST = makeTournamentVoiceHandler({
     return {
       enabled: Boolean(operatorSettings().operatorEmail) && (Boolean(deepgramKey) || process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true'),
       deepgramKey,
+      geminiKey: selectTournamentGeminiKey(process.env),
     }
   },
   authorizeOperator: async (_token: string, request: Request) => {

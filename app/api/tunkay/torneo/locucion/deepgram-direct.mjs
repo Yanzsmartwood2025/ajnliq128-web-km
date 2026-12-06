@@ -28,12 +28,13 @@ export function requestDirectDeepgram(key,cue,fetchFn=fetch){
  * never returns provider response contents, request credentials or exception text.
  * @param {string|undefined} key
  * @param {typeof fetch} [fetchFn]
+ * @param {string} [text]
  * @returns {Promise<{state:'ok'|'missing'|'rejected'|'unavailable',http?:number}>}
  */
-export async function checkDeepgramSignal(key,fetchFn=fetch){
+export async function checkDeepgramSignal(key,fetchFn=fetch,text='Fuego listo.'){
   if(!key?.trim())return {state:'missing'}
   try {
-    const res=await requestDirectDeepgram(key,{voice:DEFAULT_TOURNAMENT_VOICES.maia,text:'Fuego listo.'},fetchFn)
+    const res=await requestDirectDeepgram(key,{voice:DEFAULT_TOURNAMENT_VOICES.maia,text},fetchFn)
     const http=res.status
     if(!res.ok){
       void res.body?.cancel().catch(()=>{})

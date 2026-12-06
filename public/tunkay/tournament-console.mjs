@@ -16,7 +16,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   const caption=$('tournament-caption'), captionSpeaker=$('tournament-speaker'), captionLine=$('tournament-caption-line')
   const adInput=form.elements.namedItem('adFile')
   const narration=form.elements.namedItem('voice')
-  narration.replaceChildren(new Option('Deepgram · voces del torneo','concert'),new Option('Solo subtítulos','caption'))
+  narration.replaceChildren(new Option('Gemini + Deepgram','concert'),new Option('Solo subtítulos','caption'))
   const voiceSettings=document.createElement('fieldset')
   voiceSettings.className='tournament-voice-settings'
   const voiceLegend=document.createElement('legend')
@@ -101,7 +101,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     voicePending=true
     const bus=new MessageChannel()
     let finished=false
-    const timer=setTimeout(()=>complete(null),8200)
+    const timer=setTimeout(()=>complete(null),9900)
     const fail=()=>{text(voiceStatus,'No llegó audio de Deepgram. Revisa la configuración de voz.')}
     function complete(response){
       if(finished)return
@@ -129,7 +129,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         if(generation!==voiceRequest)return
         delete caption.dataset.voice
         caption.removeAttribute('title')
-        if(preview)text(voiceStatus,'Reproduciendo '+voiceName(who)+' · Deepgram.')
+        if(!preview&&!caption.hidden&&response.spoken)text(captionLine,plain(response.spoken,180))
+        if(preview)text(voiceStatus,'Reproduciendo '+voiceName(who)+(response.source==='gemini'?' · Gemini + Deepgram.':' · guion preparado + Deepgram.'))
       }).catch(failedPlayback)
     }
     const control=voiceControls[who]
@@ -146,7 +147,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     button.onclick=()=>{
       if(!canOperate()||!dialog.open||narration.value!=='concert')return
       stopVoice()
-      text(voiceStatus,'Solicitando muestra de '+voiceName(who)+' a Deepgram…')
+      text(voiceStatus,'Preparando una muestra de '+voiceName(who)+'…')
       concertVoice({cue:'sample'},who,{preview:true})
     }
     select.addEventListener('change',()=>{stopVoice();syncVoiceSettings()})

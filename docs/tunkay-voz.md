@@ -27,3 +27,9 @@ Ensayo real pendiente con cuenta operadora autorizada y navegador Android: verif
 ## Prueba de señal de las claves dedicadas
 
 El despliegue de producción con marca `[fuego-api-signal-20261206]`, antes de las 11:00 de Quito del 6 de diciembre, hace una solicitud fija y breve a Deepgram y otra a Gemini 3.5 Flash-Lite por compilación. El resultado se publica como archivo estático con fecha, estado y código HTTP. No contiene claves, respuestas de voz/texto ni datos del operador. Visitarlo no vuelve a llamar a los proveedores. Otros commits, previews y compilaciones fuera de esa ventana no ejecutan la prueba. `GEMINI_API_KEY` no cambia el guion ni las peleas.
+
+## Guion breve con Gemini
+
+La locución directa puede variar algunas entradas (muestra, bienvenida, inicio, transición y regreso) con Gemini 3.5 Flash-Lite antes de sintetizar en Deepgram. El resto, como marcador, ganador y empate, usa frases precisas del juego. Solo se envía a Gemini una frase preescrita desde el servidor. Si la API falla, tarda demasiado, agota su cuota o devuelve un texto no válido, se habla con el guion preparado. La prueba de voz indica si se reprodujo Gemini + Deepgram o el guion preparado.
+
+Producción lee exclusivamente `GEMINI_API_KEY`. Preview lee exclusivamente `GEMINI_TEST_API_KEY`. No se alternan cuentas ni proyectos para continuar tras una cuota agotada. No se activó facturación. El archivo estático temporal de la prueba combinada solo publica estados de la cadena, no las claves ni el texto/audio.
