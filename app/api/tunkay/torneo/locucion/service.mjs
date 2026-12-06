@@ -34,19 +34,33 @@ async function boundedRead(body,max) {
   return out
 }
 
-export function makeTournamentVoiceHandler({settings,verifyToken,fetchAudio=fetch,now=Date.now}){
+/**
+ * @param {{
+ *   settings:()=>{enabled:boolean,operatorUid?:string},
+ *   authorizeOperator?:(token:string,request:Request)=>boolean|401|403|Promise<boolean|401|403>,
+ *   verifyToken?:(token:string)=>Promise<{uid?:string}>,
+ *   fetchAudio?:typeof fetch,
+ *   now?:()=>number
+ * }} options
+ */
+export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined,verifyToken=undefined,fetchAudio=fetch,now=Date.now}){
   const clips=new Map()
   const inFlight=new Map()
   let recent=[]
   return async function POST(request){
     const config=settings()
-    if(!config.enabled||!config.operatorUid)return say(503,'La locución del concierto no está habilitada.')
+    if(!config.enabled||(!config.operatorUid&&!authorizeOperator))return say(503,'La locución del concierto no está habilitada.')
     const header=request.headers.get('authorization')||''
     const bearer=header.length<4200?TOKEN.exec(header)?.[1]:null
     if(!bearer)return say(401,'Inicia sesión para usar la locución del concierto.')
-    let identity
-    try{identity=await verifyToken(bearer)}catch{return say(401,'La sesión no es válida.')}
-    if(identity?.uid!==config.operatorUid)return say(403,'La locución del concierto solo está disponible para el operador.')
+    let authorized
+    try{
+      authorized=authorizeOperator
+        ? await authorizeOperator(bearer,request)
+        : (await verifyToken(bearer))?.uid===config.operatorUid
+    }catch{return say(401,'La sesión no es válida.')}
+    if(authorized===401)return say(401,'La sesión no es válida.')
+    if(authorized!==true)return say(403,'La locución del concierto solo está disponible para el operador.')
     const type=request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
     if(type!=='application/json')return say(415,'Solo se acepta JSON.')
     const declaredBytes=Number(request.headers.get('content-length')||0)
@@ -77,7 +91,7 @@ export function makeTournamentVoiceHandler({settings,verifyToken,fetchAudio=fetc
             body:JSON.stringify(cue),signal:AbortSignal.timeout(7000)
           })
           const type=source.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
-          if(!source.ok||!AUDIO_TYPES.has(type)||Number(source.headers.get('Content-Length')||0)>AUDIO_MAX)return null
+          if(!source.ok||source.headers.get('X-arIA-Voice-Provider')?.toLowerCase()!=='deepgram'||!AUDIO_TYPES.has(type)||Number(source.headers.get('Content-Length')||0)>AUDIO_MAX)return null
           const bytes=await boundedRead(source.body,AUDIO_MAX)
           if(!bytes?.byteLength)return null
           const clip={bytes,type,expires:now()+CACHE_AGE}

@@ -1,12 +1,24 @@
 import { adminAuth } from '@/lib/firebase-admin'
+import { resolveTournamentOperator } from '../live/operator.mjs'
 import { makeTournamentVoiceHandler } from './service.mjs'
 
 export const runtime = 'nodejs'
 
+const operatorSettings = () => ({
+  operatorEmail: (process.env.TUNKAY_LIVE_OPERATOR_EMAIL || '').trim(),
+  operatorUid: (process.env.TUNKAY_LIVE_OPERATOR_UID || '').trim(),
+})
+
 export const POST = makeTournamentVoiceHandler({
   settings: () => ({
-    enabled: process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true',
-    operatorUid: (process.env.TUNKAY_LIVE_OPERATOR_UID || process.env.ARIA_LIVE_OPERATOR_UID || '').trim(),
+    enabled: process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true' && Boolean(operatorSettings().operatorEmail),
   }),
-  verifyToken: (token: string) => adminAuth.verifyIdToken(token, true),
+  authorizeOperator: async (_token: string, request: Request) => {
+    const result = await resolveTournamentOperator(request, {
+      settings: operatorSettings,
+      verifyToken: (token: string) => adminAuth.verifyIdToken(token, true),
+    })
+    if (!result.ok && result.status === 401) throw new Error('INVALID_FIREBASE_SESSION')
+    return result.ok
+  },
 })

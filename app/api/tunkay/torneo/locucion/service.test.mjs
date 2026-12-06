@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {TOURNAMENT_VOICES} from '../../../../../public/tunkay/tournament-voices.mjs'
 import {makeTournamentVoiceHandler} from './service.mjs'
 import {CONCERT_ORIGIN,CONCERT_VOICES,resolveSpokenCue} from './contract.mjs'
 
@@ -9,7 +10,7 @@ const mk=(body=base,auth='Bearer '+token,headers={})=>new Request('https://examp
   method:'POST',headers:{Authorization:auth,'Content-Type':'application/json',...headers},body:JSON.stringify(body)
 })
 const bytes=new Uint8Array([82,73,70,70])
-const rendered=()=>new Response(bytes,{headers:{'Content-Type':'audio/wav'}})
+const rendered=()=>new Response(bytes,{headers:{'Content-Type':'audio/wav','X-arIA-Voice-Provider':'deepgram'}})
 const fixtures=(overrides={})=>makeTournamentVoiceHandler({
   settings:()=>({enabled:true,operatorUid:'test-owner'}),
   verifyToken:async()=>({uid:'test-owner'}),
@@ -20,10 +21,10 @@ const fixtures=(overrides={})=>makeTournamentVoiceHandler({
 test('Maia and Noa use the actual concert IDs and a fixed close-ended script',()=>{
   assert.deepEqual(CONCERT_VOICES,{maia:'aura-2-celeste-es',noa:'aura-2-estrella-es'})
   for(const speaker of Object.keys(CONCERT_VOICES)){
-    for(const cue of ['intro','fight','hurt','lead','win','draw','ads','return','next','end']){
+    for(const cue of ['intro','fight','hurt','lead','win','draw','ads','return','next','end','round-win','sample']){
       const value=resolveSpokenCue({speaker,cue,fighter:'aria',opponent:'joziel',hp:24})
       assert.ok(value?.text.length>10)
-      assert.equal(value.role,'maestra')
+      assert.equal(value.provider,'deepgram')
       assert.equal(value.language,'es')
       assert.equal(value.voice,CONCERT_VOICES[speaker])
     }
@@ -45,7 +46,7 @@ test('provider disabled, invalid, revoked, nonoperator and malformed requests ne
   assert.equal(calls,0)
 })
 
-test('verified operator gets audio from the pinned concert role, never through redirects',async()=>{
+test('verified operator gets only Deepgram audio from the pinned concert route, never through redirects',async()=>{
   let calls=0
   const handler=fixtures({verifyToken:async value=>{assert.equal(value,token);return{uid:'test-owner'}},fetchAudio:async(url,init)=>{
     calls++
@@ -68,7 +69,7 @@ test('verified operator gets audio from the pinned concert role, never through r
 })
 
 test('upstream errors/HTML/oversized audio become fallback, no leaking logs or provider status',async()=>{
-  for(const response of [new Response('login page',{headers:{'Content-Type':'text/html'}}),new Response('provider quota',{status:429}),new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':1_500_001}})]){
+  for(const response of [new Response('login page',{headers:{'Content-Type':'text/html'}}),new Response('provider quota',{status:429}),new Response(bytes,{headers:{'Content-Type':'audio/mpeg','Content-Length':1_500_001,'X-arIA-Voice-Provider':'deepgram'}}),new Response(bytes,{headers:{'Content-Type':'audio/mpeg','X-arIA-Voice-Provider':'cartesia'}}),new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}})]){
     const r=await fixtures({fetchAudio:async()=>response})(mk())
     assert.equal(r.status,503)
     assert.deepEqual(await r.json(),{error:'No se pudo recuperar la voz del concierto.'})
@@ -91,4 +92,36 @@ test('bounded calls on distinct uncached event text recover next minute',async()
   time=61_001
   assert.equal((await h(mk(requests[12]))).status,200)
   assert.equal(calls,13)
+})
+
+test('all 36 concert voices in Spanish work in either slot and arbitrary model IDs are refused',()=>{
+  assert.equal(TOURNAMENT_VOICES.length,36)
+  assert.equal(new Set(TOURNAMENT_VOICES.map(v=>v.id)).size,36)
+  assert.ok(TOURNAMENT_VOICES.some(v=>v.group==='male'&&v.id.startsWith('flux-')))
+  for(const speaker of ['maia','noa'])for(const {id} of TOURNAMENT_VOICES)
+    assert.equal(resolveSpokenCue({speaker,cue:'sample',voice:id}).voice,id)
+  for(const voice of [null,'id-no-autorizado',{},'aura-2-nova-en','aura-2-nestór-es'])
+    assert.equal(resolveSpokenCue({speaker:'maia',cue:'sample',voice}),null)
+})
+
+test('new operator boundary ignores untrusted client identities and preview caches per approved voice',async()=>{
+  let calls=0
+  const h=fixtures({settings:()=>({enabled:true}),
+    authorizeOperator:async(bearer,req)=>{
+      assert.equal(bearer,token)
+      const marker=req.headers.get('x-test-access')
+      return marker==='verified'?true:marker==='revoked'?401:false
+    },
+    fetchAudio:async(url,init)=>{calls++;assert.equal(JSON.parse(init.body).provider,'deepgram');return rendered()}
+  })
+  const preview={speaker:'noa',cue:'sample',voice:'flux-alfredo-es'}
+  const testCall=(access,body=preview)=>h(mk(body,'Bearer '+token,{'x-test-access':access}))
+  assert.equal((await testCall('unverified')).status,403)
+  assert.equal((await testCall('revoked')).status,401)
+  assert.equal(calls,0)
+  assert.equal((await testCall('verified')).status,200)
+  assert.equal((await testCall('verified')).status,200)
+  assert.equal(calls,1)
+  assert.equal((await testCall('verified',{...preview,voice:'aura-2-javier-es'})).status,200)
+  assert.equal(calls,2)
 })

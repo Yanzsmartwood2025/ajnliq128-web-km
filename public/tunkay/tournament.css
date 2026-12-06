@@ -42,3 +42,7 @@
 main[data-tournament=on] #result .result-actions,
 main[data-tournament=on] #settings{pointer-events:none}
 main[data-tournament=on] #result .result-actions{display:none}
+.tournament-options .tournament-voice-settings[hidden]{display:none}
+.tournament-voice-settings button{min-height:36px;justify-self:start;padding:4px 9px;color:#f9e4ff;background:#2a2542;border:1px solid #a18ab7;border-radius:5px;font:inherit}
+.tournament-voice-settings [role=status]{min-height:1.3em}
+.tournament-caption[data-voice=unavailable]{border-color:#ffcda7}

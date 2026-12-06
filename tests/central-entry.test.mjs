@@ -102,3 +102,8 @@ test('central Home resumes Lumenfall after Google or email login', async () => {
   const preview = await mount('components/fuego-home.tsx', { user: {}, query: 'next=%2Fjoziel%2Flumenfall&preview=door-i' })
   assert.equal(preview.redirects[0], '/joziel/lumenfall?preview=door-i')
 })
+
+test('central Home resumes the fixed Tunkay path after Google or email login', async () => {
+  const result = await mount('components/fuego-home.tsx', { user: {}, query: 'skipIntro=1&login=true&next=%2Fjuegos%2Ftunkay' })
+  assert.equal(result.redirects[0], '/juegos/tunkay')
+})
