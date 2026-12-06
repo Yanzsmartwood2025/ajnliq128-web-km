@@ -123,3 +123,21 @@ test('preview uppercut crouches, connects off the floor and extends through apex
     }
   }
 })
+
+test('the demo flame wraps the authored arm and trails nearly to the moving boots',async()=>{
+  const {hookFlameSpine}=await import('../public/tunkay/joziel-strike-fire.mjs')
+  for(const facing of [-1,1]){
+    const fighter={x:600,facing}
+    assert.equal(hookFlameSpine(fighter,FLOOR,0),null)
+    for(const cell of [1,2,3]){
+      const feet=FLOOR-55
+      const {fist,elbow,behind,tip}=hookFlameSpine(fighter,feet,cell)
+      assert.ok(fist.y<elbow.y||cell===1)
+      assert.ok(elbow.y<behind.y&&behind.y<tip.y)
+      assert.ok(feet-tip.y>=7&&feet-tip.y<=16)
+      assert.ok((tip.x-fighter.x)*facing<-30)
+      const shifted=hookFlameSpine({...fighter,x:625},feet-20,cell)
+      assert.deepEqual(shifted.tip,{x:tip.x+25,y:tip.y-20})
+    }
+  }
+})
