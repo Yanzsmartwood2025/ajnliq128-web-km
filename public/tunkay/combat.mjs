@@ -1,3 +1,4 @@
+import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
 import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
 import {ariaPortalArc} from './aria-braid.mjs'
 import {ENERGY_PER_CAPSULE,POWER_COST,powerComboFor} from './power-combos.mjs'
@@ -585,6 +586,9 @@ export function tick(match, commands, dt) {
   const guardCrossStarts=match.players.map((p,i)=>!breakerModes[i]&&commands[i].evade&&availableGuardCross(p,match.players[1-i],match.fighters[i]))
   const guardCrossProtected=new Set(match.players.filter((p,i)=>p.guardCross||guardCrossStarts[i]))
   const floorOffset = match.flatArena ? () => 0 : deckOffset
+  if(match.practiceBlueShot){
+    match.blueShotFx=(match.blueShotFx??[]).filter(e=>(e.age+=dt)<.27)
+  }
   match.players.forEach((p, i) => {
     const other = match.players[1-i]
     const c = commands[i]
@@ -810,6 +814,11 @@ export function tick(match, commands, dt) {
           hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true})
         }
       }
+      if(match.practiceBlueShot&&joziel&&p.state==='shoot'&&p.frame<BLUE_SHOT_RELEASE-1e-8&&p.frame+dt>=BLUE_SHOT_RELEASE-1e-8){
+        const origin=blueShotPose(p,p.y+floorOffset(p.x),BLUE_SHOT_RELEASE)
+        match.shots.push({...origin,direction:p.facing,owner:i,blueFire:true,layered:true,age:-dt})
+        match.blueShotFx.push({kind:'release',...origin,age:0})
+      }
       if (p.binaryShot && p.frame+dt>=ARIA_SHOT_WINDUP){
         p.binaryShot=false
         match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
@@ -902,11 +911,11 @@ export function tick(match, commands, dt) {
     else if (p.fireBuffer > 0 && hasFreeProjectile(p,match.shots,i)) {
       p.fireBuffer = 0
       p.projectileCooldown=PROJECTILE_COOLDOWN
-      p.swing = .48
+      p.swing = match.practiceBlueShot&&joziel ? .58 : .48
       state = 'shoot'
       if(aria)p.binaryShot=true
       else if(nayla)p.baquetaPending=true
-      else match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
+      else if(!joziel||!match.practiceBlueShot)match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
     }
     else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump && !(c.down && c.attack)) state = c.down ? 'guard-low' : 'guard-high'
     else if (startingAttack || p.slideBuffer > 0 && p.y === FLOOR) {
@@ -1097,12 +1106,14 @@ export function tick(match, commands, dt) {
         return true
       }
     }
-    shot.x += shot.direction * 610 * dt
+    if(shot.layered)shot.age+=dt
+    shot.x += shot.direction * 610 * (shot.layered&&shot.age<1e-8?0:dt)
     if(shot.baqueta)shot.x=clamp(shot.x,20,WORLD_WIDTH-20)
     const target = match.players[1-shot.owner]
     if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
       if(shot.binary)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
+      if(shot.layered)match.blueShotFx.push({kind:'impact',x:shot.x,y:shot.y,age:0})
       hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null })
       if(shot.baqueta){shot.hit=true;return true}
       return false
