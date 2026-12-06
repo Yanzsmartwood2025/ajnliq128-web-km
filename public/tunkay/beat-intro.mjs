@@ -6,7 +6,7 @@ const names=['walk-a','walk-b','rest','cover','reveal']
 const art={}
 const ready=Promise.all(names.map(async name=>{
  const img=new Image()
- img.src='./characters/beat/intro/'+name+'.webp?v=beat-entry-1'
+ img.src='./characters/beat/intro/'+name+'.webp?v=beat-entry-black-1'
  await img.decode()
  art[name]=img
 }))
