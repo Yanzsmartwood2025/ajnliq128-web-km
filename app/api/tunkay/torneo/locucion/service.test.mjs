@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {TOURNAMENT_VOICES} from '../../../../../public/tunkay/tournament-voices.mjs'
 import {makeTournamentVoiceHandler} from './service.mjs'
+import {checkDeepgramSignal,requestDirectDeepgram} from './deepgram-direct.mjs'
 import {CONCERT_ORIGIN,CONCERT_VOICES,resolveSpokenCue} from './contract.mjs'
 
 const token='abcdefgh.ijklmnop.qrstuvwx'
@@ -124,4 +125,77 @@ test('new operator boundary ignores untrusted client identities and preview cach
   assert.equal(calls,1)
   assert.equal((await testCall('verified',{...preview,voice:'aura-2-javier-es'})).status,200)
   assert.equal(calls,2)
+})
+
+test('dedicated key takes precedence and maps every approved voice to pinned Deepgram REST MP3',async()=>{
+  const fakeKey='unit-only'
+  for(const {id} of TOURNAMENT_VOICES){
+    let calls=0
+    const h=fixtures({
+      settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey:fakeKey}),
+      fetchAudio:async(url,init)=>{
+        calls++
+        const route=new URL(url)
+        assert.equal(route.origin,'https://api.deepgram.com')
+        assert.equal(route.pathname,id.startsWith('flux-')?'/v2/speak':'/v1/speak')
+        assert.equal(route.searchParams.get('model'),id)
+        assert.equal(route.searchParams.get('encoding'),'mp3')
+        assert.equal(init.headers.Authorization,'Token '+fakeKey)
+        assert.equal(init.redirect,'error')
+        assert.deepEqual(JSON.parse(init.body),{text:resolveSpokenCue({speaker:'maia',cue:'sample',voice:id}).text})
+        assert.ok(!JSON.stringify(init).includes(token))
+        return new Response(bytes,{headers:{'Content-Type':'audio/mpeg'}})
+      },
+    })
+    assert.equal((await h(mk({speaker:'maia',cue:'sample',voice:id}))).status,200)
+    assert.equal((await h(mk({speaker:'maia',cue:'sample',voice:id}))).status,200)
+    assert.equal(calls,1)
+  }
+})
+
+test('dedicated credential is never used on behalf of unauthenticated requests and no relay on provider failure',async()=>{
+  const calls=[]
+  const h=fixtures({
+    settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey:'unit-only'}),
+    fetchAudio:async url=>{calls.push(url);return new Response('internal error details',{status:403})},
+  })
+  assert.equal((await h(mk(base,''))).status,401)
+  assert.equal((await h(mk({...base,text:'untrusted text'}))).status,400)
+  const error=await h(mk())
+  assert.equal(error.status,503)
+  assert.deepEqual(await error.json(),{error:'No llegó audio de Deepgram.'})
+  assert.equal(calls.length,1)
+  assert.ok(calls[0].startsWith('https://api.deepgram.com/'))
+  assert.throws(()=>requestDirectDeepgram('unit-only',{voice:'https://example.com',text:'malformed'}),/NOT_ALLOWED/)
+})
+
+test('Deepgram signal requires nonempty MP3, bounds response, and reveals only sanitized status',async()=>{
+  const mock=async(url,init)=>{
+    assert.equal(new URL(url).hostname,'api.deepgram.com')
+    assert.deepEqual(JSON.parse(init.body),{text:'Fuego listo.'})
+    return new Response(Uint8Array.of(0x49,0x44,0x33,...new Uint8Array(64)),{headers:{'Content-Type':'audio/mpeg'}})
+  }
+  assert.deepEqual(await checkDeepgramSignal(' unit-only ',mock),{state:'ok',http:200})
+  assert.deepEqual(await checkDeepgramSignal('',()=>{assert.fail('no call on missing key')}),{state:'missing'})
+  assert.deepEqual(await checkDeepgramSignal('unit-only',async()=>new Response('provider secrets',{status:401})),{state:'rejected',http:401})
+  assert.deepEqual(await checkDeepgramSignal('unit-only',async()=>new Response('provider limits',{status:429})),{state:'unavailable',http:429})
+  assert.deepEqual(await checkDeepgramSignal('unit-only',async()=>new Response('not audio',{headers:{'Content-Type':'audio/mpeg'}})),{state:'unavailable',http:200})
+  assert.deepEqual(await checkDeepgramSignal('unit-only',async()=>new Response('too large',{headers:{'Content-Type':'audio/mpeg','Content-Length':1_500_001}})),{state:'unavailable',http:200})
+  assert.deepEqual(await checkDeepgramSignal('unit-only',async()=>{throw new Error('private provider response')}),{state:'unavailable'})
+})
+
+test('direct configuration never serves a cached arIA clip',async()=>{
+  let deepgramKey
+  const hosts=[]
+  const h=fixtures({
+    settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey}),
+    fetchAudio:async url=>{
+      hosts.push(new URL(url).host)
+      return hosts.length===1?rendered():new Response('rejected',{status:403})
+    },
+  })
+  assert.equal((await h(mk())).status,200)
+  deepgramKey='unit-only'
+  assert.equal((await h(mk())).status,503)
+  assert.deepEqual(hosts,['aria-llm.vercel.app','api.deepgram.com'])
 })

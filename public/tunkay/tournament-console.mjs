@@ -16,7 +16,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   const caption=$('tournament-caption'), captionSpeaker=$('tournament-speaker'), captionLine=$('tournament-caption-line')
   const adInput=form.elements.namedItem('adFile')
   const narration=form.elements.namedItem('voice')
-  narration.replaceChildren(new Option('Deepgram · voces de arIA','concert'),new Option('Solo subtítulos','caption'))
+  narration.replaceChildren(new Option('Deepgram · voces del torneo','concert'),new Option('Solo subtítulos','caption'))
   const voiceSettings=document.createElement('fieldset')
   voiceSettings.className='tournament-voice-settings'
   const voiceLegend=document.createElement('legend')
@@ -102,7 +102,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     const bus=new MessageChannel()
     let finished=false
     const timer=setTimeout(()=>complete(null),8200)
-    const fail=()=>{text(voiceStatus,'No llegó audio de Deepgram. Revisa la conexión con arIA.')}
+    const fail=()=>{text(voiceStatus,'No llegó audio de Deepgram. Revisa la configuración de voz.')}
     function complete(response){
       if(finished)return
       finished=true

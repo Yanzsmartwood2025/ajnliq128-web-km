@@ -1,4 +1,5 @@
 import {CONCERT_ORIGIN,resolveSpokenCue} from './contract.mjs'
+import {requestDirectDeepgram} from './deepgram-direct.mjs'
 
 const PRIVATE_HEADERS = Object.freeze({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
 const REQUEST_MAX = 384
@@ -36,7 +37,7 @@ async function boundedRead(body,max) {
 
 /**
  * @param {{
- *   settings:()=>{enabled:boolean,operatorUid?:string},
+ *   settings:()=>{enabled:boolean,operatorUid?:string,deepgramKey?:string},
  *   authorizeOperator?:(token:string,request:Request)=>boolean|401|403|Promise<boolean|401|403>,
  *   verifyToken?:(token:string)=>Promise<{uid?:string}>,
  *   fetchAudio?:typeof fetch,
@@ -72,7 +73,8 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
       cue=resolveSpokenCue(JSON.parse(new TextDecoder().decode(data)))
     }catch{return say(400,'Evento de locución inválido.')}
     if(!cue)return say(400,'Evento de locución inválido.')
-    const key=cue.voice+'|'+cue.text
+    const dedicatedKey=config.deepgramKey?.trim()
+    const key=(dedicatedKey?'direct':'concert')+'|'+cue.voice+'|'+cue.text
     const stamp=now()
     const cached=clips.get(key)
     if(cached&&stamp<cached.expires)return audio(cached)
@@ -84,14 +86,17 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
       recent.push(stamp)
       pending=(async()=>{
         try {
-          // Pinned service and route: never forward the token through redirects.
-          const source=await fetchAudio(CONCERT_ORIGIN+'/api/voice/speak',{
+          // Never send the Firebase token to Deepgram, or the key to the arIA relay.
+          const source=await (dedicatedKey?requestDirectDeepgram(dedicatedKey,cue,fetchAudio):fetchAudio(CONCERT_ORIGIN+'/api/voice/speak',{
             method:'POST',redirect:'error',cache:'no-store',
             headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
             body:JSON.stringify(cue),signal:AbortSignal.timeout(7000)
-          })
+          }))
           const type=source.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()
-          if(!source.ok||source.headers.get('X-arIA-Voice-Provider')?.toLowerCase()!=='deepgram'||!AUDIO_TYPES.has(type)||Number(source.headers.get('Content-Length')||0)>AUDIO_MAX)return null
+          if(!source.ok||(!dedicatedKey&&source.headers.get('X-arIA-Voice-Provider')?.toLowerCase()!=='deepgram')||!AUDIO_TYPES.has(type)||Number(source.headers.get('Content-Length')||0)>AUDIO_MAX){
+            void source.body?.cancel().catch(()=>{})
+            return null
+          }
           const bytes=await boundedRead(source.body,AUDIO_MAX)
           if(!bytes?.byteLength)return null
           const clip={bytes,type,expires:now()+CACHE_AGE}
@@ -104,6 +109,6 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
       void pending.finally(()=>inFlight.delete(key))
     }
     const clip=await pending
-    return clip?audio(clip):say(503,'No se pudo recuperar la voz del concierto.')
+    return clip?audio(clip):say(503,dedicatedKey?'No llegó audio de Deepgram.':'No se pudo recuperar la voz del concierto.')
   }
 }
