@@ -80,7 +80,8 @@ export function drawReceiverImpact(ctx,fx,reduced){
     ctx.fillStyle=smoke;ctx.globalAlpha=fade*.65
     ctx.fillRect(-35,-51,70,81)
     ctx.globalCompositeOperation='screen'
-    drawPlasmaOrb(ctx,{x:3*direction,y:-9-t*17,t:.45+t*.5,angle:-Math.PI*.50,index:6},fade*.92,reduced)
+    ctx.scale(1.05,1.23)
+    drawPlasmaOrb(ctx,{x:3*direction,y:-6-t*15,t:.45+t*.5,angle:-Math.PI*.50,index:6},fade,reduced)
   }
   ctx.restore()
 }

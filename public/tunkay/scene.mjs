@@ -695,7 +695,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
         feetY-(extended?ARIA_SHOT_HEIGHT:91),p.frame,Math.min(1,.26+p.frame/ARIA_SHOT_WINDUP))
     }
   }else if(chargeStrength>0)drawFighterCharge(ctx,p.x,feetY,chargeTime,chargeStrength,true,compact)
-  if (p.state.startsWith('hurt') && p.frame<.14 && !p.meleeImpact) {
+  if (p.state.startsWith('hurt') && p.frame<.14 && !p.meleeImpact && !receiver) {
     ctx.save()
     ctx.globalAlpha=(1-p.frame/.14)*.65
     ctx.strokeStyle='#e0f3ff'
