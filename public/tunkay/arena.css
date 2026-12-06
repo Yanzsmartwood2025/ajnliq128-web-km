@@ -132,18 +132,18 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .versus-menu{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}
 .versus-center{gap:clamp(5px,1.5vmin,13px)}
 .versus-center h1{font:650 clamp(15px,4.6vmin,34px)/1.05 system-ui,sans-serif;letter-spacing:.015em}
-.versus-portrait{height:min(76vmin,560px);grid-template-rows:minmax(0,1fr) clamp(22px,7vmin,50px) auto;gap:clamp(3px,.9vmin,8px);overflow:visible;place-items:center}
+.versus-portrait{height:min(76vmin,560px);--name-row:clamp(37px,10.5vmin,68px);grid-template-rows:minmax(0,1fr) var(--name-row) auto;gap:clamp(3px,.9vmin,8px);overflow:visible;place-items:center}
 .versus-portrait > img:first-child{position:relative;inset:auto;translate:none;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center bottom;mask-image:linear-gradient(#000 0%,#000 63%,transparent 100%)}
 .versus-portrait > img:first-child[data-fighter="lore"]{mask-image:none}
 /* Aria's two authored directions both show the boots and keep her braid on its
    original side. Do not inherit the generic mirrored rival image. */
 .versus-portrait > img:first-child[data-fighter="aria"]{mask-image:none;transform:none}
-.versus-portrait > strong,.versus-portrait .select-fighter-logo{grid-row:2;max-width:68%;padding:0;margin:0}
-.versus-portrait .select-fighter-logo{width:clamp(82px,23vmin,168px);height:100%;max-height:none}
+.versus-portrait > strong,.versus-portrait .select-fighter-logo{grid-row:2;max-width:94%;padding:0;margin:0}
+.versus-portrait .select-fighter-logo{width:min(94%,185px);height:100%;max-height:none}
 .fighter-grid button{background:linear-gradient(144deg,#b0d5ff29,#6396c611 60%,#15213952);border-color:#adcdf380;border-radius:9px}
-.fighter-grid button{aspect-ratio:1.45;display:grid;grid-template-rows:minmax(0,1fr) 28%;padding:0 5% 4%}
+.fighter-grid button{aspect-ratio:1.45;display:grid;grid-template-rows:minmax(0,1fr) 34%;padding:0 5% 4%}
 .fighter-grid .roster-face{inset:0 0 auto;width:100%;height:85%;mask-image:linear-gradient(#000 55%,transparent 100%)}
-.fighter-grid .roster-logo{position:relative;inset:auto;grid-row:2;justify-self:center;width:76%;height:100%;min-height:0}
+.fighter-grid .roster-logo{position:relative;inset:auto;grid-row:2;justify-self:center;width:88%;height:100%;min-height:0}
 .fighter-grid button[aria-pressed=true],.fighter-grid button:hover,.fighter-grid button:focus-visible{background:linear-gradient(145deg,#96d9ff50,#42659524);border-color:#b6e9ff;box-shadow:inset 0 0 12px #76c6ff5c}
 .versus-center > button{background:#16314b65;border-color:#9ac9ef96;min-height:30px;padding:4px 12px}
 .versus-center > #confirm-versus{background:#bfe7ffdb;color:#071726;font-weight:650}
@@ -152,10 +152,10 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 
 /* Lore's thin signature needs more room than the other wordmarks. */
 .fighter-grid [data-fighter="lore"] .roster-logo{
-  transform:scale(1.5);transform-origin:center bottom;
+  transform:scale(1.18);transform-origin:center bottom;
 }
 .versus-portrait .select-fighter-logo[data-fighter="lore"]{
-  transform:scale(1.65);transform-origin:center bottom;
+  transform:scale(1.18);transform-origin:center;
 }
 .fighter-grid [data-fighter="lore"] .roster-logo,
 .versus-portrait .select-fighter-logo[data-fighter="lore"]{
@@ -235,7 +235,11 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .arena-match-actions button{min-height:44px;padding:6px 4px;font-size:clamp(12px,2.75vmin,17px);font-weight:650;background:#1b334e}
 .arena-match-actions button:disabled{opacity:.43;cursor:default;pointer-events:none}
 .versus-menu[data-step=arena]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
-.versus-menu[data-step=arena] .versus-portrait{grid-template-rows:minmax(0,1fr) clamp(22px,7vmin,50px)}
+.versus-menu[data-step=arena] .versus-portrait{grid-template-rows:minmax(0,1fr) var(--name-row)}
+@media(orientation:landscape){
+  .versus-menu .versus-portrait{height:min(85dvh,580px)}
+  .versus-menu[data-step=arena]{grid-template-columns:minmax(0,1.08fr) minmax(0,1.84fr) minmax(0,1.08fr)}
+}
 @media(orientation:portrait){
   .versus-menu,.versus-menu[data-step=arena]{inset:0;width:auto;height:auto;transform:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;align-items:end;align-content:center;row-gap:12px;padding:18px clamp(12px,5vw,24px) max(18px,env(safe-area-inset-bottom));overflow:auto}
   .versus-menu .contender{grid-column:1;grid-row:1}
@@ -261,7 +265,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .hud .fighter-stats progress{width:100%;min-width:0;grid-column:1;grid-row:1;margin-top:clamp(4px,1.1vmin,12px)}
 /* Give every fighter name its own breathing room below the life meter. */
 .hud .fighter-stats .joziel-wordmark,.hud .fighter-stats .black-wordmark{grid-column:1;grid-row:2;max-width:100%;margin-block-start:clamp(4px,1.35vmin,9px)}
-.hud .joziel-wordmark{width:clamp(44px,14.2vmin,116px);height:clamp(21px,6vmin,45px);mix-blend-mode:normal;filter:drop-shadow(0 1px 1px #03050d) drop-shadow(0 0 4px #030912)}
+.hud .joziel-wordmark{width:clamp(52px,16.4vmin,120px);height:clamp(26px,7.2vmin,49px);mix-blend-mode:normal;filter:drop-shadow(0 1px 1px #03050d) drop-shadow(0 0 4px #030912)}
 .hud .black-wordmark{padding:0;font-size:clamp(17px,5vmin,34px);text-shadow:0 1px 3px #000,0 0 5px #05050e,0 0 8px #020710}
 .hud-screen-reader{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hud progress,.meters progress{appearance:none;-webkit-appearance:none;display:block;overflow:hidden;border:1px solid var(--meter-rim);border-radius:4px;background:var(--meter-track);box-shadow:0 1px 4px #02060bdc,inset 0 0 0 1px #05070b6b}
@@ -291,7 +295,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .arena-rounds button{min-width:0;min-height:clamp(27px,8.7vmin,41px);padding:0;font:650 clamp(11px,3vmin,15px)/1 system-ui,sans-serif}
 @media(orientation:portrait){
   .hud .fighter-portrait{width:clamp(29px,10.8vmin,56px);height:clamp(35px,11.6vmin,63px)}
-  .versus-menu[data-step=arena] .versus-portrait{height:min(30dvh,300px)}
+  .versus-menu[data-step=arena] .versus-portrait{height:min(33dvh,320px)}
 }
 /* In landscape touch mode the bottom centres are empty: fit both bars there,
    between the stick and buttons, instead of placing them over the fighters. */
