@@ -4,6 +4,7 @@ import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
+import {initialStageChoice,wantsDepth,createFightRenderBudget,budgetFightResolution,fightRenderInterval} from './fight-render-budget.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT} from './victory-motion.mjs'
 import {createHudWear} from './hud-wear.mjs'
@@ -26,7 +27,10 @@ const bridgeMotion=createBridgeMotion()
 const stageDepth=createStageDepth(document, {onChange:()=>syncActivity(),bridgeMotion:bridgeMotion.read,onBridgeLightning:()=>{if(shouldRun()&&match.arena==='bridge')stageThunderAt=elapsed+.48}})
 const depthChoice=$('stage-depth')
 const stageLoading=$('stage-loading'), stageStatus=$('stage-loading-status'), stageRetry=$('stage-retry')
-const STAGE_WAIT_MS=10000
+const STAGE_WAIT_MS=6000
+const DEPTH_PENDING='tunkay-stage-depth-pending-v1'
+const graphicsBudget=createFightRenderBudget()
+let depthGoodFrames=0
 let stageWaitUntil=0, classicForMatch=false
 function clearStageWait(){
   stageWaitUntil=0
@@ -34,7 +38,7 @@ function clearStageWait(){
   stageLoading.hidden=true
 }
 function beginStageWait(){
-  if(classicForMatch||depthChoice.value==='classic'||stageDepth.active())return
+  if(classicForMatch||!wantsDepth(depthChoice.value)||stageDepth.active())return
   stageWaitUntil=performance.now()+STAGE_WAIT_MS
   stageStatus.textContent='Preparando escenario 3D…'
   stageRetry.hidden=true
@@ -42,13 +46,20 @@ function beginStageWait(){
   stageLoading.hidden=false
   stageLoading.focus({preventScroll:true})
 }
-$('stage-continue-classic').onclick=()=>{
+function continueClassic(automatic=false){
   classicForMatch=true
   stageDepth.setEnabled(false)
   clearStageWait()
+  try{localStorage.removeItem(DEPTH_PENDING);if(automatic)localStorage.setItem('tunkay-stage-depth','auto')}catch{}
+  if(automatic){
+    depthChoice.value='auto'
+    for(const button of depthChoice.querySelectorAll('button[data-value]'))button.setAttribute('aria-pressed',String(button.dataset.value==='auto'))
+    $('graphics-status').textContent='Escenario clásico activado automáticamente para mantener la pelea.'
+  }
   canvas.focus({preventScroll:true})
   syncRoundVoice()
 }
+$('stage-continue-classic').onclick=()=>continueClassic()
 stageRetry.onclick=()=>{
   stageDepth.retry(match.arena)
   beginStageWait()
@@ -57,7 +68,7 @@ function resetStageChoice(){
   classicForMatch=false
   syncDepthChoice()
 }
-try { if(localStorage.getItem('tunkay-stage-depth')==='classic') depthChoice.dataset.value='classic' } catch {}
+try{const pending=localStorage.getItem(DEPTH_PENDING);depthChoice.dataset.value=initialStageChoice(localStorage.getItem('tunkay-stage-depth'),pending);if(pending){localStorage.removeItem(DEPTH_PENDING);localStorage.setItem('tunkay-stage-depth','auto')}}catch{depthChoice.dataset.value='auto'}
 
 const keys=new Set(), pressed=new Set(), keyboardChords=createFightChords()
 const press=action=>pressed.add(action)
@@ -98,12 +109,16 @@ let liveOpponent=createOpponent()
 let firstNoticeSide='left'
 let frozenPadInput=null
 const controlMode=$('control-mode')
-if (depthChoice.dataset.value==='classic') depthChoice.value='classic'
+depthChoice.value=depthChoice.dataset.value||'auto'
 function syncDepthChoice(){
   const mode=depthChoice.value??depthChoice.dataset.value
   for(const button of depthChoice.querySelectorAll('button[data-value]'))button.setAttribute('aria-pressed',String(button.dataset.value===mode))
-  stageDepth.setEnabled(mode!=='classic'&&!classicForMatch)
-  if(mode!=='classic'&&!classicForMatch && $('intro').hidden && $('versus-menu').hidden) stageDepth.select(match.arena)
+  const useDepth=wantsDepth(mode)&&!classicForMatch
+  stageDepth.setEnabled(useDepth)
+  if(useDepth){depthGoodFrames=0;try{localStorage.setItem(DEPTH_PENDING,'1')}catch{}}
+  else{clearStageWait();try{localStorage.removeItem(DEPTH_PENDING)}catch{}}
+  if(useDepth && $('intro').hidden && $('versus-menu').hidden) stageDepth.select(match.arena)
+  $('graphics-status').textContent=useDepth?'Escenario 3D solicitado. Se utilizará el clásico si no responde.':'Escenario clásico · resolución y efectos adaptables.'
 }
 depthChoice.addEventListener('change',()=>{
   try { localStorage.setItem('tunkay-stage-depth',depthChoice.value) } catch {}
@@ -888,6 +903,7 @@ function startRound(previousWear = null) {
   stopBridgeWood()
   woodAt=-Infinity
   stageDepth.beginRound()
+  if(wantsDepth(depthChoice.value)&&!classicForMatch){depthGoodFrames=0;try{localStorage.setItem(DEPTH_PENDING,'1')}catch{}}
   stageDepth.select(match.arena)
   clearStageWait()
   beginStageWait()
@@ -1445,7 +1461,12 @@ function loop(now){
     resizeCanvas()
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
-      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,0,compact,reduceCameraMotion.matches,showFightWear?match.wear:null,stageDepth)
+      const level=graphicsBudget.level,drawStarted=performance.now()
+      const visualEffects=level===2?'off':$('effects').value
+      renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,visualEffects,0,compact||level>0,reduceCameraMotion.matches,showFightWear?match.wear:null,stageDepth)
+      const nextLevel=graphicsBudget.sample(performance.now()-drawStarted,lastDraw?now-lastDraw:16)
+      if(nextLevel!==level){resizeNeeded=true;const motion=nextLevel===0&&!compact&&!reduceCameraMotion.matches;controlHost.dataset.flame=motion?'motion':'still';if(motion)void flame.play().catch(()=>{controlHost.dataset.flame='still'});else flame.pause();if(nextLevel===2&&stageDepth.active())continueClassic(true)}
+      if(stageDepth.active()&&++depthGoodFrames===8){try{localStorage.removeItem(DEPTH_PENDING)}catch{}}
       // Reveal only after compositing a complete frame. Until then no round clock,
       // announcements or AI move forward and no classic art is visible.
       if(stageWaitUntil){
@@ -1453,14 +1474,13 @@ function loop(now){
           clearStageWait()
           canvas.focus({preventScroll:true})
           syncRoundVoice()
-        }else if(now>=stageWaitUntil&&stageRetry.hidden){
-          stageStatus.textContent='El escenario 3D no está listo.'
-          stageRetry.hidden=false
+        }else if(now>=stageWaitUntil){
+          continueClassic(true)
         }
       }
     }
     lastDraw=now
-    nextDraw=compact||stageWaitUntil||stageDepth.active()?Math.max(now,nextDraw+1000/30)-1:now
+    nextDraw=now+fightRenderInterval(graphicsBudget.level,stageDepth.active()||Boolean(stageWaitUntil),compact)-1
   }
   if(shouldRun()){
     if(!frameRequest)frameRequest=requestAnimationFrame(loop)
@@ -1514,8 +1534,8 @@ function shouldRun(){
 function resizeCanvas(){
   if(!resizeNeeded)return
   resizeNeeded=false
-  const {width:bufferWidth,height:bufferHeight}=fightCanvasResolution(
-    canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio,compact,navigator.deviceMemory)
+  const nativeSize=fightCanvasResolution(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio,compact,navigator.deviceMemory)
+  const {width:bufferWidth,height:bufferHeight}=depthChoice.value==='depth'&&graphicsBudget.level===0?nativeSize:budgetFightResolution(nativeSize.width,nativeSize.height,graphicsBudget.level)
   if(canvas.width!==bufferWidth)canvas.width=bufferWidth
   if(canvas.height!==bufferHeight)canvas.height=bufferHeight
 }
@@ -1539,7 +1559,7 @@ function syncActivity(){
   const watchPad=!running&&!document.hidden&&!inExhibition()&&controlMode.value==='gamepad'&&$('intro').hidden&&versusMenu.hidden
   if(watchPad&&!gamepadTimer)gamepadTimer=setInterval(pollGamepad,125)
   if(!watchPad&&gamepadTimer){clearInterval(gamepadTimer);gamepadTimer=0}
-  const playFlame=running&&!compact&&!matchMedia('(prefers-reduced-motion:reduce)').matches
+  const playFlame=running&&!compact&&graphicsBudget.level===0&&!matchMedia('(prefers-reduced-motion:reduce)').matches
   controlHost.dataset.flame=playFlame?'motion':'still'
   if(playFlame)void flame.play().catch(()=>{controlHost.dataset.flame='still'})
   else flame.pause()
