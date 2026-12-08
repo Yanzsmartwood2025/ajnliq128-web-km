@@ -46,7 +46,7 @@ function firebaseError(e){
 export default function Burbuja(){
  const auth=useRef(null),current=useRef(null),mic=useRef(null),generation=useRef(0),replyJob=useRef(null);
  const [user,setUser]=useState(null),[boot,setBoot]=useState(true),[signing,setSigning]=useState(false);
- const [listening,setListening]=useState(false),[compact,setCompact]=useState(false),[working,setWorking]=useState(false);
+ const [listening,setListening]=useState(false),[compact,setCompact]=useState(false),[working,setWorking]=useState(false),[mini,setMini]=useState(false);
  const [language,setLanguage]=useState('ru'),[heard,setHeard]=useState(''),[trans,setTrans]=useState(''),[detected,setDetected]=useState('');
  const [draft,setDraft]=useState(''),[reply,setReply]=useState(''),[status,setStatus]=useState('');
  const activeLang=detected||language;
@@ -122,7 +122,7 @@ export default function Burbuja(){
    };
    for(const t of m.stream.getAudioTracks())t.addEventListener('ended',()=>{if(mic.current===m)stop('El micrófono se cerró.');},{once:true});
    m.limit=setTimeout(()=>{if(mic.current===m)stop('Pausa de la prueba. Toca Reanudar para seguir.');},360_000);
-   mic.current=m;setCompact(true);setListening(true);setStatus('');
+   mic.current=m;setCompact(true);setMini(false);setListening(true);setStatus('');
   }catch(e){release(m);if(g===generation.current)setStatus(e.name==='NotAllowedError'?'No se concedió el permiso del micrófono.':'No pude iniciar el micrófono. Usa Chrome por HTTPS.');}
   finally{if(g===generation.current)setWorking(false);}
  }
@@ -136,22 +136,23 @@ export default function Burbuja(){
   finally{if(replyJob.current===job)replyJob.current=null;}
  }
  async function copy(){if(reply)try{await navigator.clipboard.writeText(reply);setStatus('Copiado. Pégalo donde quieras.');}catch{setStatus('Mantén presionado el texto para copiarlo.');}}
- return <main className="bb">
+ return <main className="bb" data-cristal="v1">
   <section className="bbmenu" hidden={compact}><h1>Burbuja Voz</h1><p>Acceso de Google con el Firebase de AJNLIQ128.</p>
   {!user?<button onClick={enter} disabled={boot||signing}>{boot?'Comprobando acceso…':signing?'Abriendo Google…':'Entrar con Google'}</button>:<>
    <label>Idioma que escuchas <select value={language} onChange={e=>{setLanguage(e.target.value);setDetected('');}}><option value="ru">Ruso</option><option value="">Automático</option></select></label>
    <p>El micrófono funciona mientras esta página está abierta. No capta el audio interno de TikTok.</p>
    <button className="bbsecondary" onClick={()=>{stop();void signOut(auth.current);}}>Salir de Burbuja Voz</button>
   </>}</section>
-  {user&&<><div className="bbcontrols"><button type="button" onClick={start} disabled={working} aria-pressed={listening}>{working?'Preparando…':listening?'Detener':compact?'Reanudar':'Comenzar'}</button>{compact&&<button className="bbsecondary" type="button" onClick={()=>{stop();setCompact(false);}}>Menú</button>}</div>
+  {user&&mini&&<button className="bbfloat" type="button" aria-label="Abrir bandeja" onClick={()=>setMini(false)}>{listening?"◉":"⌃"}</button>}
+  {user&&<section className="bbtray" hidden={mini} aria-label="Bandeja de traducción"><div className="bbcontrols"><button type="button" onClick={start} disabled={working} aria-pressed={listening}>{working?'Preparando…':listening?'Detener':compact?'Reanudar':'Comenzar'}</button>{compact&&<button className="bbsecondary" type="button" onClick={()=>{stop();setCompact(false);}}>Menú</button>}{compact&&<button className="bbsecondary" type="button" onClick={()=>setMini(true)}>Minimizar</button>}</div>
    <div className="bbbubble"><strong>Original</strong><p dir="auto">{heard||initial}</p></div>
    <div className="bbbubble bbaccent"><strong>Español</strong><p>{trans||'La traducción aparecerá aquí.'}</p></div>
    <form className="bbbubble" onSubmit={translate}><label htmlFor="bb-reply">Tu respuesta en español</label><textarea id="bb-reply" maxLength={1200} value={draft} onChange={e=>{setDraft(e.target.value);setReply('');}} placeholder="Escribe aquí…" rows="2"/>
    <div className="bbcontrols"><button type="submit">Traducir</button><button type="button" className="bbsecondary" disabled={!reply} onClick={copy}>Copiar</button></div>{reply&&<p dir="auto">{reply}</p>}</form>
-  </>}
-  <p className="bbstatus" role="status">{status}</p>
+  </section>}
+  <p className="bbstatus" role="status" hidden={mini}>{status}</p>
   <style jsx global>{`
-  .bb{color:#f9f3fa;background:#13101b;min-height:100dvh;max-width:600px;margin:0 auto;padding:16px;font:1rem/1.45 system-ui,sans-serif;box-sizing:border-box}.bb h1{margin:0;font-size:1.8rem}.bb p{margin:.4rem 0;white-space:pre-wrap;overflow-wrap:anywhere}.bb [hidden]{display:none!important}.bbmenu,.bbbubble{padding:12px 14px;background:#272133;border:1px solid #4b3c57;border-radius:18px;margin-bottom:9px}.bbaccent{border-color:#bd7fa9;background:#342339}.bb strong,.bb label{font-weight:650}.bbcontrols{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.bb button{font:inherit;font-weight:650;min-height:44px;border:1px solid #dc9ac4;border-radius:999px;padding:.45rem .85rem;background:#f4aed7;color:#251226;cursor:pointer}.bb .bbsecondary{background:#282033;color:#f9f3fa;border-color:#785d80}.bb button:disabled{opacity:.55;cursor:not-allowed}.bb textarea,.bb select{font:inherit;color:#f9f3fa;background:#1c1627;border:1px solid #685570;border-radius:10px;padding:.5rem}.bb textarea{box-sizing:border-box;width:100%;display:block;margin:.4rem 0}.bbstatus{min-height:1.1rem;color:#ffd0e9}
+  .bb{color:#262838;background:radial-gradient(ellipse at 6% 5%,#e1e9fc,transparent 55%),radial-gradient(ellipse at 100% 88%,#eadff7,transparent 62%),#f4f6fd;min-height:100dvh;max-width:600px;margin:0 auto;padding:14px;font:1rem/1.42 system-ui,sans-serif;box-sizing:border-box}.bb h1{margin:0;font-size:1.7rem}.bb p{margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere}.bb [hidden]{display:none!important}.bbmenu,.bbbubble{padding:10px 12px;background:#ffffffc7;border:1px solid #fff;border-radius:17px;margin-bottom:8px;box-shadow:0 4px 15px #38446712;backdrop-filter:blur(10px)}.bbaccent{background:#fff9}.bb strong,.bb label{font-weight:650}.bbcontrols{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0}.bb button{font:inherit;font-weight:650;min-height:44px;border:1px solid #fff;border-radius:999px;padding:.42rem .8rem;background:linear-gradient(140deg,#fff,#e6ebfb);color:#262838;box-shadow:0 3px 10px #4c597b22;cursor:pointer}.bb .bbsecondary{background:#ffffffa8}.bb button[aria-pressed=true]{color:#62284d;background:#f6e5ef}.bb button:disabled{opacity:.55;cursor:not-allowed}.bb textarea,.bb select{font:inherit;color:#262838;background:#fff9;border:1px solid #ced5e5;border-radius:10px;padding:.42rem}.bb textarea{box-sizing:border-box;width:100%;display:block;margin:.4rem 0}.bbstatus{min-height:1.1rem;color:#57365e}.bbfloat{position:fixed;right:16px;bottom:max(20px,env(safe-area-inset-bottom));width:54px;height:54px;z-index:3}.bb button:focus-visible{outline:2px solid #59629d;outline-offset:2px}
   `}</style>
  </main>;
 }
