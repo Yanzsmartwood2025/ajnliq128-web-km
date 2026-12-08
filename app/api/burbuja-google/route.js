@@ -1,3 +1,4 @@
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { adminAuth } from '@/lib/firebase-admin';
 import { resolveTournamentOperator } from '../tunkay/torneo/live/operator.mjs';
 
@@ -41,17 +42,51 @@ async function listen(deep,gem,b){
  return {transcript,translation,language};
 }
 
+const sig = data=>{
+ const seed=process.env.TUNKAY_DEEPGRAM_API_KEY, salt=process.env.GEMINI_API_KEY;
+ if(!seed||!salt)throw 503;
+ const k=createHmac('sha256',salt).update('ajnliq128:burbuja-native-session:v1\0').update(seed).digest();
+ return createHmac('sha256',k).update(data).digest();
+};
+const proofPattern=/^[A-Za-z0-9_-]{43}$/;
+function issue(uid,hash){
+ const body=Buffer.from(JSON.stringify({uid,hash,created:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600})).toString('base64url');
+ return body+'.'+sig(body).toString('base64url');
+}
+async function nativeValid(req){
+ const secret=req.headers.get('x-burbuja-proof')||'', token=req.headers.get('x-burbuja-session')||'';
+ if(!proofPattern.test(secret)||!/^([A-Za-z0-9_-]{1,600})\.([A-Za-z0-9_-]{43})$/.test(token))return false;
+ const [body,signature]=token.split('.');
+ const given=Buffer.from(signature,'base64url');
+ if(given.length!==32||!timingSafeEqual(sig(body),given))return false;
+ const b=JSON.parse(Buffer.from(body,'base64url').toString());
+ if(!Number.isInteger(b.exp)||b.exp<=Date.now()/1000||!proofPattern.test(b.hash))return false;
+ const digest=createHash('sha256').update(secret).digest();
+ const expect=Buffer.from(b.hash,'base64url');
+ if(expect.length!==32||!timingSafeEqual(digest,expect))return false;
+ const u=await adminAuth.getUser(b.uid);
+ return !u.disabled&&u.emailVerified&&!!process.env.TUNKAY_LIVE_OPERATOR_EMAIL
+   &&u.email?.trim().toLowerCase()===process.env.TUNKAY_LIVE_OPERATOR_EMAIL.trim().toLowerCase()
+   &&(!process.env.TUNKAY_LIVE_OPERATOR_UID||u.uid===process.env.TUNKAY_LIVE_OPERATOR_UID)
+   &&(!u.tokensValidAfterTime||Date.parse(u.tokensValidAfterTime)/1000<=b.created);
+}
 export async function POST(req){
  const origin = new URL(req.url).origin;
- if(req.headers.get('origin')!==origin)return json({error:'origin'},403);
+ const native=req.headers.has('x-burbuja-session');
+ if(!native&&req.headers.get('origin')!==origin)return json({error:'origin'},403);
  try{
+  if(native&&!(await nativeValid(req)))return json({error:'account'},401);
+  let uid;
+  if(!native){
   const identity = await resolveTournamentOperator(req,{
     settings:()=>({operatorEmail:process.env.TUNKAY_LIVE_OPERATOR_EMAIL,operatorUid:process.env.TUNKAY_LIVE_OPERATOR_UID}),
-    verifyToken:async t=>{const token=await adminAuth.verifyIdToken(t,true);if(token.firebase?.sign_in_provider!=='google.com')throw new Error('Google required');return token;},
+    verifyToken:async t=>{const token=await adminAuth.verifyIdToken(t,true);if(token.firebase?.sign_in_provider!=='google.com')throw new Error('Google required');uid=token.uid;return token;},
   });
   if(!identity.ok)return json({error:'account'},identity.status);
+  }
   let b;try{b=JSON.parse((await read(req)).toString());}catch(e){throw typeof e==='number'?e:400;}
   if(b?.action==='verify')return json({authorized:true});
+  if(!native&&uid&&b?.action==='pair'&&typeof b.hash==='string'&&proofPattern.test(b.hash))return json({ticket:issue(uid,b.hash)});
   const deep=process.env.TUNKAY_DEEPGRAM_API_KEY?.trim(),gem=process.env.GEMINI_API_KEY?.trim();
   if(!deep||!gem)return json({error:'providers_not_configured'},503);
   if(b?.action==='listen')return json(await listen(deep,gem,b));

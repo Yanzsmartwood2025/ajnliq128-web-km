@@ -50,6 +50,9 @@ export default function Burbuja(){
  const [language,setLanguage]=useState('ru'),[heard,setHeard]=useState(''),[trans,setTrans]=useState(''),[detected,setDetected]=useState('');
  const [draft,setDraft]=useState(''),[reply,setReply]=useState(''),[status,setStatus]=useState('');
  const activeLang=detected||language;
+ const [pair,setPair]=useState(''),[ticket,setTicket]=useState('');
+ useEffect(()=>{const h=new URLSearchParams(window.location.hash.slice(1)).get('pair');if(h&&/^[A-Za-z0-9_-]{43}$/.test(h))setPair(h);},[]);
+ async function authorizePhone(){try{setWorking(true);const r=await call(current.current,{action:'pair',hash:pair});if(typeof r.ticket==='string')setTicket(r.ticket);else setStatus('No se pudo vincular.');}catch{setStatus('No se pudo vincular con esta cuenta.');}finally{setWorking(false);}}
  useEffect(()=>{
   let dead=false,unsub;
   const clean=()=>{generation.current++;release(mic.current);mic.current=null;replyJob.current?.abort();replyJob.current=null;};
@@ -143,8 +146,9 @@ export default function Burbuja(){
    <p>El micrófono funciona mientras esta página está abierta. No capta el audio interno de TikTok.</p>
    <button className="bbsecondary" onClick={()=>{stop();void signOut(auth.current);}}>Salir de Burbuja Voz</button>
   </>}</section>
-  {user&&mini&&<button className="bbfloat" type="button" aria-label="Abrir bandeja" onClick={()=>setMini(false)}>{listening?"◉":"⌃"}</button>}
-  {user&&<section className="bbtray" hidden={mini} aria-label="Bandeja de traducción"><div className="bbcontrols"><button type="button" onClick={start} disabled={working} aria-pressed={listening}>{working?'Preparando…':listening?'Detener':compact?'Reanudar':'Comenzar'}</button>{compact&&<button className="bbsecondary" type="button" onClick={()=>{stop();setCompact(false);}}>Menú</button>}{compact&&<button className="bbsecondary" type="button" onClick={()=>setMini(true)}>Minimizar</button>}</div>
+  {pair&&<section className="bbmenu"><strong>Vincular Burbuja Voz en Android</strong><p>Comprueba que el código {pair.slice(0,6)} coincide con el que aparece en tu app. Solo autoriza si tú empezaste la conexión.</p>{user&&(!ticket?<button onClick={authorizePhone} disabled={working}>Autorizar este teléfono</button>:<a href={"ajn-burbuja://pair?ticket="+encodeURIComponent(ticket)}><strong>Volver a Burbuja Voz</strong></a>)}</section>}
+  {!pair&&user&&mini&&<button className="bbfloat" type="button" aria-label="Abrir bandeja" onClick={()=>setMini(false)}>{listening?"◉":"⌃"}</button>}
+  {!pair&&user&&<section className="bbtray" hidden={mini} aria-label="Bandeja de traducción"><div className="bbcontrols"><button type="button" onClick={start} disabled={working} aria-pressed={listening}>{working?'Preparando…':listening?'Detener':compact?'Reanudar':'Comenzar'}</button>{compact&&<button className="bbsecondary" type="button" onClick={()=>{stop();setCompact(false);}}>Menú</button>}{compact&&<button className="bbsecondary" type="button" onClick={()=>setMini(true)}>Minimizar</button>}</div>
    <div className="bbbubble"><strong>Original</strong><p dir="auto">{heard||initial}</p></div>
    <div className="bbbubble bbaccent"><strong>Español</strong><p>{trans||'La traducción aparecerá aquí.'}</p></div>
    <form className="bbbubble" onSubmit={translate}><label htmlFor="bb-reply">Tu respuesta en español</label><textarea id="bb-reply" maxLength={1200} value={draft} onChange={e=>{setDraft(e.target.value);setReply('');}} placeholder="Escribe aquí…" rows="2"/>
