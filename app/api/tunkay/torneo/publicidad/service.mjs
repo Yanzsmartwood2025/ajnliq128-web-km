@@ -31,7 +31,7 @@ export function makeTournamentFacebookHandler({authorizeOperator,fetchConcert=fe
   if(reserve&&now()-lastReserve<3500)return safe(429)
   if(reserve)lastReserve=now()
   try{
-   const upstream=await fetchConcert(CONCERT_ADS,reserve?{method:'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)}:{method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt:body.receipt,outcome:body.outcome})})
+   const upstream=await fetchConcert(CONCERT_ADS,reserve?{method:'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(55000)}:{method:'POST',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000),headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt:body.receipt,outcome:body.outcome})})
    if(!upstream.ok)return safe(503)
    if(!reserve)return safe(200,{ok:true})
    const data=await readJson(upstream.body,18000)

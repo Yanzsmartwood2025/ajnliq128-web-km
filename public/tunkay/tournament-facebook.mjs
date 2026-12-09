@@ -1,4 +1,4 @@
-export function concertAdRequest(payload,wait=14700){
+export function concertAdRequest(payload,wait=60000){
  if(window.parent===window)return Promise.resolve({ok:false})
  return new Promise(resolve=>{
   const bus=new MessageChannel()
@@ -14,7 +14,7 @@ export function createConcertAdQueue({video,request=concertAdRequest,onClip=()=>
  let generation=0,attempt=0,active=false,paused=false,queue=[],cursor=0,played=false,loadTimer
  const clear=()=>{
   clearTimer(loadTimer)
-  video.onended=video.onerror=video.onplaying=null
+  video.onended=video.onerror=video.onplaying=video.ontimeupdate=null
   video.pause();video.hidden=true;onMuted(false)
   if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
  }
@@ -34,7 +34,7 @@ export function createConcertAdQueue({video,request=concertAdRequest,onClip=()=>
   clear()
   const clip=queue[cursor]
   if(!clip){active=false;played?onComplete():onUnavailable();return}
-  let playbackStarted=false
+  let playbackStarted=false,lastPosition=0
   const settle=(outcome)=>{
    if(id!==generation||pass!==attempt||!active)return
    if(outcome==='played')played=true
@@ -43,11 +43,13 @@ export function createConcertAdQueue({video,request=concertAdRequest,onClip=()=>
   }
   onClip(clip)
   video.muted=false;video.hidden=false
-  video.onplaying=()=>{playbackStarted=true;clearTimer(loadTimer)}
+  const watchdog=(ms)=>{clearTimer(loadTimer);loadTimer=setTimer(()=>{if(!active||id!==generation||pass!==attempt)return;if(paused){watchdog(ms);return}settle('failed')},ms)}
+  video.onplaying=()=>{playbackStarted=true;watchdog(20000)}
+  video.ontimeupdate=()=>{if(Number.isFinite(video.currentTime)&&video.currentTime>lastPosition+.1){lastPosition=video.currentTime;watchdog(20000)}}
   video.onended=()=>{if(playbackStarted)settle('played')}
   video.onerror=()=>settle('failed')
   video.src=clip.url
-  loadTimer=setTimer(()=>{if(!paused&&!playbackStarted)settle('failed')},7500)
+  watchdog(12000)
   void play(id,pass)
  }
  return {
