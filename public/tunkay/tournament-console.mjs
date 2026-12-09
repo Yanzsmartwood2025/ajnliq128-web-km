@@ -1,5 +1,5 @@
 import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-dupla-1'
-import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-1'
+import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-2'
 import {FUEGO_COMMENTATORS,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-dupla-1'
 import {createTournamentFeed} from './tournament-feed.mjs?v=torneo-1'
 import {createTournamentDirector} from './tournament-director.mjs?v=torneo-1'
@@ -112,12 +112,12 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   }
   let publicIntro=true
   const adSound=$('tournament-ad-sound'),adChannel=$('tournament-ad-channel')
-  let autoFacebook=false,pendingConcertAd=null
+  let autoFacebook=false,pendingConcertAd=null,waitingForFacebook=false
   const queue=createConcertAdQueue({video:ad,
     onMuted:muted=>{adSound.hidden=!muted},
     onClip:clip=>{text(adChannel,'Facebook · '+(clip.channel==='Aria'?'Ariaoficial':'Joziel'));adChannel.hidden=false},
-    onComplete:()=>director.adEnded(activeAd??undefined),
-    onUnavailable:()=>{adChannel.hidden=true;text(title,'Volvemos enseguida');text(line,'No cargó la publicidad de Facebook. La próxima pelea sigue al terminar la pausa.')}
+    onComplete:()=>{waitingForFacebook=false;director.adEnded(activeAd??undefined)},
+    onUnavailable:()=>{waitingForFacebook=false;adChannel.hidden=true;text(title,'Volvemos enseguida');text(line,'No cargó la publicidad de Facebook. La próxima pelea sigue al terminar la pausa.')}
   })
   adSound.onclick=()=>queue.unmute()
   let narrationSession
@@ -128,7 +128,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
   }
 
   function hidePlayer(){
-    queue.stop();adSound.hidden=true;adChannel.hidden=true;pendingConcertAd=null
+    waitingForFacebook=false;queue.stop();adSound.hidden=true;adChannel.hidden=true;pendingConcertAd=null
     clearTimeout(adStartTimer)
     activeAd=null
     ad.onended=ad.onerror=null
@@ -301,6 +301,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         pauseFight()
         const played=mediaFor(event.url??event.adUrl??director.getState().settings.adUrl)
         const usingConcert=autoFacebook&&!played
+        waitingForFacebook=usingConcert
         activeAd=event.adId??null
         unveil('ad',(played||usingConcert)?'Pausa publicitaria':'Volvemos enseguida',(played||usingConcert)?'El torneo continúa al regresar.':'El siguiente combate se está preparando.')
         skip.hidden=false
@@ -313,7 +314,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
           const latest=performance.now()+4500
           const start=data=>{
             if(activeAd!==id||director.getState().phase!=='ad')return
-            if(!data?.ok||!Array.isArray(data.clips)||!data.clips.length){text(title,'Volvemos enseguida');text(line,'No se pudieron cargar videos de Facebook. La siguiente pelea sigue al terminar la pausa.');return}
+            if(!data?.ok||!Array.isArray(data.clips)||!data.clips.length){waitingForFacebook=false;text(title,'Volvemos enseguida');text(line,'No se pudieron cargar videos de Facebook. La siguiente pelea sigue al terminar la pausa.');return}
             if(!pausedByOperator&&(voiceAudio||voicePending)&&performance.now()<latest){
               adStartTimer=setTimeout(()=>start(data),100);return
             }
@@ -369,9 +370,9 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     if(!director.getState().active){last=0;return}
     const dt=last?Math.min(.1,(now-last)/1000):0
     last=now
-    if(!document.hidden&&!pausedByOperator)director.advance(dt)
+    if(!document.hidden&&!pausedByOperator&&!(director.getState().phase==='ad'&&waitingForFacebook))director.advance(dt)
     const state=director.getState()
-    if(state.phase==='ad'&&ad.hidden)text(countdown,String(Math.ceil(state.remaining)))
+    if(state.phase==='ad'&&ad.hidden)text(countdown,waitingForFacebook?'':String(Math.ceil(state.remaining)))
     if(state.active)raf=requestAnimationFrame(pulse)
   }
   function menu(){

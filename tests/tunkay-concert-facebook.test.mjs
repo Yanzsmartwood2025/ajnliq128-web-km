@@ -30,3 +30,20 @@ test('queue plays both concert clips, ignores premature end, advances on broken 
  staleEnd();video.onerror();assert.deepEqual(outcomes,['played','failed']);assert.equal(complete,1);assert.equal(unavailable,0);assert.equal(video.hidden,true)
  player.start([clip]);const late=video.onended;player.stop();late();assert.deepEqual(outcomes,['played','failed'])
 })
+
+test('native Facebook break does not use the manual countdown until the shared pair settles',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const ui=readFileSync(new URL('../public/tunkay/tournament-console.mjs',import.meta.url),'utf8')
+ assert.match(ui,/waitingForFacebook=usingConcert/)
+ assert.ok(ui.includes("!(director.getState().phase==='ad'&&waitingForFacebook)"))
+ assert.match(ui,/onComplete:\(\)=>\{waitingForFacebook=false;director.adEnded/)
+ assert.match(ui,/onUnavailable:\(\)=>\{waitingForFacebook=false/)
+})
+test('stalled video fails, proceeds to next clip and resumes only after the last video',()=>{
+ const video={hidden:true,currentTime:0,pause(){},play(){return Promise.resolve()},load(){},hasAttribute(k){return Boolean(this[k])},removeAttribute(k){delete this[k]}}
+ let timer;const outcomes=[];let completed=0
+ const player=createConcertAdQueue({video,request:async x=>outcomes.push(x.outcome),onComplete:()=>completed++,setTimer:fn=>{timer=fn;return 1},clearTimer:()=>{timer=null}})
+ player.start([clip,{...clip,id:'765432',channel:'Joziel'}]);video.onplaying();timer();
+ assert.deepEqual(outcomes,['failed']);assert.equal(completed,0)
+ video.onplaying();video.onended();assert.deepEqual(outcomes,['failed','played']);assert.equal(completed,1)
+})

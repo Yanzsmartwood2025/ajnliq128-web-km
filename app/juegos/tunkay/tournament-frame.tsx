@@ -64,7 +64,7 @@ export function TunkayTournamentFrame({src}:{src:string}) {
           const token=await user.getIdToken()
           if(disposed||!liveAllowed){reply({ok:false});return}
           const res=await fetch('/api/tunkay/torneo/publicidad',{
-            method:'POST',cache:'no-store',signal:AbortSignal.timeout(14300),
+            method:'POST',cache:'no-store',signal:AbortSignal.timeout(58000),
             headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
             body:JSON.stringify(action==='reserve'?{action}:{action,receipt,outcome}),
           })
