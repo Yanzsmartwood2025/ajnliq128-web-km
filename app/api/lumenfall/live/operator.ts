@@ -5,10 +5,10 @@ export const authorizeLumenOperator = (request: Request) => resolveTournamentOpe
   settings: () => {
     const game = process.env.LUMENFALL_LIVE_EMAIL?.trim().toLowerCase()
     const studio = process.env.TUNKAY_LIVE_OPERATOR_EMAIL?.trim().toLowerCase()
-    // En vivo always belongs to the same verified operator as the existing
-    // game and concert. A missing or different account fails closed.
+    // Reuse the official Tunkay operator when no override is set.
+    // A conflicting override or missing Tunkay operator still fails closed.
     return {
-      operatorEmail: game && game === studio ? game : '',
+      operatorEmail: studio && (!game || game === studio) ? studio : '',
       operatorUid: process.env.TUNKAY_LIVE_OPERATOR_UID,
     }
   },
