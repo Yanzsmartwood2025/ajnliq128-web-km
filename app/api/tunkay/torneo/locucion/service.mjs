@@ -114,9 +114,9 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
             if(draft.http===429||draft.http===402){reason='quota';quotaUntil=now()+120_000}
           }
           const alternates={
-            intro:['Se abren las puertas de La Flama Blanca. Ahora le toca hablar a la arena.','La Flama Blanca comienza. Ni las luces de la arena muestran todo lo que viene.'],
-            return:['Estamos de vuelta. La arena vuelve a encenderse.','Terminó la pausa. Regresamos al torneo de La Flama Blanca.'],
-            sample:['Las luces se encienden. Bienvenidos a La Flama Blanca.','Se abre la arena de La Flama Blanca. Estamos listos para empezar.'],
+            intro:['Se abren las puertas del torneo Fuego. Ahora le toca hablar a la arena.','Fuego comienza. Ni las luces de la arena muestran todo lo que viene.'],
+            return:['Estamos de vuelta. La arena vuelve a encenderse.','Terminó la pausa. Regresamos al torneo del torneo Fuego.'],
+            sample:['Las luces se encienden. Bienvenidos a Fuego.','Se abre la arena del torneo Fuego. Estamos listos para empezar.'],
           }
           const unused=(alternates[kind]??[]).filter(line=>!history.some(n=>comparableLine(n.text)===comparableLine(line)))
           const repeated=history.some(n=>comparableLine(n.text)===comparableLine(cue.text))

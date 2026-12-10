@@ -1,4 +1,5 @@
 import * as T from "three"
+import { SKY_CODE_FRAMES, skyBit, skyBuild, skyCodeFrame } from "../../../../public/tunkay/sky-digital.mjs"
 
 export const SKY_BATTLE_PITCH=.16
 
@@ -119,6 +120,7 @@ function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank
     shader.uniforms.rackHaze={value:[.64,.49,.36][tier]}
     shader.uniforms.rackAir={value:new T.Color("#80a9c7")}
     shader.uniforms.rackLed={value:flank?0:[.50,.64,.77][tier]}
+    shader.uniforms.rackTier={value:tier}
     shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\n varying float rackPhase;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\n rackPhase=modelMatrix[3].z*.67;")
     shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
@@ -127,6 +129,7 @@ function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank
       uniform float rackHaze;
       uniform vec3 rackAir;
       uniform float rackLed;
+      uniform float rackTier;
     `).replace("#include <map_fragment>",`#include <map_fragment>
       #ifdef USE_MAP
         vec2 frontUv=vec2(vMapUv.x, 1.0-vMapUv.y);
@@ -137,7 +140,19 @@ function serverMaterial(map:T.Texture|null,flow:{value:number},tier:number,flank
           *(1.0-smoothstep(.048,.12,localY));
         float tick=.86+.14*sin(rackFlow*(.62+fract(row*.327)*.36)+row*2.31+rackPhase);
         float baseMist=(1.0-vMapUv.y)*(1.0-vMapUv.y)*.16;
-        diffuseColor.rgb=mix(mix(diffuseColor.rgb,rackAir,min(.86,rackHaze+baseMist)),vec3(1.0),dotShape*tick*rackLed);
+        float bootTime=rackFlow-rackTier*.24-fract(abs(rackPhase)*.39)*.20;
+        float assembly=smoothstep(-.14,1.85,bootTime);
+        float edge=1.0-smoothstep(.018,.075,abs(assembly-frontUv.y));
+        float block=step(.36,fract(row*.431+floor(rackFlow*7.3)*.183+rackPhase));
+        float unsettled=step(assembly,frontUv.y)*(1.0-smoothstep(1.55,1.90,bootTime));
+        vec3 settled=mix(diffuseColor.rgb,rackAir,min(.86,rackHaze+baseMist));
+        settled=mix(settled,rackAir,unsettled*(.68+.17*block));
+        float refill=fract((rackFlow+abs(rackPhase)*.38)/7.3);
+        float feeding=step(.05,refill)*(1.0-step(.24,refill))*smoothstep(3.4,4.2,rackFlow);
+        float refillEdge=1.0-smoothstep(.024,.074,abs(refill*5.2-.25-frontUv.y));
+        float initialEdge=edge*block*.49*smoothstep(.04,.20,assembly)*(1.0-smoothstep(.84,1.0,assembly));
+        diffuseColor.rgb=mix(settled,vec3(.70,.98,1.0),
+          max(dotShape*tick*rackLed, max(initialEdge, feeding*refillEdge*block*.23)));
       #endif
     `)
   }
@@ -171,14 +186,17 @@ function rackGrille(){
 
 export const SKY_DEPTH_PAN = [ .23,.43,.64 ] as const
 
-function digitsTexture(offset:number) {
-  return texture(64,512,g=>{
-    g.font="600 34px monospace";g.textAlign="center";g.textBaseline="middle"
+function digitsTexture(frame:number) {
+  return texture(48,384,g=>{
+    g.font="600 26px monospace";g.textAlign="center";g.textBaseline="middle"
     for(let i=0;i<10;i++){
-      const a=Math.pow(Math.sin(((i+1)/11)*Math.PI),.58)*(.70+((i*7+offset*3)%5)*.065)
+      const a=Math.pow(Math.sin(((i+1)/11)*Math.PI),.58)*(.70+((i*7+frame*3)%5)*.065)
       g.fillStyle=`rgba(255,255,255,${a})`
-      g.shadowColor="#8ebad473";g.shadowBlur=1.2
-      g.fillText((i*13+Math.floor(i*.71)+offset)%2?"1":"0",32,26+i*49.5)
+      const digit=skyBit(frame%3,i,frame)
+      const y=20+i*37.0
+      g.strokeStyle="#1b64816b";g.lineWidth=2.3
+      g.strokeText(digit,24,y)
+      g.fillText(digit,24,y)
     }
   })
 }
@@ -317,9 +335,9 @@ export function createSkyWeather(scene:T.Scene) {
       }
     }
   }
-  const codeTextures=Array.from({length:3},(_,i)=>digitsTexture(i))
+  const codeTextures=Array.from({length:SKY_CODE_FRAMES},(_,i)=>digitsTexture(i))
   const code={
-    sprites: [] as {sprite:T.Sprite,x:number,y:number,z:number,period:number,phase:number,opacity:number}[]
+    sprites: [] as {sprite:T.Sprite,x:number,y:number,z:number,target:number,period:number,phase:number,opacity:number,glyph:number}[]
   }
   // A chorus of distant data columns. Model-space depths lift them above the server horizon,
   // but the whole layer is painted before the cloud banks, geometric racks and combat sprites.
@@ -327,7 +345,7 @@ export function createSkyWeather(scene:T.Scene) {
     [-3.21,-3.4,-52],[-1.75,-5.15,-57],[-.42,-3.51,-54],[1.12,-4.62,-53],[2.03,-3.70,-48],
     [3.43,-4.27,-55],[4.91,-3.53,-49],[6.14,-3.91,-51],[7.91,-3.26,-55],[10.8,-3.75,-49]]
   for(const [i,[x,y,z]] of codePositions.entries()){
-    const opacity=.51+(i%4)*.054
+    const opacity=.53+(i%4)*.058
     const sprite=new T.Sprite(new T.SpriteMaterial({map:codeTextures[i%3],color:"#ffffff",depthWrite:false,
       transparent:true,opacity,toneMapped:false}))
     sprite.scale.set(.36+(i%3)*.045,2.67+(i%4)*.31,1)
@@ -335,7 +353,8 @@ export function createSkyWeather(scene:T.Scene) {
     sprite.renderOrder=-8
     sprite.layers.set(1)
     scene.add(sprite)
-    code.sprites.push({sprite,x,y:y-.38,z,period:13.5+(i%4)*2.8,phase:i*.17,opacity})
+    const target=cityTiers[0].towers.reduce<number>((p,a)=>Math.abs(a[0]-x)<Math.abs(p-x)?a[0]:p,cityTiers[0].towers[0][0])
+    code.sprites.push({sprite,x,y:y-.38,z,target,period:4.45+(i%4)*.54,phase:i*.263,opacity,glyph:i%3})
   }
   return {
     useOriginal(image:CanvasImageSource){
@@ -345,9 +364,9 @@ export function createSkyWeather(scene:T.Scene) {
         mist.forEach(t=>t?.dispose());mist=next
       }
     },
-    update(time:number,staticFrame:boolean){
+    update(time:number,staticFrame:boolean,showCode=true){
       const t=staticFrame?0:time
-      rackFlow.value=t
+      rackFlow.value=staticFrame?3:t
       for(const c of crossingBanks){
         const body=c.building.body
         const current=t*c.drift+c.phase
@@ -365,8 +384,17 @@ export function createSkyWeather(scene:T.Scene) {
       }
       for(const [i,c] of code.sprites.entries()){
         const cycle=(t/c.period+c.phase)%1
-        c.sprite.position.set(c.x+Math.sin(i+t*.12)*.08,c.y+(staticFrame?0:(.50-cycle)*2.15),c.z)
-        c.sprite.material.opacity=staticFrame?c.opacity:c.opacity*Math.min(1,.24+cycle*5,.24+(1-cycle)*5)
+        const settle=T.MathUtils.smoothstep(cycle,.40,.92)
+        c.sprite.visible=showCode
+        const glyph=skyCodeFrame(t,i)
+        if(glyph!==c.glyph){
+          c.glyph=glyph
+          c.sprite.material.map=codeTextures[glyph]
+        }
+        c.sprite.position.set(T.MathUtils.lerp(c.x,c.target,settle*.80)+Math.sin(i+t*.12)*.08,
+          c.y+(staticFrame?0:(.60-cycle)*3.05),c.z)
+        c.sprite.material.opacity=staticFrame?c.opacity*.54:
+          c.opacity*Math.min(1,.24+cycle*5,.14+(1-cycle)*6)*(.42+.58*skyBuild(t,i))
       }
     },
     releaseTextures(){mist.forEach(t=>t?.dispose());cityPuffs.forEach(t=>t?.dispose());rackMaps.forEach(t=>t?.dispose());codeTextures.forEach(t=>t?.dispose())},

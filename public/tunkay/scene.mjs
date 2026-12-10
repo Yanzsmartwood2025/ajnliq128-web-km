@@ -1,3 +1,4 @@
+import { drawDigitalSky, skyCleanBackdrop } from './sky-digital.mjs?v=fuego-cloud-1'
 import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
 import {drawPowerCue} from './power-cue.mjs?v=cue-1'
 import {drawLoreBodyLight} from './lore-light.mjs';
@@ -200,7 +201,8 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const drawn3d=stage && depth.draw(ctx,arena3d,stage,'back')
   if (!drawn3d && hasBackdrop) {
     ctx.filter = !match.flatArena && effects === 'night' ? 'brightness(.68)' : 'none'
-    ctx.drawImage(backdrop, artX, artY, w, h)
+    const art=cloud ? (skyCleanBackdrop(backdrop) || backdrop) : backdrop
+    ctx.drawImage(art, artX, artY, w, h)
     ctx.filter = 'none'
   }
   const layers=arenaLayers[match.arena]??arenaLayers.bridge
@@ -420,7 +422,7 @@ const arenaLayers = {
       (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,0,f.compact),
       (ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,1,f.compact),
       (ctx,f)=>f.effects!=='off'&&drawCloudLights(ctx,f.width,f.height,f.cameraPan,f.reducedMotion?0:f.elapsed),
-      (ctx,f)=>f.effects!=='off'&&!f.reducedMotion&&drawBinary(ctx,f.width,f.height,f.elapsed,0)
+      (ctx,f)=>f.effects!=='off'&&drawDigitalSky(ctx,f)
     ],
     front:[(ctx,f)=>f.effects!=='off'&&drawCloudLayer(ctx,f.width,f.height,f.anchorY,f.cameraPan,f.reducedMotion?0:f.elapsed,2,f.compact),drawCloudClosing]
   },

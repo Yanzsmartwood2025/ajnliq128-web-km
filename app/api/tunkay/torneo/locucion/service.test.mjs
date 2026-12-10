@@ -202,7 +202,7 @@ test('direct configuration never serves a cached arIA clip',async()=>{
 })
 
 test('authorized combined narration sends real model text to the dedicated Deepgram adapter, not to the relay',async()=>{
-  const written='¡Todo listo para la primera pelea de La Flama Blanca!'
+  const written='¡Todo listo para la primera pelea del torneo Fuego!'
   let calls=0
   const handler=fixtures({settings:()=>({enabled:true,operatorUid:'test-owner',deepgramKey:'voice-secret',geminiKey:'text-secret'}),
     fetchGemini:async(url,init)=>{
@@ -252,7 +252,7 @@ test('new events do not replay old voice clips; verified session context rejects
     settings:()=>({enabled:true,deepgramKey:'voice-secret',geminiKey:'text-secret'}),
     fetchGemini:async(_url,init)=>{
       calls.push(JSON.parse(JSON.parse(init.body).contents[0].parts[0].text))
-      return Response.json({candidates:[{content:{parts:[{text:'¡Enciendan las luces! La Flama Blanca comienza bajo un cielo inquieto.'}]}}]})
+      return Response.json({candidates:[{content:{parts:[{text:'¡Enciendan las luces! Fuego comienza bajo un cielo inquieto.'}]}}]})
     },fetchAudio:async()=>rendered(),
   })
   const session='11111111-1111-4111-8111-111111111111'

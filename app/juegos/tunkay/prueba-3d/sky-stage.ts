@@ -1,4 +1,5 @@
 import * as T from "three"
+import { skyCleanBackdrop } from "../../../../public/tunkay/sky-digital.mjs"
 import { SKY_DEPTH_PAN, createSkyWeather, SKY_BATTLE_PITCH, skyFloorPhoto } from "./sky-weather"
 
 type Orbit = { yaw:number, pitch:number }
@@ -164,18 +165,23 @@ export function createSkyStage(target:HTMLElement) {
   }
   let deckPhoto:T.Texture|null=null
   let rimPhoto:T.Texture|null=null
+  let cleanPhoto:T.Texture|null=null
   const photo=new T.TextureLoader().load("/tunkay/aria-cloud.webp", loaded=>{
     if(!active){loaded.dispose();return}
     loaded.colorSpace=T.SRGBColorSpace
-    distantMaterial.uniforms.source.value=loaded
-    deckPhoto=skyFloorPhoto(loaded.image)
+    const clean=skyCleanBackdrop(loaded.image)
+    const source=clean??loaded.image
+    cleanPhoto=clean?new T.CanvasTexture(clean):null
+    if(cleanPhoto)cleanPhoto.colorSpace=T.SRGBColorSpace
+    distantMaterial.uniforms.source.value=cleanPhoto??loaded
+    deckPhoto=skyFloorPhoto(source)
     if(deckPhoto)deckPhoto.wrapT=T.MirroredRepeatWrapping
     surface.map=deckPhoto
     surface.needsUpdate=true
-    rimPhoto=skyFloorPhoto(loaded.image,true)
+    rimPhoto=skyFloorPhoto(source,true)
     rim.map=rimPhoto
     rim.needsUpdate=true
-    weather.useOriginal(loaded.image)
+    weather.useOriginal(source)
     distant.visible=true
     canvas.dataset.art="original"
     render()
@@ -250,7 +256,7 @@ export function createSkyStage(target:HTMLElement) {
       const gain=BATTLE_UNITS*frame.scale
       const pitch=SKY_BATTLE_PITCH
       const centerX=(frame.center-600)/BATTLE_UNITS
-      weather.update(time,still)
+      weather.update(time,still,frame.atmosphere!==false)
       const centerY=DECK_Y+(frame.floor-h/2)/(gain*Math.cos(pitch))
       battleCamera.left=-w/(2*gain)
       battleCamera.right=w/(2*gain)
@@ -299,7 +305,7 @@ export function createSkyStage(target:HTMLElement) {
       })
       geometries.forEach(g=>g.dispose())
       materials.forEach(m=>m.dispose())
-      weather.releaseTextures();deckPhoto?.dispose();rimPhoto?.dispose();photo.dispose();renderer.dispose()
+      weather.releaseTextures();deckPhoto?.dispose();rimPhoto?.dispose();cleanPhoto?.dispose();photo.dispose();renderer.dispose()
       canvas.remove()
     }
   }
