@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tunkay · Poderes y victorias</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fuego · Poderes y victorias</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#07101c;color:#edf5ff;font:16px system-ui,sans-serif}main{max-width:880px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center;gap:10px}h1{margin:.2em 0 .6em;font:700 clamp(24px,6vw,38px) Georgia}a{color:#b9ddff}canvas{width:100%;aspect-ratio:16/9;display:block;background:#01050c;border-radius:10px;border:1px solid #354762}.controls{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select{background:#142944;color:white;border:1px solid #647a9b;border-radius:7px;font:inherit;padding:10px;min-height:44px}button[aria-pressed=true]{background:#254e77;border-color:#a9d7fc}#simple{border-color:#64a9e0}#charged{border-color:#e58a8a}p{margin:.65em 0;color:#c5d5eb}small{color:#a9bbd7;display:block}
 @media(max-width:450px){main{padding:12px}canvas{aspect-ratio:4/3}.controls label{width:100%}}
@@ -7,8 +7,9 @@
 <canvas id="stage" width="864" height="486" aria-label="Arena de pruebas con sprites del juego"></canvas>
 <div class="controls">
 <label>Luchadora <select id="fighter"><option value="lore">Lore</option><option value="aria">Aria</option><option value="nayla">Nayla</option><option value="joziel">Joziel</option></select></label>
+<label>Dirección <select id="celebration-facing"><option value="right">Hacia la derecha</option><option value="left">Hacia la izquierda</option></select></label>
 <button id="jump-demo" aria-pressed="false">Probar salto</button><button id="entrada" aria-pressed="false">Gesto antes de pelear</button><button id="first" aria-pressed="false">Victoria 1</button><button id="second" aria-pressed="false">Victoria 2</button>
-<button id="simple" aria-pressed="false">Poder simple</button><button id="charged" aria-pressed="false">Poder fuerte</button>
+<button id="simple" aria-pressed="false">Joziel · Poder simple</button><button id="charged" aria-pressed="false">Joziel · Poder fuerte</button><button id="aria-simple" aria-pressed="false">Aria · Poder simple</button><button id="aria-charged" aria-pressed="false">Aria · Poder fuerte</button>
 </div>
 <p id="beat" role="status">Elige una animación para reproducirla aquí.</p>
 <section id="impactos" aria-label="Pruebas de impacto"><div class="controls">
@@ -38,5 +39,5 @@
 <button data-sample="fall">Caída al piso</button>
 <button data-sample="lore-fire">Fuego breve de Lore</button>
 </div><p id="sample-status" role="status"></p></section>
-<small>Prueba privada. Los botones azul y rojo usan las dos variantes reales de Joziel; la selección de luchadora controla las victorias.</small>
-</main><script type="module" src="./celebraciones.mjs?v=vercel-rehearsal"></script></body></html>
+<small>Los botones de poder usan los movimientos del juego. Cambia la luchadora y la dirección para comparar ambas victorias.</small>
+</main><script type="module" src="./celebraciones.mjs?v=fuego-impacts-victory-1"></script></body></html>

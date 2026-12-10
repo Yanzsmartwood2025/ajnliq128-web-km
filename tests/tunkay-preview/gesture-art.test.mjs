@@ -16,14 +16,25 @@ test('four fighters have two fully directional prepared fight gestures',()=>{
  }
 })
 
-test('reviewed celebrations use original choreography and never mirror a missing direction',()=>{
- for(const fighter of ['aria','joziel','lore','nayla'])for(const variant of [0,1]){
-  let f=gestureFrame(fighter,{state:'victory',facing:1,victoryVariant:variant,frame:1.80})
-  assert.deepEqual(f,{side:'right',row:2+variant,col:3,kind:'victoria',variant})
-  const left=gestureFrame(fighter,{state:'victory',facing:-1,victoryVariant:variant,frame:1.80})
-  if(fighter==='aria')assert.deepEqual(left,f)
-  else assert.equal(left,null)
- }
+test('Aria and Lore use more distinct painted cells in both celebrations and both facings without mirroring',()=>{
+  for(const fighter of ['aria','lore'])for(const facing of [-1,1])for(const variant of [0,1]){
+    const player={state:'victory',facing,victoryVariant:variant}
+    const chosen=Array.from({length:110},(_,i)=>gestureFrame(fighter,{...player,frame:i/60}))
+    const last=chosen.at(-1)
+    const unique=new Set(chosen.map(f=>[f.side,f.row,f.col].join('/')))
+    const o=facings=>facings<0?'left':'right'
+    assert(unique.size>=7, fighter+'/'+facing+'/'+variant)
+    assert.equal(chosen[0].side,o(facing))
+    assert.equal(last.side,o(facing))
+    assert(chosen.every(f=>f.side!=='left'||f.row<2),'empty victory rows are never sampled')
+    assert(chosen.some(f=>f.side==='right'&&f.row===2+variant),'original celebration is present')
+    assert.equal(gestureFrame(fighter,{...player,frame:2.80}).col,last.col)
+  }
+  for(const fighter of ['joziel','nayla'])for(const variant of [0,1]){
+    const right=gestureFrame(fighter,{state:'victory',facing:1,victoryVariant:variant,frame:1.8})
+    assert.deepEqual(right,{side:'right',row:2+variant,col:3,kind:'victoria',variant})
+    assert.equal(gestureFrame(fighter,{state:'victory',facing:-1,victoryVariant:variant,frame:1.8}),null)
+  }
 })
 
 test('presentation has no impact on ready at fight start or active moves',()=>{

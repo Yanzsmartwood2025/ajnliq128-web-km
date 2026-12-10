@@ -100,7 +100,7 @@ function waveform(context,kind){
   }
   buffers.set(kind,b);return b
 }
-export function playSignatureSound(context,bus,kind,{strength=.5,pan=0}={}){
+export function playSignatureSound(context,bus,kind,{strength=.5,pan=0,delay=0}={}){
   const p=signatureSoundProfile(kind)
   if(!p||!context||context.state!=='running'||!bus)return false
   const source=context.createBufferSource(), filter=context.createBiquadFilter(), gain=context.createGain()
@@ -115,6 +115,6 @@ export function playSignatureSound(context,bus,kind,{strength=.5,pan=0}={}){
   if(panner){panner.pan.value=clamp(Number.isFinite(pan)?pan:0,-1,1);gain.connect(panner).connect(bus)}
   else gain.connect(bus)
   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();panner?.disconnect()}
-  source.start()
+  source.start(context.currentTime+delay)
   return true
 }

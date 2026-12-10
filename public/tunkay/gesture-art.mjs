@@ -1,3 +1,4 @@
+import {victoryGesture} from './victory-motion.mjs?v=fuego-victory-2'
 const CELL=280, SOLE=254, AXIS=140, STANDING=218
 const authored=new Set(['aria','joziel','lore','nayla'])
 const files=new Map()
@@ -7,7 +8,6 @@ const boundaries={
   lore:[[0,.23,.55,1.10],[0,.24,.52,1.14]],
   nayla:[[0,.20,.48,1.00],[0,.18,.49,1.50]]
 }
-const loreDance=[[0,0],[.15,1],[.34,2],[.55,1],[.72,0],[.91,1],[1.12,2],[1.32,1],[1.51,3]]
 const clamp=(t,a=0,b=1)=>Math.min(b,Math.max(a,t))
 
 export function openingPresentation(elapsed,duration,variant){
@@ -27,16 +27,11 @@ export function gestureFrame(fighter,player){
     return {side:facing,row:v,col,kind:'entrada',variant:v}
   }
   if(player.state!=='victory')return null
-  // Aria's victories were drawn square-on for camera. The same actual
-  // drawing is safe on either side: it is never reflected.
-  if(facing==='left'&&fighter!=='aria')return null
   const variant=player.victoryVariant===1?1:0
   const time=Number.isFinite(player.frame)?Math.max(0,player.frame):0
-  if(fighter==='lore'&&variant===1){
-    let move=loreDance[0]
-    for(const beat of loreDance)if(time>=beat[0])move=beat
-    return {side:'right',row:3,col:move[1],kind:'victoria',variant}
-  }
+  const gesture=victoryGesture(fighter,time,variant,player.facing)
+  if(gesture)return {...gesture,kind:'victoria',variant}
+  if(facing==='left')return null
   const marks=boundaries[fighter][variant]
   let col=0
   while(col<3&&time>=marks[col+1])col++
@@ -65,7 +60,10 @@ export function gestureArt(fighter,player,height){
   const image=asset(fighter,sample.side)
   if(!image.complete||!image.naturalWidth)return null
   const fit=height/STANDING
+  // This source row naturally stands 20 pixels farther right. Keep the
+  // phone's two boots registered without resizing her body or moving the floor.
+  const axis=fighter==='aria'&&sample.kind==='victoria'&&sample.row===3?160:AXIS
   return {...sample,image,sourceCell:CELL,
     sx:sample.col*CELL,sy:sample.row*CELL,
-    left:player.x-AXIS*fit,sole:SOLE*fit,size:CELL*fit}
+    left:player.x-axis*fit,sole:SOLE*fit,size:CELL*fit}
 }

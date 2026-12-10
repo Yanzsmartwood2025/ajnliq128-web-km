@@ -378,6 +378,11 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
   }
   if(meta.portal&&meta.contact){event.x=meta.contact.x;event.y=meta.contact.y}
   match.powerEvents.push(event)
+  if(meta.contact||meta.audioContact){
+    const audioEvent=meta.contact?event:{...event,contact:meta.audioContact,hit:true,audioOnly:true}
+    audioEvent.knockout=Boolean(meta.contact&&b.hp===0)
+    ;(match.impactAudioEvents??=[]).push(audioEvent)
+  }
   if(kind!=='power-end'){
     match.powerEffects.push({...event,age:0})
     if(match.powerEffects.length>12)match.powerEffects.shift()
@@ -429,14 +434,16 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   attacker.chargePose=pose.chargePose??0
   target.frame=0
   setPose(target,target.impactPose)
-  const dealt=powerDamage(match,sequence,recipe.opening??5)
+  const opening=recipe.opening??5
+  const dealt=powerDamage(match,sequence,opening)
   const openingCue=recipe.openingCue??'confirm'
-  const contact=dealt>0?buildImpactContact({
+  const audioContact=opening>0?buildImpactContact({
     source:attacker,target,character:sequence.character,defender:match.fighters[victim],
     direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:.075,
     deck:match.flatArena?undefined:deckOffset,
   }):null
-  publishPower(match,sequence,'power-start',openingCue,dealt,{contact})
+  const contact=dealt>0?audioContact:null
+  publishPower(match,sequence,'power-start',openingCue,dealt,{contact,audioContact})
   if(contact)match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
   return true
 }
@@ -513,20 +520,24 @@ function advancePowerSequence(match,dt){
       sequence.push=Math.max(0,Math.min(sequence.push+push*drag,(space-3)*drag))
     }
     const dealt=powerDamage(match,sequence,beat.damage,final)
-    const profile=dealt>0?powerImpactProfile(beat.cue,pose.state,beat.index):null
-    const contact=dealt>0?buildImpactContact({
+    // The locked-in sequence still makes physical contact when early beats
+    // are capped at 1 HP. Keep visual/hitstop/damage rules unchanged.
+    const audible=beat.damage>0
+    const profile=audible?powerImpactProfile(beat.cue,pose.state,beat.index):null
+    const audioContact=audible?buildImpactContact({
       source:a,target:b,character:sequence.character,defender:match.fighters[target],
       direction,move:profile?.move??pose.state.replace(/^melee-/,''),cue:beat.cue,
       zone:profile?.zone??'body',profile,snapshot,hitStop:profile?.pause??.043,
       deck:match.flatArena?undefined:deckOffset,
     }):null
-    if(portal&&contact){
-      contact.sourceX=portal.x
-      contact.sourceY=portal.y
-      contact.sourceMode='effect'
+    if(portal&&audioContact){
+      audioContact.sourceX=portal.x
+      audioContact.sourceY=portal.y
+      audioContact.sourceMode='effect'
     }
+    const contact=dealt>0?audioContact:null
     publishPower(match,sequence,beat.cue==='aria-portal-cast'?'power-cast':'power-beat',beat.cue,dealt,
-      {...beat,contact,portal,descending})
+      {...beat,contact,audioContact,portal,descending})
     if(contact){
       match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
       freshImpact=true
@@ -573,7 +584,7 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     direction,kind:blocked?'block':'hit',zone,move,calibrated,hitStop:pause,
     snapshot:snapshot??poseSnapshot(source,target,FLOOR),deck:match.flatArena?undefined:deckOffset,
   })
-  bursts.push({
+  const event={
     x:target.x-direction*15,
     feet:target.y+(match.flatArena?0:deckOffset(target.x)),
     target:targetIndex,source:sourceIndex,direction,zone,move,
@@ -583,7 +594,9 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     blocked,knockout,age:0,duration:pause+.17,
     contact,hitStop:pause,
     ...calibrated
-  })
+  }
+  bursts.push(event)
+  ;(match.impactAudioEvents??=[]).push(event)
   if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
 
@@ -599,9 +612,11 @@ function recordBaquetaContact(match,shot,target,blocked){
     calibrated:{contactX:x,contactY:y},snapshot:poseSnapshot(attacker,target,FLOOR),
     deck:match.flatArena?undefined:deckOffset})
   const bursts=match.hitBursts??(match.hitBursts=[])
-  bursts.push({x,feet:contact.feet,target:targetIndex,source,direction,zone,move,
+  const event={x,feet:contact.feet,target:targetIndex,source,direction,zone,move,
     character:'nayla',defender:match.fighters?.[targetIndex],contact,age:0,duration:.23,
-    baqueta:true,blocked,strength:blocked?.34:.62,knockout:!blocked&&target.hp<=0})
+    baqueta:true,blocked,strength:blocked?.34:.62,knockout:!blocked&&target.hp<=0}
+  bursts.push(event)
+  ;(match.impactAudioEvents??=[]).push(event)
   if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
 
@@ -613,15 +628,18 @@ function recordExtraContact(match,target,source,direction,zone,move,damage,block
     kind:blocked?'block':'hit',zone,move,limb:'energy',direction,
     x:arrival?.x??target.x,y:arrival?.y??target.y-100
   }
-  match.extraAudioContacts.push({
+  const event={
     source,target:defender,move,zone,damage,blocked,contact,
     strength:blocked?.34:.35+damage*.025,knockout:!blocked&&target.hp<=0
-  })
+  }
+  match.extraAudioContacts.push(event)
+  ;(match.impactAudioEvents??=[]).push(event)
 }
 
 export function tick(match, commands, dt) {
   match.punchContacts=[]
   match.extraAudioContacts=[]
+  match.impactAudioEvents=[]
   match.baquetaEvents=[]
   match.baquetaChecks=0
   match.defenseEvents=[]

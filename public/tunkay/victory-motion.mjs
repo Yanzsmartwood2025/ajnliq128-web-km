@@ -18,6 +18,54 @@ const CHOREOGRAPHY={
     {id:'desvanecer',fx:'blue-vanish',beats:[k(0,1),k(.25,2),k(.51,0,'flame-idle'),k(.74,2,'flame-idle'),k(1.07,1),k(1.24,3)]}
   ]
 }
+// Four original sheets are kept byte-for-byte. Facing transitions use each
+// authored direction; a deliberate look toward the camera can use the frontal
+// victory rows. No transform turns one anatomical side into the other.
+const RIGHT='right',LEFT='left'
+const beat=(at,row,col,side)=>({at,row,col,side})
+const row=(side)=>((at,r,c)=>beat(at,r,c,side))
+const R=row(RIGHT),L=row(LEFT)
+const GESTURES={
+  aria:{
+    right:[
+      [R(0,0,0),R(.13,1,1),R(.27,2,0),R(.40,0,2),R(.55,2,2),R(.70,2,3),
+       R(.86,1,1),R(1.01,2,0),R(1.14,2,1),R(1.29,2,2),R(1.48,2,3),R(1.69,2,1)],
+      [R(0,0,0),R(.13,2,0),R(.24,3,0),R(.40,3,1),R(.64,3,2),R(.90,3,3),
+       R(1.15,3,2),R(1.35,3,1),R(1.55,3,0),R(1.72,2,1)],
+    ],
+    left:[
+      [L(0,0,0),L(.13,1,1),L(.26,1,2),R(.42,2,0),R(.58,2,2),R(.72,2,3),
+       L(.87,0,2),R(1.03,2,0),R(1.18,2,1),R(1.33,2,2),R(1.49,2,3),L(1.68,1,0)],
+      [L(0,0,0),L(.13,0,2),R(.26,3,0),R(.43,3,1),R(.65,3,2),R(.90,3,3),
+       R(1.12,3,2),R(1.33,3,1),R(1.54,3,0),L(1.72,1,0)],
+    ],
+  },
+  lore:{
+    right:[
+      [R(0,1,0),R(.13,1,1),R(.27,2,0),R(.43,2,1),R(.63,2,2),R(.82,2,0),
+       R(.96,2,3),R(1.15,1,2),R(1.32,3,3),R(1.57,2,3)],
+      [R(0,1,0),R(.14,3,0),R(.28,1,1),R(.42,3,1),R(.57,3,2),R(.72,1,2),
+       R(.86,3,0),R(1.00,3,2),R(1.16,3,1),R(1.35,1,0),R(1.57,3,3)],
+    ],
+    left:[
+      [L(0,0,0),L(.13,1,1),L(.27,0,1),R(.43,2,1),L(.63,1,2),L(.81,0,2),
+       R(.98,2,3),L(1.15,0,1),L(1.36,1,1),L(1.60,1,0)],
+      [L(0,1,0),L(.14,1,1),L(.28,0,1),L(.42,1,2),R(.57,3,1),R(.70,3,2),
+       R(.86,3,0),L(1.00,1,1),L(1.15,0,2),L(1.33,1,2),L(1.57,0,0)],
+    ],
+  }
+}
+export function victoryGesture(fighter,elapsed,variant=0,facing=1){
+  const track=GESTURES[fighter]?.[facing<0?LEFT:RIGHT]?.[victoryVariant(variant)]
+  if(!track)return null
+  const t=time(elapsed)
+  let index=0
+  while(index+1<track.length&&t>=track[index+1].at)index++
+  const b=track[index]
+  const duration=(track[index+1]?.at??2.42)-b.at
+  const progress=clamp((t-b.at)/Math.max(.01,duration))
+  return {...b,index,progress,settled:index===track.length-1}
+}
 const CLIPS={
   lore:[[0,.25,.58],[0,.21,.52,.79,1.06,1.29,1.55]],
   aria:[[0,.21,.47,.69,.93,1.19],[0,.19,.42,.66,1.18,1.60]],
@@ -64,17 +112,21 @@ export function victoryMotion(fighter,elapsed,variant=0,reducedMotion=false){
   const pulse=beatPower*Math.sin(t*Math.PI*(who==='lore'?5.2:5.65))
   const isDance=ch.fx==='dance'
   const isVanish=ch.fx==='blue-vanish'
-  const loreShuffle=who==='lore'&&isDance
-  const shuffle=beatPower*Math.sin(t*Math.PI*3.05)
+  const planted=who==='aria'||who==='lore'
+  const phrase=smooth(.07,.29,t)*(1-smooth(1.56,1.97,t))
+  const amplitude=isDance?.087:who==='lore'?.049:.040
+  const upperShear=planted&&!reducedMotion?phrase*amplitude*(.81*Math.sin(t*Math.PI*(isDance?3.95:2.18))+.19*Math.sin(t*Math.PI*7.1)):0
   const phase=clamp((t-.92)/.75)
   const bodyOpacity=isVanish?1-smooth(1.18,1.73,t):1
   return {
     id:ch.id,fx:ch.fx,stem:b.stem,cell:b.cell,fallbackCell:victoryPoseIndex(fighter,t,v),localTime:t-b.at,
-    time:t,offsetX:(!reducedMotion&&isDance)?loreShuffle?9.5*shuffle:pulse*5:0,
-    offsetY:(!reducedMotion&&isDance&&who==='aria'&&b.cell===0)?-2.25*Math.abs(pulse):0,
-    tilt:(!reducedMotion&&isDance)?loreShuffle?shuffle*.034:pulse*.025:0,opacity:bodyOpacity,
+    time:t,
+    // Feet stay in world space while the upper silhouette follows the beat.
+    offsetX:planted?0:!reducedMotion&&isDance?pulse*5:0,
+    offsetY:0,tilt:planted?0:!reducedMotion&&isDance?pulse*.025:0,
+    upperShear,opacity:bodyOpacity,
     cues:{
-      kiss:ch.fx==='kiss'?smooth(.48,.61,t)*(1-smooth(.86,1.18,t)):0,
+      kiss:ch.fx==='kiss'?smooth(.62,.71,t)*(1-smooth(.86,1.08,t)):0,
       flourish:ch.fx==='stick'&&t>=.2&&t<1.05 ? t-.2 : ch.fx==='drum'&&t>=1.04&&t<1.51 ? t-1.04 : null,
       drum:ch.fx==='drum'&&b.stem==='drumroll' ? t-.18 : null,
       charge:ch.fx==='blue-charge'?smooth(.12,.58,t)*(1-smooth(1.13,1.43,t)):isVanish?smooth(.26,.92,t)*(1-smooth(1.37,1.83,t)):0,
@@ -114,7 +166,7 @@ export function drawVictoryAccent(ctx,motion,x,feet,bodyHeight,facing=1,layer='f
       }
     }
     if(kiss>.015&&fore&&!reducedMotion){
-      const t=smooth(.51,1.13,motion.time)
+      const t=smooth(.63,1.09,motion.time)
       const h=bodyHeight*.052
       ctx.translate(x+f*(bodyHeight*.14+bodyHeight*.22*t),feet-bodyHeight*(.79+.15*t))
       ctx.scale(f,1)
