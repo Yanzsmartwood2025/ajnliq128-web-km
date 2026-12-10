@@ -9,13 +9,14 @@ test('four fighters have original-source preparation and close-ups facing both s
   for(const id of ['aria','joziel','lore','nayla']){
     const p1=preparationArt(id,'left'),p2=preparationArt(id,'right')
     const c1=confrontationArt(id,'left'),c2=confrontationArt(id,'right')
-    assert.equal(p1===p2,id==='lore');assert.equal(c1===c2,id==='lore')
+    assert.notEqual(p1,p2);assert.equal(c1===c2,id==='lore')
     assert.equal(preparationArt(id,'left',true),null)
     for(const p of [p1,p2]){
       const bytes=load(p)
       assert.equal(bytes.subarray(0,4).toString(),'RIFF')
       assert.ok(bytes.includes(Buffer.from('ANIM')))
-      assert.ok(bytes.toString('latin1').match(/ANMF/g).length>=30)
+      assert.equal(bytes.toString('latin1').match(/ANMF/g).length,4)
+      assert.match(p,/-sprites\.webp\?v=poses-reales-1$/)
       assert.ok(bytes.length<680*1024,'single visible animation must stay light')
     }
     for(const p of [c1,c2]){
