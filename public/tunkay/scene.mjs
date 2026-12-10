@@ -1,3 +1,4 @@
+import {paletteChoice} from './fuego-dials.mjs?v=1'
 import { drawDigitalSky, skyCleanBackdrop } from './sky-digital.mjs?v=fuego-cloud-1'
 import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
 import {drawPowerCue} from './power-cue.mjs?v=cue-1'
@@ -10,8 +11,8 @@ import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joz
 import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=9'
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=live-powers-1'
-import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=fuego-sticks-1'
+import {ariaCastCell} from './limb-light.mjs?v=fuego-sticks-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
@@ -20,7 +21,7 @@ import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=fuego-victory-2'
 import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=fuego-victory-2'
-import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=fuego-air-1'
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=fuego-sticks-1'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs?v=portrait-steady-1'
@@ -110,7 +111,8 @@ const gradedFrames=new Map()
 const SPRITE_TILE_BUDGET=48*SPRITE_CELL*SPRITE_CELL
 let tilePixels=0
 const previewRequests=new WeakMap()
-export function fighterToneFilter(tone){
+export function fighterToneFilter(tone=0){
+  if(tone>100)return paletteChoice(tone).filter??'none'
   const amount=tone/100
   return amount===0?'none':
     'brightness('+(1-.24*amount)+') sepia('+(.45*amount)+') hue-rotate('+(-120*amount)+'deg)'

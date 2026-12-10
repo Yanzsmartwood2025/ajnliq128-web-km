@@ -115,12 +115,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .hud .aria-hud-portrait{object-position:center 24%}
 .hud .rival .aria-hud-portrait{transform:none}
 
-.costume-picker{display:flex;align-items:center;gap:clamp(4px,1.3vmin,12px);width:min(100%,300px);padding:clamp(4px,1vmin,9px) 10px;border:1px solid #8eadd04f;border-radius:16px;background:linear-gradient(132deg,#18273ce8,#07101be8);box-shadow:0 8px 24px #01050c66;text-align:left}
-.costume-picker canvas{width:clamp(50px,17vmin,82px);height:auto;aspect-ratio:1;flex:none;background:radial-gradient(ellipse at 50% 70%,#37547b75,transparent 67%)}
-.costume-controls{display:grid;gap:3px;min-width:0}
-#costume-title{color:#dce9f6;font-size:clamp(10px,2.6vmin,14px);font-weight:700}
-#costume-name{color:#bdcee4;font-size:clamp(9px,2.35vmin,13px);white-space:nowrap}
-
 .versus-portrait.adversary .select-fighter-logo{transform:none}
 .fighter-grid .roster-face{height:100%;object-fit:cover;object-position:center 22%;mask-image:linear-gradient(#000 64%,transparent)}
 .fighter-grid [data-fighter="joziel"] .roster-face,.fighter-grid [data-fighter="black"] .roster-face{object-fit:contain;transform:scale(1.2);transform-origin:center top}
@@ -146,9 +140,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .fighter-grid button[aria-pressed=true],.fighter-grid button:hover,.fighter-grid button:focus-visible{background:linear-gradient(145deg,#96d9ff50,#42659524);border-color:#b6e9ff;box-shadow:inset 0 0 12px #76c6ff5c}
 .versus-center > button{background:#16314b65;border-color:#9ac9ef96;min-height:30px;padding:4px 12px}
 .versus-center > #confirm-versus{background:#bfe7ffdb;color:#071726;font-weight:650}
-.costume-picker{grid-row:3;justify-self:center;width:max-content;max-width:100%;border-radius:10px;background:linear-gradient(137deg,#7aaed33d,#1b3b5820);box-shadow:none;padding:4px 8px}
-.costume-picker canvas{width:clamp(32px,10vmin,72px)}
-
 /* Lore's thin signature needs more room than the other wordmarks. */
 .fighter-grid [data-fighter="lore"] .roster-logo{
   transform:scale(1.18);transform-origin:center bottom;
@@ -160,22 +151,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .versus-portrait .select-fighter-logo[data-fighter="lore"]{
   filter:drop-shadow(0 0 1px #fff8) drop-shadow(0 2px 3px #020508);
 }
-#costume-tone{
-  appearance:none;width:clamp(74px,22vmin,150px);height:24px;margin:0;
-  background:transparent;cursor:pointer;accent-color:#d8e5fa;
-}
-#costume-tone::-webkit-slider-runnable-track{
-  height:5px;border-radius:9px;
-  background:linear-gradient(to right,#d6e6fa var(--tone-level),#63758e var(--tone-level));
-}
-#costume-tone::-webkit-slider-thumb{
-  appearance:none;width:16px;height:16px;margin-top:-5.5px;
-  border-radius:50%;border:1px solid #fff;background:#d8e5fa;
-}
-#costume-tone::-moz-range-track{height:5px;border-radius:9px;background:#63758e}
-#costume-tone::-moz-range-progress{height:5px;border-radius:9px;background:#d6e6fa}
-#costume-tone::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:1px solid #fff;background:#d8e5fa}
-
 /* La Flama Blanca — original portraits and emblem, restrained result UI. */
 .hud .fighter-portrait{flex:none;width:clamp(42px,18vmin,130px);height:clamp(43px,15vmin,108px);mask-image:linear-gradient(#000 57%,transparent 100%)}
 .hud .joziel-wordmark{width:clamp(60px,15vmin,120px);height:clamp(32px,8.5vmin,65px)}
@@ -234,7 +209,6 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .arena-match-actions button{min-height:44px;padding:6px 4px;font-size:clamp(12px,2.75vmin,17px);font-weight:650;background:#1b334e}
 .arena-match-actions button:disabled{opacity:.43;cursor:default;pointer-events:none}
 .versus-menu[data-step=arena]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
-.versus-menu[data-step=arena] .versus-portrait{grid-template-rows:minmax(0,1fr) var(--name-row)}
 @media(orientation:landscape){
   .versus-menu .versus-portrait{height:min(85dvh,580px)}
   .versus-menu[data-step=arena]{grid-template-columns:minmax(0,1.08fr) minmax(0,1.84fr) minmax(0,1.08fr)}
@@ -509,4 +483,105 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 @media(prefers-reduced-motion:reduce){
   .face-off-title,.vs-flare,.vs-flare::before,.vs-flare::after,.vs-lightning path,.vs-binary span,.vs-binary span::after,.face-off-fighter{animation:none}
   .vs-binary span{opacity:.44}
+}
+
+/* Pull in from the genuine walk/guard to two opposing waist-up portraits. */
+.face-off[data-camera="close"]{padding-inline:0}
+.face-off[data-camera="close"] .face-off-fighter{
+  width:100%;height:100%;grid-template-rows:minmax(0,1fr) clamp(32px,9vmin,68px);
+  min-height:0;align-items:end;animation:none
+}
+.face-off[data-camera="close"] .face-off-image{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+.face-off[data-camera="close"] .face-off-image img{
+  object-position:center 39%;object-fit:contain;
+  mask-image:linear-gradient(#000 76%,transparent 100%)
+}
+.face-off[data-camera="close"] .face-off-image img[data-close-art="true"]{
+  transform:none;animation:fuego-camera-punch .4s cubic-bezier(.2,.78,.3,1) both;
+  scale:1.12;transform-origin:center 35%;
+}
+.face-off[data-camera="close"] .face-off-right .face-off-image{translate:-3% 0}
+.face-off[data-camera="close"] .face-off-left .face-off-image{translate:3% 0}
+.face-off[data-camera="close"] .face-off-title{top:56%}
+.face-off[data-camera="close"] .face-off-logo{height:min(90%,58px)}
+@media(orientation:portrait){
+  .face-off[data-camera="close"] .face-off-fighter{height:min(68dvh,580px)}
+  .face-off[data-camera="close"] .face-off-image img[data-close-art="true"]{
+    object-fit:cover;object-position:50% 26%;scale:1
+  }
+  .face-off[data-camera="close"] .face-off-title{top:57%}
+}
+@media(prefers-reduced-motion:reduce){.face-off[data-camera="close"] .face-off-image img[data-close-art="true"]{animation:none}}
+@keyframes fuego-camera-punch{
+  from{opacity:.5;transform:scale(.84)}
+  to{opacity:1;transform:scale(1)}
+}
+
+/* Fuego control plate: ember copper, electric rim, and engraved readouts. */
+.costume-picker,.fuego-volume-setting{
+  --panel-rim:#ad6949;
+  min-width:0;
+  border:1px solid var(--panel-rim);
+  background:linear-gradient(150deg,#36212a,#141522 54%,#101d2a);
+  box-shadow:0 3px 13px #070810aa,inset 0 0 12px #ef78411a;
+  border-radius:8px;
+  color:#f4dfcc;
+  font:700 clamp(10px,2.8vmin,15px)/1.2 system-ui,sans-serif;
+}
+.costume-picker{
+  grid-row:3;display:grid;grid-template-columns:1fr auto;
+  align-items:center;gap:3px 7px;width:min(100%,168px);padding:4px 6px;justify-self:center;
+}
+.costume-picker output{color:#fbd2a9;text-align:right;font-size:.89em}
+.costume-title{color:#d4edff;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.costume-swatches{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.costume-swatches button{
+  position:relative;isolation:isolate;min-width:0;width:100%;height:34px;padding:0;border:0;
+  border-radius:4px;background:transparent;box-shadow:none;cursor:pointer;
+}
+.costume-swatches button::before{
+  content:"";position:absolute;inset:6px 3px;border:1px solid #e2e7f48a;border-radius:4px;
+  transform:skewX(-10deg);background:linear-gradient(140deg,#fff6,transparent 52%,#0909138c),var(--swatch);
+}
+.costume-swatches button[aria-pressed="true"]::before{
+  border-color:#fff8d1;box-shadow:0 0 0 1px #d58240,0 0 7px #ffac64a8;
+}
+.costume-swatches button[aria-pressed="true"]::after{
+  content:"";position:absolute;left:50%;bottom:3px;width:8px;height:2px;translate:-50%;
+  background:#fff2b5;box-shadow:0 0 6px #eb934e;
+}
+.costume-swatches button:focus-visible,.fuego-fader:focus-visible{outline:2px solid #9ae7ff;outline-offset:1px}
+.versus-menu[data-step=arena] .versus-portrait{grid-template-rows:minmax(0,1fr) var(--name-row) auto}
+.fuego-volume-setting{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;
+  padding:8px 10px;margin:0 0 12px;
+}
+.fuego-volume-setting output{grid-row:1;grid-column:2;color:#ffce95;font-variant-numeric:tabular-nums}
+.fuego-volume-setting .fuego-fader{grid-column:1/-1}
+input[type=range].fuego-fader{
+  appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:30px;margin:0;padding:0;
+  background:transparent;cursor:pointer;--fader-level:100%;
+}
+.fuego-fader::-webkit-slider-runnable-track{
+  height:12px;border-radius:3px;border:1px solid #bd9166;
+  background:repeating-linear-gradient(96deg,transparent 0 8%,#101a2f 8.7% 9.7%),
+    linear-gradient(90deg,#f37240,#ffc56f var(--fader-level),#222d43 var(--fader-level));
+  box-shadow:0 2px 4px #000b,inset 0 0 5px #0a111ca6;
+}
+.fuego-fader::-webkit-slider-thumb{
+  appearance:none;-webkit-appearance:none;width:14px;height:24px;margin-top:-7px;
+  border:1px solid #d2faff;border-radius:3px;
+  background:linear-gradient(115deg,#e2faff,#4e8ba9 62%,#183144);box-shadow:0 0 7px #6ddcf3b8;
+}
+.fuego-fader::-moz-range-track{
+  height:10px;border-radius:3px;border:1px solid #bd9166;
+  background:repeating-linear-gradient(96deg,transparent 0 8%,#101a2f 8.7% 9.7%),
+    linear-gradient(90deg,#f37240,#ffc56f var(--fader-level),#222d43 var(--fader-level));
+}
+.fuego-fader::-moz-range-thumb{
+  width:13px;height:23px;border:1px solid #d2faff;border-radius:3px;
+  background:linear-gradient(115deg,#e2faff,#4e8ba9 62%,#183144);box-shadow:0 0 7px #6ddcf3b8;
+}
+@media(max-width:385px){
+  .costume-picker{gap:3px 4px;font-size:10px}
 }

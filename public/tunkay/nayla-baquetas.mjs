@@ -1,3 +1,17 @@
+import {fighterGeometryProfile,fighterSpriteScale} from './fighter-scale.mjs'
+
+// One full-size 41 cm stick in the canonical Nayla art and arena.
+const naylaProfile=fighterGeometryProfile('nayla')
+export const NAYLA_STICK_CM=41
+export const NAYLA_STICK_ART_LENGTH=NAYLA_STICK_CM*naylaProfile.standingPixels/naylaProfile.cm
+export const NAYLA_STICK_WORLD_LENGTH=NAYLA_STICK_ART_LENGTH*fighterSpriteScale('nayla').y
+const GRIP=.27
+
+export function grippingStickCenter(x,y,angle,length=NAYLA_STICK_ART_LENGTH,grip=GRIP){
+  const offset=(.5-grip)*length
+  return {x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset}
+}
+
 // Belt loop anchors from the packed sheets, measured at half scale.
 // The first four points face right, the last four face left.
 const anchors={
@@ -73,12 +87,12 @@ export function drawReturningBaqueta(ctx,milliseconds,left){
   const x=139+40*reach
   const y=53-13*reach
   const spin=(left?-1:1)*t*Math.PI*8
-  drawFlyingStick(ctx,left?192-x:x,y,spin,25)
+  drawFlyingStick(ctx,left?192-x:x,y,spin,NAYLA_STICK_ART_LENGTH)
 }
 
 export function drawFlyingStick(ctx,x,y,angle,length){
   if(!flyingStick?.naturalWidth){
-    drawStick(ctx,x,y,angle,length)
+    drawStick(ctx,x,y,angle-Math.PI/2,length)
     return
   }
   const height=Math.max(1,length*flyingStick.naturalHeight/flyingStick.naturalWidth)
@@ -89,13 +103,29 @@ export function drawFlyingStick(ctx,x,y,angle,length){
   ctx.restore()
 }
 
-export function drawBaquetaFlourish(ctx,elapsed,left){
-  if(elapsed<255||elapsed>=1075)return
-  const t=Math.min(1,(elapsed-255)/750)
+// Measured separately on the canonical stick-trick sheet, not mirrored.
+const flourishPalms=[
+  [[115,83],[120,56],[122,55],[144,62]],
+  [[75,79],[74,57],[68,54],[42,62]]
+]
+export function naylaFlourishPose(elapsed,left,frame){
+  const [x,y]=flourishPalms[Number(left)][Math.max(0,Math.min(3,frame??0))]
+  const direction=left?-1:1
+  const angle=(left?Math.PI:0)+direction*(-.88+.26*Math.sin(elapsed/58))
+  if(elapsed<385 || elapsed>=785 || frame===0){
+    return {...grippingStickCenter(x,y,angle),angle,held:true}
+  }
+  const t=(elapsed-385)/400
   const arc=Math.sin(Math.PI*t)
-  const reach=Math.max(0,(t-.58)/.42)
-  const x=left?70-37*reach:120+23*reach
-  drawFlyingStick(ctx,x,55+5*reach-21*arc,(left?-1:1)*(Math.PI*.25+t*Math.PI*6),24)
+  // Exact hand continuity at release and catch, with a light arc and one rotation.
+  const spin=angle+direction*t*2*Math.PI
+  const grip=GRIP+(.5-GRIP)*arc
+  const center=grippingStickCenter(x+direction*10*arc,y-31*arc,spin,NAYLA_STICK_ART_LENGTH,grip)
+  return {...center,angle:spin,held:false}
+}
+export function drawBaquetaFlourish(ctx,elapsed,left,frame){
+  const {x,y,angle}=naylaFlourishPose(elapsed,left,frame)
+  drawFlyingStick(ctx,x,y,angle,NAYLA_STICK_ART_LENGTH)
 }
 
 const drumrollSticks=[
@@ -110,6 +140,6 @@ export function drawBaquetaDrumroll(ctx,elapsed,left){
     if(phase<0||phase>=1)continue
     const arc=Math.sin(Math.PI*phase)
     const x=handX+reach*arc
-    drawFlyingStick(ctx,left?192-x:x,handY-lift*arc,facing*phase*turns*2*Math.PI,23)
+    drawFlyingStick(ctx,left?192-x:x,handY-lift*arc,facing*phase*turns*2*Math.PI,NAYLA_STICK_ART_LENGTH)
   }
 }

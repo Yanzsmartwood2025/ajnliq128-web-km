@@ -1,11 +1,11 @@
 import {naylaThrowFrame,naylaThrownStickPoint} from './nayla-throw.mjs?v=1'
 import {gestureFrame} from './gesture-art.mjs?v=vercel-rehearsal'
-import {naylaDrumSticks} from './limb-light.mjs'
+import {naylaDrumSticks} from './limb-light.mjs?v=fuego-sticks-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs?v=vercel-rehearsal'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
-import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
+import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick,grippingStickCenter,NAYLA_STICK_WORLD_LENGTH} from './nayla-baquetas.mjs?v=fuego-sticks-1'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
 import {JUMP_PREP_TIME, jumpFacing, landingKey} from './jump-motion.mjs?v=fuego-air-1'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
@@ -127,7 +127,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
     const time=renderedPresentation
       ?.19+p.presentationEntry.progress*.98
       :celebration?.cues.flourish??p.frame
-    drawBaquetaFlourish(ctx,time*1000,left)
+    drawBaquetaFlourish(ctx,time*1000,left,frame)
   }
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')
   ctx.restore()
@@ -187,6 +187,12 @@ export function drawNaylaShot(ctx,shot){
     ctx.shadowColor='#ffffff'
     ctx.shadowBlur=12
   }
-  drawFlyingStick(ctx,pos.x,pos.y,grounded?0:shot.age*22*shot.direction,38)
+  const age=Math.max(0,shot.age??0)
+  const angle=grounded?0:(direction<0?Math.PI:0)+age*22*direction
+  // The first visible point is Nayla's grip; rotation moves to the center
+  // after release without modifying the projectile physics or hit corridor.
+  const gripBlend=shot.drop||shot.returning?0:Math.max(0,1-age/.11)
+  const center=grippingStickCenter(pos.x,pos.y,angle,NAYLA_STICK_WORLD_LENGTH,.5-.23*gripBlend)
+  drawFlyingStick(ctx,center.x,center.y,angle,NAYLA_STICK_WORLD_LENGTH)
   ctx.restore()
 }

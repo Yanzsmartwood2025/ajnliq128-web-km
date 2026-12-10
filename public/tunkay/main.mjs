@@ -1,4 +1,5 @@
-import {confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-poses-reales-1'
+import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=1'
+import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-cara-y-paletas-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
@@ -7,7 +8,7 @@ import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 import {playPearlCue} from './contact-sound.mjs';
 import {createPowerVoice} from './power-voice.mjs?v=2'
-import {mountTournament} from './tournament-console.mjs?v=torneo-fuego-1'
+import {mountTournament} from './tournament-console.mjs?v=fuego-dials-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
@@ -20,7 +21,7 @@ import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
 import { FLOOR, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
 import { createOpponent } from './opponent.mjs?v=live-powers-1'
-import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-cara-y-paletas-1'
 import { fighterHeightCm } from './fighter-scale.mjs'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=portrait-steady-1'
 const $ = id => document.getElementById(id)
@@ -62,18 +63,21 @@ match.fighters=[...DEFAULT_FIGHTERS]
 let endIdle=0
 const victoryWins=new Map()
 let opponent=createOpponent(), audio, cues={}
-let liveGameGain=1
+let liveGameGain=1,gameVolume=100
+try{gameVolume=volumenGuard(localStorage.getItem('fuego-game-volume-v1'))}catch{}
+const actualGameGain=()=>liveGameGain*gameVolume/100
 const gameMedia=new Map()
 const unit=n=>Math.max(0,Math.min(1,n))
 function gameLevel(media,base){
   gameMedia.set(media,base)
-  media.volume=unit(base*liveGameGain)
+  media.volume=unit(base*actualGameGain())
 }
 const gameBase=media=>gameMedia.get(media)??0
 function applyLiveGameGain(gain){
   liveGameGain=gain
-  for(const [media,base] of gameMedia)media.volume=unit(base*gain)
-  if(mix&&audio)mix.game.gain.setTargetAtTime(gain,audio.currentTime,.035)
+  const actual=actualGameGain()
+  for(const [media,base] of gameMedia)media.volume=unit(base*actual)
+  if(mix&&audio)mix.game.gain.setTargetAtTime(actual,audio.currentTime,.035)
 }
 
 const roundVoice=new Audio()
@@ -387,7 +391,7 @@ function createFightMix(context){
   limiter.knee.value=14
   limiter.ratio.value=5
   const game=context.createGain()
-  game.gain.value=liveGameGain
+  game.gain.value=actualGameGain()
   voice.connect(game)
   effects.connect(game)
   game.connect(limiter)
@@ -655,9 +659,8 @@ let selectedFighter='joziel'
 let selectedRival=null
 const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
 const ariaRosterFace=$('fighter-grid').querySelector('[data-fighter="aria"] .roster-face')
-const selectedCostumes={}
-const defaultTone=fighter=>fighter==='black'?100:0
-const selectedTone=fighter=>selectedCostumes[fighter]??defaultTone(fighter)
+const paletteSlots=createPaletteSlots()
+const selectedTone=(side,id)=>paletteSlots.forSide(side,id)
 function bindFightAudio(fight){
   fight.onFloorSound=(kind)=>{if(kind==='fall')canvas.dataset.bodyFalls=String(Number(canvas.dataset.bodyFalls??0)+1)}
   fight.onImpactSound=({kind,mode})=>{canvas.dataset.hitAudio=String(Number(canvas.dataset.hitAudio)+1);canvas.dataset.lastImpactSound=kind+':'+mode}
@@ -686,7 +689,7 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   bindFightAudio(fight)
   fight.fighters=[selectedFighter,selectedRival]
   fight.livePowers=true
-  fight.costumes=[selectedTone(selectedFighter),defaultTone(selectedRival)]
+  fight.costumes=[selectedTone('left',selectedFighter),selectedTone('right',selectedRival)]
   return fight
 }
 function updateFighterHud(){
@@ -695,6 +698,8 @@ function updateFighterHud(){
     const portrait=$('hud-'+side+'-portrait')
     const source=fighterPortrait(id,side)
     if(portrait.getAttribute('src')!==source)portrait.src=source
+    const tone=match.costumes?.[i]??0
+    portrait.style.filter=tone?fighterToneFilter(tone):''
     portrait.classList.toggle('black-portrait',id==='black')
     portrait.classList.toggle('aria-hud-portrait',id==='aria')
     portrait.classList.toggle('beat-hud-portrait',id==='beat')
@@ -731,6 +736,7 @@ function syncMenuMusic(){
 }
 document.addEventListener('visibilitychange',syncMenuMusic)
 function menuTick(confirm=false){
+  if(actualGameGain()===0)return
   try {
     menuAudio??=new (window.AudioContext||window.webkitAudioContext)()
     if(menuAudio.state==='suspended')void menuAudio.resume().catch(()=>{})
@@ -740,7 +746,7 @@ function menuTick(confirm=false){
     oscillator.type='triangle'
     oscillator.frequency.setValueAtTime(confirm?510:370,now)
     oscillator.frequency.exponentialRampToValueAtTime(confirm?760:115,now+.055)
-    envelope.gain.setValueAtTime(Math.max(.001,.085*liveGameGain),now)
+    envelope.gain.setValueAtTime(Math.max(.001,.085*actualGameGain()),now)
     envelope.gain.exponentialRampToValueAtTime(.001,now+.085)
     oscillator.connect(envelope).connect(menuAudio.destination)
     oscillator.start(now)
@@ -751,6 +757,18 @@ versusMenu.addEventListener('click',event=>{
   const button=event.target.closest('button')
   if(button&&!button.disabled)menuTick(button.matches('#confirm-versus,#confirm-exhibition'))
 },true)
+const menuKnuckles=new Audio('./select-motion/knuckles.mp3')
+menuKnuckles.preload='none'
+gameLevel(menuKnuckles,.42)
+let knuckleTimer=0
+function playMenuKnuckles(portrait,image){
+  clearTimeout(knuckleTimer)
+  knuckleTimer=setTimeout(()=>{
+    if(document.hidden||versusMenu.hidden||versusMenu.inert||portrait.getAttribute('src')!==image||reducedSelectionMotion.matches)return
+    menuKnuckles.currentTime=0
+    void menuKnuckles.play().catch(()=>{})
+  },KNUCKLE_BEAT_MS)
+}
 function showFighterPortrait(side,id){
   const portrait=$('select-'+side+'-portrait')
   const label=$('select-'+side+'-name')
@@ -762,11 +780,14 @@ function showFighterPortrait(side,id){
   portrait.onerror=motion?()=>{portrait.onerror=null;portrait.src=still;delete portrait.dataset.preparing}:null
   if(motion)portrait.dataset.preparing='true'
   else delete portrait.dataset.preparing
-  if(portrait.getAttribute('src')!==image)portrait.src=image
+  if(portrait.getAttribute('src')!==image){
+    portrait.src=image
+    if(motion&&id==='joziel')playMenuKnuckles(portrait,image)
+  }
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
   if(selectingArena())warmConfrontation(side,id)
-  portrait.style.removeProperty('filter')
+  portrait.style.filter=id==='beat'?'':fighterToneFilter(selectedTone(side,id))
   portrait.classList.toggle('aria-preview-portrait',['aria','nayla','lore','beat'].includes(id))
   portrait.classList.toggle('black-portrait',id==='black')
   label.textContent=fighterNames[id]
@@ -805,8 +826,14 @@ const faceOff=createFaceOff({
       portrait.hidden=false
       const closeup=confrontationArt(id,side)
       portrait.src=closeup??fighterPortrait(id,side)
+      portrait.dataset.closeArt=closeup?'true':'false'
+      portrait.onerror=closeup?()=>{
+        portrait.onerror=null
+        delete portrait.dataset.closeArt
+        portrait.src=fighterPortrait(id,side)
+      }:null
       portrait.dataset.fighter=id
-      const tone=selectedTone(id)
+      const tone=selectedTone(side,id)
       pose.style.filter=portrait.style.filter=tone?fighterToneFilter(tone):''
       const brand=fighterLogo(id)
       logo.hidden=!brand
@@ -817,18 +844,34 @@ const faceOff=createFaceOff({
     faceOffPanel.style.setProperty('--face-off-stage',stage?'url("./'+stage+'")':'none')
     faceOffPanel.setAttribute('aria-label',fighterNames[pair.left]+' contra '+fighterNames[pair.right])
     versusMenu.inert=true
+    faceOffPanel.dataset.camera=lite?'close':'approach'
     faceOffPanel.hidden=false
     faceOffPanel.focus({preventScroll:true})
     const start=performance.now()
     function animate(now){
-      for(const [side,id] of Object.entries(pair)){
-        const pose=$('face-off-'+side+'-pose')
-        if(paintApproach(pose,id,side,now-start,lite)&&pose.hidden){
-          pose.hidden=false
-          $('face-off-'+side+'-image').hidden=true
+      const elapsed=now-start
+      if(faceOffPanel.hidden||lite)return
+      if(elapsed>=FACE_OFF_CLOSE_MS){
+        faceOffPanel.dataset.camera='close'
+        for(const side of Object.keys(pair)){
+          const portrait=$('face-off-'+side+'-image')
+          // Keep the guard as fallback until the close-up has decoded, to
+          // avoid a blank flash on a cold or slow mobile connection.
+          if(portrait.complete&&portrait.naturalWidth){
+            portrait.hidden=false
+            $('face-off-'+side+'-pose').hidden=true
+          }
+        }
+      }else{
+        for(const [side,id] of Object.entries(pair)){
+          const pose=$('face-off-'+side+'-pose')
+          if(paintApproach(pose,id,side,elapsed,false)&&pose.hidden){
+            pose.hidden=false
+            $('face-off-'+side+'-image').hidden=true
+          }
         }
       }
-      if(!faceOffPanel.hidden&&now-start<1120)faceOffRaf=requestAnimationFrame(animate)
+      if(elapsed<2050)faceOffRaf=requestAnimationFrame(animate)
     }
     animate(start)
   },
@@ -843,24 +886,40 @@ const faceOff=createFaceOff({
 faceOffPanel.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();faceOff.skip()}
 })
-const toneSlider=$('costume-tone')
-function previewTone(){
-  const tone=Number(toneSlider.value)
-  $('costume-name').textContent=tone+' %'
-  toneSlider.style.setProperty('--tone-level',tone+'%')
-  const portrait=$('select-left-portrait')
-  portrait.style.filter=fighterToneFilter(tone)
-  void previewCostume($('costume-preview'),selectedFighter,tone)
+for(const side of ['left','right']){
+  const picker=$('costume-picker-'+side)
+  const swatches=picker.querySelector('.costume-swatches')
+  for(const {id,label,chip} of FUEGO_PALETTES){
+    const button=document.createElement('button')
+    button.type='button'
+    button.dataset.palette=String(id)
+    button.style.setProperty('--swatch',chip)
+    button.title=label
+    button.setAttribute('aria-label',label)
+    button.setAttribute('aria-pressed','false')
+    button.addEventListener('click',()=>{
+      paletteSlots.choose(side,id)
+      showCostume(side)
+    })
+    swatches.append(button)
+  }
 }
-toneSlider.oninput=()=>{
-  selectedCostumes[selectedFighter]=Number(toneSlider.value)
-  previewTone()
+function showCostume(side){
+  const picker=$('costume-picker-'+side)
+  const portrait=$('select-'+side+'-portrait')
+  const current=paletteChoice(selectedTone(side,portrait.dataset.fighter))
+  $('costume-name-'+side).value=current.label
+  portrait.style.filter=fighterToneFilter(current.id)
+  for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(Number(button.dataset.palette)===current.id))
 }
-toneSlider.onchange=()=>menuTick()
-function showCostumes(){
-  toneSlider.value=selectedTone(selectedFighter)
-  previewTone()
-}
+const gameVolumeControl=$('fuego-volume')
+gameVolumeControl.value=String(gameVolume)
+decorateFader(gameVolumeControl,$('fuego-volume-value'))
+gameVolumeControl.addEventListener('input',()=>{
+  gameVolume=volumenGuard(gameVolumeControl.value)
+  try{localStorage.setItem('fuego-game-volume-v1',String(gameVolume))}catch{}
+  applyLiveGameGain(liveGameGain)
+})
 const selectingRival=()=>versusMenu.dataset.step==='rival'
 const selectingArena=()=>versusMenu.dataset.step==='arena'
 function refreshArenaSelection(){
@@ -880,14 +939,17 @@ function showVersus(preview=null){
   const arenaStep=selectingArena()
   const ariaFace=ariaArt('hud',rivalStep?'right':'left')
   if(ariaRosterFace.getAttribute('src')!==ariaFace)ariaRosterFace.src=ariaFace
-  const rival=arenaStep ? selectedRival : rivalStep ? preview??selectedRival : null
+  // Keep J2 visible and editable without locking in an opponent for the player.
+  const suggested=selectedFighter==='aria'?'joziel':'aria'
+  const rival=arenaStep ? selectedRival : rivalStep ? preview??selectedRival??suggested : null
   const status=$('roster-status')
   const stepLabel=arenaStep?'Elige el escenario':rivalStep?'Elige a tu rival':'Elige tu luchador'
   $('select-heading').textContent=liveSelection?'Modo Live · '+stepLabel:stepLabel
   $('beat-intro-link').hidden=preview!=='beat'
   status.hidden=!preview
   status.textContent=preview?fighterNames[preview]+' · En preparación':''
-  $('costume-picker').hidden=arenaStep||Boolean(preview&&!rivalStep)
+  $('costume-picker-left').hidden=Boolean(preview&&!rivalStep)
+  $('costume-picker-right').hidden=!rival||rival==='beat'
   $('fighter-grid').hidden=arenaStep
   arenaPicker.hidden=!arenaStep
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
@@ -903,7 +965,7 @@ function showVersus(preview=null){
     portrait.removeAttribute('src')
     delete portrait.dataset.preparing
   }
-  if(!$('costume-picker').hidden)showCostumes()
+  for(const side of ['left','right'])if(!$('costume-picker-'+side).hidden)showCostume(side)
   refreshArenaSelection()
 }
 for(const button of arenaCards)button.onclick=()=>{

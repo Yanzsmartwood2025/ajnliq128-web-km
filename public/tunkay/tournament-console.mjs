@@ -1,3 +1,4 @@
+import {decorateFader} from './fuego-dials.mjs?v=1'
 import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-dupla-1'
 import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-2'
 import {FUEGO_COMMENTATORS,TOURNAMENT_VOICES,tournamentVoice} from './tournament-voices.mjs?v=fuego-live-dupla-1'
@@ -30,8 +31,8 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       const {gain,context}=narrationNodes
       gain.gain.setTargetAtTime(1.5*tournamentGain(levels,'voice'),context.currentTime,.025)
     }else if(voiceAudio)voiceAudio.volume=Math.min(1,tournamentGain(levels,'voice'))
-    for(const entries of mixerPanels)for(const [channel,input,value] of entries){
-      input.value=String(levels[channel]);value.value=levels[channel]+'%'
+    for(const entries of mixerPanels)for(const [channel,input,sync] of entries){
+      input.value=String(levels[channel]);sync()
     }
   }
   function mixerPanel(host){
@@ -46,7 +47,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         try{localStorage.setItem('fuego-live-levels-v1',JSON.stringify(levels))}catch{}
         refreshMixer()
       })
-      return [channel,input,value]
+      return [channel,input,decorateFader(input,value)]
     })
     mixerPanels.push(entries)
   }
