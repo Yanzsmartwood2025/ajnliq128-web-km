@@ -135,9 +135,8 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .versus-portrait{height:min(76vmin,560px);--name-row:clamp(37px,10.5vmin,68px);grid-template-rows:minmax(0,1fr) var(--name-row) auto;gap:clamp(3px,.9vmin,8px);overflow:visible;place-items:center}
 .versus-portrait > img:first-child{position:relative;inset:auto;translate:none;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center bottom;mask-image:linear-gradient(#000 0%,#000 63%,transparent 100%)}
 .versus-portrait > img:first-child[data-fighter="lore"]{mask-image:none}
-/* Aria's two authored directions both show the boots and keep her braid on its
-   original side. Do not inherit the generic mirrored rival image. */
-.versus-portrait > img:first-child[data-fighter="aria"]{mask-image:none;transform:none}
+/* Authored full-body directions face inward without mirrored art or faded boots. */
+.versus-portrait > img:first-child:is([data-fighter="aria"],[data-fighter="nayla"]){mask-image:none;transform:none}
 .versus-portrait > strong,.versus-portrait .select-fighter-logo{grid-row:2;max-width:94%;padding:0;margin:0}
 .versus-portrait .select-fighter-logo{width:min(94%,185px);height:100%;max-height:none}
 .fighter-grid button{background:linear-gradient(144deg,#b0d5ff29,#6396c611 60%,#15213952);border-color:#adcdf380;border-radius:9px}

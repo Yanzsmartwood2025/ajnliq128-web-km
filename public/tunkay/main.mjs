@@ -642,8 +642,9 @@ $('fighter-heights').textContent=Object.entries(fighterNames)
   .filter(([id])=>fighterHeightCm(id)!==undefined)
   .map(([id,name])=>name+' '+fighterHeightCm(id)+' cm')
   .join(' · ')
-const ariaPlayer=side=>side==='right'?2:1
-const ariaArt=(use,side)=>'./brand/aria-'+use+'-j'+ariaPlayer(side)+'.webp'
+const portraitPlayer=side=>side==='right'?2:1
+const ariaArt=(use,side)=>'./brand/aria-'+use+'-j'+portraitPlayer(side)+'.webp'
+const naylaSelectArt=side=>'./brand/nayla-select-j'+portraitPlayer(side)+'.webp'
 const fighterPortrait=(id,side='left')=>id==='aria'?ariaArt('hud',side):
   id==='beat'?'./brand/beat-portrait.webp?v=beat-square-1':'./brand/'+(id==='black'?'joziel':id)+'-portrait.webp'
 const fighterLogo=id=>id==='black'||id==='beat'?null:id==='aria'?'./brand/aria-wordmark-tight.webp':'./brand/'+id+'.webp'
@@ -753,7 +754,7 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  const image=id==='aria'?ariaArt('select',side):id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id,side)
+  const image=id==='aria'?ariaArt('select',side):id==='nayla'?naylaSelectArt(side):id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id,side)
   if(portrait.getAttribute('src')!==image)portrait.src=image
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
