@@ -44,11 +44,48 @@ async function boundedAudio(res:Response):Promise<ArrayBuffer|null> {
   return bytes.buffer
 }
 
-export function LumenLiveOperatorFrame({src}:{src:string}) {
+export function LumenLiveOperatorFrame({src}:{src?:string}) {
   const frame = useRef<HTMLIFrameElement>(null)
   const {user,loading} = useAuth()
   const [allowed,setAllowed] = useState(false)
   const [checking,setChecking] = useState(true)
+  const [voices,setVoices] = useState<string[]>([])
+  const [playing,setPlaying] = useState(false)
+  const [result,setResult] = useState('')
+  const sampleAbort=useRef<AbortController|null>(null)
+  const sampleUrl=useRef<string|null>(null)
+  const sampleAudio=useRef<HTMLAudioElement>(null)
+  useEffect(()=>()=>{
+    sampleAbort.current?.abort()
+    if(sampleUrl.current)URL.revokeObjectURL(sampleUrl.current)
+    sampleUrl.current=null
+  },[user])
+  async function sample(speaker:'story'|'build'){
+    const voice=speaker==='story'?'aura-2-gloria-es':'aura-2-antonia-es'
+    if(!user||!allowed||!voices.includes(voice)||sampleAbort.current)return
+    const controller=new AbortController()
+    sampleAbort.current=controller
+    setPlaying(true);setResult('Solicitando audio a Deepgram…')
+    const timer=window.setTimeout(()=>controller.abort(),14_000)
+    try{
+      const token=await user.getIdToken()
+      const res=await fetch(root+'/narration',{method:'POST',cache:'no-store',signal:controller.signal,headers:bearer(token),
+        body:JSON.stringify({speaker,voice,locale:'es',cue:'sample',moduleId:null})})
+      const type=res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()||''
+      if(!res.ok||!mimeTypes.has(type)){
+        setResult(res.status===429?'Intenta más tarde: se alcanzó el límite de prueba.':'Deepgram no devolvió audio en este entorno.')
+        return
+      }
+      const bytes=await boundedAudio(res)
+      if(!bytes||!sampleAudio.current||controller.signal.aborted)throw new Error('audio')
+      if(sampleUrl.current)URL.revokeObjectURL(sampleUrl.current)
+      sampleUrl.current=URL.createObjectURL(new Blob([bytes],{type}))
+      sampleAudio.current.src=sampleUrl.current
+      try{await sampleAudio.current.play();setResult('Audio de Deepgram recibido y reproduciéndose.')}
+      catch{setResult('Audio de Deepgram recibido. Pulsa ▶ en el reproductor.')}
+    }catch{setResult('No se pudo completar la prueba de audio.')}
+    finally{clearTimeout(timer);sampleAbort.current=null;setPlaying(false)}
+  }
   useEffect(()=>{
     // Unmount the child whenever the Firebase identity changes; the child
     // never sees, stores or posts an identity token.
@@ -81,7 +118,7 @@ export function LumenLiveOperatorFrame({src}:{src:string}) {
         if(!disposed){
           gate=next
           if(!gate.ok)for(const item of inFlight)item.abort()
-          setAllowed(gate.ok);setChecking(false)
+          setAllowed(gate.ok);setVoices(gate.ok ? gate.voiceIds : []);setChecking(false)
         }
       }
     }
@@ -152,6 +189,15 @@ export function LumenLiveOperatorFrame({src}:{src:string}) {
   },[user,loading])
   if(loading||checking)return <main className="grid min-h-dvh place-items-center" role="status">Comprobando acceso del operador…</main>
   if(!user||!allowed)return <main className="grid min-h-dvh place-items-center"><div><h1>En vivo de Lumenfall</h1><p>Disponible solo para el operador autorizado.</p><a href="/?login=true">Iniciar sesión</a></div></main>
+  if(!src)return <main className="grid min-h-dvh place-items-center px-6"><section className="max-w-lg space-y-4" aria-label="Prueba privada de locutoras"><h1 className="text-2xl font-semibold">Locutoras de Lumenfall</h1><p>Prueba privada de las voces de Deepgram que comparte La Flama Blanca. No inicia una transmisión.</p>
+    <div className="flex flex-wrap gap-3">
+      <button type="button" className="rounded border px-4 py-2 disabled:opacity-40" disabled={playing||!voices.includes('aura-2-gloria-es')} onClick={()=>void sample('story')}>Escuchar a Luciana</button>
+      <button type="button" className="rounded border px-4 py-2 disabled:opacity-40" disabled={playing||!voices.includes('aura-2-antonia-es')} onClick={()=>void sample('build')}>Escuchar a Emilia</button>
+    </div>
+    <audio ref={sampleAudio} controls preload="none" aria-label="Muestra de Deepgram" />
+    <p role="status">{result||(!voices.length?'El proveedor de voz no está configurado en esta vista de prueba.':'Elige una locutora para oír una muestra del juego.')}</p>
+    <p className="text-sm opacity-70">La pantalla de juego se instalará por separado en este dominio.</p>
+  </section></main>
   return <iframe ref={frame} title="Lumenfall: En vivo" src={src} allow="fullscreen; autoplay"
     className="fixed inset-0 h-[100dvh] w-full border-0 bg-black" />
 }
