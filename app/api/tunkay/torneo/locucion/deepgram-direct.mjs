@@ -9,9 +9,10 @@ const TYPES = new Set(['audio/mpeg','audio/mp3','audio/x-mp3'])
  * @param {string} key
  * @param {{voice:string,text:string}} cue
  * @param {typeof fetch} [fetchFn]
+ * @param {(voice:string)=>unknown} [allowVoice] 
  */
-export function requestDirectDeepgram(key,cue,fetchFn=fetch){
-  if(!key?.trim()||!tournamentVoice(cue?.voice)||typeof cue?.text!=='string'||!cue.text.trim()||cue.text.length>500)
+export function requestDirectDeepgram(key,cue,fetchFn=fetch,allowVoice=tournamentVoice){
+  if(!key?.trim()||!allowVoice(cue?.voice)||typeof cue?.text!=='string'||!cue.text.trim()||cue.text.length>500)
     throw new Error('DEEPGRAM_DIRECT_REQUEST_NOT_ALLOWED')
   const flux=cue.voice.startsWith('flux-')
   const params=new URLSearchParams({model:cue.voice,encoding:'mp3'})
@@ -65,3 +66,4 @@ export async function checkDeepgramSignal(key,fetchFn=fetch,text='Fuego listo.')
     return {state:size>32&&mp3?'ok':'unavailable',http}
   }catch{return {state:'unavailable'}}
 }
+
