@@ -110,7 +110,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     voiceAudio=null
     if(voiceObjectUrl){URL.revokeObjectURL(voiceObjectUrl);voiceObjectUrl=''}
   }
-  let publicIntro=true
+  let publicIntro=true, roundVoiceHeld=false
   const adSound=$('tournament-ad-sound'),adChannel=$('tournament-ad-channel')
   let autoFacebook=false,pendingConcertAd=null,waitingForFacebook=false
   const queue=createConcertAdQueue({video:ad,
@@ -233,7 +233,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     text(captionSpeaker,voiceName(who));text(captionLine,message)
     caption.hidden=false
     captionTimer=setTimeout(()=>{caption.hidden=true},Math.max(4300,message.length*52))
-    if(!quiet&&voiceMode==='concert')concertVoice(facts,who)
+    if(!quiet&&!roundVoiceHeld&&voiceMode==='concert')concertVoice(facts,who)
   }
   function mediaFor(url){
     if(typeof url!=='string'||!url)return ''
@@ -253,10 +253,10 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     document.dispatchEvent(new CustomEvent('tunkay-tournament-cue',{detail:event}))
     switch(event.type){
       case 'intro':
-        if(publicIntro)unveil('intro','La Flama Blanca','La arena despierta. Aún no conoces a todos los que cruzarán sus puertas.')
-        else unveil('intro','La Flama Blanca','El combate está por comenzar.')
+        if(publicIntro)unveil('intro','Fuego','La arena despierta. Aún no conoces a todos los que cruzarán sus puertas.')
+        else unveil('intro','Fuego','El combate está por comenzar.')
         controls.hidden=false
-        say('Algo se mueve al otro lado de la arena. Bienvenidos al torneo de La Flama Blanca.',{priority:true,cue:'intro'})
+        say('Algo se mueve al otro lado de la arena. Bienvenidos al torneo Fuego.',{priority:true,cue:'intro'})
         break
       case 'countdown':
         if(event.phase==='transition'&&clockPhase!=='transition'){
@@ -268,10 +268,10 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       case 'fight-start':
         hidePlayer();overlay.hidden=true;skip.hidden=true;clockPhase=''
         lineup=getMatchNames()
-        text(badge,'TORNEO · COMBATE '+event.number)
+        text(badge,'FUEGO · COMBATE '+event.number)
         controls.hidden=false
         beginFight(event)
-        say('En la arena: '+lineup.join(' contra ')+'. Que comience el combate.',{priority:publicIntro===false||event.number>1,cue:'fight',fighter:lineup[0],opponent:lineup[1]})
+        say('En la arena: '+lineup.join(' contra ')+'.',{priority:true,quiet:true,cue:'fight',fighter:lineup[0],opponent:lineup[1]})
         break
       case 'lead': {
         const lead=lineup[event.fighter]
@@ -288,14 +288,14 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
         if(lineup[event.fighter])say(lineup[event.fighter]+', el favorito elegido para esta pelea, se mantiene al frente.',{cue:'lead',fighter:lineup[event.fighter],opponent:lineup[1-event.fighter]})
         break
       case 'round-end':
-        if(event.winner==='draw')say('Ronda en empate.',{cue:'draw'})
-        else if(Number.isInteger(event.winner)&&lineup[event.winner])say(lineup[event.winner]+' se lleva la ronda.',{cue:'round-win',fighter:lineup[event.winner]})
+        if(event.winner==='draw')say('Ronda en empate.',{cue:'draw',quiet:true})
+        else if(Number.isInteger(event.winner)&&lineup[event.winner])say(lineup[event.winner]+' se lleva la ronda.',{cue:'round-win',quiet:true,fighter:lineup[event.winner]})
         break
       case 'match-end':
         if(autoFacebook&&event.adPending&&(!director.getState().settings.maxMatches||director.getState().completedMatches<director.getState().settings.maxMatches))
           pendingConcertAd=concertAdRequest({action:'reserve'})
         say(event.winner==='draw'?'Este combate termina en empate.':
-          name(lineup[event.winner],'El marcador')+(event.winner===0||event.winner===1?' gana este combate.':' cierra el combate.'),{priority:true,cue:event.winner==='draw'?'draw':'win',fighter:lineup[event.winner]})
+          name(lineup[event.winner],'El marcador')+(event.winner===0||event.winner===1?' gana este combate.':' cierra el combate.'),{priority:true,quiet:true,cue:event.winner==='draw'?'draw':'win',fighter:lineup[event.winner]})
         break
       case 'ad-start': {
         pauseFight()
@@ -405,6 +405,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     narrationSession=typeof crypto.randomUUID==='function'?crypto.randomUUID():undefined
     speaker=0;spokenAt=-Infinity;publicIntro=form.elements.namedItem('openingStyle').checked
     pausedByOperator=false
+    roundVoiceHeld=false
     text($('tournament-pause'),'Pausar')
     const chosenFavorite=form.elements.namedItem('favorite').value
     favorite=chosenFavorite===''?undefined:Number(chosenFavorite)
@@ -462,6 +463,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     combatTick(dt,stats){director.combatTick(dt,{...stats,favorite})},
     roundEnd(result){director.roundEnd(result)},
     matchEnd(result){director.matchEnd(result)},
+    holdRoundVoice(held){roundVoiceHeld=Boolean(held);if(roundVoiceHeld)stopVoice()},
     presentComment,
   }
 }

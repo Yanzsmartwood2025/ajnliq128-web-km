@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Prueba privada de combate</title><link rel="stylesheet" href="./arena.css?v=audible-10"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=round-gestures-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=polish-rounds-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=polish-rounds-1","./scene.mjs":"./scene.mjs?v=round-gestures-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fluid-jumps-7","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=vercel-rehearsal","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=torneo-fuego-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=round-gestures-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=polish-rounds-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=torneo-fuego-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fluid-jumps-7","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=vercel-rehearsal","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
@@ -68,10 +68,6 @@
     <img id="select-right-logo" class="select-fighter-logo" alt="" hidden>
   </div>
 </section>
-<section id="stage-loading" class="stage-loading" aria-label="Preparación del escenario" tabindex="-1" hidden>
-  <p id="stage-loading-status" role="status">Preparando escenario 3D…</p>
-  <div class="stage-loading-actions"><button id="stage-retry" type="button" hidden>Reintentar 3D</button><button id="stage-continue-classic" type="button">Jugar en clásico</button></div>
-</section>
 <canvas id="arena" aria-label="Arena del puente nocturno" tabindex="-1"></canvas>
 <header class="hud">
 <section><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-left-portrait" class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img id="hud-left-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><strong id="hud-left-black" class="black-wordmark" hidden>Black</strong><small id="wins0" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-0" class="round-pips" role="img"></span></div></div></section>
@@ -121,7 +117,7 @@
   <div class="tournament-orbit" aria-hidden="true"></div>
   <div class="tournament-slate">
     <p>LA ARENA · TEMPORADA 01</p>
-    <h2 id="tournament-title">La Flama Blanca</h2>
+    <h2 id="tournament-title">Fuego</h2>
     <p id="tournament-line"></p>
     <output id="tournament-countdown"></output>
   </div>
@@ -131,7 +127,7 @@
 </div>
 <output id="tournament-comment-display" class="tournament-comment" hidden></output>
 <aside id="tournament-operator" class="tournament-operator" hidden>
-  <span id="tournament-badge">TORNEO</span>
+  <span id="tournament-badge">FUEGO</span>
   <details>
     <summary>Control</summary>
     <div class="tournament-operator-panel">
@@ -148,7 +144,7 @@
   </details>
 </aside>
 <dialog id="tournament-options" class="tournament-options">
-  <p class="tournament-kicker">LA FLAMA BLANCA</p>
+  <p class="tournament-kicker">TORNEO FUEGO</p>
   <h2>Preparar transmisión</h2>
   <p id="tournament-matchup"></p>
   <form id="tournament-form">
@@ -181,4 +177,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=round-gestures-1"></script></body></html>
+</main><script type="module" src="./main.mjs?v=torneo-fuego-1"></script></body></html>

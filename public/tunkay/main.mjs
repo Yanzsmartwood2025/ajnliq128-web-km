@@ -6,7 +6,7 @@ import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 import {playBodyContact,playPearlCue} from './contact-sound.mjs';
 import {createPowerVoice} from './power-voice.mjs?v=2'
-import {mountTournament} from './tournament-console.mjs?v=fuego-facebook-2'
+import {mountTournament} from './tournament-console.mjs?v=torneo-fuego-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
@@ -16,7 +16,7 @@ import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT,victoryVariant} from './victory-moti
 import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
-import { roundAnnouncement } from './round-announcer.mjs'
+import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
 import { FLOOR, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs'
 import { createOpponent } from './opponent.mjs?v=live-powers-1'
 import { renderFrame, warmBattleArt, fighterToneFilter, previewCostume } from './scene.mjs'
@@ -34,34 +34,7 @@ let stageThunderAt=0
 const bridgeMotion=createBridgeMotion()
 const stageDepth=createStageDepth(document, {onChange:()=>syncActivity(),bridgeMotion:bridgeMotion.read,onBridgeLightning:()=>{if(shouldRun()&&match.arena==='bridge')stageThunderAt=elapsed+.48}})
 const depthChoice=$('stage-depth')
-const stageLoading=$('stage-loading'), stageStatus=$('stage-loading-status'), stageRetry=$('stage-retry')
-const STAGE_WAIT_MS=10000
-let stageWaitUntil=0, classicForMatch=false
-function clearStageWait(){
-  stageWaitUntil=0
-  delete stageLoading.parentElement.dataset.stageLoading
-  stageLoading.hidden=true
-}
-function beginStageWait(){
-  if(classicForMatch||depthChoice.value==='classic'||stageDepth.active())return
-  stageWaitUntil=performance.now()+STAGE_WAIT_MS
-  stageStatus.textContent='Preparando escenario 3D…'
-  stageRetry.hidden=true
-  stageLoading.parentElement.dataset.stageLoading=''
-  stageLoading.hidden=false
-  stageLoading.focus({preventScroll:true})
-}
-$('stage-continue-classic').onclick=()=>{
-  classicForMatch=true
-  stageDepth.setEnabled(false)
-  clearStageWait()
-  canvas.focus({preventScroll:true})
-  syncRoundVoice()
-}
-stageRetry.onclick=()=>{
-  stageDepth.retry(match.arena)
-  beginStageWait()
-}
+let classicForMatch=false
 function resetStageChoice(){
   classicForMatch=false
   syncDepthChoice()
@@ -219,12 +192,13 @@ function vibrate(strong,weak,duration){
 let countdown=0
 let roundGreeting=0
 let displayGo=0
+let fightVoiceHold=0
 let voicePlaying=false
 let roundCue=roundAnnouncement(1)
 let voiceRequest=0
 function syncRoundVoice(){
   const request=++voiceRequest
-  if(stageWaitUntil||paused||document.hidden||roundGreeting>0||countdown<=0&&displayGo<=0){
+  if(!roundCue.file||paused||document.hidden||roundGreeting>0||countdown<=0){
     roundVoice.pause()
     return
   }
@@ -233,7 +207,7 @@ function syncRoundVoice(){
 document.addEventListener('visibilitychange',syncRoundVoice)
 const counter=document.createElement('div')
 counter.setAttribute('role','status')
-counter.style.cssText='position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#edf7ff;font:700 clamp(54px,14vmin,110px) Georgia;text-shadow:0 3px 24px #398bd5'
+counter.className='round-callout'
 canvas.after(counter)
 const soundRoot='https://lumen-fall-official.vercel.app/Lumenfall-juego/assets/audio/characters/joziel/'
 const musicOrigin='https://bunker-media-origin.tail6132e1.ts.net/v1/media/figth-ajnliq128/'
@@ -887,7 +861,6 @@ for(const button of arenaCards)button.onclick=()=>{
 function openRoster(modeLive=false) {
   if(modeLive&&!liveAccess)return
   liveSelection=modeLive
-  clearStageWait()
   paused=true
   resetStageChoice()
   $('intro').hidden=true
@@ -968,8 +941,6 @@ function startRound(previousWear = null) {
   woodAt=-Infinity
   stageDepth.beginRound()
   stageDepth.select(match.arena)
-  clearStageWait()
-  beginStageWait()
   canvas.setAttribute('aria-label','Arena: '+selectedArena.querySelector('[aria-pressed="true"]').textContent.trim())
   controlHost.dataset.finished=''
   syncDurationChoice()
@@ -1005,11 +976,18 @@ function startRound(previousWear = null) {
   roundGreeting=ROUND_GREETING_SECONDS
   counter.dataset.phase='entrada'
   displayGo=0
+  fightVoiceHold=0
+  tournament?.holdRoundVoice?.(true)
   voicePlaying=false
   roundVoice.pause()
-  const src=announcerAudioPath(roundCue.file)
-  if(roundVoice.getAttribute('src')!==src)roundVoice.src=src
-  else roundVoice.currentTime=0
+  if(roundCue.file){
+    const src=announcerAudioPath(roundCue.file)
+    if(roundVoice.getAttribute('src')!==src)roundVoice.src=src
+    else roundVoice.currentTime=0
+  }else if(roundVoice.hasAttribute('src')){
+    roundVoice.removeAttribute('src')
+    roundVoice.load()
+  }
   counter.textContent=roundGreeting>0?'':roundCue.label
   powerVoice.stop()
   syncRoundVoice()
@@ -1047,7 +1025,7 @@ function primeArenaAudio(){
       loadChargeBuffers()
       void primeModernSounds(context).then(ids=>{if(context===audio)canvas.dataset.foley=String(ids.length)})
       queueInfernoThunder()
-      cues=Object.fromEntries(['ko','time','fight','wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
+      cues=Object.fromEntries(['ko','time',FIGHT_ANNOUNCEMENT.file,'wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
         fetch(announcerAudioPath(id))
           .then(r=>r.ok?r.arrayBuffer():Promise.reject())
           .then(bytes=>context.decodeAudioData(bytes)).catch(()=>null)]))
@@ -1103,7 +1081,7 @@ function confirmFight(exhibition,tour=null,demo=false){
   menuMusic.currentTime=0
   paused=false
   startRound()
-  if(!stageWaitUntil)canvas.focus({preventScroll:true})
+  canvas.focus({preventScroll:true})
   if(!tour&&!demo)void fullscreen()
 }
 $('confirm-versus').onclick=()=>confirmFight(false)
@@ -1294,7 +1272,7 @@ function showOptions(){
 }
 $('menu-options').onclick=showOptions
 $('settings').onclick=showOptions
-$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();if(!paused&&!isMatchFinished()&&!stageWaitUntil)canvas.focus({preventScroll:true});syncActivity()}
+$('options').onclose=()=>{paused=!$('intro').hidden||!versusMenu.hidden;clear();if(!paused&&!isMatchFinished())canvas.focus({preventScroll:true});syncActivity()}
 $('next').onclick=()=>{
   if(!isMatchFinished())return
   if(match.demoDuel){startShowcaseDuel();return}
@@ -1305,6 +1283,7 @@ function leaveResult(toRoster){
   $('result').hidden=true
   selectionVoice.pause()
   roundVoice.pause()
+  tournament?.holdRoundVoice?.(false)
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
   clear()
@@ -1351,7 +1330,7 @@ function loop(now){
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
   let preserveInput=false
-  if(!paused&&!document.hidden&&!stageWaitUntil){
+  if(!paused&&!document.hidden){
     match.hitBursts=(match.hitBursts??[]).filter(burst=>(burst.age+=dt)<burst.duration)
     elapsed+=dt
     if(match.breakerBursts?.length)match.breakerBursts=match.breakerBursts.filter(b=>(b.age+=dt)<.34)
@@ -1373,6 +1352,10 @@ function loop(now){
       void batCall.play().catch(()=>{})
     }
     batBeat=currentBatBeat
+    if(fightVoiceHold>0){
+      fightVoiceHold=Math.max(0,fightVoiceHold-dt)
+      if(fightVoiceHold===0)tournament?.holdRoundVoice?.(false)
+    }
     if(roundGreeting>0){
       roundGreeting=Math.max(0,roundGreeting-dt)
       const gesture=ROUND_GREETING_SECONDS-roundGreeting
@@ -1396,7 +1379,8 @@ function loop(now){
         stageDepth.sealRound()
         displayGo=.65
         roundVoice.pause()
-        void announceResult(match,['fight'])
+        fightVoiceHold=FIGHT_ANNOUNCEMENT.duration
+        void announceResult(match,[FIGHT_ANNOUNCEMENT.file])
       }
     }else if(match.hitStop>0){
       // Freeze the combat clock, physics, poses and AI together. Keep input edges for combos.
@@ -1628,22 +1612,11 @@ function loop(now){
     if(canvas.width&&canvas.height){
       const drawDelta=lastDraw?Math.min(.075,(now-lastDraw)/1000):dt
       renderFrame(ctx,canvas.width,canvas.height,camera,match,elapsed,drawDelta,$('effects').value,0,compact,reduceCameraMotion.matches,showFightWear?match.wear:null,stageDepth)
-      // Reveal only after compositing a complete frame. Until then no round clock,
-      // announcements or AI move forward and no classic art is visible.
-      if(stageWaitUntil){
-        if(stageDepth.active()){
-          clearStageWait()
-          canvas.focus({preventScroll:true})
-          syncRoundVoice()
-        }else if(now>=stageWaitUntil&&stageRetry.hidden){
-          stageStatus.textContent='El escenario 3D no está listo.'
-          stageRetry.hidden=false
-        }
-      }
+
     }
     lastDraw=now
     drawBudgetMs=drawBudgetMs*.84+(performance.now()-drawBegan)*.16
-    const targetRate=jumpCanvasRate({compact,stage3d:stageDepth.active(),waiting:stageWaitUntil,reduce:reduceCameraMotion.matches,averageCost:drawBudgetMs,players:match.players})
+    const targetRate=jumpCanvasRate({compact,stage3d:stageDepth.active(),reduce:reduceCameraMotion.matches,averageCost:drawBudgetMs,players:match.players})
     nextDraw=targetRate?Math.max(now,nextDraw+1000/targetRate)-1:now
   }
   if(shouldRun()){

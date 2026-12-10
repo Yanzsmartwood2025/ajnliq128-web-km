@@ -11,12 +11,12 @@ const exact = (object,key) => typeof key==='string' && Object.hasOwn(object,key)
 const two = (maia,noa) => ({maia,noa})
 const fightersBody = (fighter,opponent) => fighter && opponent
 const quick = {
-  sample:two('Bienvenidos a La Flama Blanca. Todo está listo para el combate.','La arena está lista. Que comience el torneo de La Flama Blanca.'),
-  intro:two('Bienvenidos a La Flama Blanca. La arena está lista, pero todavía guarda sus secretos.','Unas peleas decidirán quién avanza. Lo demás, que lo cuente la arena.'),
-  ads:two('Pausa de publicidad. Volvemos en un momento con La Flama Blanca.','No se vayan. Al regresar, seguimos con el torneo.'),
-  return:two('Ya volvimos. La Flama Blanca continúa.','La pausa terminó. Vamos a la siguiente pelea.'),
+  sample:two('Bienvenidos a Fuego. Todo está listo para el combate.','La arena está lista. Que comience el torneo Fuego.'),
+  intro:two('Bienvenidos a Fuego. La arena está lista, pero todavía guarda sus secretos.','Unas peleas decidirán quién avanza. Lo demás, que lo cuente la arena.'),
+  ads:two('Pausa de publicidad. Volvemos en un momento con Fuego.','No se vayan. Al regresar, seguimos con el torneo.'),
+  return:two('Ya volvimos. Fuego continúa.','La pausa terminó. Vamos a la siguiente pelea.'),
   draw:two('El combate termina en empate.','Ninguno se lleva la victoria esta vez.'),
-  end:two('Así termina el programa de La Flama Blanca. Gracias por acompañarnos.','La arena queda en silencio por ahora. Nos vemos en la próxima.'),
+  end:two('Así termina el torneo Fuego. Gracias por acompañarnos.','La arena queda en silencio por ahora. Nos vemos en la próxima.'),
 }
 
 export function resolveSpokenCue(body){

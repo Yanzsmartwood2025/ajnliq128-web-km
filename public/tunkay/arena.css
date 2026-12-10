@@ -317,12 +317,9 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 [data-action=breaker][data-ready=breaker]{border-color:#e5bd7e;text-shadow:0 0 5px #ffce89}
 [data-action=breaker][data-ready=combo-breaker]{border-color:#a8f1ff;background:#103954;box-shadow:0 0 8px #8df0ff9c}
 
-/* The first visible fight frame and the announcer both wait for the chosen 3D stage. */
-main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
-.stage-loading{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;outline:none;background:radial-gradient(ellipse at 50% 42%,#13283d,#050914 74%)}
-.stage-loading p{margin:0;color:#edf6ff;font:700 clamp(20px,5vmin,38px)/1.2 Georgia,serif}
-.stage-loading-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.stage-loading-actions button{background:#0a1727;border-color:#527391;color:#e0ecff}
+.round-callout{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding-inline:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));pointer-events:none;text-align:center;line-height:1.05;color:#edf7ff;font:700 clamp(28px,10vmin,110px)/1.05 Georgia,serif;text-shadow:0 3px 24px #398bd5;text-wrap:balance}
+.round-callout:empty{display:none}
+@media (orientation:portrait){.round-callout{font-size:clamp(23px,9.25dvw,72px)}}
 
 .fight-controls [data-action=power]{color:#c5d3e5;border-color:#60728b}
 .fight-controls [data-action=power][data-ready=energy]{color:#ffe3a0;border-color:#d3a756}
