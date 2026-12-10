@@ -82,13 +82,13 @@ const actionLines={
   jump:['Joziel se impulsa. En este lugar, hasta el vacío exige atención.','Joziel acaba de saltar. Fíjate en cómo toma impulso.'],
   door:['Joziel cruza la puerta. Lo que queda atrás no siempre desaparece.','Joziel atravesó una puerta. Ahora veremos el espacio al otro lado del umbral.'],
   hit:['Ese golpe alcanzó a Joziel. Aquí, confiarse cuesta.','Joziel recibió un impacto. Mira cómo cambia su ritmo al encajar el golpe.'],
-  defeat:['Joziel cayó. La pesadilla no ha terminado.','Joziel quedó derrotada. La prueba puede continuar en otro intento.'],
+  defeat:['Joziel derrotó a un enemigo. La pesadilla no ha terminado.','Joziel venció a su oponente. Ahora puede seguir por el módulo.'],
  },
  en:{
   jump:['Joziel pushes off. Here, even empty space demands attention.','Joziel just jumped. Watch how she gains momentum.'],
   door:['Joziel crosses the door. What she leaves behind does not always disappear.','Joziel crossed a door. Now we can see the space on the other side.'],
   hit:['That hit reached Joziel. Getting careless costs her here.','Joziel took a hit. Watch how her rhythm changes on impact.'],
-  defeat:['Joziel fell. The nightmare is not over.','Joziel was defeated. The preview can continue with another attempt.'],
+  defeat:['Joziel defeated an enemy. The nightmare is not over.','Joziel overcame her opponent. Now she can continue through the room.'],
  },
 }
 const actionCues=new Set(Object.keys(actionLines.es))
