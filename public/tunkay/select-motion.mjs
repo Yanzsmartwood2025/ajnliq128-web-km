@@ -17,7 +17,7 @@ export function preparationArt(fighter,side,reduced=false){
   if(!key||reduced)return null
   const direction=side==='right'?2:1
   const file=key==='lore'?key+'-j'+direction:key
-  return './select-motion/'+file+'-sprites.webp?v=fuego-gestos-fluidos-1'
+  return './select-motion/'+file+'-sprites.webp?v=fuego-iniciar-1'
 }
 export function confrontationArt(fighter,side){
   const key=artKey(fighter,side)

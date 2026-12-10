@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-gestos-fluidos-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=fuego-sticks-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-gestos-fluidos-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=fuego-sticks-1","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-iniciar-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=fuego-sticks-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-gestos-fluidos-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=fuego-sticks-1","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
@@ -47,15 +47,15 @@
     <p id="roster-status" role="status" hidden></p>
     <a id="beat-intro-link" class="beat-intro-link" href="./beat-intro.html?v=beat-entry-black-1" hidden>Ver entrada de Beat</a>
     <div id="arena-picker" class="arena-picker" hidden>
+      <div class="arena-match-actions" role="group" aria-label="Modo de pelea">
+        <button id="confirm-versus" type="button" disabled>Iniciar batalla</button>
+        <button id="confirm-exhibition" type="button" disabled>PC vs PC</button>
+        <button id="confirm-tournament" type="button" hidden disabled>Configurar Modo Live</button>
+      </div>
       <div class="arena-cards" role="group" aria-label="Escenarios">
         <button type="button" data-match-arena="bridge" aria-pressed="false"><img src="./arena.webp" alt=""><span>Puente de Joziel</span></button>
         <button type="button" data-match-arena="cloud" aria-pressed="false"><img src="./aria-cloud.webp" alt=""><span>Nube de Aria</span></button>
         <button type="button" data-match-arena="studio" aria-pressed="false"><img src="./nayla-studio.webp" alt=""><span>Estudio de Nayla</span></button>
-      </div>
-      <div class="arena-match-actions" role="group" aria-label="Modo de pelea">
-        <button id="confirm-versus" type="button" disabled>Pelear</button>
-        <button id="confirm-exhibition" type="button" disabled>PC vs. PC</button>
-        <button id="confirm-tournament" type="button" hidden disabled>Configurar Modo Live</button>
       </div>
       <fieldset id="versus-rounds" class="option-choices arena-rounds"><legend>Rondas máximas</legend><button type="button" data-value="1" aria-pressed="false">1</button><button type="button" data-value="2" aria-pressed="false">2</button><button type="button" data-value="3" aria-pressed="true">3</button><button type="button" data-value="4" aria-pressed="false">4</button><button type="button" data-value="5" aria-pressed="false">5</button><button type="button" data-value="6" aria-pressed="false">6</button></fieldset>
     </div>
@@ -207,4 +207,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=fuego-gestos-fluidos-1"></script></body></html>
+</main><script type="module" src="./main.mjs?v=fuego-iniciar-1"></script></body></html>

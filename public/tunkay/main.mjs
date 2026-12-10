@@ -1,5 +1,5 @@
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
-import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-gestos-fluidos-1'
+import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
@@ -933,10 +933,8 @@ function refreshArenaSelection(){
   const ready=selectingArena()&&Boolean(rosterArena)
   for(const button of arenaCards)button.setAttribute('aria-pressed',String(button.dataset.matchArena===rosterArena))
   const inLive=liveAccess&&liveSelection
-  $('confirm-versus').hidden=inLive
-  $('confirm-versus').disabled=!ready||inLive
-  $('confirm-exhibition').hidden=inLive
-  $('confirm-exhibition').disabled=!ready||inLive
+  $('confirm-versus').disabled=!ready
+  $('confirm-exhibition').disabled=!ready
   $('confirm-tournament').hidden=!inLive
   tournament.setAvailable(ready&&inLive)
   versusMenu.style.setProperty('--versus-stage','url("./'+arenaBackdrops[rosterArena??selectedArena.value]+'")')
@@ -1018,6 +1016,7 @@ for(const button of fighterCards){
     announceSelection(id)
     if(selectingRival()){
       selectedRival=id
+      rosterArena=selectedArena.value
       versusMenu.dataset.step='arena'
     }else if(versusMenu.dataset.step==='fighter'){
       selectedFighter=id
@@ -1217,7 +1216,10 @@ function confirmFight(exhibition,tour=null,demo=false){
   if(!tour&&!demo)void fullscreen()
 }
 function startRosterFaceOff(exhibition){
-  if(faceOff.active()||liveSelection||versusMenu.hidden||!selectingArena()||!selectedRival||!rosterArena)return
+  if(faceOff.active()||versusMenu.hidden||!selectingArena()||!selectedRival||!rosterArena)return
+  // The selector can launch a local fight even if opened through Modo Live.
+  // Only the dedicated tournament button starts the authenticated Live flow.
+  liveSelection=false
   const pair={left:selectedFighter,right:selectedRival}
   selectionVoice.pause()
   void primeArenaAudio()

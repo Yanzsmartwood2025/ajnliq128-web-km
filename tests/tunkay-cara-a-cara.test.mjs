@@ -15,8 +15,16 @@ test('four fighters have original-source preparation and close-ups facing both s
       const bytes=load(p)
       assert.equal(bytes.subarray(0,4).toString(),'RIFF')
       assert.ok(bytes.includes(Buffer.from('ANIM')))
-      assert.equal(bytes.toString('latin1').match(/ANMF/g).length,8)
-      assert.match(p,/-sprites\.webp\?v=fuego-gestos-fluidos-1$/)
+      const durations=[]
+      for(let offset=12;offset+8<=bytes.length;){
+        const chunk=bytes.toString('ascii',offset,offset+4), size=bytes.readUInt32LE(offset+4)
+        if(chunk==='ANIM')assert.equal(bytes.readUInt16LE(offset+12),0,'continuous loop')
+        if(chunk==='ANMF')durations.push(bytes.readUIntLE(offset+20,3))
+        offset+=8+size+(size&1)
+      }
+      assert.equal(durations.length,8)
+      assert.ok(durations.every(ms=>ms>=145&&ms<=300),'avoid visible stops in preparation')
+      assert.match(p,/-sprites\.webp\?v=fuego-iniciar-1$/)
       assert.ok(bytes.length<680*1024,'single visible animation must stay light')
     }
     for(const p of [c1,c2]){
@@ -88,4 +96,15 @@ test('knuckle sound is a compact original cue tied to the selected gesture',()=>
   assert.match(main,/gameLevel\(menuKnuckles/)
   assert.match(main,/portrait\.getAttribute\('src'\)!==image/)
   assert.match(main,/playMenuKnuckles\(portrait,image\)/)
+})
+
+test('local starts remain available from the Live selector without starting its tournament',()=>{
+  const main=load('./main.mjs').toString()
+  const html=load('./index.html').toString()
+  assert.match(html, /id="confirm-versus"[^>]*>Iniciar batalla<\/button>/)
+  assert.match(html, /id="confirm-exhibition"[^>]*>PC vs PC<\/button>/)
+  assert.doesNotMatch(main, /'confirm-(versus|exhibition)'\)\.hidden=inLive/)
+  assert.match(main, /selectedRival=id\s+rosterArena=selectedArena\.value/)
+  assert.match(main, /function startRosterFaceOff\(exhibition\)\{[\s\S]*?liveSelection=false/)
+  assert.match(main, /canOperate:\(\)=>liveAccess&&liveSelection/)
 })
