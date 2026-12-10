@@ -22,3 +22,13 @@ Advertising reserves and reports outcomes through the existing Tunkay authentica
 `node --test app/api/lumenfall/live/narration/service.test.mjs`
 
 Local tests use mocked provider audio and do not use API credits. This draft has not been production deployed or auditioned with account credentials.
+
+## Offline installation
+
+From the official checkout, with Python 3.11+ and the approved, reviewed archive, use the SHA-256 independently recorded for that release:
+
+```sh
+python3 scripts/install-lumenfall-live.py /path/to/approved-release.tar.gz --sha256 <APPROVED_SHA256>
+```
+
+Add `--check` to validate without writing. The installer stages only the allowed static files under `dist/`, strips hidden hosting metadata, rejects unsafe paths and links, requires `comentario.html`, and refuses to replace an existing install. Run it against a clean checkout for upgrades. It never uploads, sets flags, reads provider credentials, or fetches an archive link. Use a trusted release only: unpacking and hashing do not audit the HTML or JavaScript. Verify that the archive is authorized for public static hosting: direct `/lumenfall-live/**` URLs expose the bundled assets even though the menu and APIs are operator-only. Do not include unreleased or private media, environment values, signed URLs or active storage links. The official build must receive the vetted assets before it can serve the studio; GitHub-connected deploys do not pick up files staged only on a local computer.
