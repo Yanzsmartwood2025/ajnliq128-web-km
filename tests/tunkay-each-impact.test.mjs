@@ -139,3 +139,33 @@ test('regular kick has a heavy recorded impact; absent modern assets use existin
   assert.equal(empty.samples[0].id,'body/guard-fallback')
   assert.equal(empty.voices.length,0)
 })
+
+for(const [who,defender] of [['aria','lore'],['joziel','aria'],['nayla','joziel'],['lore','nayla']]){
+  test(who+' confirmed uppercut and airborne followups each schedule one recorded impact on either side',async()=>{
+    for(const direction of [-1,1]){
+      const f=await fixture(who,defender,direction,60)
+      const land=(command)=>{
+        while(f.m.hitStop>0)f.pulse()
+        const hp=f.b.hp
+        f.pulse(command)
+        for(let i=0;i<115&&f.b.hp===hp;i++)f.pulse()
+        assert.ok(f.b.hp<hp,'expected confirmed contact for '+JSON.stringify(command))
+      }
+      land({down:true,attack:true,strike:'heavy-punch'})
+      land({jump:true,attack:true,strike:'heavy-kick'})
+      land({attack:true,strike:'jab'})
+      land({attack:true,strike:'heavy-kick'})
+      assert.deepEqual(f.heard.map(e=>e.move),['uppercut','air-kick','air-punch','air-kick'])
+      assert.deepEqual(f.heard.map(e=>e.contact.targetAirborne),[false,true,true,true])
+      assert.deepEqual(f.played.map(e=>e.mode),['hit-heavy','hit-heavy','hit-light','hit-heavy'])
+      assert.equal(f.heard.length,4)
+      assert.ok(f.voices.length>0)
+      assert.ok(f.voices.every(e=>e.fighter===defender&&e.id.startsWith('hurt-'+defender)))
+      const remaining=f.b.hp
+      f.pulse({attack:true,strike:'jab'})
+      f.advance(120)
+      assert.equal(f.b.hp,remaining)
+      assert.equal(f.heard.length,4,'rejected followup does not play a false hit')
+    }
+  })
+}

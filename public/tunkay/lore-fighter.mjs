@@ -2,7 +2,7 @@ import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs'
 import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs?v=fuego-air-1'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const ATLAS_COLUMNS = 4
@@ -179,10 +179,8 @@ export function loreComboFrame(frame){
   return {stem:'melee-heavy-kick',frame:frame<.53?2:3}
 }
 
-export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null){
+export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null,aerial=null){
   const {state,frame,vy,shortHop} = player
-  const forwardFlip=firstJumpSomersault(player,'lore')
-  const aerial=forwardFlip??airJumpKey(player,'lore')
   const combo=state==='melee-combo'?loreComboFrame(frame):null
   const reaction=loreReactionCell(state)
   const detailState = combo?.stem??aerial?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
@@ -194,24 +192,15 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   const image=detailReady?detail:directional?movement:loreAtlas()
   if(!image.complete||!image.naturalWidth)return
   let pose=directional?cell:lorePose(player)
-  let rotation=forwardFlip&&!detailReady?0:angle
-  let lift=0
+  const rotation=aerial?.roll&&!detailReady?0:angle
+  const lift=0
   if(detailReady){
     let column=0
     if(combo)column=combo.frame
+    else if(aerial)column=aerial.frame
     else if(reaction!==null)column=reaction
-    else if(aerial) column=aerial.frame
     else if(state==='charge'||state==='charge-release'){
       column=loreChargeCell(state,frame,player.chargePose)
-    }else if(state==='double-jump'){
-      if(frame>=.42){
-        column=3
-        lift=18*Math.max(0,1-(frame-.42)/.16)
-      }else if(frame>=.055){
-        const aroundInversion=Math.abs(angle)>Math.PI*.75 && Math.abs(angle)<Math.PI*1.25
-        column=aroundInversion ? 2 : 1
-        if(aroundInversion)rotation-=Math.sign(angle)*Math.PI
-      }
     }else if(state==='landing'){
       column=landingKey(frame,'lore')
     }else if(state==='melee-jab'||state==='melee-heavy-punch'){
@@ -233,7 +222,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   ctx.save()
   ctx.translate(player.x,feet-center-lift*scale.y)
   if(rotation){
-    const pivot=state==='jump-prep'||state==='landing'?center+lift*scale.y:0
+    const pivot=state==='jump-prep'||state==='landing'?center+lift*scale.y:aerial?.impact?center-154*scale.y*aerial.pivot:0
     ctx.translate(0,pivot)
     ctx.rotate(rotation)
     ctx.translate(0,-pivot)
@@ -244,14 +233,17 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
     ctx.rotate(-player.facing*.055*Math.min(1,player.block/.14))
     ctx.translate(0,-center)
   }
-  if(reaction!==null&&detailReady){
+  if(reaction!==null&&detailReady&&!aerial?.impact){
     const bend=(1-Math.min(1,frame/.31))**1.7
     const tilt=[.11,-.08,.045,.16][reaction]*player.facing*bend
     ctx.translate(0,center);ctx.rotate(tilt);ctx.translate(0,-center)
   }
   if(!directional)ctx.scale(jumpFacing(player),1)
   ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,sourceCell,sourceCell,-width/2,-height/2,width,height)
-  const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,'lore',directional?jumpFacing(player):1,!forwardFlip&&state!=='double-jump')
+  const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,'lore',directional?jumpFacing(player):1,!aerial?.roll&&state!=='double-jump')
   if(marks)ctx.drawImage(marks,-width/2,-height/2,width,height)
+  const trace=ctx.canvas?.dataset
+  if(trace&&aerial&&detailReady)trace.aerialFrames=((trace.aerialFrames??'')+' '+[
+    'lore',aerial.phase,detailState,pose%ATLAS_COLUMNS,jumpFacing(player)<0?'left':'right'].join(':')).trim()
   ctx.restore()
 }

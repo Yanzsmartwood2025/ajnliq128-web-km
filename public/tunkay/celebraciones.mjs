@@ -4,7 +4,7 @@ import {fighterEntry,ENTRY_SECONDS} from './fighter-entry.mjs?v=1'
 import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor} from './signature-routing.mjs?v=each-impact-1'
 import {createMatch,tick,POWER_COST,canStartPower,FLOOR} from './combat.mjs?v=fuego-impacts-victory-1'
 import {makeCamera} from './fight-camera.mjs'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=fuego-impacts-victory-1'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=fuego-saltos-1'
 import {samplePowerCue} from './power-cue.mjs?v=cue-1'
 import {VICTORY_FREEZE_AT} from './victory-motion.mjs?v=vercel-rehearsal'
 const by=id=>document.getElementById(id)
@@ -36,7 +36,7 @@ for(const b of document.querySelectorAll('[data-sample]'))b.addEventListener('cl
   const played=ready&&playModernSound(audio,/^(hurt-|voice-)/.test(b.dataset.sample)?mix.voice:mix.effects,b.dataset.sample,{strength:.87})
   by('sample-status').textContent=played?'Reproduciendo: '+b.textContent:'No se pudo reproducir la muestra.'
 })
-for(const id of [...checks,...Object.keys(powers)])by(id).addEventListener('click',async()=>{
+for(const id of [...checks,...Object.keys(powers),'air-hit-demo'])by(id).addEventListener('click',async()=>{
   if(await unlock())start(id)
   else by('impact-status').textContent='El navegador no activó el audio. Toca de nuevo.'
 })
@@ -47,13 +47,13 @@ by('celebration-facing').addEventListener('change',()=>start(preferredVictory))
 function start(button){
   if(active)clearSignatureVoices(active.match)
   cancelAnimationFrame(raf)
-  const jumpDemo=button==='jump-demo',entry=button==='entrada', celebration=button==='first'||button==='second'
+  const jumpDemo=button==='jump-demo',airDemo=button==='air-hit-demo',entry=button==='entrada', celebration=button==='first'||button==='second'
   const impactDemo=checks.includes(button), isStick=button.startsWith('baqueta'), isFall=button==='fall'
-  const power=powers[button], audible=impactDemo||Boolean(power)
+  const power=powers[button], audible=impactDemo||airDemo||Boolean(power)
   const left=by('celebration-facing').value==='left'
   const selected=by('fighter').value, receive=button.startsWith('receive-')
-  const fighter=power?.[0]??(receive?(selected==='joziel'?'nayla':'joziel'):celebration||entry||jumpDemo?selected:impactDemo?(isFall?(selected==='nayla'?'lore':'nayla'):isStick||button.endsWith('nayla')?'nayla':'lore'):'joziel')
-  const rival=receive?selected:isFall?(selected==='nayla'?'nayla':'lore'):fighter==='nayla'?'lore':'nayla'
+  const fighter=power?.[0]??(receive?(selected==='joziel'?'nayla':'joziel'):celebration||entry||jumpDemo||airDemo?selected:impactDemo?(isFall?(selected==='nayla'?'lore':'nayla'):isStick||button.endsWith('nayla')?'nayla':'lore'):'joziel')
+  const rival=airDemo?(fighter==='aria'?'joziel':'aria'):receive?selected:isFall?(selected==='nayla'?'nayla':'lore'):fighter==='nayla'?'lore':'nayla'
   const match=createMatch(45,'studio',false,1)
   canvas.dataset.receiverVoice=''
   canvas.dataset.lastImpact=''
@@ -63,7 +63,7 @@ function start(button){
   match.livePowers=true
   const [p,q]=match.players
   p.x=570;q.x=625
-  if(celebration||entry||jumpDemo){
+  if(celebration||entry||jumpDemo||airDemo){
     p.facing=left?-1:1;q.facing=-p.facing
   }
   if(celebration){
@@ -72,7 +72,14 @@ function start(button){
     match.result=0;p.wins=1;q.hp=0;q.downed=true;q.finalKO=true
     p.victoryVariant=Number(button==='second')
     q.state='ko'
-  }else if(entry||jumpDemo){p.x=left?678:522;q.x=left?519:681
+  }else if(jumpDemo){p.x=left?740:460;q.x=left?250:950
+  }else if(entry){p.x=left?678:522;q.x=left?519:681
+  }else if(airDemo){
+    const facing=left?-1:1
+    p.x=600-facing*28;q.x=600+facing*28
+    for(const [actor,direction] of [[p,facing],[q,-facing]]){
+      Object.assign(actor,{y:FLOOR-75,vy:-120,state:'jump',facing:direction,takeoffFacing:direction})
+    }
   }else if(impactDemo){
     if(isStick)q.x=p.x+195
     if(button.startsWith('power-'))p.energy=POWER_COST
@@ -83,16 +90,16 @@ function start(button){
     if(!canStartPower(match,0,variant))throw new Error('No se puede preparar el poder de muestra')
     tick(match,[{move:0,power:true,powerVariant:variant},quiet],dt)
   }
-  for(const id of [...buttons,...checks,...Object.keys(powers)])by(id).setAttribute('aria-pressed',String(id===button))
+  for(const id of [...buttons,...checks,...Object.keys(powers),'air-hit-demo'])by(id).setAttribute('aria-pressed',String(id===button))
   by('impact-status').textContent=audible?'Reproduciendo '+by(button).textContent.toLowerCase()+'…':'Toca un botón para activar el sonido de esta prueba.'
-  by('beat').textContent=jumpDemo?name(fighter)+' · Salto y aterrizaje':entry?name(fighter)+' · Gesto antes de pelear':impactDemo?name(fighter)+' vs. '+name(rival):celebration?name(fighter)+' · Victoria '+(button==='first'?1:2):name(fighter)+' · Poder '+(power?.[1]==='simple'?'simple':'fuerte')
+  by('beat').textContent=jumpDemo?name(fighter)+' · Salto y voltereta':airDemo?name(fighter)+' · Impacto en el aire':entry?name(fighter)+' · Gesto antes de pelear':impactDemo?name(fighter)+' vs. '+name(rival):celebration?name(fighter)+' · Victoria '+(button==='first'?1:2):name(fighter)+' · Poder '+(power?.[1]==='simple'?'simple':'fuerte')
   canvas.dataset.demo=button
   canvas.dataset.facing=p.facing<0?'left':'right'
   canvas.dataset.phase='preparando'
   canvas.dataset.contacts='0';canvas.dataset.floor='0';canvas.dataset.entryPhases=''
-  const command=jumpDemo?{move:0,jump:true}:!impactDemo?quiet:isStick?{move:0,fire:true}:button.startsWith('power-')?{move:0,power:true}:{move:0,attack:true,strike:isFall?'uppercut':button==='receive-heavy'?'heavy-punch':button==='receive-medium'?'light-kick':'jab'}
-  active={match,camera:makeCamera({stablePortrait:true}),celebration,impactDemo,command,pending:impactDemo||jumpDemo,
-    entry,jumpDemo,audible,superDemo:Boolean(power),guard:button==='baqueta-block'||button==='receive-block'?{move:1}:quiet,played:0,then:0,delay:.24,sawGather:false,sawRelease:false,heard:0,floorSounds:0}
+  const command=jumpDemo?{move:p.facing,jump:true}:!impactDemo?quiet:isStick?{move:0,fire:true}:button.startsWith('power-')?{move:0,power:true}:{move:0,attack:true,strike:isFall?'uppercut':button==='receive-heavy'?'heavy-punch':button==='receive-medium'?'light-kick':'jab'}
+  active={match,camera:makeCamera({stablePortrait:true}),celebration,impactDemo,command,pending:impactDemo||jumpDemo||airDemo,
+    entry,jumpDemo,airDemo,audible,superDemo:Boolean(power),guard:button==='baqueta-block'||button==='receive-block'?{move:1}:quiet,played:0,then:0,delay:.24,sawGather:false,sawRelease:false,heard:0,floorSounds:0}
   warmBattleArt(match.arena,match.fighters)
   raf=requestAnimationFrame(draw)
 }
@@ -117,7 +124,7 @@ function draw(now){
         const seen=new Set(canvas.dataset.entryPhases.split(' ').filter(Boolean));seen.add(a.match.players[0].state);canvas.dataset.entryPhases=[...seen].join(' ')
       }else{
         const before=a.match.players.map(p=>({...p}))
-        tick(a.match,[a.pending?a.command:quiet,a.guard],dt)
+        tick(a.match,a.airDemo?[quiet,a.pending?{move:0,attack:true,strike:'heavy-kick'}:quiet]:[a.pending?a.command:quiet,a.guard],dt)
         a.pending=false
         if(a.jumpDemo){
           const seen=new Set(canvas.dataset.entryPhases.split(' ').filter(Boolean));seen.add(a.match.players[0].state)
@@ -141,6 +148,6 @@ function draw(now){
     canvas.dataset.phase=a.celebration||a.entry?a.match.players[0].state:(a.sawRelease?'descarga':a.sawGather?'preparación':'inicio')
   }
   renderFrame(ctx,canvas.width,canvas.height,a.camera,a.match,a.played,sec,'on',0,canvas.clientWidth<520,reduced.matches)
-  if(a.played<(a.entry||a.jumpDemo?1.8:a.celebration?VICTORY_FREEZE_AT:a.superDemo?8:5))raf=requestAnimationFrame(draw)
+  if(a.played<(a.entry||a.jumpDemo||a.airDemo?2.2:a.celebration?VICTORY_FREEZE_AT:a.superDemo?8:5))raf=requestAnimationFrame(draw)
 }
 start(preferredVictory)

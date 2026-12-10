@@ -22,13 +22,13 @@ for(const fighter of ['joziel','black','aria','nayla','lore']){
           assert.equal(jumpFacing(a),facing)
           assert.ok(a.y<FLOOR)
           assert.ok(Math.abs(pose.rotation)<=Math.PI+1e-7)
-          seen.add(pose.frame);flippedFrames++
+          seen.add(pose.stem+':'+pose.frame);flippedFrames++
         }
         airborne+=a.y<FLOOR
       }
       if(kind==='forward'){
         assert.ok(airborne>30 && flippedFrames>30)
-        assert.equal(seen.size,fighter==='joziel'||fighter==='black'?8:fighter==='nayla'?3:4)
+        assert.equal(seen.size,fighter==='joziel'||fighter==='black'?8:fighter==='nayla'?4:fighter==='aria'?5:6)
       }else assert.equal(flippedFrames,0)
       assert.equal(a.y,FLOOR)
       assert.equal(firstJumpSomersault(a,fighter),null)
