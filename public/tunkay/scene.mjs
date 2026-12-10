@@ -20,7 +20,7 @@ import {koContactFrame} from './ko-motion.mjs'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=vercel-rehearsal'
 import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=vercel-rehearsal'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=vercel-rehearsal'
-import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
+import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs?v=portrait-steady-1'
 import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs'
@@ -256,6 +256,11 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ariaLashReaction(lashImpact.contact.zone,lashImpact.age,p.facing,reducedMotion):null
     const fighter=(match.fighters??['joziel','black'])[i]
     const celebration=p.state==='victory'?victoryMotion(fighter,p.frame,p.victoryVariant,reducedMotion):null
+    if(celebration&&!isFightFinished(match)){
+      // A round gesture cannot make the fighter disappear before returning to position.
+      celebration.opacity=1
+      celebration.cues.fade=0
+    }
     const feet=p.y+(match.flatArena?0:deckOffset(p.x)), body=fighterStandingHeight(fighter)
     const drawActor=()=>{
       if(celebration){

@@ -1,3 +1,4 @@
+import {VICTORY_BANNER_AT} from './victory-motion.mjs'
 import {NAYLA_THROW_RELEASE,NAYLA_THROW_DURATION,naylaThrowHand} from './nayla-throw.mjs?v=1'
 import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=3'
 import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
@@ -263,10 +264,21 @@ function roundRetreatPositions(players,result){
   return targets
 }
 
+function victoryFighter(fighter){
+  return fighter==='aria'||isJoziel(fighter)||fighter==='nayla'||fighter==='lore'
+}
+
 function advanceRoundIntermission(match,dt){
   match.intermission+=dt
   for(const p of match.players){
     if(p.downed&&match.intermission>=.43)advanceFall(p,dt,true)
+  }
+  const winner=match.players[match.result]
+  if(winner&&victoryFighter(match.fighters?.[match.result])&&!match.resetPositions){
+    if(winner.downed)return
+    if(winner.y<FLOOR){advanceBreakerGravity(winner,dt);return}
+    setPose(winner,'victory',dt)
+    if(winner.frame<VICTORY_BANNER_AT)return
   }
   if(match.intermission<.55||match.players.some(p=>p.downed))return
   if(!match.resetPositions){
@@ -631,7 +643,7 @@ export function tick(match, commands, dt) {
       const winner=matchChampion(match)
       match.players.forEach((p,i)=>{
         const fighter=match.fighters?.[i]
-        if (winner===i && (fighter==='aria' || isJoziel(fighter) || fighter==='nayla' || fighter==='lore')){
+        if (winner===i && victoryFighter(fighter)){
           if(p.state!=='victory'){
             // The overall champion can lose the last round; clear that round's
             // knockdown state so the score-selected winner can stand and celebrate.

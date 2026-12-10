@@ -67,7 +67,7 @@ test('real timeout rounds auto-ready with cumulative score, then finish with a c
     match.fighters=['aria','nayla']
     for(const [index,winner] of [0,secondWinner].entries()){
       if(winner!=='draw')match.players[1-winner].hp=74
-      for(let frame=0;frame<150&&!match.roundReady&&!isFightFinished(match);frame++)tick(match,[neutral,neutral],dt)
+      for(let frame=0;frame<300&&!match.roundReady&&!isFightFinished(match);frame++)tick(match,[neutral,neutral],dt)
       assert.equal(match.result,winner)
       assert.equal(isFightFinished(match),index===1)
       assert.equal(match.roundReady,index===0)
@@ -178,4 +178,28 @@ test('keyboard chords accept slightly staggered keys without firing constituent 
   chords.down('attack',250,push);chords.flush(296,push)
   chords.down('heavy-kick',300,push);chords.clear();chords.flush(800,push)
   assert.deepEqual(inputs,['evade','breaker','heavy-punch','attack'])
+})
+
+test('a non-final winner shows the full celebration without moving or changing the score',()=>{
+  for(const exhibition of [true,false])for(const result of [0,1,'draw']){
+    const match=createMatch(99,'studio',exhibition,3)
+    match.fighters=['lore','nayla']
+    award(match,result)
+    if(result===0||result===1)match.players[result].victoryVariant=1
+    const before=match.players.map(p=>p.x)
+    const frames=[]
+    for(let i=0;i<300&&!match.roundReady;i++){
+      tick(match,[rest,rest],dt)
+      const visible=match.players.findIndex(p=>p.state==='victory')
+      if(visible<0)continue
+      assert.equal(visible,result)
+      assert.deepEqual(match.players.map(p=>p.x),before,'celebration is planted')
+      assert.equal(match.players[visible].victoryVariant,1)
+      frames.push(match.players[visible].frame)
+    }
+    assert.ok(match.roundReady)
+    assert.equal(matchChampion(match),null)
+    assert.deepEqual(match.players.map(p=>p.wins),[Number(result===0),Number(result===1)])
+    assert.ok(result==='draw'?frames.length===0:Math.max(...frames)>=1.79)
+  }
 })

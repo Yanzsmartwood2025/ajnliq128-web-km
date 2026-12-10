@@ -1,3 +1,5 @@
+import {openingPresentation} from './gesture-art.mjs?v=vercel-rehearsal'
+
 // A brief individual warm-up during the existing announcement, never during input.
 export const ENTRY_SECONDS=1.25
 export function fighterEntry(fighter,elapsed,length=ENTRY_SECONDS){
@@ -11,4 +13,12 @@ export function fighterEntry(fighter,elapsed,length=ENTRY_SECONDS){
   case 'joziel': case 'black': return {state:'intro',frame:t*1.36}
   default: return {state:'ready',frame:t*.55}
   }
+}
+
+// A separate, visible beat before the announcer in every round (even round 1).
+export const ROUND_GREETING_SECONDS=1.12
+export function roundGreetingPose(fighter,round,slot,elapsed){
+  const presentationEntry=openingPresentation(elapsed,ROUND_GREETING_SECONDS,(round-1+slot)%2)
+  const {state,frame}=fighterEntry(fighter,elapsed,ROUND_GREETING_SECONDS)
+  return {state,frame,presentationEntry}
 }
