@@ -4,5 +4,5 @@ export default async function TunkayPage({ searchParams }: { searchParams: Promi
   const query = await searchParams
   const preset = query.demostracion === "joziel-aria" ? "&demostracion=joziel-aria" : ""
   const duel = query.combate === "lore-nayla" ? "&combate=lore-nayla" : ""
-  return <TunkayTournamentFrame src={`/tunkay/index.html?v=tunkay-saltos-1${preset}${duel}`} />
+  return <TunkayTournamentFrame src={`/tunkay/index.html?v=fuego-cara-a-cara-1${preset}${duel}`} />
 }

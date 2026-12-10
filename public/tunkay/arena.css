@@ -360,3 +360,69 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .beat-intro-link:focus-visible{outline:2px solid #ccf6ff}
 .audio-status{color:#dcecff;font-size:12px;line-height:1.3}
 #combat-audio-retry{position:absolute;top:29%;left:50%;transform:translateX(-50%);z-index:4;font-size:clamp(11px,3vmin,16px)}
+
+/* Menu poses hold the stage line; only Joziel switches from the original
+   bust to her canonical directional full-body art while preparing. */
+.versus-portrait > img[data-preparing]{mask-image:none !important}
+.versus-portrait.adversary > img[data-preparing]:is([data-fighter="joziel"],[data-fighter="black"]){transform:none}
+.versus-menu[inert]{visibility:hidden}
+.face-off[hidden]{display:none}
+.face-off{
+  isolation:isolate;position:absolute;inset:0;z-index:25;overflow:hidden;outline:none;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  gap:clamp(1px,1vmin,14px);align-items:center;text-align:center;
+  padding:max(12px,env(safe-area-inset-top)) 2% max(16px,env(safe-area-inset-bottom));
+  background:linear-gradient(110deg,#070c1bf5 5%,#131d35d4 44%,#171425d9 55%,#140a17f5 96%),var(--face-off-stage) center/cover;
+  background-color:#0a0f1d
+}
+.face-off::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 34% 55%,#56aaff22,transparent 50%),radial-gradient(ellipse at 69% 58%,#e58d9326,transparent 49%);
+}
+.face-off-slash{
+  position:absolute;z-index:-1;left:50%;top:50%;width:2px;height:145%;transform:translate(-50%,-50%) rotate(15deg);
+  background:linear-gradient(transparent,#6499ed,#f8eddc,#cb789a,transparent);
+  box-shadow:0 0 17px #cbe6ff9c;animation:face-off-line .38s .33s both
+}
+.face-off-fighter{
+  position:relative;display:grid;justify-items:center;grid-template-rows:auto clamp(25px,8vmin,64px);
+  min-width:0;gap:clamp(3px,1.6vmin,17px)
+}
+.face-off-image{width:min(100%,clamp(150px,62vmin,470px));aspect-ratio:1;position:relative}
+.face-off-image img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  mask-image:linear-gradient(#000 82%,transparent);filter:drop-shadow(0 0 16px #8dbafa36);
+}
+.face-off-right img[data-fighter="lore"]{transform:scaleX(-1)}
+.face-off-logo{width:min(80%,220px);height:100%;object-fit:contain}
+.face-off-fighter strong{font:700 clamp(16px,6vmin,36px)/1 Georgia;color:#f4f4ff;text-shadow:0 0 10px #6884be}
+.face-off-title{
+  z-index:1;display:grid;justify-items:center;gap:clamp(5px,1.4vmin,11px);
+  pointer-events:none;white-space:nowrap;animation:face-off-text .45s .32s both
+}
+.face-off-title small{font:700 clamp(8px,2.5vmin,15px)/1.1 system-ui;letter-spacing:.18em;color:#a6c6ea}
+.face-off-title b{
+  font:900 italic clamp(20px,9vmin,85px)/.93 system-ui;letter-spacing:.06em;
+  color:#f6eef0;text-shadow:0 2px 0 #4f84bf,0 0 16px #76bfff,0 0 37px #26538b
+}
+.face-off-left{animation:face-off-in-left .71s cubic-bezier(.13,.68,.24,1) both}
+.face-off-right{animation:face-off-in-right .71s cubic-bezier(.13,.68,.24,1) both}
+@keyframes face-off-in-left{from{opacity:0;transform:translateX(-42%) scale(.88)}25%{opacity:1}to{opacity:1;transform:translateX(18%) scale(1.07)}}
+@keyframes face-off-in-right{from{opacity:0;transform:translateX(42%) scale(.88)}25%{opacity:1}to{opacity:1;transform:translateX(-18%) scale(1.07)}}
+@keyframes face-off-text{from{opacity:0;transform:scale(1.32) skewX(-9deg)}to{opacity:1;transform:none}}
+@keyframes face-off-line{from{opacity:0}to{opacity:.8}}
+@media(orientation:portrait){
+  .face-off{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;padding-inline:0}
+  .face-off-fighter{grid-row:1}
+  .face-off-left{grid-column:1}
+  .face-off-right{grid-column:2}
+  .face-off-title{position:absolute;z-index:2;left:50%;top:22%;translate:-50% -50%}
+  .face-off-title b{font-size:clamp(26px,11vw,68px)}
+  .face-off-image{width:100%}
+  .face-off-logo{width:72%}
+}
+@media(prefers-reduced-motion:reduce){
+  .face-off,.face-off-fighter,.face-off-title,.face-off-slash{animation:none}
+  .face-off-left{transform:translateX(6%)}
+  .face-off-right{transform:translateX(-6%)}
+}

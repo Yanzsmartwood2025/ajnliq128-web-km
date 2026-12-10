@@ -145,3 +145,23 @@ test('drops originate at the same calibrated contact as the spark',()=>{
   assert.ok(wear.drops.length>0)
   assert.ok(wear.drops.every(drop=>drop.x>=296&&drop.x<=301&&Math.abs(drop.y-251)<=4))
 })
+
+
+test('the body wetness animation follows confirmed injury and dries without modifying combat or floor stamps',()=>{
+  const wear=createFightWear(), p=fighter()
+  step(wear,p,p,[{target:0,age:0,zone:'body',strength:.75,blocked:true}])
+  assert.equal(wear.fighters[0].surfaceFlow,undefined)
+  const next=fighter({hp:94})
+  step(wear,p,next,[{target:0,age:0,zone:'body',strength:.45}])
+  assert.equal(wear.fighters[0].surfaceFlow,0)
+  assert.equal(wear.fighters[1].surfaceFlow,undefined)
+  const pigment=wear.fighters[0].body
+  step(wear,next,next,[],.24)
+  assert.equal(wear.fighters[0].surfaceFlow,.5)
+  step(wear,next,next,[],.24)
+  assert.equal(wear.fighters[0].surfaceFlow,1)
+  assert.equal(wear.fighters[0].body,pigment)
+  assert.equal(next.hp,94)
+  assert.equal(wear.marks.length,0)
+  assert.equal(wear.drops.length,0)
+})

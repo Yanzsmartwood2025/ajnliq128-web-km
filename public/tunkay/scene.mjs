@@ -15,7 +15,7 @@ import {ariaCastCell} from './limb-light.mjs?v=aria-code-rifts-1'
 import {strikeSparkPoint} from './contact-visual.mjs'
 import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
-import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
+import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=body-liquid-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=fuego-victory-2'
@@ -582,6 +582,7 @@ export function powerTumbleRotation(p,reducedMotion=false){
 }
 
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null,receiver=null,flameScale=1,celebration=null) {
+  if(reducedMotion&&wear?.surfaceFlow<1)wear={...wear,surfaceFlow:1}
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){

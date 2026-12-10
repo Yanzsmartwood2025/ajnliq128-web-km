@@ -88,3 +88,8 @@ Nuevos controles de Aria: abajo + puño fuerte ejecuta el ascendente. Carga + pa
 
 - La extensión de combate sigue puntos de referencia de la sien derecha en las celdas direccionales `spin` y `airhit`; en la vista izquierda la cabeza y el hombro ocultan el arranque. La trenza dibujada no reemplaza ni espeja los sprites originales. Sus 12 tramos visuales responden en cadena al impulso y a la recogida. El perfil en reposo, la sien, el anclaje del portal y el alcance de combate se mantienen.
 - Alturas de referencia: Aria 175 cm, Nayla 178 cm, Joziel y Black 150 cm, Lore 170 cm. Beat tiene 190 cm como referencia de diseño; sigue en vista previa, sin hojas de combate. El escalado conserva el ancho propio de cada luchador y la flexión de las poses.
+
+## Preparación en la selección (solo menú)
+
+- [x] Aria: misma imagen oficial y dirección por lado; el movimiento del cabello, cuello y brazos se deriva de esos píxeles sin espejar la trenza. No se sustituye ninguna hoja del combate.
+- [x] Contacto fijo de las botas, movimiento limitado a cabeza, torso y brazos. Retrato de enfrentamiento derivado de la misma imagen.

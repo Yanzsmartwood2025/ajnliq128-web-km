@@ -1,0 +1,64 @@
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {createFaceOff,preparationArt,confrontationArt,FACE_OFF_MS,FACE_OFF_REDUCED_MS} from '../public/tunkay/select-motion.mjs'
+
+const root=new URL('../public/tunkay/',import.meta.url)
+const load=path=>readFileSync(new URL(path,root))
+test('four fighters have original-source preparation and close-ups facing both sides',()=>{
+  for(const id of ['aria','joziel','lore','nayla']){
+    const p1=preparationArt(id,'left'),p2=preparationArt(id,'right')
+    const c1=confrontationArt(id,'left'),c2=confrontationArt(id,'right')
+    assert.equal(p1===p2,id==='lore');assert.equal(c1===c2,id==='lore')
+    assert.equal(preparationArt(id,'left',true),null)
+    for(const p of [p1,p2]){
+      const bytes=load(p)
+      assert.equal(bytes.subarray(0,4).toString(),'RIFF')
+      assert.ok(bytes.includes(Buffer.from('ANIM')))
+      assert.ok(bytes.toString('latin1').match(/ANMF/g).length>=20)
+      assert.ok(bytes.length<640*1024,'single visible animation must stay light')
+    }
+    for(const p of [c1,c2]){
+      assert.ok(load(p).length<45*1024)
+      assert.equal(load(p).includes(Buffer.from('ANIM')),false)
+    }
+  }
+  assert.equal(preparationArt('beat','left'),null)
+  assert.equal(preparationArt('black','right'),preparationArt('joziel','right'))
+})
+for(const reduced of [false,true])test('face-off shows, blocks duplicate clicks and launches exactly once '+(reduced?'with static reduced motion':'with full motion'),()=>{
+  const calls=[]
+  let callback
+  const transition=createFaceOff({
+    show:pair=>calls.push(pair),
+    hide:()=>calls.push('hide'),
+    schedule:(fn,ms)=>{callback=fn;calls.push(ms);return 17},
+    forget:n=>calls.push('clear '+n)
+  })
+  const p={left:'lore',right:'nayla'}
+  assert.equal(transition.begin(p,reduced,()=>calls.push('fight')),true)
+  assert.equal(transition.active(),true)
+  assert.equal(transition.begin(p,false,()=>calls.push('double')),false)
+  if(reduced){assert.equal(transition.skip(),true);callback()}
+  else{callback();assert.equal(transition.skip(),false)}
+  assert.equal(transition.active(),false)
+  assert.deepEqual(calls,[p,reduced?FACE_OFF_REDUCED_MS:FACE_OFF_MS,'clear 17','hide','fight'])
+})
+test('both ordinary play modes activate the interstitial; live controller starts directly',()=>{
+  const main=load('./main.mjs').toString()
+  const html=load('./index.html').toString()
+  assert.match(main, /confirm-versus'\)\.onclick=\(\)=>startRosterFaceOff\(false\)/)
+  assert.match(main, /confirm-exhibition'\)\.onclick=\(\)=>startRosterFaceOff\(true\)/)
+  assert.match(main, /beginFight\(event\)\{confirmFight\(true,event\)\}/)
+  assert.match(main, /primeArenaAudio\(\)[\s\S]{0,170}faceOff\.begin\(pair/)
+  assert.match(main, /versusMenu\.inert=true[\s\S]{0,200}faceOffPanel\.hidden=false/)
+  assert.match(html, /id="face-off"[^>]* hidden/)
+  assert.match(html, /<small>TORNEO FUEGO<\/small><b>VERSUS<\/b>/)
+})
+test('Black is not an available fighter, including the initial matchup and HUD',()=>{
+  const html=load('./index.html').toString(), main=load('./main.mjs').toString()
+  assert.deepEqual([...html.matchAll(/<button type="button" data-fighter="([^"]+)"/g)].map(e=>e[1]),['joziel','aria','nayla','lore'])
+  assert.doesNotMatch(html, /\bBlack\b/)
+  assert.match(main,/const DEFAULT_FIGHTERS=Object\.freeze\(\['joziel','aria'\]\)/)
+  assert.match(main,/match\.fighters=\[\.\.\.DEFAULT_FIGHTERS\]/)
+})
