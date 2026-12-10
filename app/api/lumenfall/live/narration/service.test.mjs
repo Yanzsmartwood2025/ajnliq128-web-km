@@ -119,3 +119,18 @@ test('play intro names all four entities and every action requires an approved r
   }
  }
 })
+
+test('defeat reports an enemy beaten by Joziel, never a player KO',()=>{
+ for(const [locale,voice,subject] of [
+   ['es','aura-2-antonia-es',/Joziel (?:derrotó a un enemigo|venció a su oponente)/],
+   ['en','aura-2-helena-en',/Joziel (?:defeated an enemy|overcame her opponent)/],
+ ]){
+  for(const speaker of ['story','build']){
+   const {variants}=resolveLumenNarration({speaker,locale,voice,cue:'defeat',moduleId:'01'})
+   for(const line of variants){
+    assert.match(line,subject)
+    assert.doesNotMatch(line,/Joziel (?:cayó|quedó derrotada|fell|was defeated)/i)
+   }
+  }
+ }
+})
