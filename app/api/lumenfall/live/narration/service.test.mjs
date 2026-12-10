@@ -100,3 +100,22 @@ test('existing Tunkay’s default direct provider still refuses unsupported Engl
  requestDirectDeepgram('fake',{voice:'aura-2-antonia-es',text:'hola'},(url)=>{used=url;return Promise.resolve(audio())})
  assert.match(used,/\/v1\/speak\?model=aura-2-antonia-es/)
 })
+
+test('play intro names all four entities and every action requires an approved real room',()=>{
+ for(const [locale,voice] of [['es','aura-2-antonia-es'],['en','aura-2-helena-en']]){
+  for(const speaker of ['story','build']){
+   const data={voice,locale,speaker}
+   for(const cue of ['intro','hello']){
+    const line=resolveLumenNarration({...data,cue}).variants[0]
+    for(const name of ['Joziel','Lumenfall','La Flama Blanca','AJNLIQ128'])assert.ok(line.includes(name))
+    assert.equal(resolveLumenNarration({...data,cue,moduleId:'15'}),null)
+   }
+   for(const cue of ['jump','door','hit','defeat']){
+    assert.ok(resolveLumenNarration({...data,cue,moduleId:'15'}).variants[0])
+    assert.equal(resolveLumenNarration({...data,cue}),null)
+    assert.equal(resolveLumenNarration({...data,cue,moduleId:'21'}),null)
+    assert.equal(resolveLumenNarration({...data,cue,moduleId:'15',custom:'raw chat'}),null)
+   }
+  }
+ }
+})
