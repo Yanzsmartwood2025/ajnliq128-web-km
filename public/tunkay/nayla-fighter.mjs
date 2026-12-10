@@ -7,7 +7,7 @@ import {victoryPoseIndex} from './victory-motion.mjs?v=vercel-rehearsal'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, airJumpKey, firstJumpSomersault, jumpFacing, landingKey} from './jump-motion.mjs'
+import {JUMP_PREP_TIME, jumpFacing, landingKey} from './jump-motion.mjs?v=fuego-air-1'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
 
 const tracks={
@@ -55,11 +55,9 @@ export function naylaCanonicalOpening(player){
   return {...beat,stem:gesture,frame:beat.col}
 }
 
-export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,celebration=null){
+export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,celebration=null,aerial=null){
   const presentation=naylaCanonicalOpening(p)
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
-  const forwardFlip=firstJumpSomersault(p,'nayla')
-  const aerial=forwardFlip??airJumpKey(p,'nayla')
   let move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
@@ -84,7 +82,6 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   if(p.state==='landing')frame=landingKey(p.frame,'nayla')
   if(p.state==='charge-release')frame=Math.round((p.chargePose??0)/2)
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
-  if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
   if(p.state==='shoot')frame=naylaThrowFrame(p.frame)
   if(aerial)frame=aerial.frame
   if(presentation){
@@ -111,7 +108,8 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   ctx.translate(p.x,feetY-(spriteScale.soleRow-center)*spriteScale.y)
   if(rotation){
     const planted=p.state==='jump-prep'||p.state==='landing'
-    const pivot=planted?(spriteScale.soleRow-center)*spriteScale.y:0
+    const base=(spriteScale.soleRow-center)*spriteScale.y
+    const pivot=planted?base:aerial?.impact?base-166*spriteScale.y*aerial.pivot:0
     ctx.translate(0,pivot)
     ctx.rotate(rotation)
     ctx.translate(0,-pivot)
@@ -120,7 +118,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   ctx.translate(-center,-center)
   const sx=tile?0:frame*SPRITE_CELL,sy=tile?0:flipRow
   ctx.drawImage(tile??image,sx,sy,SPRITE_CELL,SPRITE_CELL,0,0,SPRITE_CELL,SPRITE_CELL)
-  const marks=fighterWearOverlay(image,frame*SPRITE_CELL,flipRow,SPRITE_CELL,wear,'nayla',left?-1:1,!forwardFlip&&p.state!=='double-jump')
+  const marks=fighterWearOverlay(image,frame*SPRITE_CELL,flipRow,SPRITE_CELL,wear,'nayla',left?-1:1,!aerial?.roll&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,0,0,SPRITE_CELL,SPRITE_CELL)
   if(move==='drumroll'&&image===naylaSheet(move)){
     for(const stick of naylaDrumSticks(celebration?(frame+.01)/24:p.frame,left))drawFlyingStick(ctx,stick.x,stick.y,stick.angle,stick.length)
@@ -135,6 +133,8 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   ctx.restore()
   if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,true)
   const trace=ctx.canvas?.dataset
+  if(trace&&aerial&&image===naylaSheet(move))trace.aerialFrames=((trace.aerialFrames??'')+' '+[
+    'nayla',aerial.phase,move,frame,left?'left':'right'].join(':')).trim()
   if(renderedPresentation&&trace){
     trace.presentationFrames=((trace.presentationFrames??'')+' '+['nayla','entrada',presentation.side,presentation.variant,presentation.col].join(':')).trim()
     trace.naylaEntrySource=presentation.stem+':'+presentation.frame+':'+presentation.side

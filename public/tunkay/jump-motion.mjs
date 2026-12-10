@@ -14,7 +14,7 @@ export function jumpPhase(velocity, shortHop = false) {
 
 export function jumpFacing(fighter) {
   const {state, facing, takeoffFacing} = fighter
-  return state === 'jump-prep' || state === 'jump' || state === 'short-hop'
+  return state === 'jump-prep' || state === 'jump' || state === 'short-hop' || state === 'double-jump'
     ? takeoffFacing ?? facing
     : facing
 }
@@ -64,7 +64,8 @@ export function landingKey(time,fighter){
 // Landing leans pivot at the feet so the soles stay anchored to the arena.
 const smooth=t=>{const k=Math.max(0,Math.min(1,t));return k*k*(3-2*k)}
 const landPulse=t=>Math.sin(Math.PI*smooth(t))
-export const isFluidAerial=state=>['jump-prep','jump','short-hop','double-jump','landing'].includes(state)
+const airborneReaction=new Set(['air-hit','back-air','front-air','hurt','hurt-face','hurt-body'])
+export const isFluidAerial=state=>['jump-prep','jump','short-hop','double-jump','landing','air-hit','back-air','front-air'].includes(state)
 export function jumpFollowThrough(player,flip=false,reducedMotion=false){
   if(flip||reducedMotion)return 0
   const direction=jumpFacing(player)??1
@@ -88,27 +89,94 @@ export function jumpCanvasRate({compact,stage3d,waiting,reduce,averageCost=0,pla
   return 30
 }
 
-// Use the character's directional air artwork; only roll forward on a full first jump.
-export function firstJumpSomersault(player, fighter) {
-  if (player.state !== 'jump' || !player.groundFlipDirection || player.frame>.53) return null
-  const direction = player.groundFlipDirection
-  const progress = Math.max(0, Math.min(1, (player.frame - .035) / .43))
-  if (fighter === 'joziel' || fighter === 'black') {
-    return { stem:'double-jump', frame:Math.min(7, Math.floor(progress * 8)), rotation:0 }
+// The 8 Joziel poses already paint the rotation; Aria and Lore each have
+// one inverted cell, whereas Nayla's tucked cell is upright. Subtract only
+// what is painted in the current cell, not a second whole turn.
+const TAU=Math.PI*2
+const jozielRotationMarks=[0,.077,.147,.219,.275,.335,.400,.468]
+const safeTime=t=>Number.isFinite(t)?Math.max(0,t):0
+const sign=d=>d<0?-1:1
+const pose=(stem,frame,phase,rotation=0,artAngle=0)=>({stem,frame,phase,rotation,artAngle})
+function rotationBetween(t,lo,hi){return smooth((t-lo)/(hi-lo))}
+const normalizedAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
+function somersaultPose(player,fighter,double){
+  if(!airKeys[fighter])return null
+  const t=safeTime(player.frame)
+  const dir=sign(double?player.jumpSpinDirection??jumpFacing(player):player.groundFlipDirection)
+  if(fighter==='joziel'||fighter==='black'){
+    let i=0
+    while(i<7&&t>=jozielRotationMarks[i+1])i++
+    // Hold the last cell of the same canonical directional sheet until landing.
+    return pose('double-jump',i,t<.08?'launch':i<=2?'tuck':i<=5?'turn':i<7?'open':'extend')
   }
-  if (!['aria','nayla','lore'].includes(fighter)) return null
+  const turn=rotationBetween(t,.085,.460)
+  const bodyAngle=dir*TAU*turn
+  const roll=rotation=>normalizedAngle(bodyAngle-rotation)
+  const phase=t<.075?'launch':t<.175?'tuck':t<.39?'turn':t<.476?'open':'extend'
+  const closeToFloor=player.vy>280
+  switch(fighter){
+    case 'aria': {
+      if(t<.075)return pose('flip',0,phase)
+      if(t>=.476)return pose('jump-extended',3,phase)
+      if(t>=.395)return pose('flip',3,phase,roll(0))
+      const inverse=turn>=.36&&turn<.64
+      const artAngle=inverse?dir*Math.PI:0
+      return pose('flip',inverse?2:1,phase,roll(artAngle),artAngle)
+    }
+    case 'nayla':
+      if(t<.07)return pose('double-jump',0,phase)
+      if(t<.118)return pose('double-jump',1,phase,roll(0))
+      if(t<.400)return pose('double-jump',2,phase,roll(0))
+      return double&&t>.59&&closeToFloor?pose('landing',0,'extend'):pose('double-jump',3,phase,roll(0))
+    case 'lore': {
+      if(t<.052)return pose('jump',1,phase)
+      if(t<.094)return pose('double-jump',0,phase,roll(0))
+      if(t>=.48)return pose(closeToFloor?'landing':'jump',closeToFloor?0:3,phase)
+      if(t>=.40)return pose('double-jump',3,phase,roll(0))
+      const inverse=turn>=.36&&turn<.64
+      const artAngle=inverse?dir*Math.PI:0
+      return pose('double-jump',inverse?2:1,phase,roll(artAngle),artAngle)
+    }
+    default: return null
+  }
+}
 
-  const turn = progress * progress * (3 - 2 * progress)
-  const angle = direction * 2 * Math.PI * turn
-  const wrapped = direction * 2 * Math.PI * (turn > .5 ? turn - 1 : turn)
-  if (fighter === 'nayla') {
-    // Her existing tucked pose has the correct hair, clothing and baquetas in each direction.
-    return { stem:'double-jump', frame:progress < .10 ? 0 : progress > .88 ? 3 : 2, rotation:wrapped }
+// Only the horizontal, first full jump uses a forward turn. The second
+// press keeps the game's native double-jump move, with the same art stages.
+export function firstJumpSomersault(player,fighter){
+  if(player.state!=='jump'||!player.groundFlipDirection||safeTime(player.frame)>.53)return null
+  return somersaultPose(player,fighter,false)
+}
+
+export function airImpactKey(player,fighter,offFloor,reducedMotion=false){
+  const state=player.state
+  if(!airKeys[fighter]||!offFloor||!airborneReaction.has(state))return null
+  const t=safeTime(player.frame),fall=state==='back-air'||state==='front-air'
+  const phase=fall?(player.vy>=130||t>.22?'recover':t<.075&&player.vy<0?'recoil':'follow')
+    :t<.075?'recoil':t<.145?'follow':'recover'
+  const index=phase==='recoil'?1:phase==='follow'?2:3
+  // Lore's actual directional hurt sheet has only one airborne drawing.
+  // Keep that silhouette and ease it backward, instead of borrowing a
+  // grounded pose, reversing her hair or faking a second raster frame.
+  const tLean=fall?smooth(t/.075)*(1-smooth((t-.12)/.22)):smooth(t/.045)*(1-smooth((t-.064)/.15))
+  const tilt=reducedMotion?0:-sign(player.facing)*tLean*(fighter==='lore'?.21:.113)
+  const stem=fighter==='lore'?'air-hit':fighter==='nayla'?'air-hit':'airhit'
+  return {...pose(stem,fighter==='lore'?3:index,phase,tilt),impact:true,pivot:.54}
+}
+
+export function aerialPresentation(player,fighter,offFloor,reducedMotion=false){
+  const impact=airImpactKey(player,fighter,offFloor,reducedMotion)
+  if(impact)return impact
+  let rolled=firstJumpSomersault(player,fighter)
+  if(!rolled&&player.state==='double-jump')rolled=somersaultPose(player,fighter,true)
+  if(rolled)return {...rolled,roll:true}
+  // A roll ending at .53 s must not fall back to the generic bent apex on
+  // the last portion of the same jump. Keep the intentional open silhouette.
+  if(player.state==='jump'&&player.groundFlipDirection&&safeTime(player.frame)>.53){
+    if(fighter==='aria')return pose('jump-extended',3,'extend')
+    if(fighter==='nayla')return pose('double-jump',3,'extend')
+    if(fighter==='lore')return pose(player.vy>280?'landing':'jump',player.vy>280?0:3,'extend')
   }
-  const inverted = turn >= .30 && turn <= .70
-  return {
-    stem:fighter === 'aria' ? 'flip' : 'double-jump',
-    frame:progress < .12 ? 0 : progress > .86 ? 3 : inverted ? 2 : 1,
-    rotation:inverted ? angle - direction * Math.PI : wrapped
-  }
+  const key=airJumpKey(player,fighter)
+  return key?{...key,rotation:jumpFollowThrough(player,false,reducedMotion)}:null
 }
