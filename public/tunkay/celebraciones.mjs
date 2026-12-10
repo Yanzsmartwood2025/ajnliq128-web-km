@@ -4,7 +4,7 @@ import {fighterEntry,ENTRY_SECONDS} from './fighter-entry.mjs?v=1'
 import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor} from './signature-routing.mjs?v=each-impact-1'
 import {createMatch,tick,POWER_COST,canStartPower,FLOOR} from './combat.mjs?v=fuego-impacts-victory-1'
 import {makeCamera} from './fight-camera.mjs'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=fuego-saltos-1'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=fuego-liquid-1'
 import {samplePowerCue} from './power-cue.mjs?v=cue-1'
 import {VICTORY_FREEZE_AT} from './victory-motion.mjs?v=vercel-rehearsal'
 const by=id=>document.getElementById(id)

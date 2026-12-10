@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-nayla-select-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=polish-rounds-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-saltos-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-cara-a-cara-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-liquid-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
     <div class="menu-art" aria-hidden="true">
       <img src="./brand/joziel-portrait.webp" alt="">
-      <img class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
+      <img src="./brand/aria-select-j2.webp" alt="">
     </div>
     <div class="menu-actions">
       <div id="duel-ready" hidden><strong>Lore vs. Nayla</strong><p>Hasta tres rondas en el estudio: gestos antes de cada ronda, combate IA contra IA y celebración para la ganadora. No necesitas controles.</p></div>
@@ -39,7 +39,6 @@
     <h1 id="select-heading" tabindex="-1">Elige tu luchador</h1>
     <div id="fighter-grid" class="fighter-grid" aria-label="Luchadores">
       <button type="button" data-fighter="joziel" aria-label="Joziel"><img class="roster-face" src="./brand/joziel-portrait.webp" alt=""><img class="roster-logo" src="./brand/joziel.webp" alt=""></button>
-      <button type="button" data-fighter="black" aria-label="Black"><img class="roster-face black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="roster-logo">Black</span></button>
       <button type="button" data-fighter="aria" aria-label="Aria"><img class="roster-face" src="./brand/aria-hud-j1.webp" alt=""><img class="roster-logo" src="./brand/aria-wordmark-tight.webp" alt=""></button>
       <button type="button" data-fighter="nayla" aria-label="Nayla"><img class="roster-face" src="./brand/nayla-portrait.webp" alt=""><img class="roster-logo" src="./brand/nayla.webp" alt=""></button>
       <button type="button" data-fighter="lore" aria-label="Lore"><img class="roster-face" src="./brand/lore-portrait.webp" alt=""><img class="roster-logo" src="./brand/lore.webp" alt=""></button>
@@ -68,11 +67,25 @@
     <img id="select-right-logo" class="select-fighter-logo" alt="" hidden>
   </div>
 </section>
+<section id="face-off" class="face-off" tabindex="-1" aria-label="Cara a cara" hidden>
+  <div class="face-off-slash" aria-hidden="true"></div>
+  <div class="face-off-fighter face-off-left">
+    <div class="face-off-image"><img id="face-off-left-image" alt=""></div>
+    <img id="face-off-left-logo" class="face-off-logo" alt="" hidden>
+    <strong id="face-off-left-name" hidden></strong>
+  </div>
+  <div class="face-off-title" aria-hidden="true"><small>TORNEO FUEGO</small><b>VERSUS</b></div>
+  <div class="face-off-fighter face-off-right">
+    <div class="face-off-image"><img id="face-off-right-image" alt=""></div>
+    <img id="face-off-right-logo" class="face-off-logo" alt="" hidden>
+    <strong id="face-off-right-name" hidden></strong>
+  </div>
+</section>
 <canvas id="arena" aria-label="Arena del puente nocturno" tabindex="-1"></canvas>
 <header class="hud">
-<section><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-left-portrait" class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img id="hud-left-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><strong id="hud-left-black" class="black-wordmark" hidden>Black</strong><small id="wins0" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-0" class="round-pips" role="img"></span></div></div></section>
+<section><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-left-portrait" class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img id="hud-left-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><small id="wins0" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-0" class="round-pips" role="img"></span></div></div></section>
 <div class="clock"><video class="timer-flame" src="./flame-mark.mp4" preload="none" muted loop playsinline disablepictureinpicture aria-hidden="true"></video><img class="timer-flame-still" src="./brand/flame.webp" alt=""><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">60</strong></button><small id="round">Ronda 1 / 3</small></div>
-<section class="rival"><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-right-portrait" class="fighter-portrait black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp1" max="100" aria-label="Vida de Black"></progress><strong id="hud-right-black" class="black-wordmark">Black</strong><img id="hud-right-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel" hidden><small id="wins1" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-1" class="round-pips" role="img"></span></div></div></section>
+<section class="rival"><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-right-portrait" class="fighter-portrait aria-hud-portrait" src="./brand/aria-hud-j2.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp1" max="100" aria-label="Vida de Aria"></progress><img id="hud-right-logo" class="joziel-wordmark" src="./brand/aria-wordmark-tight.webp" alt="Aria"><small id="wins1" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-1" class="round-pips" role="img"></span></div></div></section>
 </header>
 <div class="fight-notices" id="fight-notices0" data-side="left" hidden>
   <output class="fight-notice defense-notice" id="defense-notice0" role="status" hidden></output>
@@ -86,7 +99,7 @@
 </div>
 <div class="meters">
   <div class="energy-shell"><span class="energy-emblem" aria-hidden="true"></span><div class="energy-capsules" id="energy0" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" aria-label="Energía de Joziel"></div><b class="energy-max" hidden aria-hidden="true">MAX</b></div>
-  <div class="energy-shell energy-rival"><span class="energy-emblem" aria-hidden="true"></span><div class="energy-capsules" id="energy1" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" aria-label="Energía de Black"></div><b class="energy-max" hidden aria-hidden="true">MAX</b></div>
+  <div class="energy-shell energy-rival"><span class="energy-emblem" aria-hidden="true"></span><div class="energy-capsules" id="energy1" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" aria-label="Energía de Aria"></div><b class="energy-max" hidden aria-hidden="true">MAX</b></div>
 </div>
 <nav class="fight-controls" aria-label="Controles">
 <button type="button" id="joystick" aria-label="Joystick: izquierda y derecha para moverte, arriba para saltar"><span></span></button>
@@ -177,4 +190,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=fuego-nayla-select-1"></script></body></html>
+</main><script type="module" src="./main.mjs?v=fuego-cara-a-cara-1"></script></body></html>

@@ -8,6 +8,7 @@ const BLEED_GAP = .40
 const MAX_DROPS = 20
 const DROP_GRAVITY = 1450
 const WET_TIME = 2.4
+const BODY_FLOW_TIME = .48
 const FLOOR_TOUCH = .5
 const SETTLE_TIME = .16
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n))
@@ -102,6 +103,7 @@ export function updateFightWear(wear, match, before, dt) {
     const fighter = wear.fighters[index]
     const timer = wear.timers[index]
     if (!prior || !fighter || !timer) continue
+    if (fighter.surfaceFlow < 1) fighter.surfaceFlow = Math.min(1, fighter.surfaceFlow + dt / BODY_FLOW_TIME)
     timer.stain = Math.max(0, timer.stain - dt)
     timer.slide = Math.max(0, timer.slide - dt)
     if (!player.downed && !fallenPose(player.state)) timer.fallContact = false
@@ -120,6 +122,7 @@ export function updateFightWear(wear, match, before, dt) {
         ? Math.max(damage, contact ? (contact.knockout ? 24 : Math.round((contact.strength - .30) * 40)) : damage * 4)
         : damage
       fighter.body = strength(fighter.body, visibleDamage * (face ? .006 : .013), .62)
+      if (!face || visibleDamage >= 13) fighter.surfaceFlow = 0
       if (face) fighter.face = strength(fighter.face, visibleDamage * .018, .62)
 
       // Ordinary taps and blocks do not emit liquid.

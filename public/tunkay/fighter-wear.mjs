@@ -88,28 +88,63 @@ function drag(c,x,y,angle,opacity) {
   c.lineTo(1.7,.44);c.lineTo(.15,.56);c.closePath();c.fill();c.restore()
 }
 
+// A decal stays on the pose; the droplets launched into world space are rendered separately.
 export function clothingLiquidTrails(level) {
-  if (!(level>0)) return []
+  if(!(level>0))return []
   const gain=Math.min(4,level)
-  const trails=[{x:-1.45,y:-1.5,dx:1.35,length:2.1+gain*.55,width:.67+gain*.14}]
-  if(gain>=2)trails.push({x:2.45,y:1,dx:.65,length:1.35+gain*.27,width:.48+gain*.09})
-  if(gain>=4)trails.push({x:-3.12,y:2.6,dx:.47,length:1.55,width:.61})
+  const trails=[{x:-1.52,y:-1.35,dx:.74,length:2.28+gain*.63,width:.56+gain*.072,curve:.31}]
+  if(gain>=2)trails.push({x:2.05,y:.5,dx:.42,length:1.66+gain*.36,width:.42+gain*.056,curve:-.22})
+  if(gain>=4)trails.push({x:-3.08,y:1.35,dx:.30,length:2.42,width:.44,curve:.23})
   return trails
 }
 
-function wetTrail(c,x,y,dir,t,level) {
-  const px=x+dir*t.x, py=y+t.y, dx=dir*t.dx, len=t.length
-  const trace=(offset=0,depth=1)=>{
-    c.beginPath();c.moveTo(px+offset,py)
-    c.quadraticCurveTo(px+offset+dx*.22*depth,py+len*.51*depth,px+offset+dx*depth,py+len*depth)
-    c.stroke()
+export function liquidAdvance(freshness) {
+  // Four short cached steps, then a stable, dry surface stain. Missing data is dry.
+  return Number.isFinite(freshness)?Math.max(0,Math.min(4,Math.floor(freshness*5))):4
+}
+
+export function clothingRibbon(trail,phase=4) {
+  const t=Math.max(0,Math.min(4,phase))/4
+  const length=trail.length*(.60+.40*t)
+  return [[0,.23],[.15,.94],[.34,.73],[.58,.49],[.83,.25],[1,0]].map(([p,w])=>({
+    x:trail.x+trail.dx*p+Math.sin(Math.PI*p)*trail.curve,
+    y:trail.y+length*p,halfWidth:trail.width*w/2,
+  }))
+}
+
+function wetTrail(c,x,y,dir,trail,level,phase,index) {
+  const nodes=clothingRibbon(trail,phase)
+  const first=nodes[0], tip=nodes[nodes.length-1]
+  const material=c.createLinearGradient(x,y+first.y,x,y+tip.y)
+  // Transparent pigment lets fabric folds and skin show through. No opaque bulb at the tip.
+  const pigment=.25+level*.046
+  material.addColorStop(0,'rgba(139,29,48,'+(pigment*.88)+')')
+  material.addColorStop(.27,'rgba(163,38,55,'+pigment+')')
+  material.addColorStop(.72,'rgba(113,23,45,'+(pigment*.68)+')')
+  material.addColorStop(1,'rgba(101,19,39,0.08)')
+  c.save();c.fillStyle=material
+  c.beginPath()
+  c.moveTo(x+dir*(first.x-first.halfWidth),y+first.y)
+  for(const n of nodes.slice(1))c.lineTo(x+dir*(n.x-n.halfWidth),y+n.y)
+  for(let i=nodes.length-2;i>=0;i--){const n=nodes[i];c.lineTo(x+dir*(n.x+n.halfWidth),y+n.y)}
+  c.closePath();c.fill()
+
+  // A few subpixel flecks at the impact end, never a pendant contour.
+  c.globalAlpha=.30+level*.042;c.fillStyle='#9f2e44'
+  c.beginPath()
+  for(const [offset,rise,rx,ry] of [[-.71,-.48,.22,.14],[.58,-.81,.15,.13],[.86,-.17,.12,.09]]){
+    const px=x+dir*(first.x+offset),py=y+first.y+rise-index*.07
+    c.moveTo(px+rx,py);c.ellipse(px,py,rx,ry,0,0,Math.PI*2)
   }
-  c.save();c.lineCap='round';c.lineJoin='round'
-  c.globalAlpha=.30+level*.07;c.strokeStyle='#45151c';c.lineWidth=t.width+.33;trace()
-  c.globalAlpha=.44+level*.07;c.strokeStyle='#a22e3f';c.lineWidth=t.width*.71;trace()
-  c.globalAlpha=.48+level*.055;c.fillStyle='#ab3547';c.beginPath()
-  c.ellipse(px+dx,py+len,t.width*.46,t.width*.66,0,0,Math.PI*2);c.fill()
-  c.globalAlpha=.79;c.strokeStyle='#ffb9ae';c.lineWidth=.48;trace(dir*-.13,.31)
+  c.fill()
+
+  // Wetness gets a restrained reflection along the upper surface and dries out.
+  if(phase<4){
+    c.globalAlpha=.28*(1-phase/4);c.strokeStyle='#ec8b8c';c.lineWidth=.23;c.lineCap='round'
+    c.beginPath()
+    const a=nodes[1],b=nodes[2]
+    c.moveTo(x+dir*(a.x-.10),y+a.y);c.lineTo(x+dir*(b.x-.11),y+b.y);c.stroke()
+  }
   c.restore()
 }
 
@@ -123,7 +158,8 @@ export function fighterWearOverlay(image,sx,sy,cell,wear,fighter,facing,showFace
   try {pose=poseMask(image,sx,sy,cell,stylized)} catch {return null}
   const a=pose.coords
   if(!a)return null
-  const effectKey=pose.key+':'+face+':'+body+':'+dust+':'+facing
+  const phase=body?liquidAdvance(wear.surfaceFlow):4
+  const effectKey=pose.key+':'+face+':'+body+':'+dust+':'+facing+':'+phase
   if(tiles.has(effectKey)){
     const existing=tiles.get(effectKey);tiles.delete(effectKey);tiles.set(effectKey,existing)
     return existing
@@ -131,7 +167,7 @@ export function fighterWearOverlay(image,sx,sy,cell,wear,fighter,facing,showFace
   const density=body?2:1
   const overlay=canvas(TILE*density), c=overlay.getContext('2d'), dir=facing<0?-1:1
   if(density>1)c.scale(density,density)
-  for(const trail of clothingLiquidTrails(body))wetTrail(c,a.bodyX,a.bodyY,dir,trail,body)
+  for(const [index,trail] of clothingLiquidTrails(body).entries())wetTrail(c,a.bodyX,a.bodyY,dir,trail,body,phase,index)
   if(dust){
     const opacity=.18+dust*.13
     spot(c,a.dustX,a.dustY,6.8+dust,2.8,.16*dir,'rgba(113,94,75,0.77)',opacity)

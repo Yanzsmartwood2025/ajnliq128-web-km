@@ -1,3 +1,4 @@
+import {confrontationArt,createFaceOff,preparationArt} from './select-motion.mjs?v=fuego-cara-a-cara-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
@@ -11,7 +12,7 @@ import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
 import { createStageDepth } from './stage-depth.mjs?v=sky-start-1'
 import {bridgeContact,createBridgeMotion} from './bridge-contact.mjs'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
-import {createFightWear,updateFightWear} from './fight-wear.mjs?v=contact-1'
+import {createFightWear,updateFightWear} from './fight-wear.mjs?v=body-liquid-1'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT,victoryVariant} from './victory-motion.mjs?v=vercel-rehearsal'
 import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
@@ -55,7 +56,9 @@ for (const group of document.querySelectorAll('.option-choices')) {
   })
 }
 const selectedArena=$('arena-choice')
+const DEFAULT_FIGHTERS=Object.freeze(['joziel','aria'])
 let match=createMatch(60), paused=true, last=0, elapsed=0
+match.fighters=[...DEFAULT_FIGHTERS]
 let endIdle=0
 const victoryWins=new Map()
 let opponent=createOpponent(), audio, cues={}
@@ -637,7 +640,7 @@ async function announceResult(matchAtResult,ids){
     when+=clip.duration+.14
   }
 }
-const fighterNames={joziel:'Joziel',black:'Black',aria:'Aria',nayla:'Nayla',lore:'Lore',beat:'Beat'}
+const fighterNames={joziel:'Joziel',aria:'Aria',nayla:'Nayla',lore:'Lore',beat:'Beat'}
 $('fighter-heights').textContent=Object.entries(fighterNames)
   .filter(([id])=>fighterHeightCm(id)!==undefined)
   .map(([id,name])=>name+' '+fighterHeightCm(id)+' cm')
@@ -688,7 +691,7 @@ function prepareFight(exhibition=false,tour=null,demo=false){
 }
 function updateFighterHud(){
   for(const [i,side] of ['left','right'].entries()){
-    const id=(match.fighters??['joziel','black'])[i]
+    const id=(match.fighters??DEFAULT_FIGHTERS)[i]
     const portrait=$('hud-'+side+'-portrait')
     const source=fighterPortrait(id,side)
     if(portrait.getAttribute('src')!==source)portrait.src=source
@@ -704,7 +707,6 @@ function updateFighterHud(){
       if(logo.getAttribute('src')!==logoSource)logo.src=logoSource
       logo.alt=fighterNames[id]
     }
-    $('hud-'+side+'-black').hidden=id!=='black'
     $('hp'+i).setAttribute('aria-label','Vida de '+fighterNames[id])
     $('energy'+i).setAttribute('aria-label','Energía de '+fighterNames[id])
   }
@@ -754,10 +756,16 @@ function showFighterPortrait(side,id){
   const label=$('select-'+side+'-name')
   const logo=$('select-'+side+'-logo')
   const source=fighterLogo(id)
-  const image=id==='aria'?ariaArt('select',side):id==='nayla'?naylaSelectArt(side):id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id,side)
+  const still=id==='aria'?ariaArt('select',side):id==='nayla'?naylaSelectArt(side):id==='lore'?'./brand/lore-full-body.webp':fighterPortrait(id,side)
+  const motion=preparationArt(id,side,reducedSelectionMotion.matches)
+  const image=motion??still
+  portrait.onerror=motion?()=>{portrait.onerror=null;portrait.src=still;delete portrait.dataset.preparing}:null
+  if(motion)portrait.dataset.preparing='true'
+  else delete portrait.dataset.preparing
   if(portrait.getAttribute('src')!==image)portrait.src=image
   portrait.dataset.fighter=id
   logo.dataset.fighter=id
+  if(selectingArena())warmConfrontation(side,id)
   portrait.style.removeProperty('filter')
   portrait.classList.toggle('aria-preview-portrait',['aria','nayla','lore','beat'].includes(id))
   portrait.classList.toggle('black-portrait',id==='black')
@@ -769,6 +777,51 @@ function showFighterPortrait(side,id){
     logo.alt=fighterNames[id]
   }
 }
+const reducedSelectionMotion=matchMedia('(prefers-reduced-motion: reduce)')
+reducedSelectionMotion.addEventListener?.('change',()=>{if(!versusMenu.hidden&&!versusMenu.inert)showVersus()})
+const faceOffPanel=$('face-off')
+const faceOffImages=new Map()
+function warmConfrontation(side,id){
+  const url=confrontationArt(id,side)
+  if(url&&!faceOffImages.has(url)){
+    const image=new Image()
+    image.src=url
+    faceOffImages.set(url,image)
+  }
+}
+const faceOff=createFaceOff({
+  show(pair){
+    for(const [side,id] of Object.entries(pair)){
+      const portrait=$('face-off-'+side+'-image')
+      const logo=$('face-off-'+side+'-logo')
+      const name=$('face-off-'+side+'-name')
+      const closeup=confrontationArt(id,side)
+      portrait.src=closeup??fighterPortrait(id,side)
+      portrait.dataset.fighter=id
+      const tone=selectedTone(id)
+      portrait.style.filter=tone?fighterToneFilter(tone):''
+      const brand=fighterLogo(id)
+      logo.hidden=!brand
+      if(brand){logo.src=brand;logo.alt=fighterNames[id]}
+      name.hidden=Boolean(brand);name.textContent=fighterNames[id]
+    }
+    const stage=arenaBackdrops[rosterArena]
+    faceOffPanel.style.setProperty('--face-off-stage',stage?'url("./'+stage+'")':'none')
+    faceOffPanel.setAttribute('aria-label',fighterNames[pair.left]+' contra '+fighterNames[pair.right])
+    versusMenu.inert=true
+    faceOffPanel.hidden=false
+    faceOffPanel.focus({preventScroll:true})
+  },
+  hide(){
+    faceOffPanel.hidden=true
+    versusMenu.inert=false
+  },
+  schedule:(fn,ms)=>setTimeout(fn,ms),
+  forget:id=>clearTimeout(id)
+})
+faceOffPanel.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();faceOff.skip()}
+})
 const toneSlider=$('costume-tone')
 function previewTone(){
   const tone=Number(toneSlider.value)
@@ -824,6 +877,11 @@ function showVersus(preview=null){
   showFighterPortrait('left',!rivalStep&&preview?preview:selectedFighter)
   $('rival-preview').hidden=!rival
   if(rival)showFighterPortrait('right',rival)
+  else {
+    const portrait=$('select-right-portrait')
+    portrait.removeAttribute('src')
+    delete portrait.dataset.preparing
+  }
   if(!$('costume-picker').hidden)showCostumes()
   refreshArenaSelection()
 }
@@ -904,6 +962,7 @@ $('versus-back').onclick=()=>{
   }
   liveSelection=false
   versusMenu.hidden=true
+  releaseSelectionMotion()
   syncMenuMusic()
   $('intro').hidden=false
   $('play').focus()
@@ -1035,6 +1094,13 @@ audioTest.onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&audio)void resumeCombatAudio()})
 document.addEventListener('pointerdown',()=>{if(audio&&audio.state!=='running')void resumeCombatAudio()},{capture:true})
 document.addEventListener('keydown',()=>{if(audio&&audio.state!=='running')void resumeCombatAudio()},{capture:true})
+function releaseSelectionMotion(){
+  for(const side of ['left','right']){
+    const portrait=$('select-'+side+'-portrait')
+    portrait.onerror=null
+    if(portrait.dataset.preparing){portrait.removeAttribute('src');delete portrait.dataset.preparing}
+  }
+}
 function confirmFight(exhibition,tour=null,demo=false){
   if(tour?(!liveAccess||!liveSelection):liveSelection)return
   if(!selectedRival||!rosterArena||(!tour&&(versusMenu.hidden||!selectingArena())))return
@@ -1051,6 +1117,7 @@ function confirmFight(exhibition,tour=null,demo=false){
   match=prepareFight(exhibition,tour,demo)
   $('intro').hidden=true
   versusMenu.hidden=true
+  releaseSelectionMotion()
   showCombatAudioState()
   syncMenuMusic()
   menuMusic.currentTime=0
@@ -1059,8 +1126,17 @@ function confirmFight(exhibition,tour=null,demo=false){
   canvas.focus({preventScroll:true})
   if(!tour&&!demo)void fullscreen()
 }
-$('confirm-versus').onclick=()=>confirmFight(false)
-$('confirm-exhibition').onclick=()=>confirmFight(true)
+function startRosterFaceOff(exhibition){
+  if(faceOff.active()||liveSelection||versusMenu.hidden||!selectingArena()||!selectedRival||!rosterArena)return
+  const pair={left:selectedFighter,right:selectedRival}
+  selectionVoice.pause()
+  void primeArenaAudio()
+  void fullscreen()
+  warmBattleArt(rosterArena,[pair.left,pair.right],{})
+  faceOff.begin(pair,reducedSelectionMotion.matches,()=>confirmFight(exhibition))
+}
+$('confirm-versus').onclick=()=>startRosterFaceOff(false)
+$('confirm-exhibition').onclick=()=>startRosterFaceOff(true)
 function startShowcaseDuel(){
   openRoster()
   selectedFighter='lore'
@@ -1498,7 +1574,7 @@ function loop(now){
         }
         if(champion==='draw'||champion===null&&match.result==='draw')ids.push('draw')
         else if(champion!==null){
-          const winner=(match.fighters??['joziel','black'])[champion]
+          const winner=(match.fighters??DEFAULT_FIGHTERS)[champion]
           if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
           if(champion===1&&!bothCpu())ids.push('you-lose')
         }
@@ -1554,7 +1630,7 @@ function loop(now){
   if($('result').hidden!==hideResult)$('result').hidden=hideResult
   if(finished){
     const champion=matchChampion(match)
-    const winner=champion==='draw'?null:(match.fighters??['joziel','black'])[champion]
+    const winner=champion==='draw'?null:(match.fighters??DEFAULT_FIGHTERS)[champion]
     setLabel($('result-title'),winner?fighterNames[winner]+' gana':'Empate')
     const [home,away]=match.players
     setLabel($('verdict'),home.wins+' · '+away.wins)
