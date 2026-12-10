@@ -1,0 +1,227 @@
+{
+  "Aria": {
+    "sources": {
+      "o": "2882f3913c16e90eb6046a9c169e19bac54f207b07c43f6bab22671a9ce573bc",
+      "n": "16a654083cae03d83787d01cd111a712b3598e0f9bc4fe57c54b8510ded18414"
+    },
+    "directions": {
+      "j1": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "o2",
+          "n1",
+          "n2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          330,
+          160,
+          190,
+          180,
+          190,
+          170,
+          190,
+          710
+        ],
+        "baseline": 545,
+        "closeup": "aria-j1-close.webp"
+      },
+      "j2": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "o2",
+          "n1",
+          "n2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          330,
+          160,
+          190,
+          180,
+          190,
+          170,
+          190,
+          710
+        ],
+        "baseline": 545,
+        "closeup": "aria-j2-close.webp"
+      }
+    }
+  },
+  "Joziel": {
+    "sources": {
+      "o": "e30fa8ac2d0a00b075d624b5249869b138253752562342892dd7e5bba9df2151",
+      "n": "343030521f2938031d004ffa253d5b5023134fde0cf2acf7f047b635f13de3b1",
+      "e": "1fad74a76cf9d7cff35a8a157cc02c28c8a38745956b4945399998da2a1e3fe9"
+    },
+    "directions": {
+      "j1": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "n1",
+          "e0",
+          "e1",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          370,
+          155,
+          280,
+          155,
+          205,
+          265,
+          180,
+          630
+        ],
+        "baseline": 545,
+        "closeup": "joziel-j1-close.webp"
+      },
+      "j2": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "n1",
+          "e0",
+          "e1",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          370,
+          155,
+          280,
+          155,
+          205,
+          265,
+          180,
+          630
+        ],
+        "baseline": 545,
+        "closeup": "joziel-j2-close.webp"
+      }
+    }
+  },
+  "Nayla": {
+    "sources": {
+      "o": "5a90be7518c15196a36f13a987c365062b001b742d021e754af4e40497b975d6",
+      "n": "1c49fba452c04b1a1bae6e8260edc1620e9fef37a102017b890e1c2b16f4fc09"
+    },
+    "directions": {
+      "j1": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "n1",
+          "o2",
+          "n2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          295,
+          160,
+          155,
+          190,
+          145,
+          150,
+          210,
+          640
+        ],
+        "baseline": 545,
+        "closeup": "nayla-j1-close.webp"
+      },
+      "j2": {
+        "poses": [
+          "o0",
+          "o1",
+          "n0",
+          "n1",
+          "o2",
+          "n2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          295,
+          160,
+          155,
+          190,
+          145,
+          150,
+          210,
+          640
+        ],
+        "baseline": 545,
+        "closeup": "nayla-j2-close.webp"
+      }
+    }
+  },
+  "Lore": {
+    "sources": {
+      "o": "d1b5007ed70e287495f24b1b29dca3afbf02fd8b3e3c9a4274d404f4d4dd3069",
+      "n": "f56678b796dad5d1344d2a2fe950bdbeacc8d354a70a172632277c020782f821"
+    },
+    "directions": {
+      "j1": {
+        "poses": [
+          "o0",
+          "n0",
+          "n1",
+          "o1",
+          "n2",
+          "o2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          340,
+          195,
+          170,
+          160,
+          150,
+          190,
+          175,
+          680
+        ],
+        "baseline": 545,
+        "closeup": "lore-j1-close.webp"
+      },
+      "j2": {
+        "poses": [
+          "o0",
+          "n0",
+          "n1",
+          "o1",
+          "n2",
+          "o2",
+          "n3",
+          "o3"
+        ],
+        "timingMs": [
+          340,
+          195,
+          170,
+          160,
+          150,
+          190,
+          175,
+          680
+        ],
+        "baseline": 545,
+        "closeup": "lore-j2-close.webp"
+      }
+    }
+  }
+}

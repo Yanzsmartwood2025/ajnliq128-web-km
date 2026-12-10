@@ -10,7 +10,8 @@ export function createPaletteSlots(){
   const values={left:0,right:0}
   return {
     forSide(side,id){return id==='black'?100:values[side]??0},
-    choose(side,id){if(Object.hasOwn(values,side))values[side]=paletteChoice(id).id}
+    choose(side,id){if(Object.hasOwn(values,side))values[side]=paletteChoice(id).id},
+    adjust(side,level){if(Object.hasOwn(values,side))values[side]=volumenGuard(level,0)}
   }
 }
 

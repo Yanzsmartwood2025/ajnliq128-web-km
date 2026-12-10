@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-cara-y-paletas-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=fuego-sticks-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-cara-y-paletas-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=fuego-sticks-1","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-gestos-fluidos-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=fuego-sticks-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-gestos-fluidos-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=fuego-sticks-1","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
@@ -27,8 +27,12 @@
     <strong id="select-left-name">Joziel</strong>
     <img id="select-left-logo" class="select-fighter-logo" src="./brand/aria-wordmark-tight.webp" alt="Aria" hidden>
     <div id="costume-picker-left" class="costume-picker" role="group" aria-label="Color de vestuario de J1" hidden>
-      <span class="costume-title">J1 · Color</span><output id="costume-name-left" aria-live="polite">Original</output>
-      <div class="costume-swatches"></div>
+      <label class="costume-title" for="costume-tone-left">J1 · Color</label>
+      <output id="costume-name-left" for="costume-tone-left">0%</output>
+      <div class="costume-lane">
+        <input class="costume-fader" id="costume-tone-left" type="range" min="0" max="100" step="5" value="0">
+        <div class="costume-preset"><select id="costume-preset-left" aria-label="Paleta rápida de J1" title="Paletas rápidas"></select></div>
+      </div>
     </div>
   </div>
   <div class="versus-center">
@@ -62,8 +66,12 @@
     <strong id="select-right-name"></strong>
     <img id="select-right-logo" class="select-fighter-logo" alt="" hidden>
     <div id="costume-picker-right" class="costume-picker" role="group" aria-label="Color de vestuario de J2" hidden>
-      <span class="costume-title">J2 · Color</span><output id="costume-name-right" aria-live="polite">Original</output>
-      <div class="costume-swatches"></div>
+      <label class="costume-title" for="costume-tone-right">J2 · Color</label>
+      <output id="costume-name-right" for="costume-tone-right">0%</output>
+      <div class="costume-lane">
+        <input class="costume-fader" id="costume-tone-right" type="range" min="0" max="100" step="5" value="0">
+        <div class="costume-preset"><select id="costume-preset-right" aria-label="Paleta rápida de J2" title="Paletas rápidas"></select></div>
+      </div>
     </div>
   </div>
 </section>
@@ -199,4 +207,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=fuego-cara-y-paletas-1"></script></body></html>
+</main><script type="module" src="./main.mjs?v=fuego-gestos-fluidos-1"></script></body></html>

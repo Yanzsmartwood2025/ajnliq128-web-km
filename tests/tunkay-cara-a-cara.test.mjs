@@ -15,8 +15,8 @@ test('four fighters have original-source preparation and close-ups facing both s
       const bytes=load(p)
       assert.equal(bytes.subarray(0,4).toString(),'RIFF')
       assert.ok(bytes.includes(Buffer.from('ANIM')))
-      assert.equal(bytes.toString('latin1').match(/ANMF/g).length,4)
-      assert.match(p,/-sprites\.webp\?v=fuego-gestos-propios-1$/)
+      assert.equal(bytes.toString('latin1').match(/ANMF/g).length,8)
+      assert.match(p,/-sprites\.webp\?v=fuego-gestos-fluidos-1$/)
       assert.ok(bytes.length<680*1024,'single visible animation must stay light')
     }
     for(const p of [c1,c2]){

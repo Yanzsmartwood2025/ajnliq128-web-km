@@ -36,3 +36,16 @@ test('the styled fader retains range semantics and follows Live values above 100
   assert.equal(properties['--fader-level'],'100%')
   assert.equal(output.value,'160%')
 })
+
+test('independent manual shades retain intermediate values and override a quick preset on that side only',()=>{
+  const slots=createPaletteSlots()
+  slots.adjust('left','25')
+  slots.adjust('right','65')
+  assert.deepEqual(['left','right'].map(side=>slots.forSide(side,'joziel')),[25,65])
+  slots.choose('left',101)
+  assert.deepEqual(['left','right'].map(side=>slots.forSide(side,'joziel')),[101,65])
+  slots.adjust('left','10')
+  assert.deepEqual(['left','right'].map(side=>slots.forSide(side,'joziel')),[10,65])
+  slots.adjust('left',999)
+  assert.equal(slots.forSide('left','joziel'),100)
+})
