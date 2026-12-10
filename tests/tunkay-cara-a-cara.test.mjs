@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {createFaceOff,preparationArt,confrontationArt,FACE_OFF_MS,FACE_OFF_REDUCED_MS} from '../public/tunkay/select-motion.mjs'
+import {approachPose,createFaceOff,preparationArt,confrontationArt,FACE_OFF_MS,FACE_OFF_REDUCED_MS} from '../public/tunkay/select-motion.mjs'
 
 const root=new URL('../public/tunkay/',import.meta.url)
 const load=path=>readFileSync(new URL(path,root))
@@ -15,8 +15,8 @@ test('four fighters have original-source preparation and close-ups facing both s
       const bytes=load(p)
       assert.equal(bytes.subarray(0,4).toString(),'RIFF')
       assert.ok(bytes.includes(Buffer.from('ANIM')))
-      assert.ok(bytes.toString('latin1').match(/ANMF/g).length>=20)
-      assert.ok(bytes.length<640*1024,'single visible animation must stay light')
+      assert.ok(bytes.toString('latin1').match(/ANMF/g).length>=30)
+      assert.ok(bytes.length<680*1024,'single visible animation must stay light')
     }
     for(const p of [c1,c2]){
       assert.ok(load(p).length<45*1024)
@@ -53,7 +53,8 @@ test('both ordinary play modes activate the interstitial; live controller starts
   assert.match(main, /primeArenaAudio\(\)[\s\S]{0,170}faceOff\.begin\(pair/)
   assert.match(main, /versusMenu\.inert=true[\s\S]{0,200}faceOffPanel\.hidden=false/)
   assert.match(html, /id="face-off"[^>]* hidden/)
-  assert.match(html, /<small>TORNEO FUEGO<\/small><b>VERSUS<\/b>/)
+  assert.match(html, /<b>VS<\/b>/)
+  assert.doesNotMatch(html,/<b>VERSUS<\/b>/)
 })
 test('Black is not an available fighter, including the initial matchup and HUD',()=>{
   const html=load('./index.html').toString(), main=load('./main.mjs').toString()
@@ -61,4 +62,18 @@ test('Black is not an available fighter, including the initial matchup and HUD',
   assert.doesNotMatch(html, /\bBlack\b/)
   assert.match(main,/const DEFAULT_FIGHTERS=Object\.freeze\(\['joziel','aria'\]\)/)
   assert.match(main,/match\.fighters=\[\.\.\.DEFAULT_FIGHTERS\]/)
+})
+
+
+test('each face-off approaches using real directional steps then holds the fighting stance',()=>{
+  for(const fighter of ['aria','joziel','lore','nayla']){
+    for(const side of ['left','right']){
+      const start=approachPose(fighter,side,0),step=approachPose(fighter,side,360),guard=approachPose(fighter,side,1100)
+      assert.notEqual(start.frame,step.frame)
+      assert.equal(start.phase,'walk');assert.equal(guard.phase,'guard');assert.equal(guard.frame,fighter==='aria'?2:3)
+      assert.equal(approachPose(fighter,side,0,true).phase,'guard')
+      for(const pose of [start,guard])assert.ok(load('./'+pose.path).length>500)
+      assert.notDeepEqual(start,approachPose(fighter,side==='left'?'right':'left',0))
+    }
+  }
 })

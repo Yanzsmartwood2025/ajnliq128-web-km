@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-cara-a-cara-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-liquid-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Torneo Fuego</title><link rel="stylesheet" href="./arena.css?v=fuego-vs-flama-2"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=fuego-impacts-victory-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=body-liquid-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=cartesia-only-1","./scene.mjs":"./scene.mjs?v=fuego-liquid-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fuego-saltos-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=fuego-impacts-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
@@ -70,13 +70,22 @@
 <section id="face-off" class="face-off" tabindex="-1" aria-label="Cara a cara" hidden>
   <div class="face-off-slash" aria-hidden="true"></div>
   <div class="face-off-fighter face-off-left">
-    <div class="face-off-image"><img id="face-off-left-image" alt=""></div>
+    <div class="face-off-image"><img id="face-off-left-image" alt=""><canvas id="face-off-left-pose" width="320" height="348" aria-hidden="true"></canvas></div>
     <img id="face-off-left-logo" class="face-off-logo" alt="" hidden>
     <strong id="face-off-left-name" hidden></strong>
   </div>
-  <div class="face-off-title" aria-hidden="true"><small>TORNEO FUEGO</small><b>VERSUS</b></div>
+  <div class="face-off-title" aria-hidden="true">
+    <span class="vs-flare"></span>
+    <div class="vs-binary"><span>10110</span><span>01001</span><span>00101</span><span>11010</span><span>01101</span><span>10011</span></div>
+    <svg class="vs-lightning" viewBox="0 0 400 300" fill="none">
+      <path d="M4 214 L62 194 87 207 122 177 145 195 181 169 204 177 241 149 259 164 282 130 309 145 352 107 396 113"/>
+      <path d="M29 92 L79 113 101 85 151 133 178 109 211 147 246 126 271 170 302 158 328 189 379 186"/>
+      <path d="M60 260 L108 233 130 247 164 216 198 224 220 201 259 213 270 186 328 207"/>
+    </svg>
+    <b>VS</b>
+  </div>
   <div class="face-off-fighter face-off-right">
-    <div class="face-off-image"><img id="face-off-right-image" alt=""></div>
+    <div class="face-off-image"><img id="face-off-right-image" alt=""><canvas id="face-off-right-pose" width="320" height="348" aria-hidden="true"></canvas></div>
     <img id="face-off-right-logo" class="face-off-logo" alt="" hidden>
     <strong id="face-off-right-name" hidden></strong>
   </div>
@@ -190,4 +199,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=fuego-cara-a-cara-1"></script></body></html>
+</main><script type="module" src="./main.mjs?v=fuego-vs-flama-2"></script></body></html>
