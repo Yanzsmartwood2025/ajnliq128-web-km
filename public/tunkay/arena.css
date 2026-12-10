@@ -364,7 +364,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 /* Menu poses hold the stage line; only Joziel switches from the original
    bust to her canonical directional full-body art while preparing. */
 .versus-portrait > img[data-preparing]{mask-image:none !important}
-.versus-portrait.adversary > img[data-preparing]:is([data-fighter="joziel"],[data-fighter="black"]){transform:none}
+.versus-portrait.adversary > img[data-preparing]:is([data-fighter="joziel"],[data-fighter="black"],[data-fighter="lore"]){transform:none}
 .versus-menu[inert]{visibility:hidden}
 .face-off[hidden]{display:none}
 .face-off{

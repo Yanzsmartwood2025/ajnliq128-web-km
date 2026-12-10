@@ -1,0 +1,62 @@
+{
+  "Aria": {
+    "sha256": "97a9bf5637f850929bb52d231143e552057721c0d6fa1e192584a2c3aaefec0a",
+    "directions": {
+      "j1": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 535
+      },
+      "j2": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 535
+      }
+    }
+  },
+  "Joziel": {
+    "sha256": "90e281b0c7ff63464aac59b907148da115dee0317a94037221d5743ee96e4788",
+    "directions": {
+      "j1": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 459
+      },
+      "j2": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 459
+      }
+    }
+  },
+  "Nayla": {
+    "sha256": "00aded330857e0c83c5735da1e65dd97cf4f8c8b301d9d1697cc3c10941c3207",
+    "directions": {
+      "j1": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 544
+      },
+      "j2": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 544
+      }
+    }
+  },
+  "Lore": {
+    "sha256": "9d27639e9bef842d8a7b45afeb5711c6a45504de6333d962302960cadc2a44e1",
+    "directions": {
+      "j1": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 520
+      },
+      "j2": {
+        "frames": 4,
+        "foot": 565,
+        "renderHeight": 520
+      }
+    }
+  }
+}

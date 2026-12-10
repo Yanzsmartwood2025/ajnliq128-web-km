@@ -1,4 +1,4 @@
-import {confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-vs-flama-2'
+import {confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-poses-reales-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'

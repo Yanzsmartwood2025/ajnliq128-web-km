@@ -11,7 +11,10 @@ function artKey(fighter, side){
 }
 export function preparationArt(fighter,side,reduced=false){
   const key=artKey(fighter,side)
-  return !key||reduced?null:'./select-motion/'+key+'.webp?v=manos-2'
+  if(!key||reduced)return null
+  const direction=side==='right'?2:1
+  const file=key==='lore'?key+'-j'+direction:key
+  return './select-motion/'+file+'-sprites.webp?v=poses-reales-1'
 }
 export function confrontationArt(fighter,side){
   const key=artKey(fighter,side)
