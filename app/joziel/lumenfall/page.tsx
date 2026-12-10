@@ -39,6 +39,7 @@ export default function LumenfallBridgePage() {
   const { user, loading, signOut } = useAuth()
   const [module, setModule] = useState<{ url: string; uid: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [studioOwner, setStudioOwner] = useState<string | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const lastHapticRef = useRef(-Infinity)
   const ready = useMemo(() => !loading && Boolean(user), [loading, user])
@@ -79,6 +80,34 @@ export default function LumenfallBridgePage() {
 
     openModule()
     return () => { cancelled = true }
+  }, [ready, user])
+
+  useEffect(() => {
+    setStudioOwner(null)
+    if (!ready || !user) return
+    const currentUser = user
+    const controller = new AbortController()
+    async function checkStudio() {
+      try {
+        const token = await currentUser.getIdToken()
+        if (controller.signal.aborted) return
+        const response = await fetch('/api/lumenfall/live/status', {
+          method: 'POST',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!response.ok) return
+        const access = await response.json()
+        if (access.allowed === true && access.studio === true && !controller.signal.aborted) {
+          setStudioOwner(currentUser.uid)
+        }
+      } catch {
+        // Loading the ordinary game must not depend on the studio.
+      }
+    }
+    void checkStudio()
+    return () => controller.abort()
   }, [ready, user])
 
   useEffect(() => {
@@ -173,6 +202,12 @@ export default function LumenfallBridgePage() {
 
   return (
     <main className="fixed inset-0 bg-black text-white">
+      {studioOwner === user.uid && (
+        <Link href="/joziel/lumenfall/en-vivo"
+          className="absolute right-3 top-3 z-10 rounded-full border border-amber-300/60 bg-black/90 px-4 py-2 font-semibold text-amber-100 hover:bg-amber-100 hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200">
+          En vivo
+        </Link>
+      )}
       {error ? (
         <div className="h-full grid place-items-center px-6 text-center">
           <div className="max-w-md space-y-3">
@@ -200,3 +235,4 @@ export default function LumenfallBridgePage() {
     </main>
   )
 }
+

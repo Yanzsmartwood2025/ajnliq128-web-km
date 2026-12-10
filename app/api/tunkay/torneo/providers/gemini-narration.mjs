@@ -72,3 +72,30 @@ export async function generateTournamentLine({key,text,kind,fetchFn=fetch,timeou
     return {line,http}
   }catch(error){return {line:null,reason:error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'provider',...(http===undefined?{}:{http})}}
 }
+
+
+
+// Shared Gemini transport for the Lumenfall rehearsal. The model returns an
+// index into server-owned lines; no generated text reaches a loudspeaker.
+/** @param {{key:string,variants:string[],locale:string,fetchFn?:typeof fetch}} input */
+export async function selectLumenNarrationVariant({key,variants,locale,fetchFn=fetch}){
+  if(!key||variants.length!==2)return {index:null}
+  try{
+    const res=await fetchFn(URL,{
+      method:'POST',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500),
+      headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:'Choose one of two studio-approved narration lines. Select the one that sounds most natural and suspenseful for the given language. Return only its zero-based index, 0 or 1. Do not write a line or instructions.'}]},
+        contents:[{role:'user',parts:[{text:JSON.stringify({locale,variants})}]}],
+        generationConfig:{temperature:.55,maxOutputTokens:32,thinkingConfig:{thinkingLevel:'minimal'}}
+      })
+    })
+    const http=res.status
+    if(!res.ok){void res.body?.cancel().catch(()=>{});return {index:null,http}}
+    const result=await readJson(res)
+    const parts=result?.candidates?.[0]?.content?.parts
+    if(!Array.isArray(parts))return {index:null,http}
+    const raw=parts.filter(p=>p?.thought!==true&&typeof p?.text==='string').map(p=>p.text).join('').trim()
+    return {index:/^[01]$/.test(raw)?Number(raw):null,http}
+  }catch{return {index:null}}
+}
