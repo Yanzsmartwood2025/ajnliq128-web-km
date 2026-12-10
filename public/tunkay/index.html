@@ -14,7 +14,7 @@
       <small id="fight-audio-test-status" class="audio-status" role="status" hidden></small>
       <a href="./celebraciones.html">Probar golpes, poderes y victorias</a>
       <button id="play" type="button">Elegir luchadoras</button>
-      <button id="prepare-tournament" type="button" hidden>Modo Live</button>
+      <button id="prepare-tournament" type="button" hidden>En vivo</button>
       <a id="tunkay-account" target="_top" href="/?login=true&amp;skipIntro=1&amp;next=%2Fjuegos%2Ftunkay" hidden>Iniciar sesión</a>
       <button id="menu-options" type="button" aria-haspopup="dialog">Opciones</button>
       <p class="rotate-tip">Puedes jugar en vertical o girar el teléfono para jugar en horizontal.</p>
@@ -50,7 +50,7 @@
       <div class="arena-match-actions" role="group" aria-label="Modo de pelea">
         <button id="confirm-versus" type="button" disabled>Iniciar batalla</button>
         <button id="confirm-exhibition" type="button" disabled>PC vs PC</button>
-        <button id="confirm-tournament" type="button" hidden disabled>Configurar Modo Live</button>
+        <button id="confirm-tournament" type="button" hidden disabled>Configurar emisión</button>
       </div>
       <div class="arena-cards" role="group" aria-label="Escenarios">
         <button type="button" data-match-arena="bridge" aria-pressed="false"><img src="./arena.webp" alt=""><span>Puente de Joziel</span></button>
@@ -191,9 +191,9 @@
     </fieldset>
     <fieldset>
       <legend>Pausa entre combates</legend>
-      <label>Cuándo <select name="adMode"><option value="time">Por minutos de combate</option><option value="matches">Por combates completos</option><option value="both">Lo que ocurra primero</option><option value="off">Sin pausas</option></select></label>
+      <label>Cuándo <select name="adMode"><option value="time">Por minutos de combate</option><option value="matches" selected>Por combates completos</option><option value="both">Lo que ocurra primero</option><option value="off">Sin pausas</option></select></label>
       <label>Minutos de combate <input type="number" name="adMinutes" min="0.25" max="240" step="0.25" value="6" required></label>
-      <label>Combates completos <input type="number" name="adMatches" min="1" max="50" value="1" required></label>
+      <label>Combates completos <input type="number" name="adMatches" min="1" max="50" value="2" required></label>
       <label>Duración máxima de la pausa <input type="number" name="adSeconds" min="1" max="600" value="90" required></label>
       <label><input type="checkbox" name="concertFacebookAds" checked> Usar videos de Facebook del concierto</label>
       <label>Video local <input type="file" name="adFile" accept="video/mp4,video/webm,video/x-m4v,.mp4,.webm,.m4v"></label>

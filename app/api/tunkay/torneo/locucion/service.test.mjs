@@ -96,9 +96,9 @@ test('bounded calls on distinct uncached event text recover next minute',async()
   assert.equal(calls,13)
 })
 
-test('all 36 concert voices in Spanish work in either slot and arbitrary model IDs are refused',()=>{
-  assert.equal(TOURNAMENT_VOICES.length,36)
-  assert.equal(new Set(TOURNAMENT_VOICES.map(v=>v.id)).size,36)
+test('all published concert voices work in either slot and arbitrary model IDs are refused',()=>{
+  assert.equal(TOURNAMENT_VOICES.length,279)
+  assert.equal(new Set(TOURNAMENT_VOICES.map(v=>v.id)).size,279)
   assert.ok(TOURNAMENT_VOICES.some(v=>v.group==='male'&&v.id.startsWith('flux-')))
   for(const speaker of ['maia','noa'])for(const {id} of TOURNAMENT_VOICES)
     assert.equal(resolveSpokenCue({speaker,cue:'sample',voice:id}).voice,id)

@@ -1,5 +1,6 @@
 'use client'
 
+import {Broadcast} from './broadcast'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
@@ -39,6 +40,14 @@ export default function LumenfallBridgePage() {
   const { user, loading, signOut } = useAuth()
   const [module, setModule] = useState<{ url: string; uid: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [operator,setOperator]=useState('')
+  useEffect(()=>{
+    let current=true
+    if(user&&!liveMode())void user.getIdToken().then(token=>fetch('/api/tunkay/torneo/live',{
+      method:'POST',headers:{Authorization:'Bearer '+token}
+    })).then(async res=>{if(res.ok&&(await res.json()).allowed&&current)setOperator(user.uid)}).catch(()=>{})
+    return ()=>{current=false}
+  },[user])
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const lastHapticRef = useRef(-Infinity)
   const ready = useMemo(() => !loading && Boolean(user), [loading, user])
@@ -186,6 +195,7 @@ export default function LumenfallBridgePage() {
           </div>
         </div>
       ) : module && module.uid === user.uid ? (
+        <>
         <iframe
           ref={iframeRef}
           title={liveMode() ? "Lumenfall en vivo" : "Lumenfall"}
@@ -194,6 +204,9 @@ export default function LumenfallBridgePage() {
           allow="fullscreen; gamepad; autoplay"
           referrerPolicy="strict-origin-when-cross-origin"
         />
+        {liveMode()?<Broadcast frame={iframeRef} origin={new URL(module.url).origin} user={user}/>:operator===user.uid&&
+          <a href="?mode=live" className="absolute right-2 top-2 rounded bg-black/90 px-4 py-2">En vivo</a>}
+        </>
       ) : (
         <div className="h-full grid place-items-center text-white/70">Preparando Lumenfall…</div>
       )}

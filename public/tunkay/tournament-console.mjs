@@ -1,3 +1,4 @@
+import {fighterStories} from './fighter-stories.mjs'
 import {decorateFader} from './fuego-dials.mjs?v=1'
 import {safeTournamentLevels,tournamentGain,tournamentMixLimits} from './tournament-mixer.mjs?v=fuego-live-dupla-1'
 import {concertAdRequest,createConcertAdQueue} from './tournament-facebook.mjs?v=fuego-facebook-2'
@@ -250,6 +251,12 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
     if(!director.getState().active)return
     if(director.getState().phase==='ad')director.skipAd()
   }
+  function showStory(){
+    const fighter=lineup.map(value=>String(value).toLowerCase()).find(id=>Object.hasOwn(fighterStories,id))
+    if(!fighter){unveil('transition','Siguiente combate','Los luchadores vuelven a sus posiciones.');return}
+    unveil('transition','La Flama Blanca · '+fighter.toUpperCase(),fighterStories[fighter])
+    say(fighterStories[fighter],{priority:true,cue:'retrato',fighter})
+  }
   function onEvent(event){
     document.dispatchEvent(new CustomEvent('tunkay-tournament-cue',{detail:event}))
     switch(event.type){
@@ -262,7 +269,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       case 'countdown':
         if(event.phase==='transition'&&clockPhase!=='transition'){
           pauseFight()
-          unveil('transition','Siguiente combate','Los luchadores vuelven a sus posiciones.')
+          showStory()
         }
         if(clockPhase===event.phase)text(countdown,String(event.seconds??''))
         break
@@ -349,7 +356,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       case 'transition':
         if(overlay.hidden){
           pauseFight()
-          unveil('transition','Siguiente combate','Los luchadores vuelven a sus posiciones.')
+          showStory()
         }
         break
       case 'closed':
@@ -415,7 +422,7 @@ export function mountTournament({prime,beginFight,pauseFight,finish,getMatchName
       adEveryMatches:mode==='time'?0:mode==='off'?0:uiNumber(form,'adMatches'),
       adEveryMinutes:mode==='matches'?0:mode==='off'?0:uiNumber(form,'adMinutes'),
       adSeconds:uiNumber(form,'adSeconds'),adUrl:liveAd?objectUrl||mediaFor(url):'',
-      transitionSeconds:4,maxMatches:uiNumber(form,'matches'),
+      transitionSeconds:10,maxMatches:uiNumber(form,'matches'),
     }
     stopVoice()
     dialog.close()
