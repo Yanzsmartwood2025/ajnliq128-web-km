@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
 
 const root = '/api/lumenfall/live'
+const privateStudioOrigin = 'https://lumenfall-puerta-uno-revision.pointykangaroo16.chatgpt.site'
 const mimeTypes = new Set(['audio/mpeg', 'audio/mp3', 'audio/x-mp3', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/ogg', 'audio/webm', 'audio/aac'])
 const maxBytes = 1_500_000
 const receiptRE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
@@ -124,14 +125,20 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
     }
     const onVisible=()=>{if(!document.hidden)void refresh()}
     async function onMessage(event:MessageEvent){
-      if(!frame.current?.contentWindow||event.origin!==window.location.origin||event.source!==frame.current.contentWindow||
-        event.data?.type!=='LUMENFALL_LIVE_REQUEST'||!event.ports[0])return
+      const sameOriginFrame=!!frame.current?.contentWindow && event.origin===window.location.origin &&
+        event.source===frame.current.contentWindow
+      // Only the studio which opened this exact operator tab may request voice.
+      // The bearer stays here; the opener receives bounded audio, never a credential.
+      const privateVoiceTab=!src && new URLSearchParams(location.search).get('bridge')==='private-studio' &&
+        event.origin===privateStudioOrigin && !!window.opener && event.source===window.opener
+      if((!sameOriginFrame&&!privateVoiceTab)||event.data?.type!=='LUMENFALL_LIVE_REQUEST'||!event.ports[0])return
       const port=event.ports[0]
       const reply=(value:unknown,transfer:Transferable[]=[])=>{
         try{port.postMessage(value,transfer)}finally{port.close()}
       }
       const {kind,payload}=event.data
-      if(kind==='status'){reply(gate);return}
+      if(kind==='status'){reply(privateVoiceTab?{...gate,facebook:false}:gate);return}
+      if(privateVoiceTab&&kind!=='narrate'){reply({ok:false,reason:'voice-only'});return}
       if(!gate.ok||!payload||disposed||inFlight.size>=2){reply({ok:false,reason:'operator-required'});return}
       let url:string,body:Record<string,unknown>
       if(kind==='narrate'){
@@ -186,7 +193,7 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
       window.removeEventListener('message',onMessage)
       document.removeEventListener('visibilitychange',onVisible)
     }
-  },[user,loading])
+  },[user,loading,src])
   if(loading||checking)return <main className="grid min-h-dvh place-items-center" role="status">Comprobando acceso del operador…</main>
   if(!user||!allowed)return <main className="grid min-h-dvh place-items-center"><div><h1>En vivo de Lumenfall</h1><p>Disponible solo para el operador autorizado.</p><a href="/?login=true">Iniciar sesión</a></div></main>
   if(!src)return <main className="grid min-h-dvh place-items-center px-6"><section className="max-w-lg space-y-4" aria-label="Prueba privada de locutoras"><h1 className="text-2xl font-semibold">Locutoras de Lumenfall</h1><p>Prueba privada de las voces de Deepgram que comparte La Flama Blanca. No inicia una transmisión.</p>
@@ -197,7 +204,7 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
     </div>
     <audio ref={sampleAudio} controls preload="none" aria-label="Muestra de Deepgram" />
     <p role="status">{result||(!voices.length?'El proveedor de voz no está configurado en esta vista de prueba.':'Elige una locutora para oír una muestra del juego.')}</p>
-    <p className="text-sm opacity-70">La pantalla de juego se instalará por separado en este dominio.</p>
+    <p className="text-sm opacity-70">Si llegaste desde el ensayo privado, deja esta pestaña abierta y vuelve al juego después de conectar las voces.</p>
   </section></main>
   return <iframe ref={frame} title="Lumenfall: En vivo" src={src} allow="fullscreen; autoplay"
     className="fixed inset-0 h-[100dvh] w-full border-0 bg-black" />
