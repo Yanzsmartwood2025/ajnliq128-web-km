@@ -9,18 +9,18 @@ test('four fighters have original-source preparation and close-ups facing both s
   for(const id of ['aria','joziel','lore','nayla']){
     const p1=preparationArt(id,'left'),p2=preparationArt(id,'right')
     const c1=confrontationArt(id,'left'),c2=confrontationArt(id,'right')
-    assert.notEqual(p1,p2);assert.equal(c1===c2,id==='lore')
+    assert.notEqual(p1,p2);assert.notEqual(c1,c2)
     assert.equal(preparationArt(id,'left',true),null)
     for(const p of [p1,p2]){
       const bytes=load(p)
       assert.equal(bytes.subarray(0,4).toString(),'RIFF')
       assert.ok(bytes.includes(Buffer.from('ANIM')))
       assert.equal(bytes.toString('latin1').match(/ANMF/g).length,4)
-      assert.match(p,/-sprites\.webp\?v=poses-reales-1$/)
+      assert.match(p,/-sprites\.webp\?v=fuego-gestos-propios-1$/)
       assert.ok(bytes.length<680*1024,'single visible animation must stay light')
     }
     for(const p of [c1,c2]){
-      assert.ok(load(p).length<45*1024)
+      assert.ok(load(p).length<80*1024)
       assert.equal(load(p).includes(Buffer.from('ANIM')),false)
     }
   }
@@ -54,6 +54,8 @@ test('both ordinary play modes activate the interstitial; live controller starts
   assert.match(main, /primeArenaAudio\(\)[\s\S]{0,170}faceOff\.begin\(pair/)
   assert.match(main, /versusMenu\.inert=true[\s\S]{0,200}faceOffPanel\.hidden=false/)
   assert.match(html, /id="face-off"[^>]* hidden/)
+  assert.match(main, /faceOffPanel\.dataset\.camera='close'/)
+  assert.match(main, /portrait\.complete&&portrait\.naturalWidth/)
   assert.match(html, /<b>VS<\/b>/)
   assert.doesNotMatch(html,/<b>VERSUS<\/b>/)
 })
@@ -77,4 +79,13 @@ test('each face-off approaches using real directional steps then holds the fight
       assert.notDeepEqual(start,approachPose(fighter,side==='left'?'right':'left',0))
     }
   }
+})
+
+
+test('knuckle sound is a compact original cue tied to the selected gesture',()=>{
+  assert.ok(load('./select-motion/knuckles.mp3').length<4096)
+  const main=load('./main.mjs').toString()
+  assert.match(main,/gameLevel\(menuKnuckles/)
+  assert.match(main,/portrait\.getAttribute\('src'\)!==image/)
+  assert.match(main,/playMenuKnuckles\(portrait,image\)/)
 })

@@ -1,61 +1,117 @@
 {
   "Aria": {
-    "sha256": "97a9bf5637f850929bb52d231143e552057721c0d6fa1e192584a2c3aaefec0a",
+    "sha256": "2882f3913c16e90eb6046a9c169e19bac54f207b07c43f6bab22671a9ce573bc",
+    "timingMs": [
+      380,
+      380,
+      530,
+      650
+    ],
     "directions": {
       "j1": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 535
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "aria-j1-close.webp"
       },
       "j2": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 535
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "aria-j2-close.webp"
       }
     }
   },
   "Joziel": {
-    "sha256": "90e281b0c7ff63464aac59b907148da115dee0317a94037221d5743ee96e4788",
+    "sha256": "e30fa8ac2d0a00b075d624b5249869b138253752562342892dd7e5bba9df2151",
+    "timingMs": [
+      510,
+      355,
+      565,
+      650
+    ],
     "directions": {
       "j1": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 459
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "joziel-j1-close.webp"
       },
       "j2": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 459
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "joziel-j2-close.webp"
       }
     }
   },
   "Nayla": {
-    "sha256": "00aded330857e0c83c5735da1e65dd97cf4f8c8b301d9d1697cc3c10941c3207",
+    "sha256": "5a90be7518c15196a36f13a987c365062b001b742d021e754af4e40497b975d6",
+    "timingMs": [
+      390,
+      395,
+      475,
+      660
+    ],
     "directions": {
       "j1": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 544
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "nayla-j1-close.webp"
       },
       "j2": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 544
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "nayla-j2-close.webp"
       }
     }
   },
   "Lore": {
-    "sha256": "9d27639e9bef842d8a7b45afeb5711c6a45504de6333d962302960cadc2a44e1",
+    "sha256": "d1b5007ed70e287495f24b1b29dca3afbf02fd8b3e3c9a4274d404f4d4dd3069",
+    "timingMs": [
+      440,
+      405,
+      400,
+      700
+    ],
     "directions": {
       "j1": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 520
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "lore-j1-close.webp"
       },
       "j2": {
         "frames": 4,
-        "foot": 565,
-        "renderHeight": 520
+        "baseline": 545,
+        "size": [
+          376,
+          560
+        ],
+        "closeup": "lore-j2-close.webp"
       }
     }
   }

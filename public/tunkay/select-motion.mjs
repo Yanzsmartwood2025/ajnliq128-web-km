@@ -1,7 +1,10 @@
 // Menu-only art; never use these images as combat frames or mirror the
 // authored directions of Aria or Joziel.
-export const FACE_OFF_MS=2260
+export const FACE_OFF_MS=2550
 export const FACE_OFF_REDUCED_MS=680
+
+export const FACE_OFF_CLOSE_MS=940
+export const KNUCKLE_BEAT_MS=520
 
 const menuFighters=new Set(['aria','joziel','lore','nayla'])
 function artKey(fighter, side){
@@ -14,11 +17,12 @@ export function preparationArt(fighter,side,reduced=false){
   if(!key||reduced)return null
   const direction=side==='right'?2:1
   const file=key==='lore'?key+'-j'+direction:key
-  return './select-motion/'+file+'-sprites.webp?v=poses-reales-1'
+  return './select-motion/'+file+'-sprites.webp?v=fuego-gestos-propios-1'
 }
 export function confrontationArt(fighter,side){
   const key=artKey(fighter,side)
-  return key?'./select-motion/'+key+'-face.webp':null
+  const file=key==='lore'?key+'-j'+(side==='right'?2:1):key
+  return file?'./select-motion/'+file+'-close.webp?v=fuego-cara-1':null
 }
 
 const WALK_MS=735

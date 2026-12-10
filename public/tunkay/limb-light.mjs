@@ -1,4 +1,5 @@
 import {fighterSpriteScale} from './fighter-scale.mjs'
+import {grippingStickCenter,NAYLA_STICK_ART_LENGTH} from './nayla-baquetas.mjs?v=fuego-sticks-1'
 import {authoredMeleeTip} from './melee-contact.mjs'
 
 // Atlas-space landmarks, stored per facing: source sheets are not mirrors.
@@ -14,9 +15,10 @@ const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x))
 
 export function naylaDrumSticks(frame,left){
   const index=(Math.max(0,Math.floor(frame*24)))%4
-  return DRUM_HANDS[Number(left)][index].map(([x,y],i)=>({
-    x,y,angle:left?Math.PI-ANGLES[index][i]:ANGLES[index][i],length:22,
-  }))
+  return DRUM_HANDS[Number(left)][index].map(([x,y],i)=>{
+    const angle=left?Math.PI-ANGLES[index][i]:ANGLES[index][i]
+    return {...grippingStickCenter(x,y,angle),angle,length:NAYLA_STICK_ART_LENGTH}
+  })
 }
 function locate(actor,fighter,stem,x,y,offset){
   const scale=fighterSpriteScale(fighter,stem)
