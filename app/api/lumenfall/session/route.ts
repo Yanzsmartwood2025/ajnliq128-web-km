@@ -72,8 +72,8 @@ export async function POST(request: Request) {
     const decoded = await authenticate(request);
     const uid = decoded.uid;
     if (isLiveSession(request)) {
-      const allowedEmail = process.env.LUMENFALL_LIVE_EMAIL?.trim().toLowerCase();
-      if (!allowedEmail || decoded.email_verified !== true || decoded.email?.toLowerCase() !== allowedEmail) {
+      const allowedEmail = process.env.TUNKAY_LIVE_OPERATOR_EMAIL?.trim().toLowerCase();
+      if ((process.env.TUNKAY_LIVE_OPERATOR_UID && decoded.uid !== process.env.TUNKAY_LIVE_OPERATOR_UID) || !allowedEmail || decoded.email_verified !== true || decoded.email?.toLowerCase() !== allowedEmail) {
         return json(request, { error: 'Live access denied' }, 403);
       }
 

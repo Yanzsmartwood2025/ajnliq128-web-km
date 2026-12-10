@@ -2,6 +2,7 @@
 // Viewer comments, names, raw text, URLs and model IDs are never forwarded.
 import {DEFAULT_TOURNAMENT_VOICES,tournamentVoice} from '../../../../../public/tunkay/tournament-voices.mjs'
 
+import {fighterStories} from '../../../../../public/tunkay/fighter-stories.mjs'
 export const CONCERT_ORIGIN = 'https://aria-llm.vercel.app'
 export const CONCERT_VOICES = DEFAULT_TOURNAMENT_VOICES
 const roster = Object.freeze({aria:'Aria',joziel:'Joziel',black:'Black',nayla:'Nayla',lore:'Lore'})
@@ -35,6 +36,9 @@ export function resolveSpokenCue(body){
   switch(body.cue){
     case 'fight':
       if(pair)lines=two('Arranca el combate: '+fighter+' contra '+opponent+'.',opponent+' ya está en la arena. '+fighter+' tiene enfrente su siguiente prueba.')
+      break
+    case 'retrato':
+      if(exact(fighterStories,body.fighter))lines=two(fighterStories[body.fighter],fighterStories[body.fighter])
       break
     case 'next':
       lines=pair?two('El próximo combate: '+fighter+' frente a '+opponent+'.',fighter+' y '+opponent+' ya se preparan.'):

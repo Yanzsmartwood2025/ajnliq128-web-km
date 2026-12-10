@@ -41,6 +41,8 @@ async function boundedRead(body,max) {
 
 /**
  * @param {{
+ *   resolveCue?:typeof resolveSpokenCue,
+ *   namespace?:string,
  *   settings:()=>{enabled:boolean,operatorUid?:string,deepgramKey?:string,geminiKey?:string},
  *   authorizeOperator?:(token:string,request:Request)=>boolean|401|403|string|Promise<boolean|401|403|string>,
  *   verifyToken?:(token:string)=>Promise<{uid?:string}>,
@@ -50,7 +52,7 @@ async function boundedRead(body,max) {
  *   memory?:ReturnType<typeof import('../providers/tournament-memory.mjs').createTournamentMemory>
  * }} options
  */
-export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined,verifyToken=undefined,fetchAudio=fetch,fetchGemini=fetch,now=Date.now,memory=undefined}){
+export function makeTournamentVoiceHandler({settings,resolveCue=resolveSpokenCue,namespace="",authorizeOperator=undefined,verifyToken=undefined,fetchAudio=fetch,fetchGemini=fetch,now=Date.now,memory=undefined}){
   const clips=new Map()
   const inFlight=new Map()
   let recent=[],geminiAfter=0, quotaUntil=0, serial=0
@@ -78,7 +80,7 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
       const data=await boundedRead(request.body,REQUEST_MAX)
       if(!data)return say(413,'El evento es demasiado largo.')
       facts=JSON.parse(new TextDecoder().decode(data))
-      cue=resolveSpokenCue(facts)
+      cue=resolveCue(facts)
       kind=facts?.cue
     }catch{return say(400,'Evento de locución inválido.')}
     if(!cue)return say(400,'Evento de locución inválido.')
@@ -86,7 +88,7 @@ export function makeTournamentVoiceHandler({settings,authorizeOperator=undefined
     const geminiKey=dedicatedKey?config.geminiKey?.trim():''
     const creative=Boolean(geminiKey)&&canVaryTournamentLine(kind)
     const actor=typeof authorized==='string'?authorized:verifiedUid
-    const scope=memory&&actor&&facts.session&&facts.eventId?actor+':'+facts.session:''
+    const scope=memory&&actor&&facts.session&&facts.eventId?namespace+actor+':'+facts.session:''
     // Cache retries of the same event, never a new intro/fight with the same words.
     const variant=scope?scope+':'+facts.eventId:creative?'fresh:'+ ++serial:'fixed'
     const key=(dedicatedKey?'direct':'concert')+'|'+variant+'|'+cue.voice+'|'+cue.text

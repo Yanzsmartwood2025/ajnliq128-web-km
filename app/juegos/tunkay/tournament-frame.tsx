@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import { tournamentVoice } from '@/public/tunkay/tournament-voices.mjs'
 
-const cueSet=new Set(['intro','fight','hurt','lead','win','draw','ads','return','next','end','round-win','sample'])
+const cueSet=new Set(['intro','fight','hurt','lead','win','draw','ads','return','next','retrato','end','round-win','sample'])
 const fighterSet=new Set(['aria','joziel','black','nayla','lore'])
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 const MAX_VOICE_BYTES=1_500_000
