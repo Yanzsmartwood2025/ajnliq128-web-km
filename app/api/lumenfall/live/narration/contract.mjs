@@ -66,18 +66,34 @@ const modules={
 const fixed={
  es:{
   sample:['Soy Luciana. En Lumenfall, lo que calla una puerta habla más que sus bisagras.','Soy Emilia. Esta es una prueba: aquí verás cómo estamos construyendo Lumenfall.'],
-  intro:['Bienvenidos a Lumenfall. Joziel abre la primera puerta de un juego todavía en desarrollo.','Hoy probamos Lumenfall: veremos sus módulos y cómo se construyen, sin abrir todos sus secretos.'],
+  intro:['Bienvenidos a AJNLIQ128. Hoy seguimos a Joziel en Lumenfall, un juego en desarrollo. Desde La Flama Blanca, nuestras voces cruzan a esta pesadilla.','Aquí comienza la prueba de Lumenfall con Joziel, en AJNLIQ128 y con las comentaristas de La Flama Blanca. Veremos el juego en desarrollo sin revelar todos sus secretos.'],
   return:['Volvemos a Lumenfall. En este bosque el silencio nunca es señal de calma.','Terminó la pausa. Regresamos a Lumenfall y al juego que seguimos construyendo.'],
   outro:['Gracias por acompañar a Joziel. Lumenfall todavía guarda puertas que hoy no vamos a abrir.','Gracias por ver cómo avanza Lumenfall. Cerramos esta prueba, no la historia.'],
  },
  en:{
   sample:['I’m Luciana. In Lumenfall, what the door keeps quiet says more than its hinges.','I’m Emilia. This is a preview of how we are building Lumenfall.'],
-  intro:['Welcome to Lumenfall. Joziel opens the first door of a game still in development.','Today we test Lumenfall and look behind some of its modules, without opening every secret.'],
+  intro:['Welcome to AJNLIQ128. Today we follow Joziel into Lumenfall, a game still in development. The voices of La Flama Blanca cross into this nightmare.','This is the Lumenfall preview, with Joziel on AJNLIQ128 and the hosts of La Flama Blanca. We will see the game in development without revealing every secret.'],
   return:['We are back in Lumenfall. Here, silence does not mean the forest is calm.','The break is over. We are back to Lumenfall and the game we are building.'],
   outro:['Thank you for keeping Joziel company. Lumenfall still has doors we will not open today.','Thank you for watching Lumenfall take shape. We are closing the preview, not the story.'],
  },
 }
-const cueSet=new Set(['sample','intro','module','return','outro'])
+const actionLines={
+ es:{
+  jump:['Joziel se impulsa. En este lugar, hasta el vacío exige atención.','Joziel acaba de saltar. Fíjate en cómo toma impulso.'],
+  door:['Joziel cruza la puerta. Lo que queda atrás no siempre desaparece.','Joziel atravesó una puerta. Ahora veremos el espacio al otro lado del umbral.'],
+  hit:['Ese golpe alcanzó a Joziel. Aquí, confiarse cuesta.','Joziel recibió un impacto. Mira cómo cambia su ritmo al encajar el golpe.'],
+  defeat:['Joziel cayó. La pesadilla no ha terminado.','Joziel quedó derrotada. La prueba puede continuar en otro intento.'],
+ },
+ en:{
+  jump:['Joziel pushes off. Here, even empty space demands attention.','Joziel just jumped. Watch how she gains momentum.'],
+  door:['Joziel crosses the door. What she leaves behind does not always disappear.','Joziel crossed a door. Now we can see the space on the other side.'],
+  hit:['That hit reached Joziel. Getting careless costs her here.','Joziel took a hit. Watch how her rhythm changes on impact.'],
+  defeat:['Joziel fell. The nightmare is not over.','Joziel was defeated. The preview can continue with another attempt.'],
+ },
+}
+const actionCues=new Set(Object.keys(actionLines.es))
+const roomCueSet=new Set(['module',...actionCues])
+const cueSet=new Set(['sample','intro','hello','return','outro',...roomCueSet])
 const fields=new Set(['speaker','voice','locale','cue','moduleId'])
 const voiceSet=new Set(models)
 export const allowedNarrationVoice=(voice,locale)=>typeof voice==='string'&&voiceSet.has(voice)&&voice.endsWith('-'+locale)
@@ -93,12 +109,12 @@ export function resolveLumenNarration(input){
     !cueSet.has(cue)||!allowedNarrationVoice(voice,locale))return null
  const role=speaker==='story'?0:1
  let line
- if(cue==='module'){
+ if(roomCueSet.has(cue)){
   if(typeof moduleId!=='string'||!Object.hasOwn(modules,moduleId))return null
-  line=modules[moduleId][locale==='es'?0:1][role]
+  line=cue==='module'?modules[moduleId][locale==='es'?0:1][role]:actionLines[locale][cue][role]
  }else{
   if(moduleId!==null)return null
-  line=fixed[locale][cue][role]
+  line=fixed[locale][cue==='hello'?'intro':cue][role]
  }
  // Both choices contain the same project-owned fact, never user-provided text.
  // Gemini may choose framing; it may not write or change the fact.
