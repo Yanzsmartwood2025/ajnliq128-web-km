@@ -1,0 +1,24 @@
+# Lumenfall live operator integration (draft)
+
+This wires the studio to the same protected Firebase operator, Deepgram voice transport and Gemini project selector as Tunkay. It does not deploy an asset bundle, connect any social account, or start a stream. There are no new secrets. The authenticated UI is not available from a standalone, cross-origin Sites preview.
+
+## Mount the operator station
+
+1. Install a reviewed, immutable Lumenfall studio release as a first-party static bundle under `public/lumenfall-live/`. Keep the relative asset layout; the required entry is `public/lumenfall-live/comentario.html`. An external iframe, user-supplied URL, wildcard rewrite, or unreviewed bundle is not a substitute: audio, catalog, status and reserved Facebook ad URLs are for the authorized station only.
+2. Set the non-secret `LUMENFALL_LIVE_BUNDLE_READY=true` flag only on a deployment that includes that exact local bundle. Open `/juegos/lumenfall/en-vivo` on that deployment’s exact origin, signed in as the existing verified operator. Do not set the flag or upload the bundle until the target deployment and access are approved.
+3. The shell checks Firebase via the existing Tunkay operator-email/optional-UID allowlist. An unverified browser never mounts the frame. The iframe must have the same origin as the shell, and messages must come from that specific iframe window. The shell alone handles bearer tokens and sends bounded media over a dedicated MessagePort.
+4. Verify two Deepgram samples in Spanish and English, verify at least one trusted module cue and whether it came from the Gemini selector or fixed text, then use an authorized Facebook ad break and check return-to-game. Provisioning or listing models is not proof that the provider account can synthesize all of them.
+
+## Providers and safety
+
+Narration accepts only `speaker` (story/build), `voice`, `locale` (es/en), a known `cue` and the exact room code for a module cue. The server resolves the 20 module facts, opening, intermission return and closing lines. The language model chooses between two server-owned phrasings; model text, live comments, gifts, arbitrary synthesis text, and client audio URLs cannot enter this endpoint. Captions remain usable when providers are unavailable.
+
+A configured Tunkay Deepgram key uses the existing direct adapter. In relay-only mode the existing concert-enable flag gates forwarding to the fixed, guarded arIA voice endpoint; it sees the verified operator's bearer only, never the dedicated key. The direct catalog covers the documented ES/EN families; the relay shows only model IDs accepted in the concert code. Provider authorization remains authoritative. The Gemini selector follows the same existing preview-vs-production key selector as Tunkay, stays bounded, and falls back to a fixed phrase without changing providers.
+
+Advertising reserves and reports outcomes through the existing Tunkay authenticated Facebook ad API. The existing catalog, host allowlist, reservation IDs and expiry are untouched. Nothing in this bridge reads live comments or sends any stream/chat action.
+
+## Local checks
+
+`node --test app/api/lumenfall/live/narration/service.test.mjs`
+
+Local tests use mocked provider audio and do not use API credits. This draft has not been production deployed or auditioned with account credentials.
