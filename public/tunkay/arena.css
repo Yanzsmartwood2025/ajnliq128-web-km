@@ -426,3 +426,87 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
   .face-off-left{transform:translateX(6%)}
   .face-off-right{transform:translateX(-6%)}
 }
+
+/* Second pass: authored walk into guard, live binary embers, hot lettering and
+   electric blue arcs. The two letters are the only matchup title. */
+.face-off{grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.face-off-fighter{grid-row:1;gap:0}
+.face-off-left{grid-column:1;animation:vs-close-left .86s cubic-bezier(.31,.53,.4,1) both}
+.face-off-right{grid-column:2;animation:vs-close-right .86s cubic-bezier(.31,.53,.4,1) both}
+.face-off-image{width:min(100%,clamp(180px,61vmin,475px));aspect-ratio:320/348}
+.face-off-image canvas[hidden],.face-off-image img[hidden]{display:none}
+.face-off-image canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 14px #9abdf52c)}
+.face-off-title{
+  position:absolute;top:47%;left:50%;translate:-50% -50%;display:grid;place-items:center;
+  width:clamp(200px,47vmin,510px);aspect-ratio:1.2;isolation:isolate;
+  animation:vs-title-in .49s .49s both
+}
+.face-off-title b{
+  z-index:3;text-indent:-.035em;
+  font:1000 italic clamp(88px,23vmin,218px)/.94 system-ui;
+  letter-spacing:-.055em;color:#ffbd6a;
+  background:linear-gradient(0deg,#aa271c 9%,#ff732b 39%,#ffb854 69%,#fff4cd 91%);
+  background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;
+  filter:drop-shadow(0 3px 0 #6a241f) drop-shadow(0 0 5px #ffb451) drop-shadow(0 0 19px #e64420a3);
+}
+.vs-flare{
+  position:absolute;inset:12% 2% 5%;z-index:1;opacity:.76;
+  background:
+    radial-gradient(ellipse at 51% 68%,#ff993d94,transparent 30%),
+    radial-gradient(ellipse at 31% 60%,#fb4e2390,transparent 31%),
+    radial-gradient(ellipse at 65% 60%,#ff722b85,transparent 32%),
+    radial-gradient(ellipse at 48% 31%,#763cff71,transparent 27%),
+    radial-gradient(ellipse at 51% 53%,#5b99ff40,transparent 69%);
+  mix-blend-mode:screen;animation:vs-fire .58s .48s alternate infinite
+}
+.vs-flare::before,.vs-flare::after{
+  content:"";position:absolute;bottom:13%;width:30%;height:63%;opacity:.68;
+  background:linear-gradient(0deg,transparent,#ff4a27 30%,#ffae53 58%,transparent 93%);
+  clip-path:polygon(7% 100%,23% 78%,16% 61%,38% 38%,43% 4%,66% 30%,62% 47%,81% 36%,77% 62%,94% 71%,83% 100%);
+  transform-origin:center bottom;animation:vs-tongue .43s alternate infinite
+}
+.vs-flare::before{left:21%;transform:rotate(-17deg)}
+.vs-flare::after{right:17%;animation-delay:.16s;transform:rotate(15deg) scale(.8,.9)}
+@keyframes vs-tongue{from{scale:.86 .72;opacity:.39}to{scale:1.04 1.19;opacity:.68}}
+.vs-binary{position:absolute;width:100%;height:82%;inset:7% 0;z-index:1;color:#ffc179}
+.vs-binary span{
+  position:absolute;font:700 clamp(10px,3.2vmin,19px)/1 ui-monospace,monospace;
+  writing-mode:vertical-rl;letter-spacing:.14em;text-shadow:0 0 8px #ff773c;
+  animation:vs-binary-rise .88s linear infinite;opacity:.0
+}
+.vs-binary span::after{content:"01";animation:vs-bit .26s steps(1,end) infinite}
+.vs-binary span:nth-child(1){left:13%;top:52%;animation-delay:.26s}
+.vs-binary span:nth-child(2){left:27%;top:34%;animation-delay:.67s}
+.vs-binary span:nth-child(3){left:40%;top:61%;animation-delay:.90s}
+.vs-binary span:nth-child(4){left:59%;top:53%;animation-delay:.33s}
+.vs-binary span:nth-child(5){left:72%;top:38%;animation-delay:.71s}
+.vs-binary span:nth-child(6){left:87%;top:59%;animation-delay:.54s}
+.vs-binary span:nth-child(even){color:#93d8ff;text-shadow:0 0 8px #4898ff}
+.vs-lightning{
+  position:absolute;z-index:2;width:100%;height:100%;inset:0;overflow:visible;opacity:.9;
+  filter:drop-shadow(0 0 4px #7adcff) drop-shadow(0 0 9px #2375ff)
+}
+.vs-lightning path{
+  stroke:#90e2ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
+  stroke-dasharray:42 14 98 17;animation:vs-electric .55s .54s linear infinite
+}
+.vs-lightning path:nth-child(2){stroke-width:1.7;animation-delay:.66s}
+.vs-lightning path:nth-child(3){stroke-width:1.3;animation-delay:.82s}
+@keyframes vs-close-left{from{opacity:.9;transform:translateX(-39%) scale(.78)}to{opacity:1;transform:translateX(12%) scale(1.065)}}
+@keyframes vs-close-right{from{opacity:.9;transform:translateX(39%) scale(.78)}to{opacity:1;transform:translateX(-12%) scale(1.065)}}
+@keyframes vs-title-in{from{opacity:0;transform:scale(.54)}64%{opacity:1;transform:scale(1.09)}to{opacity:1;transform:scale(1)}}
+@keyframes vs-fire{from{transform:scale(.97,.92);opacity:.62}to{transform:scale(1.11,1.21);opacity:.95}}
+@keyframes vs-electric{0%{opacity:.34;stroke-dashoffset:0}35%{opacity:.92}68%{opacity:.36}100%{opacity:.64;stroke-dashoffset:-170}}
+@keyframes vs-binary-rise{0%{opacity:0;transform:translateY(14px) scale(.7)}28%{opacity:.87}100%{opacity:0;transform:translateY(-65px) scale(.94)}}
+@keyframes vs-bit{50%{content:"10"}}
+@media(orientation:portrait){
+  .face-off-title{top:45%;width:52vw}
+  .face-off-title b{font-size:clamp(66px,24vw,128px)}
+  .face-off-image{width:100%}
+  @keyframes vs-close-left{from{opacity:.9;transform:translateX(-32%) scale(.89)}to{opacity:1;transform:translateX(2%) scale(1.025)}}
+  @keyframes vs-close-right{from{opacity:.9;transform:translateX(32%) scale(.89)}to{opacity:1;transform:translateX(-2%) scale(1.025)}}
+}
+@media(prefers-reduced-motion:reduce){
+  .face-off-title,.vs-flare,.vs-flare::before,.vs-flare::after,.vs-lightning path,.vs-binary span,.vs-binary span::after,.face-off-fighter{animation:none}
+  .vs-binary span{opacity:.44}
+}

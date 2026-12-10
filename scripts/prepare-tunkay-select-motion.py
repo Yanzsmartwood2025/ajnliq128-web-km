@@ -2,7 +2,7 @@
 the battle atlases. Requires Pillow, NumPy and SciPy. Run at repository root."""
 import math
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 import numpy as np
 from scipy.ndimage import map_coordinates
 
@@ -52,19 +52,36 @@ def frame_for(im, subject_box, rig, t):
         # whole photo. Higher hands on Lore stay with the original hair pose.
         wr = np.exp(-((u-hx)/.145)**2-((v-hy)/.14)**2)
         el = np.exp(-((u-ex)/.17)**2-((v-ey)/.11)**2)
-        start=.04+i*.26
-        pulse = ripple(t,start,start+.39)
-        tail = ripple(t,start+.31,start+.56)
-        bend=(pulse-.42*tail) * (-1 if i==0 else 1)
-        scope=np.clip((.72-v)/.08,0,1)
-        scale=.86 if offset==.7 else 1
-        dx += scope*scale*(.036*wr+.019*el)*h*bend
-        dy += scope*scale*(.027*wr+.012*el)*h*pulse
+        # Adjustment inward, hold, then two short shakes with independent elbows.
+        start=.075+i*.255+offset*.012
+        gather=ripple(t,start,start+.24)
+        tap=ripple(t,start+.19,start+.29)
+        flick=ripple(t,start+.255,start+.375)
+        after=ripple(t,start+.34,start+.46)
+        # Pull the wrist toward the fighting stance, then release outward.
+        inward=1 if hx<.50 else -1
+        scope=np.clip((.79-v)/.25,0,1)
+        reach=.80 if offset==.7 else 1.
+        dx+=scope*reach*h*inward*(-(.066*wr+.023*el)*gather+(.046*wr+.013*el)*flick-(.022*wr+.007*el)*after)
+        dy+=scope*reach*h*((.074*wr+.022*el)*gather-(.028*wr+.009*el)*tap+(.015*wr+.005*el)*flick)
     coords=[Y+dy,X+dx]
     warped=np.stack([map_coordinates(im[...,k],coords,order=1,mode='constant',cval=0) for k in range(4)],axis=-1)
     alpha=warped[...,3:4]
     warped[...,:3]=np.divide(warped[...,:3]*255,alpha,out=np.zeros_like(warped[...,:3]),where=alpha>0)
-    return Image.fromarray(np.clip(warped,0,255).astype(np.uint8),'RGBA')
+    result=Image.fromarray(np.clip(warped,0,255).astype(np.uint8),'RGBA')
+    grit=Image.new('RGBA',result.size); brush=ImageDraw.Draw(grit)
+    # The dust is separate from the body and small enough not to obscure hands.
+    for i,(hx,hy,_,_) in enumerate(arms):
+        since=t-(.35+i*.255+offset*.012)
+        if not 0<since<.11:continue
+        progress=since/.11
+        away=-1 if hx<.5 else 1
+        for j in range(6):
+            x=left+w*hx+away*(3+(j+2)*2.7*progress)
+            y=top+h*hy+(j-2)*2.3+(j%3-1)*11*progress
+            size=.4+(j%3)*.30
+            brush.ellipse((x-size,y-size,x+size,y+size),fill=(209,199,180,round((1-progress)*(99-j*7))))
+    return Image.alpha_composite(result,grit)
 
 def render(id,rig):
     base=rig[0]
@@ -83,10 +100,10 @@ def render(id,rig):
     subject_box=canvas.getchannel('A').point(lambda a:255 if a>24 else 0).getbbox()
     a=np.asarray(canvas,dtype=np.float32).copy()
     a[...,:3]*=a[...,3:4]/255
-    # Five distinct phases; 24 interpolated frames rather than ping-pong or
+    # Five distinct phases; 32 interpolated frames rather than ping-pong or
     # cross-fading different faces. Long enough for the player to catch each cue.
-    frames=[frame_for(a,subject_box,rig,i/24) for i in range(24)]
-    frames[0].save(DEST/f'{id}.webp',save_all=True,append_images=frames[1:],duration=[200]+[105]*22+[175],loop=0,quality=79,method=3,minimize_size=True)
+    frames=[frame_for(a,subject_box,rig,i/32) for i in range(32)]
+    frames[0].save(DEST/f'{id}.webp',save_all=True,append_images=frames[1:],duration=[225]+[79]*30+[165],loop=0,quality=74,method=3,minimize_size=True)
     # Static face art, generated only by cropping the official exact same head.
     # Give every opponent its own directional source; Lore already uses the
     # symmetric facing convention of the existing selection art.

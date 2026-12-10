@@ -1,4 +1,4 @@
-import {confrontationArt,createFaceOff,preparationArt} from './select-motion.mjs?v=fuego-cara-a-cara-1'
+import {confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-vs-flama-2'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
@@ -781,7 +781,9 @@ const reducedSelectionMotion=matchMedia('(prefers-reduced-motion: reduce)')
 reducedSelectionMotion.addEventListener?.('change',()=>{if(!versusMenu.hidden&&!versusMenu.inert)showVersus()})
 const faceOffPanel=$('face-off')
 const faceOffImages=new Map()
+let faceOffRaf=0
 function warmConfrontation(side,id){
+  warmApproach(id,side)
   const url=confrontationArt(id,side)
   if(url&&!faceOffImages.has(url)){
     const image=new Image()
@@ -791,15 +793,21 @@ function warmConfrontation(side,id){
 }
 const faceOff=createFaceOff({
   show(pair){
+    const lite=reducedSelectionMotion.matches
     for(const [side,id] of Object.entries(pair)){
       const portrait=$('face-off-'+side+'-image')
       const logo=$('face-off-'+side+'-logo')
       const name=$('face-off-'+side+'-name')
+      const pose=$('face-off-'+side+'-pose')
+      delete pose.dataset.pose
+      delete pose.dataset.phase
+      pose.hidden=true
+      portrait.hidden=false
       const closeup=confrontationArt(id,side)
       portrait.src=closeup??fighterPortrait(id,side)
       portrait.dataset.fighter=id
       const tone=selectedTone(id)
-      portrait.style.filter=tone?fighterToneFilter(tone):''
+      pose.style.filter=portrait.style.filter=tone?fighterToneFilter(tone):''
       const brand=fighterLogo(id)
       logo.hidden=!brand
       if(brand){logo.src=brand;logo.alt=fighterNames[id]}
@@ -811,8 +819,21 @@ const faceOff=createFaceOff({
     versusMenu.inert=true
     faceOffPanel.hidden=false
     faceOffPanel.focus({preventScroll:true})
+    const start=performance.now()
+    function animate(now){
+      for(const [side,id] of Object.entries(pair)){
+        const pose=$('face-off-'+side+'-pose')
+        if(paintApproach(pose,id,side,now-start,lite)&&pose.hidden){
+          pose.hidden=false
+          $('face-off-'+side+'-image').hidden=true
+        }
+      }
+      if(!faceOffPanel.hidden&&now-start<1120)faceOffRaf=requestAnimationFrame(animate)
+    }
+    animate(start)
   },
   hide(){
+    cancelAnimationFrame(faceOffRaf)
     faceOffPanel.hidden=true
     versusMenu.inert=false
   },
