@@ -60,7 +60,7 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
     if(sampleUrl.current)URL.revokeObjectURL(sampleUrl.current)
     sampleUrl.current=null
   },[user])
-  async function sample(speaker:'story'|'build'){
+  async function sample(speaker:'story'|'build', cue:'sample'|'door'='sample'){
     const voice=speaker==='story'?'aura-2-gloria-es':'aura-2-antonia-es'
     if(!user||!allowed||!voices.includes(voice)||sampleAbort.current)return
     const controller=new AbortController()
@@ -70,7 +70,7 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
     try{
       const token=await user.getIdToken()
       const res=await fetch(root+'/narration',{method:'POST',cache:'no-store',signal:controller.signal,headers:bearer(token),
-        body:JSON.stringify({speaker,voice,locale:'es',cue:'sample',moduleId:null})})
+        body:JSON.stringify({speaker,voice,locale:'es',cue,moduleId:cue==='door'?'02':null})})
       const type=res.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()||''
       if(!res.ok||!mimeTypes.has(type)){
         setResult(res.status===429?'Intenta más tarde: se alcanzó el límite de prueba.':'Deepgram no devolvió audio en este entorno.')
@@ -193,6 +193,7 @@ export function LumenLiveOperatorFrame({src}:{src?:string}) {
     <div className="flex flex-wrap gap-3">
       <button type="button" className="rounded border px-4 py-2 disabled:opacity-40" disabled={playing||!voices.includes('aura-2-gloria-es')} onClick={()=>void sample('story')}>Escuchar a Luciana</button>
       <button type="button" className="rounded border px-4 py-2 disabled:opacity-40" disabled={playing||!voices.includes('aura-2-antonia-es')} onClick={()=>void sample('build')}>Escuchar a Emilia</button>
+      <button type="button" className="rounded border px-4 py-2 disabled:opacity-40" disabled={playing||!voices.includes('aura-2-gloria-es')} onClick={()=>void sample('story','door')}>Probar entrada al Calabozo</button>
     </div>
     <audio ref={sampleAudio} controls preload="none" aria-label="Muestra de Deepgram" />
     <p role="status">{result||(!voices.length?'El proveedor de voz no está configurado en esta vista de prueba.':'Elige una locutora para oír una muestra del juego.')}</p>
