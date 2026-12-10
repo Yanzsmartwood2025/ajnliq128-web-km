@@ -7,7 +7,8 @@ const root = '/api/lumenfall/live'
 const mimeTypes = new Set(['audio/mpeg', 'audio/mp3', 'audio/x-mp3', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/ogg', 'audio/webm', 'audio/aac'])
 const maxBytes = 1_500_000
 const receiptRE = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
-const cueRE = /^(?:sample|intro|module|return|outro)$/
+const cueRE = /^(?:sample|intro|hello|module|jump|door|hit|defeat|return|outro)$/
+const roomCues = new Set(['module', 'jump', 'door', 'hit', 'defeat'])
 const moduleRE = /^(?:0[1-9]|1[0-9]|20)$/
 const localeRE = /^(?:es|en)$/
 
@@ -100,7 +101,7 @@ export function LumenLiveOperatorFrame({src}:{src:string}) {
         const {speaker,voice,locale,cue,moduleId=null}=payload
         if(!gate.deepgram||(speaker!=='story'&&speaker!=='build')||typeof voice!=='string'||
           !gate.voiceIds.includes(voice)||typeof locale!=='string'||!localeRE.test(locale)||!voice.endsWith('-'+locale)||
-          typeof cue!=='string'||!cueRE.test(cue)||(cue==='module'?typeof moduleId!=='string'||!moduleRE.test(moduleId):moduleId!==null)){
+          typeof cue!=='string'||!cueRE.test(cue)||(roomCues.has(cue)?typeof moduleId!=='string'||!moduleRE.test(moduleId):moduleId!==null)){
           reply({ok:false,reason:'invalid-request'});return
         }
         url=root+'/narration';body={speaker,voice,locale,cue,moduleId}
