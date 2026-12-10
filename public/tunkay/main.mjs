@@ -1,7 +1,6 @@
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
-import {openingPresentation} from './gesture-art.mjs?v=vercel-rehearsal'
 import {jumpCanvasRate} from './jump-motion.mjs'
-import {fighterEntry} from './fighter-entry.mjs?v=1'
+import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
 import {clearSignatureVoices,emitSignatureContact,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=vercel-rehearsal'
 import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
@@ -219,7 +218,6 @@ function vibrate(strong,weak,duration){
 }
 let countdown=0
 let roundGreeting=0
-const ROUND_GREETING_SECONDS=.82
 let displayGo=0
 let voicePlaying=false
 let roundCue=roundAnnouncement(1)
@@ -723,7 +721,7 @@ function bindFightAudio(fight){
 }
 function prepareFight(exhibition=false,tour=null,demo=false){
   clearSignatureVoices(match)
-  const fight=createMatch(demo?60:tour?.roundSeconds??(exhibition?cpuDuration:regularDuration),selectedArena.value,exhibition,demo?1:tour?.rounds??roundLimit,exhibition)
+  const fight=createMatch(demo?60:tour?.roundSeconds??(exhibition?cpuDuration:regularDuration),selectedArena.value,exhibition,demo?DEFAULT_MATCH_ROUNDS:tour?.rounds??roundLimit,exhibition)
   if(demo)prepareDuelShowcase(fight)
   canvas.dataset.duelMode=demo?'showcase':'normal'
   delete canvas.dataset.announcerCues
@@ -1004,7 +1002,8 @@ function startRound(previousWear = null) {
   clear()
   roundCue=roundAnnouncement(match.round,match.roundLimit)
   countdown=roundCue.fightAt
-  roundGreeting=match.round>1?ROUND_GREETING_SECONDS:0
+  roundGreeting=ROUND_GREETING_SECONDS
+  counter.dataset.phase='entrada'
   displayGo=0
   voicePlaying=false
   roundVoice.pause()
@@ -1377,19 +1376,9 @@ function loop(now){
     if(roundGreeting>0){
       roundGreeting=Math.max(0,roundGreeting-dt)
       const gesture=ROUND_GREETING_SECONDS-roundGreeting
-      match.players.forEach((p,i)=>{
-        const fighter=match.fighters?.[i]
-        if(!['aria','joziel','black','nayla','lore'].includes(fighter))return
-        // Between rounds use only planted artwork. Aria's original wave
-        // starts on the third entry cell; the other entry tracks are walks.
-        p.presentationEntry=openingPresentation(gesture,ROUND_GREETING_SECONDS,(match.round-1+i)%2)
-        p.state=fighter==='aria'?'intro':'ready'
-        p.frame=fighter==='aria'?.50+gesture*.67
-          :fighter==='lore'?gesture*.49
-          :fighter==='nayla'?.03+gesture*.31
-          :.125+gesture*.36
-      })
+      match.players.forEach((p,i)=>Object.assign(p,roundGreetingPose(match.fighters?.[i],match.round,i,gesture)))
       if(roundGreeting===0){
+        counter.dataset.phase='anuncio'
         counter.textContent=roundCue.label
         syncRoundVoice()
       }
@@ -1397,14 +1386,13 @@ function loop(now){
       const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : roundCue.fightAt-countdown+dt
       countdown=Math.max(0,roundCue.fightAt-position)
       counter.textContent=countdown===0?'FIGHT!':roundCue.label
-      match.players.forEach((p,i)=>{
-        if(!['aria','joziel','black','nayla','lore'].includes(match.fighters?.[i]))return
-        const between=match.round>1
-        const pose=between&&countdown>0?{state:'ready',frame:position+.40}:fighterEntry(match.fighters[i],position,roundCue.fightAt)
-        p.presentationEntry=between?null:openingPresentation(position,roundCue.fightAt,(match.round-1+i)%2)
-        p.state=pose.state;p.frame=pose.frame
+      match.players.forEach(p=>{
+        p.presentationEntry=null
+        p.state=countdown>0?'ready':'idle'
+        p.frame=countdown>0?.31:0
       })
       if(countdown===0){
+        counter.dataset.phase='combate'
         stageDepth.sealRound()
         displayGo=.65
         roundVoice.pause()
@@ -1558,6 +1546,13 @@ function loop(now){
         const ids=[match.time===0?'time':'ko']
         canvas.dataset.finishKind=ids[0]
         const champion=matchChampion(match)
+        const celebrant=isMatchFinished()?champion:match.result
+        if(celebrant===0||celebrant===1){
+          const id=match.fighters[celebrant]
+          const serial=victoryWins.get(id)??0
+          match.players[celebrant].victoryVariant=victoryVariant(serial)
+          victoryWins.set(id,serial+1)
+        }
         if(tournament.active()){
           const names=match.fighters.map(id=>fighterNames[id]),score=match.players.map(p=>p.wins)
           tournament.roundEnd({round:match.round,winner:match.result,names,score})
@@ -1566,9 +1561,6 @@ function loop(now){
         if(champion==='draw'||champion===null&&match.result==='draw')ids.push('draw')
         else if(champion!==null){
           const winner=(match.fighters??['joziel','black'])[champion]
-          const previousVictories=victoryWins.get(winner)??0
-          match.players[champion].victoryVariant=victoryVariant(previousVictories)
-          victoryWins.set(winner,previousVictories+1)
           if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
           if(champion===1&&!bothCpu())ids.push('you-lose')
         }
@@ -1577,6 +1569,7 @@ function loop(now){
     }
     const complete=isMatchFinished()
     if(complete)endIdle+=dt
+    if(match.result!==null)counter.dataset.phase=match.players.some(p=>p.state==='victory')?'victoria':'entre-rondas'
     if(match.roundReady&&!complete){
       const previousWear=match.wear
       clearSignatureVoices(match)
@@ -1614,6 +1607,9 @@ function loop(now){
   if(fireButton.classList.contains('needs-charge')===projectileReady)fireButton.classList.toggle('needs-charge',!projectileReady)
   setLabel($('clock'),String(Math.ceil(match.time)))
   setLabel($('round'),'Ronda '+match.round+' / '+match.roundLimit)
+  canvas.dataset.round=String(match.round)
+  canvas.dataset.roundPhase=counter.dataset.phase??''
+  canvas.dataset.celebrating=match.players.flatMap((p,i)=>p.state==='victory'?[match.fighters[i]+':'+(p.victoryVariant??0)]:[]).join(',')
   const finished=isMatchFinished()
   const hideResult=!finished||endIdle<VICTORY_BANNER_AT
   if(finished!==Boolean(controlHost.dataset.finished))controlHost.dataset.finished=finished?'yes':''

@@ -56,3 +56,14 @@ test('Nayla presents both real combat sprite gestures without the long-hair warm
  assert.equal(naylaCanonicalOpening({state:'idle',facing:1}),null)
  assert.equal(naylaCanonicalOpening({state:'victory',facing:1,frame:.5}),null)
 })
+
+test('real round greetings alternate both directional presentations in rounds one through six',async()=>{
+ const {ROUND_GREETING_SECONDS,roundGreetingPose}=await import('../../public/tunkay/fighter-entry.mjs')
+ for(const character of ['aria','joziel','lore','nayla'])for(let r=1;r<=6;r++)for(const slot of [0,1]){
+  const player={facing:slot===0?1:-1}
+  const steps=[.04,.24,.49,.77].map(t=>gestureFrame(character,{...player,...roundGreetingPose(character,r,slot,t*ROUND_GREETING_SECONDS)}))
+  assert.deepEqual(steps.map(f=>f.col),[0,1,2,3])
+  assert.ok(steps.every(x=>x.variant===(r-1+slot)%2&&x.side===(slot===0?'right':'left')))
+  assert.equal(roundGreetingPose(character,r,slot,ROUND_GREETING_SECONDS).presentationEntry,null)
+ }
+})
