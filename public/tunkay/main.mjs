@@ -1,5 +1,5 @@
-import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=1'
-import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-cara-y-paletas-1'
+import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
+import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-gestos-fluidos-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
@@ -886,31 +886,38 @@ const faceOff=createFaceOff({
 faceOffPanel.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();faceOff.skip()}
 })
+const costumeControls={}
 for(const side of ['left','right']){
-  const picker=$('costume-picker-'+side)
-  const swatches=picker.querySelector('.costume-swatches')
-  for(const {id,label,chip} of FUEGO_PALETTES){
-    const button=document.createElement('button')
-    button.type='button'
-    button.dataset.palette=String(id)
-    button.style.setProperty('--swatch',chip)
-    button.title=label
-    button.setAttribute('aria-label',label)
-    button.setAttribute('aria-pressed','false')
-    button.addEventListener('click',()=>{
-      paletteSlots.choose(side,id)
-      showCostume(side)
-    })
-    swatches.append(button)
-  }
+  const range=$('costume-tone-'+side)
+  const preset=$('costume-preset-'+side)
+  const name=$('costume-name-'+side)
+  preset.append(...FUEGO_PALETTES.map(({id,label})=>new Option(label,String(id))))
+  const sync=decorateFader(range,name)
+  costumeControls[side]={range,preset,name,sync}
+  range.addEventListener('input',()=>{
+    paletteSlots.adjust(side,range.value)
+    showCostume(side)
+  })
+  range.addEventListener('change',()=>menuTick())
+  preset.addEventListener('change',()=>{
+    paletteSlots.choose(side,preset.value)
+    showCostume(side)
+    menuTick()
+  })
 }
 function showCostume(side){
-  const picker=$('costume-picker-'+side)
   const portrait=$('select-'+side+'-portrait')
-  const current=paletteChoice(selectedTone(side,portrait.dataset.fighter))
-  $('costume-name-'+side).value=current.label
-  portrait.style.filter=fighterToneFilter(current.id)
-  for(const button of picker.querySelectorAll('button'))button.setAttribute('aria-pressed',String(Number(button.dataset.palette)===current.id))
+  const value=selectedTone(side,portrait.dataset.fighter)
+  const {range,preset,name,sync}=costumeControls[side]
+  const choice=paletteChoice(value)
+  // Colour presets sit beside the primary manual dark-tone range. Moving the
+  // range always returns to the 0–100 tone, without changing the other slot.
+  range.value=String(value<=100?value:0)
+  preset.value=String(choice.id)
+  preset.parentElement.style.setProperty('--swatch',choice.chip)
+  sync()
+  if(value>100)name.value=choice.label
+  portrait.style.filter=fighterToneFilter(value)
 }
 const gameVolumeControl=$('fuego-volume')
 gameVolumeControl.value=String(gameVolume)

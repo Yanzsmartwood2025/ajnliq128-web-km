@@ -4,7 +4,7 @@ export const FACE_OFF_MS=2550
 export const FACE_OFF_REDUCED_MS=680
 
 export const FACE_OFF_CLOSE_MS=940
-export const KNUCKLE_BEAT_MS=520
+export const KNUCKLE_BEAT_MS=120
 
 const menuFighters=new Set(['aria','joziel','lore','nayla'])
 function artKey(fighter, side){
@@ -17,7 +17,7 @@ export function preparationArt(fighter,side,reduced=false){
   if(!key||reduced)return null
   const direction=side==='right'?2:1
   const file=key==='lore'?key+'-j'+direction:key
-  return './select-motion/'+file+'-sprites.webp?v=fuego-gestos-propios-1'
+  return './select-motion/'+file+'-sprites.webp?v=fuego-gestos-fluidos-1'
 }
 export function confrontationArt(fighter,side){
   const key=artKey(fighter,side)

@@ -532,25 +532,32 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
   grid-row:3;display:grid;grid-template-columns:1fr auto;
   align-items:center;gap:3px 7px;width:min(100%,168px);padding:4px 6px;justify-self:center;
 }
-.costume-picker output{color:#fbd2a9;text-align:right;font-size:.89em}
+.costume-picker output{color:#fbd2a9;text-align:right;font-size:.89em;font-variant-numeric:tabular-nums}
 .costume-title{color:#d4edff;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.costume-swatches{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-.costume-swatches button{
-  position:relative;isolation:isolate;min-width:0;width:100%;height:34px;padding:0;border:0;
-  border-radius:4px;background:transparent;box-shadow:none;cursor:pointer;
+/* One primary color bar per side; quick palettes take one small corner, not four buttons. */
+.costume-lane{
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 27px;
+  gap:3px;align-items:center;min-width:0
 }
-.costume-swatches button::before{
-  content:"";position:absolute;inset:6px 3px;border:1px solid #e2e7f48a;border-radius:4px;
-  transform:skewX(-10deg);background:linear-gradient(140deg,#fff6,transparent 52%,#0909138c),var(--swatch);
+.costume-fader{--rail-start:#6ad9fe;--rail-end:#a88bff}
+.costume-preset{
+  position:relative;min-width:0;
+  border:1px solid #846a82;border-radius:4px;
+  background:
+    linear-gradient(135deg,#fffc,transparent 50%,#07111cbc) 5px center/10px 11px no-repeat,
+    linear-gradient(var(--swatch,#dfe9f3),var(--swatch,#dfe9f3)) 5px center/10px 11px no-repeat,
+    linear-gradient(#262a3f,#131524);
 }
-.costume-swatches button[aria-pressed="true"]::before{
-  border-color:#fff8d1;box-shadow:0 0 0 1px #d58240,0 0 7px #ffac64a8;
+.costume-preset::after{
+  content:"";position:absolute;right:3px;top:calc(50% - 2px);pointer-events:none;
+  border:3px solid transparent;border-top-color:#d7e9ff
 }
-.costume-swatches button[aria-pressed="true"]::after{
-  content:"";position:absolute;left:50%;bottom:3px;width:8px;height:2px;translate:-50%;
-  background:#fff2b5;box-shadow:0 0 6px #eb934e;
+.costume-preset select{
+  appearance:none;width:100%;height:30px;padding:0;cursor:pointer;
+  border:0;background:transparent;color:transparent;
 }
-.costume-swatches button:focus-visible,.fuego-fader:focus-visible{outline:2px solid #9ae7ff;outline-offset:1px}
+.costume-preset option{color:#e6edf5;background:#1e2431}
+.costume-preset select:focus-visible,.fuego-fader:focus-visible{outline:2px solid #9ae7ff;outline-offset:1px}
 .versus-menu[data-step=arena] .versus-portrait{grid-template-rows:minmax(0,1fr) var(--name-row) auto}
 .fuego-volume-setting{
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;
@@ -565,7 +572,7 @@ input[type=range].fuego-fader{
 .fuego-fader::-webkit-slider-runnable-track{
   height:12px;border-radius:3px;border:1px solid #bd9166;
   background:repeating-linear-gradient(96deg,transparent 0 8%,#101a2f 8.7% 9.7%),
-    linear-gradient(90deg,#f37240,#ffc56f var(--fader-level),#222d43 var(--fader-level));
+    linear-gradient(90deg,var(--rail-start,#f37240),var(--rail-end,#ffc56f) var(--fader-level),#222d43 var(--fader-level));
   box-shadow:0 2px 4px #000b,inset 0 0 5px #0a111ca6;
 }
 .fuego-fader::-webkit-slider-thumb{
@@ -576,7 +583,7 @@ input[type=range].fuego-fader{
 .fuego-fader::-moz-range-track{
   height:10px;border-radius:3px;border:1px solid #bd9166;
   background:repeating-linear-gradient(96deg,transparent 0 8%,#101a2f 8.7% 9.7%),
-    linear-gradient(90deg,#f37240,#ffc56f var(--fader-level),#222d43 var(--fader-level));
+    linear-gradient(90deg,var(--rail-start,#f37240),var(--rail-end,#ffc56f) var(--fader-level),#222d43 var(--fader-level));
 }
 .fuego-fader::-moz-range-thumb{
   width:13px;height:23px;border:1px solid #d2faff;border-radius:3px;
