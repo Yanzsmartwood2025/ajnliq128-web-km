@@ -207,6 +207,7 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .arena-cards span{padding:6px 2px;line-height:1.2;font-size:clamp(10px,2.1vmin,15px);font-weight:650}
 .arena-match-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .arena-match-actions button{min-height:44px;padding:6px 4px;font-size:clamp(12px,2.75vmin,17px);font-weight:650;background:#1b334e}
+.arena-match-actions #confirm-tournament{grid-column:1/-1}
 .arena-match-actions button:disabled{opacity:.43;cursor:default;pointer-events:none}
 .versus-menu[data-step=arena]{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
 @media(orientation:landscape){
@@ -268,7 +269,8 @@ nav .fight-buttons{grid-template-columns:repeat(3,clamp(44px,12.7vmin,73px))}
 .arena-rounds button{min-width:0;min-height:clamp(27px,8.7vmin,41px);padding:0;font:650 clamp(11px,3vmin,15px)/1 system-ui,sans-serif}
 @media(orientation:portrait){
   .hud .fighter-portrait{width:clamp(29px,10.8vmin,56px);height:clamp(35px,11.6vmin,63px)}
-  .versus-menu[data-step=arena] .versus-portrait{height:min(33dvh,320px)}
+  .versus-menu[data-step=arena]{align-content:safe center}
+  .versus-menu[data-step=arena] .versus-portrait{height:clamp(100px,calc(63dvh - 155px),320px)}
 }
 /* In landscape touch mode the bottom centres are empty: fit both bars there,
    between the stick and buttons, instead of placing them over the fighters. */
