@@ -1,5 +1,5 @@
-import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike} from './combat.mjs'
-import {authoredMeleeReach,MELEE_STEP_LIMIT} from './melee-contact.mjs'
+import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike, canStartLoreImbue, LORE_IMBUE_COST} from './combat.mjs'
+import {authoredMeleeReach,meleeStepBudget} from './melee-contact.mjs'
 
 const WAIT = {move:0}
 const LOW_GUARDS = new Set(['crouch','crawl','guard-low'])
@@ -12,7 +12,7 @@ const inputVariants=[{}, {down:true}, {charge:true}]
 const catalogCache=new Map()
 function moveCatalog(character,airborne=false){
   const fullKit=hasFullFightKit(character)
-  const key=String(fullKit)+':'+airborne
+  const key=String(fullKit)+':'+airborne+':'+(character==='lore')
   if(catalogCache.has(key))return catalogCache.get(key)
   const options=new Map()
   for(const mode of airborne?[inputVariants[0]]:inputVariants){
@@ -21,7 +21,7 @@ function moveCatalog(character,airborne=false){
       const move=selectedStrike(input,airborne,fullKit)
       const stats=STRIKES[move]
       if(!stats)continue
-      const powered=mode.charge && (move==='jab'||move==='light-kick')
+      const powered=character!=='lore' && mode.charge && (move==='jab'||move==='light-kick')
       const id=powered?'powered-'+move:move
       if(!options.has(id))options.set(id,{id,move,stats,...input,energy:powered?45:0,powered})
     }
@@ -34,7 +34,7 @@ function moveCatalog(character,airborne=false){
 function openingReach(action,character,defender,direction){
   if(action.powered)return Math.max(104,action.stats.reach)
   const reach=authoredMeleeReach(character,defender,action.move,direction)
-  return reach===null?action.stats.reach:Math.min(action.stats.reach,reach+MELEE_STEP_LIMIT*.62)
+  return reach===null?action.stats.reach:Math.min(action.stats.reach,reach+meleeStepBudget(action.move)*.62)
 }
 
 export function createOpponent(random = Math.random) {
@@ -290,6 +290,14 @@ export function createOpponent(random = Math.random) {
       movement=WAIT
       return {move:0,power:true}
     }
+    if(character==='lore'&&specialCooldown<=0&&attackCooldown<=0&&distance<123&&
+       targetOpen&&!target.swing&&!target.downed&&Math.abs(heightGap)<24&&!incoming&&
+       fighter.energy<POWER_COST-LORE_IMBUE_COST&&canStartLoreImbue(fighter)&&roll<.55){
+      specialCooldown=2.1
+      attackCooldown=.21
+      movement=WAIT
+      return {move:0,imbue:true}
+    }
     if (attackCooldown <= 0 && distance < 119 && Math.abs(heightGap) < 39 && !target.downed) {
       const lowGuard = LOW_GUARDS.has(target.state)
       const highGuard = target.state === 'guard-high' || target.block > 0 && !lowGuard
@@ -320,7 +328,7 @@ export function createOpponent(random = Math.random) {
         return {move:0,charge:true,fire:true}
       }
       const flash=character==='nayla'&&target.state==='charge'&&distance<275&&fighter.energy>=NAYLA_FLASH_COST&&(!exhibition||fighter.energy<POWER_COST-10)&&roll<.24
-      if (hasFreeProjectile(fighter,shots,index) && distance >= 142 && distance < 550 &&
+      if (character!=='lore' && hasFreeProjectile(fighter,shots,index) && distance >= 142 && distance < 550 &&
         (target.state === 'charge' || roll < (distance > 210 ? .48 : .22))) {
         specialCooldown = 1.3 + random()*.85
         movement = WAIT

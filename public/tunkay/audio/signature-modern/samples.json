@@ -1,0 +1,16 @@
+{
+  "fall": 2,
+  "voices": [
+    "hurt-lore-light-2",
+    "hurt-lore-light-3",
+    "hurt-lore-medium",
+    "hurt-aria-light-2",
+    "hurt-aria-medium",
+    "hurt-nayla-light-2",
+    "hurt-nayla-medium",
+    "hurt-joziel-light-2",
+    "hurt-joziel-light-3",
+    "hurt-joziel-medium",
+    "voice-lore-attack-1"
+  ]
+}

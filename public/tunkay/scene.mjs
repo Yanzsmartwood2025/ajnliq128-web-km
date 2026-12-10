@@ -1,3 +1,6 @@
+import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
+import {drawPowerCue} from './power-cue.mjs?v=cue-1'
+import {drawLoreBodyLight} from './lore-light.mjs';
 import {risingHookPose,JOZIEL_HOOK_ATLAS} from './joziel-rising-hook.mjs?v=3'
 import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact,receiverFxActive} from './receiver-impact.mjs?v=2'
 import {drawBlueStrikeFire,drawBlueStrikeImpact,drawHookFlameWake} from './joziel-strike-fire.mjs?v=6'
@@ -14,8 +17,9 @@ import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
-import {victoryPoseIndex} from './victory-motion.mjs'
-import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs'
+import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=vercel-rehearsal'
+import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=vercel-rehearsal'
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=vercel-rehearsal'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
 import {frameFightCamera} from './fight-camera.mjs?v=portrait-steady-1'
@@ -138,6 +142,7 @@ function fighterSprite(stem,side,fighter='joziel'){
   return sprites.get(key)
 }
 export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
+  warmGestureArt(fighters??[])
   for(const fighter of new Set(fighters??[]))lowSpinSheet(fighter)
   if(fighters?.includes('nayla'))warmNayla()
   if(fighters?.includes('lore')){
@@ -151,7 +156,7 @@ export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
       'hurt-front','hurt-back','ko','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
       'crouch','uppercut','jump','jump-keys','hop','double-jump','landing'])fighterSprite(stem,side)
     if(fighters?.includes('aria')){
-      for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory'])fighterSprite(stem,side,'aria')
+      for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory','phone'])fighterSprite(stem,side,'aria')
     }
   }
   ray ??= picture('./vfx/projectile.webp')
@@ -165,6 +170,10 @@ export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
 }
 
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null, depth = null) {
+  if(ctx.canvas?.dataset){
+    delete ctx.canvas.dataset.presentationFrames
+    delete ctx.canvas.dataset.naylaEntrySource
+  }
   if(compact)warmMobileChargeFrame()
   ctx.imageSmoothingEnabled=true
   ctx.imageSmoothingQuality='medium'
@@ -206,6 +215,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   ctx.scale(scale,scale)
   ctx.translate(-camera.x,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
+  drawPowerCue(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset,effects})
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
   drawBlueInferno(ctx,match,{compact,reducedMotion,deck:match.flatArena?null:deckOffset})
   const sequence=match.powerSequence
@@ -244,10 +254,28 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       reducedMotion,aerial:aerialLash,pulse,zone,index} : null
     const reaction=aerialLash&&lashImpact?.target===i&&lashImpact?.age<.156 ?
       ariaLashReaction(lashImpact.contact.zone,lashImpact.age,p.facing,reducedMotion):null
+    const fighter=(match.fighters??['joziel','black'])[i]
+    const celebration=p.state==='victory'?victoryMotion(fighter,p.frame,p.victoryVariant,reducedMotion):null
+    const feet=p.y+(match.flatArena?0:deckOffset(p.x)), body=fighterStandingHeight(fighter)
+    const drawActor=()=>{
+      if(celebration){
+        drawVictoryAccent(ctx,celebration,p.x,feet,body,p.facing,'rear',reducedMotion)
+        ctx.save()
+        ctx.globalAlpha*=celebration.opacity
+        ctx.translate(p.x+celebration.offsetX,feet+celebration.offsetY)
+        ctx.rotate(celebration.tilt*p.facing)
+        ctx.translate(-p.x,-feet)
+      }
+      drawFighter(ctx,p,fighter,match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale,celebration)
+      if(celebration){
+        ctx.restore()
+        drawVictoryAccent(ctx,celebration,p.x,feet,body,p.facing,'front',reducedMotion)
+      }
+    }
     if(cloud&&closing>0){
       ctx.save()
       ctx.globalAlpha=1-closing
-      drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale)
+      drawActor()
       ctx.restore()
       ctx.save()
       ctx.font='bold 14px monospace'
@@ -262,7 +290,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.fillText(String(j%2),x,y)
       }
       ctx.restore()
-    } else drawFighter(ctx,p,(match.fighters??['joziel','black'])[i],match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale)
+    } else drawActor()
+  }
+  for(const [i,p] of match.players.entries()){
+    if(match.fighters?.[i]==='lore')drawLoreBodyLight(ctx,p,p.y+(match.flatArena?0:deckOffset(p.x)),elapsed,reducedMotion)
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -310,12 +341,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   for(const fx of reactions)if(fx)drawReceiverImpact(ctx,fx,reducedMotion)
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[]){
-    if(!reactions[burst.target]||burst.blocked)drawContactSpark(ctx,burst,match,compact,reducedMotion)
+    const signature=drawSignatureImpact(ctx,burst,{compact,reducedMotion,effects})
+    if(!signature&&(!reactions[burst.target]||burst.blocked))drawContactSpark(ctx,burst,match,compact,reducedMotion)
     if(!reactions[burst.target]&&(burst.blueFire||match.practiceBlueStrike===burst.move)&&burst.contact?.kind==='hit')
       drawBlueStrikeImpact(ctx,burst.contact,burst.age,reducedMotion)
   }
   for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)
   drawPowerVfx(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  for(const fx of match.powerEffects??[])drawSignatureImpact(ctx,fx,{compact,reducedMotion,effects,power:true,timeline:'combat'})
   ctx.restore()
   if (drawn3d) {
     depth.draw(ctx,arena3d,stage,'front')
@@ -539,7 +572,7 @@ export function powerTumbleRotation(p,reducedMotion=false){
   return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
 }
 
-function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null,receiver=null,flameScale=1) {
+function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null,receiver=null,flameScale=1,celebration=null) {
   if(p.state==='melee-low-spin'){
     const image=lowSpinSheet(fighter)
     if(image.complete&&image.naturalWidth){
@@ -561,14 +594,33 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
       return
     }
   }
+  const presentation=gestureArt(fighter,p,fighterStandingHeight(fighter))
+  if(presentation){
+    const {image,sx,sy,left,sole,sourceCell,size}=presentation
+    const offset=flatArena?0:deckOffset(p.x)
+    const top=p.y+offset-sole
+    ctx.fillStyle='rgba(0,0,0,.35)'
+    ctx.beginPath()
+    ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
+    ctx.fill()
+    ctx.save()
+    ctx.filter=fighterToneFilter(costume)
+    ctx.drawImage(image,sx,sy,sourceCell,sourceCell,left,top,size,size)
+    ctx.restore()
+    const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,fighter,p.facing,false)
+    if(marks)ctx.drawImage(marks,left,top,size,size)
+    const trace=ctx.canvas?.dataset
+    if(trace)trace.presentationFrames=((trace.presentationFrames??'')+' '+[fighter,presentation.kind,presentation.side,presentation.variant,presentation.col].join(':')).trim()
+    return
+  }
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))
   const forwardFlip=firstJumpSomersault(p,fighter)
   const tumble=powerTumbleRotation(p,reducedMotion)
   const rotation=tumble||lashReaction?.rotation||(forwardFlip?.rotation??(p.state==='double-jump' && (fighter==='aria'||fighter==='nayla'||fighter==='lore') && turn<1
     ? (p.jumpSpinDirection??p.facing)*2*Math.PI*(turn*turn*(3-2*turn))
-    : jumpFollowThrough(p)))
+    : jumpFollowThrough(p,false,reducedMotion)))
   if(fighter==='nayla'){
-    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation,wear)
+    drawNayla(ctx,p,p.y+(flatArena?0:deckOffset(p.x)),costume,costumeFrame,rotation,wear,celebration)
     return
   }
   const offset = flatArena ? 0 : deckOffset(p.x)
@@ -581,9 +633,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ctx.beginPath()
     ctx.ellipse(p.x,FLOOR+offset,26,5,0,0,Math.PI*2)
     ctx.fill()
-    if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,false,compact)
     drawLore(ctx,p,feetY,costume,costumeFrame,rotation,round,wear)
-    if(aura>0)drawFighterCharge(ctx,p.x,feetY,p.frame,aura,true,compact)
     return
   }
   const isAria=fighter==='aria'
@@ -595,7 +645,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const hookAtlas=hookFrame?.stem===JOZIEL_HOOK_ATLAS?fighterSprite(JOZIEL_HOOK_ATLAS,side):null
   const hookPose=hookAtlas&&!hookAtlas.naturalWidth?
     (p.vy||p.y<FLOOR?{stem:'uppercut',cell:Math.min(hookFrame.cell,2)}:{stem:'crouch',cell:4}):hookFrame
-  const track=hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
+  const victoryAtlas=celebration&&celebration.stem!=='victory'?fighterSprite(celebration.stem,side,isAria?'aria':'joziel'):null
+  const usesVictoryAtlas=Boolean(victoryAtlas?.complete&&victoryAtlas.naturalWidth)
+  const track=usesVictoryAtlas?{stem:celebration.stem,frames:[celebration.cell],once:true}:hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
     :authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
     :aerial ? {stem:aerial.stem,frames:[aerial.frame]}
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
@@ -611,7 +663,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     const braced=frames[frames.length-1]
     clipFrame=p.block>.09?braced:p.state==='guard-low'&&p.frame>.06?frames[1]:frames[0]
   }
-  if(p.state==='victory')clipFrame=frames[victoryPoseIndex(fighter,p.frame)??0]
+  if(celebration)clipFrame=usesVictoryAtlas?celebration.cell:frames[celebration.fallbackCell??0]
   if(p.state==='ko-fall')clipFrame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   if(isTimedNormal(p.state))clipFrame=frames[strikeContactFrame(p.state.slice(6),p.frame,frames.length,isAria?2:1)]
   if(isTimedDirectional(p.state))clipFrame=directionalContactFrame(fighter,p.state,p.frame,p.facing)

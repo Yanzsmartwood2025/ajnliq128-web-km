@@ -21,7 +21,7 @@ function finish(match,commands=[neutral,neutral]){
 test('each original victory sequence holds its own gesture before the banner',()=>{
   for(const fighter of roster){
     const frames=[...new Set(Array.from({length:Math.floor(VICTORY_BANNER_AT*120)},(_,i)=>victoryPoseIndex(fighter,i/120)))]
-    assert.deepEqual(frames,fighter==='lore'?[0,1,2]:[0,1,2,3])
+    assert.deepEqual(frames,fighter==='lore'?[0,1,2]:fighter==='aria'?[1,0,2,3]:[0,1,2,3])
     assert.equal(victoryPoseIndex(fighter,VICTORY_FREEZE_AT),frames.at(-1))
   }
   assert.equal(victoryPoseIndex('beat',1),null)

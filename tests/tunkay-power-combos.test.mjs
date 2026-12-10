@@ -487,8 +487,8 @@ test('charged Aria grip can be covered from standing or crouching without damage
   }
 })
 
-test('each fighter can launch a free standard projectile at zero energy without stacking shots',()=>{
-  for(const character of ['joziel','black','aria','nayla','lore']){
+test('projectile fighters launch a free shot at zero energy without stacking; Lore uses imbue',()=>{
+  for(const character of ['joziel','black','aria','nayla']){
     const f=fixture(character,1,'aria',440)
     f.a.energy=0
     let launched=false
@@ -504,6 +504,13 @@ test('each fighter can launch a free standard projectile at zero energy without 
     assert.ok(launched,character)
     assert.equal(f.a.energy,0)
   }
+  const lore=fixture('lore',1,'aria',440)
+  lore.a.energy=0;lore.sample({fire:true})
+  assert.equal(lore.match.shots.length,0)
+  assert.equal(lore.a.loreImbueTime??0,0)
+  lore.a.energy=20;lore.sample();lore.sample({fire:true})
+  assert.equal(lore.match.shots.length,0)
+  assert.ok(lore.a.loreImbueTime>0)
   const eye=fixture('nayla',1,'aria',180)
   eye.a.energy=0
   eye.sample({charge:true,fire:true})
