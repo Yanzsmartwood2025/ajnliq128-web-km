@@ -1,10 +1,10 @@
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=1'
 import {jumpCanvasRate} from './jump-motion.mjs'
 import {ROUND_GREETING_SECONDS,roundGreetingPose} from './fighter-entry.mjs?v=round-gestures-1'
-import {clearSignatureVoices,emitSignatureContact,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=vercel-rehearsal'
+import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=each-impact-1'
 import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
-import {playBodyContact,playPearlCue} from './contact-sound.mjs';
+import {playPearlCue} from './contact-sound.mjs';
 import {createPowerVoice} from './power-voice.mjs?v=2'
 import {mountTournament} from './tournament-console.mjs?v=torneo-fuego-1'
 import {fightNoticeSide} from './fight-notice-side.mjs?v=contact-cues-1'
@@ -553,30 +553,7 @@ function syncDrumstickAudio(dt){
     if(!active&&gameBase(clip)<=.01&&!clip.paused)clip.pause()
   }
 }
-const punchSequence=[{light:0,heavy:0},{light:0,heavy:0}]
-const punchPools={light:['punchLight','punchShort','punchKungFu'],heavy:['punchHeavyA','punchHeavyB']}
-function playPunchContact({target,move}){
-  const kind=['heavy-punch','uppercut','counter'].includes(move)?'heavy':'light'
-  const pool=punchPools[kind]
-  const key=pool[punchSequence[target][kind]++%pool.length]
-  playLocalEffect(key,target,key==='punchHeavyA'?.32:kind==='heavy'?.46:.42,true)
-}
-function playOtherContact(burst){
-  const {target,move,blocked}=burst
-  if(blocked)return false
-  if(['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(move))return false
-  if(['light-kick','sweep','slide','heavy-kick','air-kick','low-spin','spin'].includes(move)){
-    const light=['light-kick','sweep','slide'].includes(move)
-    playLocalEffect(light?'kickLight':'kickMedium',target,light?.65:.40,true)
-    return true
-  }
-  if(move==='throw'||move==='combo'||move==='braid'){
-    playLocalEffect(move==='throw'?'punchHeavyB':'punchLight',target,.42,true)
-    return true
-  }
-  return false
-}
-function updateFighterSounds(fighter,before,index,projectileImpact,customContact=false,maleContact=false){
+function updateFighterSounds(fighter,before,index){
   const changed=fighter.state!==before.state
   if(fighter.state==='charge'){
     if(!chargePlaying[index])startCharge(index)
@@ -604,9 +581,6 @@ function updateFighterSounds(fighter,before,index,projectileImpact,customContact
   }
   if(fighter.state==='melee-braid'&&fighter.frame>=.12&&(changed||before.frame<.12))playLocalEffect('braidWhip',index,.65)
   if((fighter.state==='run'||fighter.state==='walk'||fighter.state==='backstep')&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
-  if(fighter.hp<before.hp){
-    if(!projectileImpact&&!customContact)sound('hit',.5,index)
-  }
 }
 let restoreFullscreen = false
 let fullscreenWasActive = false
@@ -1405,7 +1379,6 @@ function loop(now){
     const [p,rival]=match.players
     const wasActive=match.result===null
     const before=match.players.map(({state,frame,hp,x,y,vy,recovery,downed,fall,koLandedFromAir})=>({state,frame,hp,x,y,vy,recovery,downed,fall,koLandedFromAir}))
-    const impacts=match.impacts
     keyboardChords.flush(performance.now(),press)
     const specialStrike=['heavy-punch','light-kick','heavy-kick'].find(action=>pressed.has(action))
     const human={
@@ -1470,8 +1443,8 @@ function loop(now){
     emitSignatureFloor(audio,mix?.effects,match,before,FLOOR,mix?.voice)
     const hasPowerVoice=powerVoice.sync(match.powerSequence)
     if(hasPowerVoice)duckMusic(.24)
+    const contactEvents=emitCombatImpactSounds(audio,mix?.effects,match,mix?.voice)
     for(const beat of match.powerEvents??[]){
-      const ownContact=emitSignatureContact(audio,mix?.effects,match,beat,true,mix?.voice)
       if(beat.kind==='power-start'){
         stopCharge()
         stopDrumstickAudio()
@@ -1482,7 +1455,7 @@ function loop(now){
         if(beat.character==='aria'&&beat.cue==='aria-braid-snap')playPowerBeat(beat)
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
-        playPowerBeat(beat,hasPowerVoice,ownContact)
+        playPowerBeat(beat,hasPowerVoice,contactEvents.includes(beat))
         nextDraw=0
       }
     }
@@ -1493,30 +1466,10 @@ function loop(now){
       const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
       if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
       if(newBursts.length)nextDraw=0
-      const projectileImpact=match.impacts>impacts
-      const punchContacts=match.punchContacts??[]
-      const customTargets=new Set(),maleTargets=new Set(),zoneTargets=new Set()
-      for(const burst of [...newBursts,...match.extraAudioContacts??[]]){
-        const contact=(match.loreLimbEvents??[]).find(e=>e.kind==='hit'&&e.target===burst.target&&e.move===burst.move);
-        if(contact)burst.loreLimb=contact.limb;
-        if(emitSignatureContact(audio,mix?.effects,match,burst,false,mix?.voice)){customTargets.add(burst.target);zoneTargets.add(burst.target);continue}
-        if(playBodyContact(audio,mix?.effects,burst)){customTargets.add(burst.target);zoneTargets.add(burst.target);continue}
-        // The mixed male grunt is reserved for Beat, never a female character.
-        if(!burst.blocked&&match.fighters?.[burst.target]==='beat'&&burst.strength>=.64){
-          if(!maleTargets.has(burst.target))playLocalEffect('maleImpact',burst.target,.65,true)
-          maleTargets.add(burst.target)
-          customTargets.add(burst.target)
-        }else if(playOtherContact(burst))customTargets.add(burst.target)
-      }
-      for(const contact of punchContacts){
-        if(!maleTargets.has(contact.target)&&!zoneTargets.has(contact.target))playPunchContact(contact)
-        customTargets.add(contact.target)
-      }
       for(const [index,fighter] of match.players.entries()){
         // Supers use their authored sync cues, not the charge/stance sound transitions.
-        if(!match.powerSequence)updateFighterSounds(fighter,before[index],index,projectileImpact,customTargets.has(index),maleTargets.has(index))
+        if(!match.powerSequence)updateFighterSounds(fighter,before[index],index)
         const damage=before[index].hp-fighter.hp
-        if(damage>0&&!customTargets.has(index)&&!(match.powerEvents??[]).some(e=>e.target===index&&e.hit&&e.contact))emitSignatureVoice(audio,mix?.voice,match,index,fighter.hp===0?'ko':'hurt',{strength: fighter.hp===0?1:Math.min(.97,.33+damage*.032),pan:Math.max(-.64,Math.min(.64,(fighter.x-600)/650)),allowEscalation:fighter.hp===0})
         if(!reduceCameraMotion.matches && damage>0){
           if(fighter.hp===0)cueCameraImpact(camera,1)
           else if(damage>=15 || match.players[1-index].combo.hits>=2)cueCameraImpact(camera,.75)

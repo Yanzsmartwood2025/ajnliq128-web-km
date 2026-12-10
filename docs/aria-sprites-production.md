@@ -68,7 +68,7 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
 - [x] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
 - [x] 42. Entrada elegante al combate (Intro).
-- [x] 43. Celebración de victoria (Victory).
+- [x] 43. Celebración de victoria (Victory). Baile y llamada se extienden con pasos y giros de entrada de las dos hojas aprobadas, poses frontales propias y balanceo alrededor del pie fijo. Se reutilizan celdas direccionales originales; no se espeja ni se vuelve a dibujar la trenza.
 - [x] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 
 Las casillas marcadas indican secuencias propias montadas en el juego. Aria usa la guardia como pose provisional para parte de las acciones defensivas . Soltar la dirección después de correr inicia el frenado. Dos pulsaciones hacia atrás en menos de 260 ms activan el retroceso rápido, incluso con el joystick. Mantener atrás activa la caminata de retroceso o la guardia ante un ataque. En el mando o el joystick táctil, la inclinación parcial activa la caminata y la inclinación amplia activa la carrera. En teclado, usa Mayús con las flechas para caminar.

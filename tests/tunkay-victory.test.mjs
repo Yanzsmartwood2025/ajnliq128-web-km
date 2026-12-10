@@ -70,3 +70,41 @@ test('score leader still celebrates if the last round is drawn; a match draw has
   }
 })
 
+
+import {gestureFrame} from '../public/tunkay/gesture-art.mjs'
+import {victoryMotion,victoryVariant} from '../public/tunkay/victory-motion.mjs'
+test('ordinary winning rounds render each Aria and Lore choreography with the rival on either side',()=>{
+  for(const fighter of ['aria','lore'])for(const winner of [0,1])for(const serial of [0,1]){
+    const match=createMatch(45,'bridge',false,5)
+    const loser=1-winner
+    match.fighters=[winner===0?fighter:'joziel',winner===1?fighter:'joziel']
+    match.players[0].x=575;match.players[1].x=625
+    match.players[loser].hp=1
+    tick(match,[0,1].map(j=>j===winner?{...neutral,attack:true,strike:'jab'}:neutral),dt)
+    const samples=new Map()
+    let assigned=false
+    for(let i=0;i<350;i++){
+      if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-dt);continue}
+      tick(match,[neutral,neutral],dt)
+      assert(!isFightFinished(match))
+      const actor=match.players[winner]
+      // Mirrors the arena's one-time alternate assignment on the round result.
+      if(match.result===winner&&!assigned){actor.victoryVariant=victoryVariant(serial);assigned=true}
+      if(actor.state==='victory'){
+        const frame=gestureFrame(fighter,actor)
+        assert(frame)
+        assert.equal(actor.y,FLOOR)
+        assert.equal(actor.facing,winner===0?1:-1)
+        assert.equal(victoryMotion(fighter,actor.frame,actor.victoryVariant).offsetY,0)
+        assert.equal(victoryMotion(fighter,actor.frame,actor.victoryVariant).offsetX,0)
+        const key=[frame.side,frame.row,frame.col].join(':')
+        samples.set(key,frame)
+      }
+      if(match.resetPositions)break
+    }
+    assert(assigned)
+    assert(samples.size>=7)
+    assert([...samples.values()].some(f=>f.row===2+serial&&f.side==='right'))
+    assert.equal([...samples.values()].at(-1).side,winner===0?'right':'left')
+  }
+})

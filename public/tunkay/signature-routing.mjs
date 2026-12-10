@@ -1,5 +1,5 @@
-import {playBodyContact} from './contact-sound.mjs?v=impact-11'
-import {signatureImpact,playSignatureSound,signatureLanding} from './signature-sound.mjs?v=2'
+import {playBodyContact} from './contact-sound.mjs?v=each-impact-1'
+import {signatureImpact,playSignatureSound,signatureLanding} from './signature-sound.mjs?v=each-impact-1'
 import {playModernSound,modernSoundReady} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterHurtId,fighterCuePool,voiceBank} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 
@@ -10,6 +10,8 @@ const announced=new WeakMap()
 const floorEmitted=new WeakMap()
 const voiceTimes=new WeakMap()
 
+function seen(reg,ctx,e){return reg.get(ctx)?.has(e)??false}
+
 function remember(reg,ctx,e){
   let contacts=reg.get(ctx)
   if(!contacts)reg.set(ctx,contacts=new WeakSet())
@@ -18,7 +20,7 @@ function remember(reg,ctx,e){
   return true
 }
 const blockedContact=e=>e.blocked||e.contact?.kind==='block'
-const confirmedContact=e=>Boolean(e?.contact&&e.hit!==false&&(e.damage!==0||blockedContact(e)))
+const confirmedContact=e=>Boolean(e?.contact&&e.hit!==false&&(e.damage!==0||e.audioOnly||blockedContact(e)))
 export function modernContactSample(event,power=false){
   // Only contacts confirmed by combat; intangible attacks and launch are silent here.
   if(!confirmedContact(event))return null
@@ -91,7 +93,7 @@ export function clearSignatureVoices(match){
 export function emitSignatureHurt(audio,bus,match,index,opts={}){
   return emitSignatureVoice(audio,bus,match,index,'hurt',opts)
 }
-export function emitSignatureContact(audio,bus,match,event,power=false,voiceBus=bus){
+export function emitSignatureContact(audio,bus,match,event,power=false,voiceBus=bus,delay=0){
   if(!audio||audio.state!=='running'||!bus||!confirmedContact(event))return false
   if(!remember(announced,audio,event))return true
   const attacker=event.character??match.fighters?.[event.source??event.fighter]
@@ -106,22 +108,39 @@ export function emitSignatureContact(audio,bus,match,event,power=false,voiceBus=
   // Each physical contact gets one immediate attack transient. Voice and
   // character accents are separate; neither can swallow the next contact.
   let mode=modern
-  let played=playModernSound(audio,bus,modern,{strength:blocked?.27:strength,pan})
+  let played=playModernSound(audio,bus,modern,{strength:blocked?.27:strength,pan,delay})
   if(!played&&!blocked){
     const kind=signatureImpact({attacker,defender,move,blocked,knockout:event.knockout,strength,loreLimb:event.loreLimb??(event.powered?event.contact.limb:null),baqueta})
-    played=playSignatureSound(audio,bus,kind,{strength,pan})
+    played=playSignatureSound(audio,bus,kind,{strength,pan,delay})
     if(played)mode=kind
   }
   if(!played){
-    played=playBodyContact(audio,bus,{blocked,zone,strength})
+    played=playBodyContact(audio,bus,{blocked,zone,strength,delay})
     if(played)mode=blocked?'guard':zone+'-contact'
   }
-  if(attacker==='lore'&&!blocked&&event.contact.kind==='hit')playModernSound(audio,bus,'lore-fire',{strength:event.powered||power?.90:.34,pan})
+  if(attacker==='lore'&&!blocked&&event.contact.kind==='hit')playModernSound(audio,bus,'lore-fire',{strength:event.powered||power?.90:.34,pan,delay})
   if(played)match.onImpactSound?.({target:event.target,move:move??event.cue,zone,kind:blocked?'block':'hit',mode})
   if(!blocked){
     const heavyReaction=event.knockout||event.powered||move==='projectile'||(!power&&modern==='hit-heavy')||(power&&event.kind!=='power-start'&&((event.damage??0)>=7||strength>=.83))
-    const ko=event.knockout||match.players?.[event.target]?.hp===0
+    const ko=event.knockout??(match.players?.[event.target]?.hp===0)
     emitSignatureVoice(audio,voiceBus,match,event.target,ko?'ko':'hurt',{strength:ko?1:heavyReaction?Math.max(.73,strength):Math.min(.64,strength),pan,allowEscalation:heavyReaction||ko})
+  }
+  return played
+}
+
+// Call after tick(). Never read aged visual bursts or infer hits from an HP
+// or animation change: several contacts (or a guard) can share those values.
+export function emitCombatImpactSounds(audio,bus,match,voiceBus=bus){
+  if(!audio||audio.state!=='running'||!bus)return []
+  const played=[]
+  for(const event of match.impactAudioEvents??[]){
+    if(seen(announced,audio,event))continue
+    const limb=(match.loreLimbEvents??[]).find(e=>e.kind==='hit'&&e.target===event.target&&e.move===event.move)
+    if(limb)event.loreLimb=limb.limb
+    const power=event.kind?.startsWith('power-')??false
+    // If two contacts arrive in one update, space their attack transients
+    // slightly so a hit-trade or tight authored combo doesn't sound like one.
+    if(emitSignatureContact(audio,bus,match,event,power,voiceBus,Math.min(.06,played.length*.02)))played.push(event)
   }
   return played
 }

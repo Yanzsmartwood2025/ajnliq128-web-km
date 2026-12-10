@@ -18,8 +18,8 @@ import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=contact-1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
-import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=vercel-rehearsal'
-import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=vercel-rehearsal'
+import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=fuego-victory-2'
+import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=fuego-victory-2'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=vercel-rehearsal'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs'
@@ -271,6 +271,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         ctx.globalAlpha*=celebration.opacity
         ctx.translate(p.x+celebration.offsetX,feet+celebration.offsetY)
         ctx.rotate(celebration.tilt*p.facing)
+        if(celebration.upperShear)ctx.transform(1,0,celebration.upperShear,1,0,0)
         ctx.translate(-p.x,-feet)
       }
       drawFighter(ctx,p,fighter,match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale,celebration)
@@ -617,7 +618,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,fighter,p.facing,false)
     if(marks)ctx.drawImage(marks,left,top,size,size)
     const trace=ctx.canvas?.dataset
-    if(trace)trace.presentationFrames=((trace.presentationFrames??'')+' '+[fighter,presentation.kind,presentation.side,presentation.variant,presentation.col].join(':')).trim()
+    if(trace)trace.presentationFrames=((trace.presentationFrames??'')+' '+[fighter,presentation.kind,presentation.side,presentation.variant,presentation.col,presentation.row].join(':')).trim()
     return
   }
   const turn=Math.max(0,Math.min(1,(p.frame-.055)/.365))

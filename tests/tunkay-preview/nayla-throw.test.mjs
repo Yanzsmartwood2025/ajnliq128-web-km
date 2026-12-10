@@ -28,11 +28,17 @@ test('Nayla winds up, then releases at her palms and returns to the approved gam
  }
 })
 
-test('Lore dance cycles existing steps and shuffles horizontally, staying planted',()=>{
+test('Lore dance keeps her body animated without sliding her boot over the arena',()=>{
  const beats=[.02,.20,.40,.60,.74,.96,1.16,1.40,1.63]
- const poses=beats.map(frame=>gestureFrame('lore',{facing:1,state:'victory',frame,victoryVariant:1}).col)
- assert.deepEqual(poses,[0,1,2,1,0,1,2,1,3])
- for(const time of beats)assert.equal(victoryMotion('lore',time,1).offsetY,0)
- assert.ok(Math.max(...beats.map(time=>Math.abs(victoryMotion('lore',time,1).offsetX)))>6)
- assert.equal(victoryMotion('lore',.62,1,true).offsetX,0)
+ for(const facing of [-1,1]){
+   const poses=beats.map(frame=>gestureFrame('lore',{facing,state:'victory',frame,victoryVariant:1}))
+   assert.ok(new Set(poses.map(p=>[p.side,p.row,p.col].join(':'))).size>=6)
+ }
+ for(const time of beats){
+   assert.equal(victoryMotion('lore',time,1).offsetY,0)
+   assert.equal(victoryMotion('lore',time,1).offsetX,0)
+ }
+ const movement=beats.map(time=>victoryMotion('lore',time,1).upperShear)
+ assert(movement.some(n=>n>.035)&&movement.some(n=>n<-.035))
+ assert.equal(victoryMotion('lore',.62,1,true).upperShear,0)
 })

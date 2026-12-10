@@ -36,7 +36,7 @@ export function playBodyContact(context,bus,burst){
   gain.gain.value=burst.blocked?.24:.29+.18*(burst.strength??.5);
   source.connect(filter).connect(gain).connect(bus);
   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
-  source.start();
+  source.start(context.currentTime+(burst.delay??0));
   return true;
 }
 
