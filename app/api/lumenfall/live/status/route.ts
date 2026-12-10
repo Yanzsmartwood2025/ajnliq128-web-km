@@ -11,6 +11,7 @@ export async function POST(request: Request) {
   const relay = process.env.TUNKAY_CONCERT_VOICE_ENABLED === 'true'
   return privateJson(200, {
     allowed: true,
+    studio: process.env.LUMENFALL_LIVE_BUNDLE_READY === 'true',
     voice: direct || relay,
     gemini: Boolean(selectTournamentGeminiKey(process.env)),
     ads: true,
