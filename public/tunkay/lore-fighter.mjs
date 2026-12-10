@@ -88,7 +88,14 @@ const detailFiles = {
   'melee-light-kick': 'lore-14-patada-ligera',
   'melee-heavy-kick': 'lore-15-patada-alta',
   'melee-crouch-jab': 'lore-16-puno-agachada',
-  'melee-uppercut': 'lore-22-gancho'
+  'melee-uppercut': 'lore-22-gancho',
+  charge: 'lore-44-recarga',
+  'hurt-face':'lore-hurt-directional',
+  'hurt-body':'lore-hurt-directional',
+  hurt:'lore-hurt-directional',
+  'air-hit':'lore-hurt-directional',
+  'back-air':'lore-hurt-directional',
+  'charge-release': 'lore-44-recarga'
 }
 export function loreAtlas() {
   if (!atlas) {
@@ -140,6 +147,12 @@ function movementCell(player,round) {
   return row*ATLAS_COLUMNS+frame
 }
 
+export function loreChargeCell(state,frame,chargePose=0){
+  if(state==='charge-release')return Math.min(3,Math.max(0,Math.round(chargePose/2)))
+  if(frame<.43)return Math.min(2,Math.floor(frame/.15))
+  return 2+Math.floor((frame-.43)*7)%2
+}
+
 export function lorePose(player) {
   const {state,frame,vy} = player
   if(state==='jump-prep')return frame<JUMP_PREP_TIME/2?land:gather
@@ -149,21 +162,33 @@ export function lorePose(player) {
     return [recoil,lightHit,fallForward,proneHurt][koContactFrame(state,frame,player.koLandedFromAir)]
   }
   const [poses,fps=8,loop]=tracks[state]??tracks.idle
-  if(state==='victory')return poses[victoryPoseIndex('lore',frame)]
+  if(state==='victory')return poses[victoryPoseIndex('lore',frame,player.victoryVariant)]
   if(isTimedNormal(state))return poses[strikeContactFrame(state.slice(6),frame,poses.length,1)]
   if(isTimedDirectional(state))return poses[directionalContactFrame('lore',state,frame,player.facing)]
   const step=Math.floor(frame*fps)
   return poses[loop?step%poses.length:Math.min(poses.length-1,step)]
 }
 
+export const loreReactionCell=state=>({'hurt-face':0,'hurt-body':1,hurt:2,'air-hit':3,'back-air':3})[state]??null
+export function loreComboFrame(frame){
+  if(frame<.10)return {stem:'melee-jab',frame:0}
+  if(frame<.16)return {stem:'melee-jab',frame:1}
+  if(frame<.21)return {stem:'melee-heavy-punch',frame:0}
+  if(frame<.30)return {stem:'melee-heavy-punch',frame:1}
+  if(frame<.42)return {stem:'melee-heavy-kick',frame:1}
+  return {stem:'melee-heavy-kick',frame:frame<.53?2:3}
+}
+
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null){
   const {state,frame,vy,shortHop} = player
   const forwardFlip=firstJumpSomersault(player,'lore')
   const aerial=forwardFlip??airJumpKey(player,'lore')
-  const detailState = aerial?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
+  const combo=state==='melee-combo'?loreComboFrame(frame):null
+  const reaction=loreReactionCell(state)
+  const detailState = combo?.stem??aerial?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
   const detail = Object.hasOwn(detailFiles, detailState) ? loreDetailAtlas(detailState) : null
   const detailReady = detail?.complete && detail.naturalWidth
-  const cell=movementCell(player,round)
+  const cell=movementCell(player,round)??(combo?(player.facing<0?1:0)*ATLAS_COLUMNS: null)
   const movement=cell===null?null:loreMovementAtlas()
   const directional=detailReady || (movement?.complete&&movement.naturalWidth)
   const image=detailReady?detail:directional?movement:loreAtlas()
@@ -173,8 +198,12 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
   let lift=0
   if(detailReady){
     let column=0
-    if(aerial) column=aerial.frame
-    else if(state==='double-jump'){
+    if(combo)column=combo.frame
+    else if(reaction!==null)column=reaction
+    else if(aerial) column=aerial.frame
+    else if(state==='charge'||state==='charge-release'){
+      column=loreChargeCell(state,frame,player.chargePose)
+    }else if(state==='double-jump'){
       if(frame>=.42){
         column=3
         lift=18*Math.max(0,1-(frame-.42)/.16)
@@ -214,6 +243,11 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
     ctx.translate(0,center)
     ctx.rotate(-player.facing*.055*Math.min(1,player.block/.14))
     ctx.translate(0,-center)
+  }
+  if(reaction!==null&&detailReady){
+    const bend=(1-Math.min(1,frame/.31))**1.7
+    const tilt=[.11,-.08,.045,.16][reaction]*player.facing*bend
+    ctx.translate(0,center);ctx.rotate(tilt);ctx.translate(0,-center)
   }
   if(!directional)ctx.scale(jumpFacing(player),1)
   ctx.drawImage(tile??image,tile?0:sx,tile?0:sy,sourceCell,sourceCell,-width/2,-height/2,width,height)

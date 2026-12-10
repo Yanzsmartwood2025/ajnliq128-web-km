@@ -24,28 +24,32 @@ export function jumpFacing(fighter) {
 // Ascending extension → knees gather at the apex → feet open for contact.
 const jozielKeys={
   jump:[['jump-keys',0],['jump',2],['jump-keys',1],['jump',4],['jump',5]],
-  'short-hop':[['hop',1],['hop',1],['hop',2],['hop',2],['hop',3]]
+  'short-hop':[['hop',1],['hop',1],['hop',2],['hop',3],['hop',3]]
 }
 const airKeys={
   joziel:jozielKeys,black:jozielKeys,
   aria:{
     jump:[['jump-extended',1],['jump-extended',2],['jump',2],['jump',3],['jump-extended',3]],
-    'short-hop':[['hop',1],['hop',1],['hop',2],['hop',2],['hop',3]]
+    'short-hop':[['hop',1],['hop',1],['hop',2],['hop',3],['hop',3]]
   },
   nayla:{
     jump:[['jump',1],['jump',1],['jump',2],['landing',0],['jump',3]],
-    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',2],['short-hop',3]]
+    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',3],['short-hop',3]]
   },
   lore:{
     jump:[['jump',1],['jump',1],['jump',2],['jump',3],['jump',3]],
-    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',2],['short-hop',3]]
+    'short-hop':[['short-hop',1],['short-hop',1],['short-hop',2],['short-hop',3],['short-hop',3]]
   }
 }
 export function airJumpKey(player,fighter){
   const keys=airKeys[fighter]?.[player.state]
   if(!keys)return null
   const ratio=player.vy/(player.state==='short-hop'?SHORT_HOP_IMPULSE:JUMP_IMPULSE)
-  const phase=ratio<-.80?0:ratio<-.30?1:ratio<.16?2:ratio<.56?3:4
+  // The compressed apex gets its own beat. The extension becomes readable
+  // just before touch; do not cycle in elapsed seconds on the way down.
+  const cuts=player.state==='short-hop'?[-.78,-.34,.13,.57]:[-.87,-.34,.22,.61]
+  let phase=cuts.findIndex(c=>ratio<c)
+  if(phase<0)phase=4
   const [stem,frame]=keys[phase]
   return {stem,frame,phase}
 }
@@ -58,15 +62,30 @@ export function landingKey(time,fighter){
 
 // A small counter-lean adds follow-through between drawings without rescaling art.
 // Landing leans pivot at the feet so the soles stay anchored to the arena.
-export function jumpFollowThrough(player,flip=false){
-  if(flip)return 0
+const smooth=t=>{const k=Math.max(0,Math.min(1,t));return k*k*(3-2*k)}
+const landPulse=t=>Math.sin(Math.PI*smooth(t))
+export const isFluidAerial=state=>['jump-prep','jump','short-hop','double-jump','landing'].includes(state)
+export function jumpFollowThrough(player,flip=false,reducedMotion=false){
+  if(flip||reducedMotion)return 0
   const direction=jumpFacing(player)??1
-  if(player.state==='jump-prep')return direction*.038*Math.min(1,Math.max(0,player.frame/JUMP_PREP_TIME))
-  if(player.state==='landing')return direction*.035*Math.sin(Math.PI*Math.min(1,Math.max(0,player.frame/.105)))
+  if(player.state==='jump-prep')
+    return direction*.059*smooth(player.frame/JUMP_PREP_TIME)
+  if(player.state==='landing')
+    return direction*.061*landPulse(player.frame/.115)
   if(player.state!=='jump'&&player.state!=='short-hop')return 0
   const impulse=player.state==='short-hop'?SHORT_HOP_IMPULSE:JUMP_IMPULSE
   const ratio=Math.max(-1,Math.min(1,player.vy/impulse))
-  return direction*(player.state==='short-hop'?.037:.055)*Math.sin(ratio*Math.PI)
+  // Continuous lean across take-off, apex and extension. Art stays discrete:
+  // no crossfade, extra gravity or displaced attack frame.
+  const angle=ratio<0?.059*(1-smooth((ratio+1)/1.02)):.046*landPulse(ratio)
+  return direction*angle*(player.state==='short-hop'?.8:1)
+}
+
+export function jumpCanvasRate({compact,stage3d,waiting,reduce,averageCost=0,players=[]}){
+  if(waiting||stage3d)return 30
+  if(!compact)return 0 // use available browser refresh on desktop
+  if(!reduce&&averageCost>0&&averageCost<11&&players.some(p=>isFluidAerial(p.state)))return 45
+  return 30
 }
 
 // Use the character's directional air artwork; only roll forward on a full first jump.

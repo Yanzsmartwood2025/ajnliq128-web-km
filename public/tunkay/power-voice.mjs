@@ -20,7 +20,7 @@ export function createPowerVoice({context,buffer,destination}){
   function sync(sequence){
     if(sequence&&sequence===active)return true
     stop()
-    if(!['joziel','black'].includes(sequence?.character))return false
+    if(sequence?.character!=='joziel')return false
     const ctx=context(), clip=buffer()
     if(ctx?.state!=='running'||!clip)return false
     const node=ctx.createBufferSource(),volume=ctx.createGain(),now=ctx.currentTime

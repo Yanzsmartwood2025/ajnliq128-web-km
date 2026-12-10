@@ -1,3 +1,4 @@
+import {NAYLA_THROW_RELEASE,NAYLA_THROW_DURATION,naylaThrowHand} from './nayla-throw.mjs?v=1'
 import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=3'
 import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
 import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
@@ -14,6 +15,18 @@ export const FLOOR = 380
 export const NAYLA_FLASH_COST = 25
 const PROJECTILE_COOLDOWN = .95
 export const hasFreeProjectile = (fighter,shots,index) => !(fighter.projectileCooldown>0)&&!shots.some(shot=>shot.owner===index)
+export const LORE_IMBUE_COST = ENERGY_PER_CAPSULE
+export const LORE_IMBUE_TIME = 4.25
+export const LORE_IMBUE_HITS = 2
+export const LORE_IMBUE_DAMAGE = 3
+const LORE_IMBUE_LIMBS = {
+  jab:'hand','crouch-jab':'hand','heavy-punch':'hand',uppercut:'hand','air-punch':'hand',counter:'hand',
+  'light-kick':'foot','heavy-kick':'foot',sweep:'foot','low-spin':'foot',spin:'foot','air-kick':'knee',
+}
+export const canStartLoreImbue = p => p.hp>0 && p.energy>=LORE_IMBUE_COST && p.y===FLOOR &&
+  !(p.loreImbueTime>0) && !p.hurt && !p.block && !p.downed && !p.swing &&
+  !p.guardCross && !(p.breakerAction>0) && !(p.breakerRecoil>0) && !(p.evadeTime>0) &&
+  !(p.slide>0) && !p.portal && p.state!=='jump-prep'
 export const BREAKER_COST = ENERGY_PER_CAPSULE
 export const COMBO_BREAKER_COST = ENERGY_PER_CAPSULE
 export const GUARD_CROSS_COST = ENERGY_PER_CAPSULE
@@ -362,7 +375,8 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
 function powerDamage(match,sequence,amount,final=false){
   const [p,q]=[match.players[sequence.fighter],match.players[sequence.target]]
   if(!(amount>0))return 0
-  const scaled=Math.max(1,Math.round(amount*(match.exhibition?.34:1)))
+  const exhibitionScale=match.exhibition ? .34 : 1
+  const scaled=Math.max(1,Math.round(amount*exhibitionScale))
   // If it was enough to KO, preserve just the last point until the authored
   // finisher connects: no defeated fighter gets hit after the result banner.
   const dealt=Math.max(0,Math.min(scaled,q.hp-(final?0:1)))
@@ -532,7 +546,7 @@ function advancePowerSequence(match,dt){
 }
 
 // Contact feedback has no effect on damage, hit boxes or combo windows.
-export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,calibrated=null,snapshot=null){
+export function impactFeedback(match,target,direction,zone,move,damage,blocked=false,calibrated=null,snapshot=null,powered=false){
   const knockout=!blocked&&target.hp<=0
   const pause=blocked?.025:knockout?.15:move==='uppercut'?.10:
     ['heavy-kick','air-kick','low-spin','spin'].includes(move)?.09:
@@ -551,6 +565,7 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     x:target.x-direction*15,
     feet:target.y+(match.flatArena?0:deckOffset(target.x)),
     target:targetIndex,source:sourceIndex,direction,zone,move,
+    character:match.fighters?.[sourceIndex],defender:match.fighters?.[targetIndex],powered,
     ...(blueFire?{blueFire:true,blueFlame:true}:{}),
     strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
     blocked,knockout,age:0,duration:pause+.17,
@@ -560,15 +575,56 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
   if(bursts.length>8)bursts.splice(0,bursts.length-8)
 }
 
+// Preserve projectile damage, geometry and cadence. The display follows the
+// baqueta's actual arrival height and the near edge of the receiving body.
+function recordBaquetaContact(match,shot,target,blocked){
+  const source=shot.owner,targetIndex=1-source
+  const attacker=match.players[source]
+  const zone='body',direction=shot.direction,move='baqueta'
+  const x=target.x-direction*14,y=shot.y
+  const contact=buildImpactContact({source:attacker,target,character:'nayla',
+    defender:match.fighters?.[targetIndex],direction,kind:blocked?'block':'hit',zone,move,
+    calibrated:{contactX:x,contactY:y},snapshot:poseSnapshot(attacker,target,FLOOR),
+    deck:match.flatArena?undefined:deckOffset})
+  const bursts=match.hitBursts??(match.hitBursts=[])
+  bursts.push({x,feet:contact.feet,target:targetIndex,source,direction,zone,move,
+    character:'nayla',defender:match.fighters?.[targetIndex],contact,age:0,duration:.23,
+    baqueta:true,blocked,strength:blocked?.34:.62,knockout:!blocked&&target.hp<=0})
+  if(bursts.length>8)bursts.splice(0,bursts.length-8)
+}
+
+// Contact-only audio channel for real hits that do not create a melee
+// burst. Created after guard/immunity resolution; proximity cannot emit it.
+function recordExtraContact(match,target,source,direction,zone,move,damage,blocked,arrival){
+  const defender=match.players.indexOf(target)
+  const contact={
+    kind:blocked?'block':'hit',zone,move,limb:'energy',direction,
+    x:arrival?.x??target.x,y:arrival?.y??target.y-100
+  }
+  match.extraAudioContacts.push({
+    source,target:defender,move,zone,damage,blocked,contact,
+    strength:blocked?.34:.35+damage*.025,knockout:!blocked&&target.hp<=0
+  })
+}
+
 export function tick(match, commands, dt) {
   match.punchContacts=[]
+  match.extraAudioContacts=[]
+  match.baquetaEvents=[]
+  match.baquetaChecks=0
   match.defenseEvents=[]
   match.powerEvents=[]
+  match.loreLimbEvents=[]
   if(match.livePowers||match.practiceBlueShot||match.practiceReceiverFx||match.blueShotFx){
     match.blueShotFx=(match.blueShotFx??[]).filter(e=>(e.age+=dt)<.27)
   }
   match.powerEffects=(match.powerEffects??[]).filter(effect=>(effect.age+=dt)<effect.duration)
-  for(const p of match.players)p.combo.age+=dt
+  match.players.forEach((p,i)=>{
+    p.combo.age+=dt
+    if(match.fighters?.[i]!=='lore'||p.loreImbueTime===undefined)return
+    p.loreImbueTime=match.ending>0||match.result!==null?0:Math.max(0,p.loreImbueTime-dt)
+    if(!p.loreImbueTime)p.loreImbueHits=0
+  })
   match.binaryBursts=(match.binaryBursts??[]).filter(burst=>(burst.age+=dt)<.38)
   if (match.result !== null) {
     if (isFightFinished(match)) {
@@ -642,6 +698,9 @@ export function tick(match, commands, dt) {
     const joziel = isJoziel(match.fighters?.[i])
     const nayla = match.fighters?.[i] === 'nayla'
     const lore = match.fighters?.[i] === 'lore'
+    const loreImbueButton = lore && Boolean(c.imbue || c.fire && !c.down && !c.charge)
+    const loreImbuePressed = loreImbueButton && !p.loreImbueButton
+    if(lore)p.loreImbueButton=loreImbueButton
     const fullKit = hasFullFightKit(match.fighters?.[i])
     const preparingJump = p.state === 'jump-prep'
     const legacyEvade = fullKit && c.down && c.fire && p.y === FLOOR
@@ -658,7 +717,7 @@ export function tick(match, commands, dt) {
     }
     const braidSpecial=aria && c.charge && c.fire && !c.down
     const eyeSpecial=nayla && c.charge && c.fire && !c.down && p.y===FLOOR
-    p.fireBuffer = legacyEvade || evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
+    p.fireBuffer = lore || legacyEvade || evade || braidSpecial || eyeSpecial ? 0 : c.fire ? .55 : Math.max(0, p.fireBuffer - dt)
     if(!p.fireBuffer)p.bufferedBlueShot=null
     else if(c.fire)p.bufferedBlueShot=c.shotVariant==='impulse'?'impulse':'normal'
     p.slideBuffer = c.attack && !c.strike && c.down && (!fullKit || c.move*p.facing>.18) ? .42 : Math.max(0, p.slideBuffer - dt)
@@ -855,14 +914,18 @@ export function tick(match, commands, dt) {
         p.strike.step=(p.strike.step??0)+Math.abs(nextX-p.x)
         p.x=nextX
       }
-      if (p.baquetaPending && p.frame+dt>=.20){
+      if (p.baquetaPending && p.frame+dt>=NAYLA_THROW_RELEASE){
         p.baquetaPending=false
-        match.shots.push({x:p.x+46*p.facing,y:p.y+floorOffset(p.x)-95,direction:p.facing,owner:i,baqueta:true,age:0})
+        const feet=p.y+floorOffset(p.x)
+        const hand=naylaThrowHand(p,feet)
+        const x=p.x+46*p.facing, y=feet-95
+        // Position the visible launch at the hand without changing the target hit corridor.
+        match.shots.push({x,y,releaseX:hand.x-x,releaseY:hand.y-y,direction:p.facing,owner:i,baqueta:true,age:0})
       }
       if (p.eyeFlashPending && p.frame+dt>=NAYLA_FLASH_WINDUP){
         p.eyeFlashPending=false
         if((other.x-p.x)*p.facing>0 && Math.abs(other.x-p.x)<290 && Math.abs(other.y-p.y)<100){
-          hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true})
+          hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true,auxiliary:'eye-flash'})
         }
       }
       if(p.blueShotMode==='impulse'&&p.state==='shoot'){
@@ -966,14 +1029,23 @@ export function tick(match, commands, dt) {
       p.swing=1.05
       state='eye-flash'
     }
-    else if (p.fireBuffer > 0 && hasFreeProjectile(p,match.shots,i)) {
+    else if (loreImbuePressed && !startingAttack && !c.charge && !c.jump && !c.down &&
+      !(back && threatened) && canStartLoreImbue(p)) {
+      p.energy-=LORE_IMBUE_COST
+      p.loreImbueTime=LORE_IMBUE_TIME
+      p.loreImbueHits=LORE_IMBUE_HITS
+      p.loreImbueSerial=(p.loreImbueSerial??0)+1
+      match.loreLimbEvents.push({kind:'imbue',fighter:i,serial:p.loreImbueSerial})
+      state='idle'
+    }
+    else if (!lore && p.fireBuffer > 0 && hasFreeProjectile(p,match.shots,i)) {
       p.fireBuffer = 0
       p.projectileCooldown=PROJECTILE_COOLDOWN
       p.blueShotMode=match.practiceBlueShot&&joziel
         ? match.practiceBlueShot==='impulse'?'impulse':'normal'
         : match.livePowers&&match.fighters?.[i]==='joziel'?p.bufferedBlueShot??'normal':null
       p.bufferedBlueShot=null
-      p.swing = p.blueShotMode ? .58 : .48
+      p.swing = p.blueShotMode ? .58 : nayla ? NAYLA_THROW_DURATION : .48
       state = 'shoot'
       if(aria)p.binaryShot=true
       else if(nayla)p.baquetaPending=true
@@ -996,7 +1068,7 @@ export function tick(match, commands, dt) {
       const stats=armBlueStrike(match,p,i,sliding?null:move)
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
-      const powered = !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
+      const powered = !lore && !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
       if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,move,beat:0}
       else p.slideHit = false
@@ -1006,7 +1078,7 @@ export function tick(match, commands, dt) {
       p.energy = Math.min(100, p.energy + 10 * dt)
       state = 'charge'
     } else if ((p.state === 'charge' || p.state === 'charge-release' && p.frame < .33) &&
-      p.y === FLOOR && !c.move && !c.down && !c.jump && !c.fire) {
+      p.y === FLOOR && !c.move && !c.down && !c.jump && (lore || !c.fire)) {
       if (p.state === 'charge') {
         p.releasePose = p.chargePose
         p.chargeHoldTime = p.frame
@@ -1143,6 +1215,7 @@ export function tick(match, commands, dt) {
         shot.drop.velocity+=930*dt
         shot.y=Math.min(floor,shot.y+shot.drop.velocity*dt)
         if(shot.y>=floor){
+          if(!shot.drop.rest)match.baquetaEvents.push({kind:'baqueta-floor',character:'nayla',source:shot.owner,x:shot.x,y:floor})
           shot.drop.rest+=dt
           if(shot.drop.rest>=.18){
             shot.drop=null
@@ -1173,17 +1246,18 @@ export function tick(match, commands, dt) {
     const target = match.players[1-shot.owner]
     if (!shot.hit && !(target.evadeChord && avoidingContact(target)) && target.x > Math.min(previousX,shot.x)-26 && target.x < Math.max(previousX,shot.x)+26 && Math.abs(shot.y-(target.y+floorOffset(target.x)-PROJECTILE_HEIGHT)) < 45) {
       match.impacts++
+      if(shot.baqueta)match.baquetaChecks++
       const useReceiver=match.practiceReceiverFx||match.livePowers
       if(shot.binary&&!useReceiver)match.binaryBursts.push({x:shot.x,y:shot.y,age:0})
       const withReceiver=useReceiver&&(shot.layered||shot.binary)
       const projectile=withReceiver||shot.layered?{shot,targetIndex:1-shot.owner,x:shot.x,y:shot.y}:null
-      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null,projectile })
+      hits.push({ target, damage: shot.baqueta?11:13, direction: shot.direction, baqueta:shot.baqueta?shot:null,projectile,auxiliary:shot.baqueta?null:'projectile',arrival:{x:shot.x,y:shot.y} })
       if(shot.baqueta){shot.hit=true;return true}
       return false
     }
     return shot.x > -30 && shot.x < WORLD_WIDTH+30
   })
-  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, projectile, zone='body'} of hits) {
+  for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, projectile, auxiliary, arrival, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
@@ -1199,7 +1273,8 @@ export function tick(match, commands, dt) {
       target.state !== 'charge' && target.state !== 'slide' &&
       ((lowGuard && zone!=='face') || (highGuard && zone!=='low'))
     if (guarding) {
-      if(baqueta)baqueta.drop={velocity:30,rest:0}
+      if(baqueta){baqueta.drop={velocity:30,rest:0};recordBaquetaContact(match,baqueta,target,true)}
+      else if(auxiliary)recordExtraContact(match,target,1-match.players.indexOf(target),direction,zone,auxiliary,0,true,arrival)
       attacker.combo.age=Math.max(COMBO_WINDOW,attacker.combo.age)
       clearCancel(attacker)
       target.facing = -direction
@@ -1214,10 +1289,15 @@ export function tick(match, commands, dt) {
     }
     if(powerSpec&&match.time>0&&!hits.some(hit=>hit.target===attacker)&&confirmPower(match,attacker,target,powerSpec,direction,chainMove,zone,contact))return
     if(powerSpec?.entry==='close-grab')continue
-    const scaledDamage=juggling?damage*(1-.18*(target.juggleHits??0)):damage
+    const source=match.players.indexOf(attacker)
+    const limb=(match.fighters?.[source]==='lore'&&!powerSpec&&!projectile&&contact&&
+      attacker.loreImbueTime>0&&attacker.loreImbueHits>0)?LORE_IMBUE_LIMBS[chainMove]:null
+    const empoweredDamage=damage+(limb?LORE_IMBUE_DAMAGE:0)
+    const scaledDamage=juggling?empoweredDamage*(1-.18*(target.juggleHits??0)):empoweredDamage
     // A spectator exhibition gives both bots time to show their moves.
     // Keep the timing and the human/live damage rules intact.
-    const dealt=Math.min(target.hp,Math.max(1,Math.round(scaledDamage*(match.exhibition?.17:1))))
+    const exhibitionScale=match.exhibition ? .17 : 1
+    const dealt=Math.min(target.hp,Math.max(1,Math.round(scaledDamage*exhibitionScale)))
     const combo=attacker.combo
     const inCombo=combo.age<COMBO_WINDOW && isComboRecoil(target)
     combo.hits=(inCombo?combo.hits:0)+1
@@ -1234,6 +1314,12 @@ export function tick(match, commands, dt) {
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    if(limb&&dealt>0){
+      attacker.loreImbueHits--
+      if(!attacker.loreImbueHits)attacker.loreImbueTime=0
+      match.loreLimbEvents.push({kind:'hit',fighter:source,target:1-source,limb,move:chainMove,
+        contact,serial:attacker.loreImbueSerial})
+    }
     if(dealt>0&&projectile){
       const {shot,targetIndex,x,y}=projectile
       const fx=match.blueShotFx??(match.blueShotFx=[])
@@ -1243,7 +1329,9 @@ export function tick(match, commands, dt) {
     }
     if(match.showcaseMeter&&chainMove&&dealt>0)attacker.energy=Math.min(100,attacker.energy+9)
     target.meleeImpact=Boolean(chainMove)
-    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,damage,false,contact,impactBefore)
+    if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,empoweredDamage,false,contact,impactBefore,Boolean(limb))
+    if(baqueta&&dealt>0)recordBaquetaContact(match,baqueta,target,false)
+    if(auxiliary&&dealt>0)recordExtraContact(match,target,source,direction,zone,auxiliary,dealt,false,arrival)
     // Audio-only events, emitted after confirmed, unblocked damage.
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})

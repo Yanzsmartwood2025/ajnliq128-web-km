@@ -1,7 +1,9 @@
+import {naylaThrowFrame,naylaThrownStickPoint} from './nayla-throw.mjs?v=1'
+import {gestureFrame} from './gesture-art.mjs?v=vercel-rehearsal'
 import {naylaDrumSticks} from './limb-light.mjs'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
-import {victoryPoseIndex} from './victory-motion.mjs'
+import {victoryPoseIndex} from './victory-motion.mjs?v=vercel-rehearsal'
 import {drawNaylaEyes} from './nayla-eyes.mjs'
 import {drawBaquetaFlourish,drawStowedBaquetas,loadFlyingBaqueta,drawFlyingStick} from './nayla-baquetas.mjs'
 import {SPRITE_CELL,fighterSpriteScale} from './fighter-scale.mjs'
@@ -41,11 +43,24 @@ export function warmNayla(){
   void loadFlyingBaqueta().catch(()=>{})
 }
 
-export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
+// The approved combat art has separate left and right rows and Nayla's
+// shoulder-length hair. Keep the two entry gestures but draw those same rows
+// instead of the longer-haired concept portraits from the gesture atlas.
+export function naylaCanonicalOpening(player){
+  const beat=gestureFrame('nayla',player)
+  if(beat?.kind!=='entrada')return null
+  const gesture=beat.variant===0?'stick-trick':'hair-adjustment'
+  if(beat.col===0)return {...beat,stem:'combat-ready',frame:1}
+  if(player.presentationEntry.progress>=.91)return {...beat,stem:'combat-ready',frame:3}
+  return {...beat,stem:gesture,frame:beat.col}
+}
+
+export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,celebration=null){
+  const presentation=naylaCanonicalOpening(p)
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
   const forwardFlip=firstJumpSomersault(p,'nayla')
   const aerial=forwardFlip??airJumpKey(p,'nayla')
-  const move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
+  let move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
   let frame=Math.floor(p.frame*(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
@@ -56,7 +71,11 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   if(p.state==='guard-high'||p.state==='guard-low'){
     frame=p.block>.09?2:p.block>0?3:p.frame<.055?0:1
   }
-  if(p.state==='victory')frame=victoryPoseIndex('nayla',p.frame)
+  if(p.state==='victory'){
+    const alt=celebration&&naylaSheet(celebration.stem)
+    if(alt?.complete&&alt.naturalWidth){move=celebration.stem;image=alt;frame=celebration.cell}
+    else frame=victoryPoseIndex('nayla',p.frame,p.victoryVariant)
+  }
   if(isKO)frame=koContactFrame(p.state,p.frame,p.koLandedFromAir)
   else if(p.state.endsWith('-down'))frame=3
   if(p.state==='crouch')frame=Math.min(frame,2)
@@ -66,10 +85,17 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   if(p.state==='charge-release')frame=Math.round((p.chargePose??0)/2)
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
   if(p.state==='double-jump')frame=p.frame<.055?0:p.frame<.42?2:3
-  if(p.state==='shoot')frame=p.frame<.09?0:p.frame<.20?1:p.frame<.38?2:3
+  if(p.state==='shoot')frame=naylaThrowFrame(p.frame)
   if(aerial)frame=aerial.frame
-  const left=jumpFacing(p)<0
+  if(presentation){
+    move=presentation.stem
+    image=naylaSheet(move)
+    frame=presentation.frame
+    rotation=0
+  }
+  const left=presentation?presentation.side==='left':jumpFacing(p)<0
   const flipRow=left?SPRITE_CELL:0
+  const renderedPresentation=presentation&&image.complete&&image.naturalWidth
   if(!image.complete||!image.naturalWidth){
     image=naylaSheet('idle')
     if(!image.complete||!image.naturalWidth)return
@@ -97,12 +123,22 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null){
   const marks=fighterWearOverlay(image,frame*SPRITE_CELL,flipRow,SPRITE_CELL,wear,'nayla',left?-1:1,!forwardFlip&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,0,0,SPRITE_CELL,SPRITE_CELL)
   if(move==='drumroll'&&image===naylaSheet(move)){
-    for(const stick of naylaDrumSticks(p.frame,left))drawFlyingStick(ctx,stick.x,stick.y,stick.angle,stick.length)
+    for(const stick of naylaDrumSticks(celebration?(frame+.01)/24:p.frame,left))drawFlyingStick(ctx,stick.x,stick.y,stick.angle,stick.length)
   }else drawStowedBaquetas(ctx,move,frame,left)
-  if(move==='stick-trick')drawBaquetaFlourish(ctx,p.frame*1000,left)
+  if(move==='stick-trick'){
+    const time=renderedPresentation
+      ?.19+p.presentationEntry.progress*.98
+      :celebration?.cues.flourish??p.frame
+    drawBaquetaFlourish(ctx,time*1000,left)
+  }
   if(move==='energy-charge')drawNaylaEyes(ctx,frame,left,p.frame*1000,p.state==='eye-flash')
   ctx.restore()
   if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,true)
+  const trace=ctx.canvas?.dataset
+  if(renderedPresentation&&trace){
+    trace.presentationFrames=((trace.presentationFrames??'')+' '+['nayla','entrada',presentation.side,presentation.variant,presentation.col].join(':')).trim()
+    trace.naylaEntrySource=presentation.stem+':'+presentation.frame+':'+presentation.side
+  }
 }
 
 function drawWhiteChargeAura(ctx,x,feet,strength,time,front){
@@ -134,22 +170,23 @@ function drawWhiteChargeAura(ctx,x,feet,strength,time,front){
 }
 
 export function drawNaylaShot(ctx,shot){
+  const pos=naylaThrownStickPoint(shot)
   const grounded=shot.drop?.rest>0
   const direction=shot.returning?-shot.direction:shot.direction
   ctx.save()
   if(!grounded){
-    const glow=ctx.createLinearGradient(shot.x-44*direction,shot.y,shot.x,shot.y)
+    const glow=ctx.createLinearGradient(pos.x-44*direction,pos.y,pos.x,pos.y)
     glow.addColorStop(0,'#d9edff00')
     glow.addColorStop(1,'#f5fbffde')
     ctx.beginPath()
-    ctx.moveTo(shot.x-44*direction,shot.y)
-    ctx.lineTo(shot.x,shot.y)
+    ctx.moveTo(pos.x-44*direction,pos.y)
+    ctx.lineTo(pos.x,pos.y)
     ctx.strokeStyle=glow
     ctx.lineWidth=5
     ctx.stroke()
     ctx.shadowColor='#ffffff'
     ctx.shadowBlur=12
   }
-  drawFlyingStick(ctx,shot.x,shot.y,grounded?0:shot.age*22*shot.direction,38)
+  drawFlyingStick(ctx,pos.x,pos.y,grounded?0:shot.age*22*shot.direction,38)
   ctx.restore()
 }

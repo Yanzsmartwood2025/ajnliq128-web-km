@@ -362,3 +362,5 @@ main[data-stage-loading] > :not(.stage-loading):not(dialog){visibility:hidden}
 .hud .rival .hud-portrait-stack[data-fighter=beat] .hud-portrait-hit{transform:none}
 .beat-intro-link:not([hidden]){display:inline-block;justify-self:center;margin:.25rem 0 .55rem;padding:.45em .85em;border:1px solid #a5d0da99;border-radius:.4rem;color:#def3f6;background:#172835;text-decoration:none;font:650 clamp(12px,2.8vmin,18px)/1.2 system-ui}
 .beat-intro-link:focus-visible{outline:2px solid #ccf6ff}
+.audio-status{color:#dcecff;font-size:12px;line-height:1.3}
+#combat-audio-retry{position:absolute;top:29%;left:50%;transform:translateX(-50%);z-index:4;font-size:clamp(11px,3vmin,16px)}

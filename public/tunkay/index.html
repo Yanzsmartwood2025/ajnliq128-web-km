@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Puente de Joziel</title><link rel="stylesheet" href="./arena.css?v=beat-entry-black-1"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=aria-grab-live-1","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=polish-rounds-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=polish-rounds-1","./scene.mjs":"./scene.mjs?v=portrait-steady-1","./lore-fighter.mjs":"./lore-fighter.mjs?v=authored-fall-1","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=contact-cues-1","./jump-motion.mjs":"./jump-motion.mjs?v=flight-victory-1","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=flight-victory-1","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tunkay · Prueba privada de combate</title><link rel="stylesheet" href="./arena.css?v=audible-10"><link rel="stylesheet" href="./tournament.css?v=fuego-live-dupla-1"><script type="importmap">{"imports":{"./combat.mjs":"./combat.mjs?v=vercel-rehearsal","./aria-power-recipe.mjs":"./aria-power-recipe.mjs?v=blue-flame-1","./impact-contract.mjs":"./impact-contract.mjs?v=blue-flame-1","./limb-light.mjs":"./limb-light.mjs?v=blue-flame-1","./power-combos.mjs":"./power-combos.mjs?v=blue-flame-1","./fighter-scale.mjs":"./fighter-scale.mjs?v=contact-1","./fighter-wear.mjs":"./fighter-wear.mjs?v=polish-rounds-1","./gamepad.mjs":"./gamepad.mjs?v=contact-cues-1","./round-announcer.mjs":"./round-announcer.mjs?v=polish-rounds-1","./scene.mjs":"./scene.mjs?v=vercel-rehearsal","./lore-fighter.mjs":"./lore-fighter.mjs?v=fluid-jumps-7","./nayla-fighter.mjs":"./nayla-fighter.mjs?v=vercel-rehearsal","./jump-motion.mjs":"./jump-motion.mjs?v=fluid-jumps-7","./aria-braid.mjs":"./aria-braid.mjs?v=contact-cues-1","./victory-motion.mjs":"./victory-motion.mjs?v=vercel-rehearsal","./strike-motion.mjs":"./strike-motion.mjs?v=contact-1"}}</script></head>
 <body><main>
 <div id="intro" class="intro">
   <div class="menu-board">
@@ -8,7 +8,12 @@
       <img class="black-portrait" src="./brand/joziel-portrait.webp" alt="">
     </div>
     <div class="menu-actions">
-      <button id="play" type="button" autofocus>Jugar</button>
+      <div id="duel-ready" hidden><strong>Lore vs. Nayla</strong><p>Una ronda en el estudio: intercambio de muestra, luego IA contra IA. No necesitas controles.</p></div>
+      <button id="preview-duel" type="button" autofocus>Ver Lore vs. Nayla</button>
+      <button id="fight-audio-test" type="button">Probar sonido de Lore</button>
+      <small id="fight-audio-test-status" class="audio-status" role="status" hidden></small>
+      <a href="./celebraciones.html">Probar golpes, poderes y victorias</a>
+      <button id="play" type="button">Elegir luchadoras</button>
       <button id="prepare-tournament" type="button" hidden>Modo Live</button>
       <a id="tunkay-account" target="_top" href="/?login=true&amp;skipIntro=1&amp;next=%2Fjuegos%2Ftunkay" hidden>Iniciar sesión</a>
       <button id="menu-options" type="button" aria-haspopup="dialog">Opciones</button>
@@ -70,7 +75,7 @@
 <canvas id="arena" aria-label="Arena del puente nocturno" tabindex="-1"></canvas>
 <header class="hud">
 <section><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-left-portrait" class="fighter-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp0" max="100" aria-label="Vida de Joziel"></progress><img id="hud-left-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel"><strong id="hud-left-black" class="black-wordmark" hidden>Black</strong><small id="wins0" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-0" class="round-pips" role="img"></span></div></div></section>
-<div class="clock"><video class="timer-flame" src="./flame-mark.mp4" preload="none" muted loop playsinline disablepictureinpicture aria-hidden="true"></video><img class="timer-flame-still" src="/icons/desktop-flame-192.png" alt=""><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">60</strong></button><small id="round">Ronda 1 / 3</small></div>
+<div class="clock"><video class="timer-flame" src="./flame-mark.mp4" preload="none" muted loop playsinline disablepictureinpicture aria-hidden="true"></video><img class="timer-flame-still" src="./brand/flame.webp" alt=""><button id="settings" type="button" aria-label="Pausar y abrir opciones" aria-haspopup="dialog"><strong id="clock">60</strong></button><small id="round">Ronda 1 / 3</small></div>
 <section class="rival"><div class="fighter-brand"><span class="hud-portrait-stack"><img id="hud-right-portrait" class="fighter-portrait black-portrait" src="./brand/joziel-portrait.webp" alt=""><span class="hud-portrait-hit" aria-hidden="true"></span><span class="hud-mouth-mark" aria-hidden="true" hidden></span></span><div class="fighter-stats"><progress id="hp1" max="100" aria-label="Vida de Black"></progress><strong id="hud-right-black" class="black-wordmark">Black</strong><img id="hud-right-logo" class="joziel-wordmark" src="./brand/joziel.webp" alt="Joziel" hidden><small id="wins1" class="hud-screen-reader" aria-hidden="true"></small><span id="round-pips-1" class="round-pips" role="img"></span></div></div></section>
 </header>
 <div class="fight-notices" id="fight-notices0" data-side="left" hidden>
@@ -104,6 +109,7 @@
 </div>
 </nav>
 <button type="button" id="music-retry" hidden>Activar música</button>
+<button type="button" id="combat-audio-retry" hidden>Activar sonidos del combate</button>
 <div id="result" class="result" role="region" aria-labelledby="result-title" hidden>
 <div class="result-heading"><h2 id="result-title">Victoria</h2><strong id="verdict" aria-label="Marcador final"></strong></div>
 <div class="result-actions"><button id="next" type="button">Otra pelea</button><button id="result-roster" type="button">Elegir luchador</button><button id="result-menu" type="button">Menú principal</button></div></div>
@@ -175,4 +181,4 @@
     </div>
   </form>
 </dialog>
-</main><script type="module" src="./main.mjs?v=fuego-facebook-2"></script></body></html>
+</main><script type="module" src="./main.mjs?v=vercel-rehearsal"></script></body></html>

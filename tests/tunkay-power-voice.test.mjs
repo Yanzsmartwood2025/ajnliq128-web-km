@@ -18,7 +18,7 @@ function audioRig(){
   return {nodes,context,voice,ready:value=>{ready=value}}
 }
 
-for(const [character,total] of [['joziel',1.64],['joziel',3.62],['black',1.64]]){
+for(const [character,total] of [['joziel',1.64],['joziel',3.62]]){
   test(`one original voice from the first pose to the tail: ${character}/${total}`,()=>{
     const {nodes,context,voice}=audioRig(), sequence={character,time:0,total}
     assert.equal(voice.sync(sequence),true)
@@ -38,6 +38,7 @@ for(const [character,total] of [['joziel',1.64],['joziel',3.62],['black',1.64]])
 test('no audio for other fighters; resuming picks up the existing effort',()=>{
   const {nodes,voice,ready}=audioRig()
   assert.equal(voice.sync({character:'aria',time:0}),false)
+  assert.equal(voice.sync({character:'black',time:0,total:1.64}),false)
   const sequence={character:'joziel',time:2.4}
   ready(false)
   assert.equal(voice.sync(sequence),false)

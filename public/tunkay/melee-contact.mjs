@@ -83,10 +83,12 @@ export function meleeOverlapsVertically(contact,victim,fighter,move,groundY,airb
   return contact.contactY<=lower&&contact.contactY+sweepHeight>=upper
 }
 
+export const meleeStepBudget=move=>move==='low-spin'?0:MELEE_STEP_LIMIT
 export function meleeApproach({fighter,defender,move,direction,separation,maximum,spent,feetGap,dt}){
   const visible=authoredMeleeReach(fighter,defender,move,direction)
-  if(visible===null || separation<=visible || separation>=maximum+6)return 0
+  const budget=meleeStepBudget(move)
+  if(!budget || visible===null || separation<=visible || separation>=maximum+6)return 0
   if(Math.abs(feetGap)>(isAir(move)||move==='uppercut'?83:49))return 0
   // A small animated step occurs only during the already-committed attack windup.
-  return Math.max(0,Math.min(MELEE_STEP_LIMIT-spent,MELEE_STEP_SPEED*dt,separation-visible+1))
+  return Math.max(0,Math.min(budget-spent,MELEE_STEP_SPEED*dt,separation-visible+1))
 }
