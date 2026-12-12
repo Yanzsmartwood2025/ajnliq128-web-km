@@ -1,5 +1,7 @@
 # Lista oficial de producción de sprites de Lore
 
+Guía para retomar esta etapa: [relevo de fluidez, pruebas y archivos](../../guia-relevo-fluidez.md).
+
 Referencia visual de cuerpo completo: [Lore](../../../../public/tunkay/brand/lore-full-body.webp).
 
 ## FASE I — MOVIMIENTOS BÁSICOS
