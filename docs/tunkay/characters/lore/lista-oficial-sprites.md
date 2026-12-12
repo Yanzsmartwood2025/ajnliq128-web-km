@@ -142,6 +142,7 @@ Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto sim
 - Cada animación que Juan apruebe se conserva como hoja de sprites con transparencia, celdas, orientación y secuencia verificables. El video es evidencia para revisar el movimiento, no sustituye al atlas ni implica que el arte esté instalado.
 - Lore #38A: nueva pose final en ambos sentidos, con la cabeza abajo y apoyada, sin mirar hacia delante ni sostenerse en los codos. En la copia privada solo sustituye el último cuadro del KO frontal; no altera el KO de espaldas ni las caídas no definitivas.
 - Aria, victoria principal: cuatro poses de arte independiente por sentido. Baja los brazos, mano al pecho con un gesto breve y termina firme. Sin baile ni balanceo artificial; se conserva la variante de teléfono y no se retoca a las demás luchadoras.
+- **#38B, pose final boca arriba:** Joziel descansa con las dos piernas extendidas y los talones bajos. Lore termina con los brazos y manos relajados a lo largo del cuerpo, no doblados ante la cara; se conserva su postura de piernas. Se dibujaron ambas orientaciones de cada luchadora, con el tatuaje de Joziel solo en su brazo derecho. El cambio es el último cuadro de la derrota de espaldas; los cuadros previos de la caída y el KO boca abajo no cambian.
 - Las ocho hojas aprobadas de doble salto y recuperación aérea quedan archivadas como sprites. Su instalación se verifica por separado.
 
 ## Bandas publicadas (referencia del material existente)
