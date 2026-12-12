@@ -29,7 +29,7 @@ import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_RE
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=flama-20261212-r2'
 import {JUMP_PREP_TIME, aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
-import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs?v=flama-20261212-r2'
+import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs?v=lore-caidas-r3'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 
 const LOW_SPIN_CELL = 384

@@ -1,7 +1,7 @@
 import {createPowerVoice} from './power-voice.mjs?v=1'
 import {createMatch,tick,FLOOR,POWER_COST,availableBreaker} from './combat.mjs?v=flama-20261212-r2'
 import {makeCamera} from './fight-camera.mjs?v=flama-20261212-r2'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=flama-20261212-r2'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=lore-caidas-r3'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 
 import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_LOW,JOZIEL_HOOK_HIT,JOZIEL_HOOK_EXTENSION} from './joziel-rising-hook.mjs?v=3'

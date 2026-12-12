@@ -14,6 +14,11 @@ export function loreReviewPose(player,aerial=null){
       return phase===3?p(139,0):p(35,phase)
     }
   if((state==='ko'||state.startsWith('ko-'))&&player.fall!=='back'&&koBackFrame('lore',state,frame,false)===3)return p(138,0)
+  // Regular knockdowns and an early-round KO are rendered as front/back,
+  // not ko-*. Use the approved grounded pose before checking health.
+  if(state==='front-down'||(state==='front-fall'&&frame>=2/11)||(state==='front-rise'&&frame<1/12))return p(138,0)
+  if(state==='back-down'||(state==='back-rise'&&frame<.048))return p(139,0)
+  if(state==='back-rise')return p(37,frame<.132?1:frame<.216?2:3)
   if(hp<=0||player.finalKO||player.powerTumble)return null
   if(state==='combo-breaker'||(state==='melee-counter'&&player.breakerAction>0))return null
   switch(state){
@@ -57,8 +62,6 @@ export function loreReviewPose(player,aerial=null){
     case 'air-hit':return p(33,frame<.065?2:frame<.11?0:frame<.166?1:3)
     case 'back-air':
       return vy>=0&&frame>=.125?p(35,frame<.20?1:2):null
-    case 'back-down':return p(35,3)
-    case 'back-rise':return frame<.048?p(35,3):p(37,frame<.132?1:frame<.216?2:3)
     case 'melee-throw':
       // An unsuccessful attempt extends a hand but never shows a completed toss.
       return p(30,frame<.12?1:frame<.30?0:player.loreThrowVisual&&frame<.426?2:3)

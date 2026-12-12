@@ -1,5 +1,5 @@
 import {gaitFrame} from './gait-visual.mjs?v=1'
-import {LORE_REVIEW_SHEETS,loreReviewPose} from './lore-review-pose.mjs?v=flama-20261212-r2'
+import {LORE_REVIEW_SHEETS,loreReviewPose} from './lore-review-pose.mjs?v=lore-caidas-r3'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
 import {victoryPoseIndex} from './victory-motion.mjs?v=flama-20261212-r2'

@@ -3,7 +3,7 @@
 // are scripted; no test state or training privilege leaks into regular play.
 import {createMatch,tick,FLOOR} from './combat.mjs?v=flama-20261212-r2'
 import {makeCamera} from './fight-camera.mjs?v=flama-20261212-r2'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=flama-20261212-r2'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=lore-caidas-r3'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 
 const arena=document.getElementById('arena')

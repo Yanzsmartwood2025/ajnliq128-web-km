@@ -23,7 +23,7 @@
 ## Mapa de archivos y prueba de regresión
 - `main.mjs`, `fighter-entry.mjs`, `gesture-art.mjs`, `victory-motion.mjs`: arranques, guardias de anuncio y celebraciones.
 - `scene.mjs`, `fighter-scale.mjs`, `gait-visual.mjs`, `jump-motion.mjs`: escala y fases visuales. `combat.mjs` conserva tiempos, daño, física, colisiones y ventanas.
-- `lore-fighter.mjs`, `lore-review-pose.mjs`, `ko-motion.mjs`: variantes de caída y sus atlas. Lore frontal usa `lore-review-art/lore-138.webp` y supina `lore-review-art/lore-139.webp`. Joziel supina usa `sprites/joziel-ko-supine-{left,right}.webp`; Aria serena usa `gesture-art/aria-serena.webp`.
+- `lore-fighter.mjs`, `lore-review-pose.mjs`, `ko-motion.mjs`: variantes de caída y sus atlas. En knockdowns, KO de ronda y KO final, Lore frontal usa `lore-review-art/lore-138.webp` y supina `lore-review-art/lore-139.webp`. Joziel supina usa `sprites/joziel-ko-supine-{left,right}.webp`; Aria serena usa `gesture-art/aria-serena.webp`.
 - `air-recovery.mjs`, `recovery-art.mjs`: recuperación rápida y punto de apoyo. No alterar la ventana del comando al cambiar un dibujo.
 - Prueba caminar, frenar, borde de arena, salto simple, corto y doble, golpe aéreo acertado y fallado, combo, daño en aire, recuperación con y sin comando, las dos entradas y ambas derrotas. Comprueba que la escala de torso/cabeza no cambie al unir poses. Verifica que HP, tiempos, contacto y colisiones coincidan con la base antes de integrar.
 - La muestra usa audio existente del juego. Los clips nuevos de ElevenLabs de prueba no se incluyeron en el enlace. No cargarlos al CDN o publicar hasta resolver el permiso de uso.

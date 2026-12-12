@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createMatch, tick, nextRound, FLOOR } from '../public/tunkay/combat.mjs'
 import { koContactFrame } from '../public/tunkay/ko-motion.mjs'
 import { drawLore, lorePose } from '../public/tunkay/lore-fighter.mjs'
+import { loreReviewPose } from '../public/tunkay/lore-review-pose.mjs'
 
 const neutral = {move:0, down:false, jump:false, attack:false, charge:false, fire:false}
 const roster = ['joziel','black','aria','nayla','lore']
@@ -110,18 +111,18 @@ test('Lore actually lands injured after a non-final airborne KO and rises correc
       play(match)
       airborne ||= lore.y<FLOOR
       if(!rendered.has(lore.state))rendered.set(lore.state,new Set())
-      rendered.get(lore.state).add(lorePose(lore))
+      rendered.get(lore.state).add(loreReviewPose(lore)?.sheet??lorePose(lore))
     }
     assert.equal(airborne,true)
     assert.equal(lore.finalKO,false)
     assert.equal(match.roundReady,true)
-    assert.deepEqual([...rendered.get('back-down')],[43])
-    assert.deepEqual([...rendered.get('back-rise')],[43,44,45,0])
+    assert.deepEqual([...rendered.get('back-down')],[139])
+    assert.deepEqual([...rendered.get('back-rise')],[139,37])
     assert.ok([...rendered.values()].every(cells=>!cells.has(27)&&!cells.has(46)))
   }
 })
 
-test('the Lore scene renderer crops the original injured cell and keeps its feet anchor in either direction',()=>{
+test('Lore keeps its fallback anchor if an approved sheet has not loaded',()=>{
   const previousImage=globalThis.Image
   globalThis.Image=class {
     complete=true
@@ -152,4 +153,18 @@ test('the Lore scene renderer crops the original injured cell and keeps its feet
     if(previousImage===undefined)delete globalThis.Image
     else globalThis.Image=previousImage
   }
+})
+
+
+test('Lore uses the approved injured pose for living knockdowns, early-round losses and final KOs',()=>{
+  for(const hp of [0,100]){
+    for(const [fall,sheet] of [['front',138],['back',139]]){
+      const p={hp,fall,state:fall+'-down',frame:.1}
+      assert.deepEqual(loreReviewPose(p),{sheet,column:0})
+      assert.deepEqual(loreReviewPose({...p,state:fall+'-rise',frame:0}),{sheet,column:0})
+      assert.deepEqual(loreReviewPose({...p,state:'ko-down',finalKO:true}),{sheet,column:0})
+    }
+  }
+  assert.deepEqual(loreReviewPose({hp:0,fall:'front',state:'front-fall',frame:.23}),{sheet:138,column:0})
+  assert.equal(loreReviewPose({hp:100,fall:'front',state:'front-fall',frame:.07}),null)
 })

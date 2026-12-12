@@ -4,7 +4,7 @@ import {fighterEntry,ENTRY_SECONDS} from './fighter-entry.mjs?v=flama-20261212-r
 import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor} from './signature-routing.mjs?v=flama-20261212-r2'
 import {createMatch,tick,POWER_COST,canStartPower,FLOOR} from './combat.mjs?v=flama-20261212-r2'
 import {makeCamera} from './fight-camera.mjs?v=flama-20261212-r2'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=flama-20261212-r2'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=lore-caidas-r3'
 import {samplePowerCue} from './power-cue.mjs?v=cue-1'
 import {VICTORY_FREEZE_AT} from './victory-motion.mjs?v=flama-20261212-r2'
 const by=id=>document.getElementById(id)
@@ -16,7 +16,7 @@ const requestedFighter=params.get('luchadora')
 if(['aria','lore','nayla','joziel'].includes(requestedFighter))by('fighter').value=requestedFighter
 if(params.get('lado')==='izquierda')by('celebration-facing').value='left'
 let preferredVictory=params.get('victoria')==='2'?'second':'first'
-const checks=['receive-light','receive-medium','receive-heavy','receive-block','hit-lore','hit-nayla','power-lore','power-nayla','baqueta','baqueta-block','fall']
+const checks=['receive-light','receive-medium','receive-heavy','receive-block','hit-lore','hit-nayla','power-lore','power-nayla','baqueta','baqueta-block','fall','lore-fall-front','lore-fall-back']
 let active=null, raf=0, audio=null, mix=null
 async function unlock(){
   try{
@@ -48,10 +48,11 @@ function start(button){
   if(active)clearSignatureVoices(active.match)
   cancelAnimationFrame(raf)
   const jumpDemo=button==='jump-demo',airDemo=button==='air-hit-demo',entry=button==='entrada', celebration=button==='first'||button==='second'
-  const impactDemo=checks.includes(button), isStick=button.startsWith('baqueta'), isFall=button==='fall'
+  const loreFall=button.startsWith('lore-fall-')
+  const impactDemo=checks.includes(button), isStick=button.startsWith('baqueta'), isFall=button==='fall'||loreFall
   const power=powers[button], audible=impactDemo||airDemo||Boolean(power)
   const left=by('celebration-facing').value==='left'
-  const selected=by('fighter').value, receive=button.startsWith('receive-')
+  const selected=loreFall?'lore':by('fighter').value, receive=button.startsWith('receive-')
   const fighter=power?.[0]??(receive?(selected==='joziel'?'nayla':'joziel'):celebration||entry||jumpDemo||airDemo?selected:impactDemo?(isFall?(selected==='nayla'?'lore':'nayla'):isStick||button.endsWith('nayla')?'nayla':'lore'):'joziel')
   const rival=airDemo?(fighter==='aria'?'joziel':'aria'):receive?selected:isFall?(selected==='nayla'?'nayla':'lore'):fighter==='nayla'?'lore':'nayla'
   const match=createMatch(45,'studio',false,1)
@@ -63,6 +64,8 @@ function start(button){
   match.livePowers=true
   const [p,q]=match.players
   p.x=570;q.x=625
+  if(loreFall&&left){p.x=625;q.x=570;p.facing=-1;q.facing=1}
+  if(loreFall)by('fighter').value='lore'
   if(celebration||entry||jumpDemo||airDemo){
     p.facing=left?-1:1;q.facing=-p.facing
   }
@@ -92,12 +95,12 @@ function start(button){
   }
   for(const id of [...buttons,...checks,...Object.keys(powers),'air-hit-demo'])by(id).setAttribute('aria-pressed',String(id===button))
   by('impact-status').textContent=audible?'Reproduciendo '+by(button).textContent.toLowerCase()+'…':'Toca un botón para activar el sonido de esta prueba.'
-  by('beat').textContent=jumpDemo?name(fighter)+' · Salto y voltereta':airDemo?name(fighter)+' · Impacto en el aire':entry?name(fighter)+' · Gesto antes de pelear':impactDemo?name(fighter)+' vs. '+name(rival):celebration?name(fighter)+' · Victoria '+(button==='first'?1:2):name(fighter)+' · Poder '+(power?.[1]==='simple'?'simple':'fuerte')
+  by('beat').textContent=jumpDemo?name(fighter)+' · Salto y voltereta':airDemo?name(fighter)+' · Impacto en el aire':entry?name(fighter)+' · Gesto antes de pelear':impactDemo?(loreFall?'Lore · '+(button.endsWith('front')?'Boca abajo':'Boca arriba'):name(fighter)+' vs. '+name(rival)):celebration?name(fighter)+' · Victoria '+(button==='first'?1:2):name(fighter)+' · Poder '+(power?.[1]==='simple'?'simple':'fuerte')
   canvas.dataset.demo=button
   canvas.dataset.facing=p.facing<0?'left':'right'
   canvas.dataset.phase='preparando'
   canvas.dataset.contacts='0';canvas.dataset.floor='0';canvas.dataset.entryPhases=''
-  const command=jumpDemo?{move:p.facing,jump:true}:!impactDemo?quiet:isStick?{move:0,fire:true}:button.startsWith('power-')?{move:0,power:true}:{move:0,attack:true,strike:isFall?'uppercut':button==='receive-heavy'?'heavy-punch':button==='receive-medium'?'light-kick':'jab'}
+  const command=jumpDemo?{move:p.facing,jump:true}:!impactDemo?quiet:isStick?{move:0,fire:true}:button.startsWith('power-')?{move:0,power:true}:{move:0,attack:true,strike:button==='lore-fall-front'?'jab':isFall?'uppercut':button==='receive-heavy'?'heavy-punch':button==='receive-medium'?'light-kick':'jab'}
   active={match,camera:makeCamera({stablePortrait:true}),celebration,impactDemo,command,pending:impactDemo||jumpDemo||airDemo,
     entry,jumpDemo,airDemo,audible,superDemo:Boolean(power),guard:button==='baqueta-block'||button==='receive-block'?{move:1}:quiet,played:0,then:0,delay:.24,sawGather:false,sawRelease:false,heard:0,floorSounds:0}
   warmBattleArt(match.arena,match.fighters)
