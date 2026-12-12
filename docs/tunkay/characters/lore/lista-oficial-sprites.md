@@ -145,6 +145,12 @@ Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto sim
 - **#38B, pose final boca arriba:** Joziel descansa con las dos piernas extendidas y los talones bajos. Lore termina con los brazos y manos relajados a lo largo del cuerpo, no doblados ante la cara; se conserva su postura de piernas. Se dibujaron ambas orientaciones de cada luchadora, con el tatuaje de Joziel solo en su brazo derecho. El cambio es el último cuadro de la derrota de espaldas; los cuadros previos de la caída y el KO boca abajo no cambian.
 - Las ocho hojas aprobadas de doble salto y recuperación aérea quedan archivadas como sprites. Su instalación se verifica por separado.
 
+### Joziel · escala consistente entre movimientos
+
+Se inventariaron 102 archivos direccionales (51 pares, 529 celdas), además de los atlas separados de entrada, recuperación y gancho de práctica. No todas las poses deben tener la misma altura visible: agacharse, girar, rodar y caer conserva la flexión original. Solo se calibra la escala uniforme de una hoja y su orientación, tomando como referencia poses equivalentes; no se reescala cuadro por cuadro.
+
+Se corrigieron discrepancias comprobables en el combo, la esquiva, los ataques aéreos y otras hojas que usaban diferente escala de origen. El salto vertical de Joziel usa una sola familia de sprites para no alternar tamaños al subir y bajar. Su aterrizaje y su guardia al recuperar mantienen la referencia del suelo. No se sustituyen caras, pelo, ropa ni tatuajes. Los archivos WebP originales quedan intactos; no cambian las demás luchadoras, Black, los tiempos, el daño ni las colisiones. Verificación en copia privada, sin publicar.
+
 ## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
