@@ -21,10 +21,11 @@ import {refineSpritePixels} from './fighter-clarity.mjs'
 import {ariaBraidRoot,drawAriaBraid} from './aria-braid.mjs?v=aria-lash-read-1'
 import {drawFightSpray,drawFightWear} from './fight-wear.mjs?v=flama-20261212-r2'
 import {fighterWearOverlay} from './fighter-wear.mjs'
+import {groundedFallArt} from './grounded-fall-art.mjs?v=flama-integral-r4'
 import {koBackFrame,koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=flama-20261212-r2'
 import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=flama-20261212-r2'
-import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=flama-20261212-r2'
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=flama-integral-r4'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=flama-20261212-r2'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=flama-20261212-r2'
@@ -677,7 +678,10 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const backCell=backKO?koBackFrame(fighter,p.state,p.frame,p.koLandedFromAir):null
   const supineArt=backCell===5&&fighter==='joziel'?fighterSprite('ko-supine',side):null
   const useSupine=supineArt?.complete&&supineArt.naturalWidth===SPRITE_CELL
-  const track=backKO?{stem:useSupine?'ko-supine':isAria?'backfall':'hurt-back',frames:[0],once:true}:usesVictoryAtlas?{stem:celebration.stem,frames:[celebration.cell],once:true}:hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
+  const downArt=!backKO&&groundedFallArt(fighter,p)
+  const groundedArt=downArt&&fighterSprite(downArt.stem,side,isAria?'aria':'joziel')
+  const useGrounded=Boolean(groundedArt?.complete&&groundedArt.naturalWidth)
+  const track=useGrounded?{stem:downArt.stem,frames:[downArt.cell],once:true}:backKO?{stem:useSupine?'ko-supine':isAria?'backfall':'hurt-back',frames:[0],once:true}:usesVictoryAtlas?{stem:celebration.stem,frames:[celebration.cell],once:true}:hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
     :authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
     :aerial ? {stem:aerial.stem,frames:[aerial.frame]}
     : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
@@ -745,6 +749,9 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     trace.aerialFrames=((trace.aerialFrames??'')+' '+[fighter,aerial.phase,track.stem,cell,side].join(':')).trim()
   }
   const sx=cell%cols*w,sy=Math.floor(cell/cols)*h
+  if(validFrame&&ctx.canvas?.dataset&&(p.state==='ko'||p.state.startsWith('ko-')||p.state.endsWith('-down')||useGrounded)){
+    ctx.canvas.dataset.groundedFallPose=[fighter,p.state,track.stem,cell,side].join(':')
+  }
   const scale=fighterSpriteScale(fighter,ready?(hookPose?.stem===JOZIEL_HOOK_ATLAS?'hook-launch':track.stem):'idle',side)
   const bodyWidth=SPRITE_CELL*scale.x
   const bodyHeight=SPRITE_CELL*scale.y

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createMatch, tick, nextRound, FLOOR } from '../public/tunkay/combat.mjs'
 import { koContactFrame } from '../public/tunkay/ko-motion.mjs'
 import { drawLore, lorePose } from '../public/tunkay/lore-fighter.mjs'
+import { groundedFallArt } from '../public/tunkay/grounded-fall-art.mjs'
 import { loreReviewPose } from '../public/tunkay/lore-review-pose.mjs'
 
 const neutral = {move:0, down:false, jump:false, attack:false, charge:false, fire:false}
@@ -167,4 +168,18 @@ test('Lore uses the approved injured pose for living knockdowns, early-round los
   }
   assert.deepEqual(loreReviewPose({hp:0,fall:'front',state:'front-fall',frame:.23}),{sheet:138,column:0})
   assert.equal(loreReviewPose({hp:100,fall:'front',state:'front-fall',frame:.07}),null)
+})
+
+
+test('approved Joziel and Aria poses are used outside final KO without replacing other fighters or living fronts',()=>{
+  for(const facing of [-1,1]){
+    assert.deepEqual(groundedFallArt('joziel',{state:'back-down',frame:.23,hp:72,facing}),{stem:'ko-supine',cell:0})
+    assert.deepEqual(groundedFallArt('joziel',{state:'back-rise',frame:.01,hp:0,facing}),{stem:'ko-supine',cell:0})
+    assert.equal(groundedFallArt('joziel',{state:'back-rise',frame:.15,hp:72,facing}),null)
+    for(const fighter of ['aria','joziel']){
+      assert.deepEqual(groundedFallArt(fighter,{state:'front-down',frame:0,hp:0,facing}),{stem:'ko',cell:3})
+      assert.equal(groundedFallArt(fighter,{state:'front-down',frame:0,hp:1,facing}),null)
+    }
+    assert.equal(groundedFallArt('black',{state:'back-down',frame:.20,hp:0,facing}),null)
+  }
 })

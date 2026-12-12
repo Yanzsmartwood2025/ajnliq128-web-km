@@ -119,7 +119,7 @@ Referencia de diseño, no calco de animaciones: [Capcom distingue salto neutro, 
 
 - **#10, doble salto completo:** carga en el suelo → impulso de puntas → primera subida → segundo impulso con recogida → inversión de cabeza con las piernas cerradas → apertura en descenso → absorción con rodillas → guardia de pie. El giro solo ocurre cuando se activa el doble salto, no durante un salto simple.
 - **#33R, reacción rápida tras golpe aéreo (variante, no renumera los 44):** retroceso por el golpe → rodillas al pecho y brazos de protección → recogida máxima → equilibrio → búsqueda de apoyo → primer pie toca → ambos pies y rodillas absorben → guardia de pie. Esta variante usa una recogida defensiva sin la voltereta del #10. Si no se activa la recuperación rápida en la ventana actual, sigue la caída normal #34/#35 y su levantada #36/#37; no recuperar automáticamente ni forzar aterrizaje visual antes del contacto real.
-- **Material V2:** creados dos atlas WebP alfa de Lore, cada uno con 8 poses a la derecha y 8 a la izquierda, celdas de 384 px. En revisión de movimiento, **aún no instalados**: probar continuidad en ambos sentidos con una pelea real antes de reemplazar el arte en uso. Revisar la fase entre la recogida y la inversión en el doble salto, sin tocar tiempos ni colisiones.
+- **Material V2:** creados dos atlas WebP alfa de Lore, cada uno con 8 poses a la derecha y 8 a la izquierda, celdas de 384 px. Etiquetado histórico de los archivos de arte: en revisión de movimiento, aún no instalados: probar continuidad en ambos sentidos con una pelea real antes de reemplazar el arte en uso. Revisar la fase entre la recogida y la inversión en el doble salto, sin tocar tiempos ni colisiones.
 
 ### Aplicación a las cuatro luchadoras · revisión de sprites V2
 
@@ -142,7 +142,7 @@ Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto sim
 ### Arte reutilizable y correcciones de pose final
 
 - Cada animación que Juan apruebe se conserva como hoja de sprites con transparencia, celdas, orientación y secuencia verificables. El video es evidencia para revisar el movimiento, no sustituye al atlas ni implica que el arte esté instalado.
-- Lore #38A: nueva pose final en ambos sentidos, con la cabeza abajo y apoyada, sin mirar hacia delante ni sostenerse en los codos. En la copia privada solo sustituye el último cuadro del KO frontal; no altera el KO de espaldas ni las caídas no definitivas.
+- Lore #38A: nueva pose final en ambos sentidos, con la cabeza abajo y apoyada, sin mirar hacia delante ni sostenerse en los codos. En producción se usa en la fase de contacto de las caídas frontales y al terminar un KO frontal. El KO boca arriba usa su propia hoja.
 - Aria, victoria principal: cuatro poses de arte independiente por sentido. Baja los brazos, mano al pecho con un gesto breve y termina firme. Sin baile ni balanceo artificial; se conserva la variante de teléfono y no se retoca a las demás luchadoras.
 - **#38B, pose final boca arriba:** Joziel descansa con las dos piernas extendidas y los talones bajos. Lore termina con los brazos y manos relajados a lo largo del cuerpo, no doblados ante la cara; se conserva su postura de piernas. Se dibujaron ambas orientaciones de cada luchadora, con el tatuaje de Joziel solo en su brazo derecho. El cambio es el último cuadro de la derrota de espaldas; los cuadros previos de la caída y el KO boca abajo no cambian.
 - Las ocho hojas aprobadas de doble salto y recuperación aérea se conservaron como sprites y se probaron en los estados correspondientes de la versión de cierre.
@@ -162,3 +162,5 @@ El salto normal, el salto corto y el doble salto con voltereta usan una hoja por
 El aterrizaje, el puño ligero y el puño fuerte conservan este formato. Cada hoja contiene cuatro poses por dirección.
 
 14–16 y 22 tienen sus propias hojas de cuatro fotogramas por dirección. La barrida giratoria fuerte usa el control común de todos los peleadores. Consulta los [controles de combate](../../controles-de-combate.md).
+
+En producción, la pose aprobada de caída boca arriba de Lore (#139) se usa desde el contacto y al iniciar la levantada; la frontal usa #138. Ver la [guía de relevo](../../guia-relevo-fluidez.md) para comprobar esta versión.

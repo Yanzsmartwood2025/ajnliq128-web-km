@@ -3,7 +3,7 @@
 
 ## Cómo retomar
 1. Abre la prueba directa, pulsa «Ver combate con sonido» y observa primero Lore–Nayla y luego Joziel–Aria. Los manda el juego, no es un video ni un resultado escrito.
-2. En Vercel: [Lore–Nayla](https://ajnliq128.vercel.app/tunkay/index.html?combate=lore-nayla) y [Joziel–Aria](https://ajnliq128.vercel.app/tunkay/index.html?combate=joziel-aria). El código está en `public/tunkay/` en `Yanzsmartwood2025/ajnliq128-web-km`. La base anterior al cierre fue `4536f1254529d0a0024ed207167da210daf1c9b0`.
+2. En Vercel: [Lore–Nayla](https://ajnliq128.vercel.app/tunkay/index.html?combate=lore-nayla&v=flama-integral-r4) y [Joziel–Aria](https://ajnliq128.vercel.app/tunkay/index.html?combate=joziel-aria&v=flama-integral-r4). El código está en `public/tunkay/` en `Yanzsmartwood2025/ajnliq128-web-km`. La base anterior al cierre fue `4536f1254529d0a0024ed207167da210daf1c9b0`.
 3. Haz los cambios de uno en uno. Valida cada luchadora y ambas orientaciones a velocidad normal, luego repite despacio. Conserva los originales y no publiques ni fusiones a producción sin una indicación posterior de Juan.
 
 ## Qué ya se probó en el juego
@@ -27,3 +27,9 @@
 - `air-recovery.mjs`, `recovery-art.mjs`: recuperación rápida y punto de apoyo. No alterar la ventana del comando al cambiar un dibujo.
 - Prueba caminar, frenar, borde de arena, salto simple, corto y doble, golpe aéreo acertado y fallado, combo, daño en aire, recuperación con y sin comando, las dos entradas y ambas derrotas. Comprueba que la escala de torso/cabeza no cambie al unir poses. Verifica que HP, tiempos, contacto y colisiones coincidan con la base antes de integrar.
 - La muestra usa audio existente del juego. Los clips nuevos de ElevenLabs de prueba no se incluyeron en el enlace. No cargarlos al CDN o publicar hasta resolver el permiso de uso.
+
+## Revisión integral de producción
+- [Pruebas de animaciones](https://ajnliq128.vercel.app/tunkay/celebraciones.html?v=flama-integral-r4): seleccionar luchadora y orientación. Probar las dos entradas, doble salto, recuperación aérea, ambas caídas de la primera ronda y victorias. Usa el mismo motor y render que el duelo; no es un video.
+- Las caídas de Lore llaman sus dos atlas aprobados en ronda y KO final. Joziel usa su hoja de piernas extendidas al quedar boca arriba, también en rondas y caídas normales. Aria y Joziel usan su pose frontal de derrota cuando se les acaba la vida en una ronda, no la pose frontal de una luchadora consciente. Nayla mantiene sus dos caídas direccionales ya instaladas. No cambian daño, controles, ventana de recuperación ni resultado del encuentro.
+- Aria conserva la victoria principal serena en ambos sentidos. Entra por el menú nuevo o el enlace de arriba, no por el ensayo privado anterior.
+- Las variantes de arte no aprobadas y los clips de voz de prueba se conservan fuera de producción. El alcance de esta fusión es la etapa de animación ya revisada, no modelos de Blender ni variantes descartadas.

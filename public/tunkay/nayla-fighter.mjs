@@ -134,6 +134,8 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   ctx.restore()
   if(charge>0)drawWhiteChargeAura(ctx,p.x,feetY,charge,p.frame,true)
   const trace=ctx.canvas?.dataset
+  if(trace&&(isKO||p.state.endsWith('-down'))&&image===naylaSheet(move))
+    trace.groundedFallPose=['nayla',p.state,move,frame,left?'left':'right'].join(':')
   if(trace&&aerial&&image===naylaSheet(move))trace.aerialFrames=((trace.aerialFrames??'')+' '+[
     'nayla',aerial.phase,move,frame,left?'left':'right'].join(':')).trim()
   if(renderedPresentation&&trace){
