@@ -6,7 +6,7 @@ const CHOREOGRAPHY={
     {id:'baile',fx:'dance',beats:[k(0,0),k(.24,1),k(.52,2),k(.79,1),k(1.06,2),k(1.29,0),k(1.55,2)]}
   ],
   aria:[
-    {id:'baile',fx:'dance',beats:[k(0,1),k(.21,0),k(.47,1),k(.69,0),k(.93,2),k(1.19,3)]},
+    {id:'serena',fx:'none',beats:[k(0,3,'ready'),k(.24,1,'ready'),k(.55,2,'idle'),k(1.12,3,'idle')]},
     {id:'telefono',fx:'phone',beats:[k(0,1),k(.19,0,'phone'),k(.42,1,'phone'),k(.66,2,'phone'),k(1.18,3,'phone'),k(1.60,2)]}
   ],
   nayla:[
@@ -28,14 +28,12 @@ const R=row(RIGHT),L=row(LEFT)
 const GESTURES={
   aria:{
     right:[
-      [R(0,0,0),R(.13,1,1),R(.27,2,0),R(.40,0,2),R(.55,2,2),R(.70,2,3),
-       R(.86,1,1),R(1.01,2,0),R(1.14,2,1),R(1.29,2,2),R(1.48,2,3),R(1.69,2,1)],
+      [R(0,0,3),R(.23,2,0),R(.57,2,1),R(1.21,0,0)],
       [R(0,0,0),R(.13,2,0),R(.24,3,0),R(.40,3,1),R(.64,3,2),R(.90,3,3),
        R(1.15,3,2),R(1.35,3,1),R(1.55,3,0),R(1.72,2,1)],
     ],
     left:[
-      [L(0,0,0),L(.13,1,1),L(.26,1,2),R(.42,2,0),R(.58,2,2),R(.72,2,3),
-       L(.87,0,2),R(1.03,2,0),R(1.18,2,1),R(1.33,2,2),R(1.49,2,3),L(1.68,1,0)],
+      [L(0,0,3),L(.23,1,3),L(.57,0,2),L(1.21,0,0)],
       [L(0,0,0),L(.13,0,2),R(.26,3,0),R(.43,3,1),R(.65,3,2),R(.90,3,3),
        R(1.12,3,2),R(1.33,3,1),R(1.54,3,0),L(1.72,1,0)],
     ],
@@ -68,13 +66,13 @@ export function victoryGesture(fighter,elapsed,variant=0,facing=1){
 }
 const CLIPS={
   lore:[[0,.25,.58],[0,.21,.52,.79,1.06,1.29,1.55]],
-  aria:[[0,.21,.47,.69,.93,1.19],[0,.19,.42,.66,1.18,1.60]],
+  aria:[[0,.24,.55,1.12],[0,.19,.42,.66,1.18,1.60]],
   nayla:[[0,.20,.44,.75,1.05,1.32],[0,.18,.44,.70,1.04,1.51]],
   joziel:[[0,.19,.58,1.27,1.56],[0,.25,.51,.74,1.07,1.24]]
 }
 const FALLBACK={
   lore:[[0,1,2],[0,1,2,1,2,0,2]],
-  aria:[[1,0,1,0,2,3],[1,2,2,2,2,3]],
+  aria:[[1,1,1,1],[1,2,2,2,2,3]],
   nayla:[[0,1,2,3,2,3],[0,1,2,1,2,3]],
   joziel:[[0,1,2,1,3],[1,2,0,2,1,3]]
 }
@@ -115,7 +113,7 @@ export function victoryMotion(fighter,elapsed,variant=0,reducedMotion=false){
   const planted=who==='aria'||who==='lore'
   const phrase=smooth(.07,.29,t)*(1-smooth(1.56,1.97,t))
   const amplitude=isDance?.087:who==='lore'?.049:.040
-  const upperShear=planted&&!reducedMotion?phrase*amplitude*(.81*Math.sin(t*Math.PI*(isDance?3.95:2.18))+.19*Math.sin(t*Math.PI*7.1)):0
+  const upperShear=planted&&ch.id!=='serena'&&!reducedMotion?phrase*amplitude*(.81*Math.sin(t*Math.PI*(isDance?3.95:2.18))+.19*Math.sin(t*Math.PI*7.1)):0
   const phase=clamp((t-.92)/.75)
   const bodyOpacity=isVanish?1-smooth(1.18,1.73,t):1
   return {

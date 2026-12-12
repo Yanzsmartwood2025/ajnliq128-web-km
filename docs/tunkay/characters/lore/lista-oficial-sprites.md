@@ -123,7 +123,7 @@ Referencia de diseño, no calco de animaciones: [Capcom distingue salto neutro, 
 
 ### Aplicación a las cuatro luchadoras · revisión de sprites V2
 
-Dos secuencias por personaje: doble salto completo (#10) y recogida defensiva tras un golpe aéreo (#33R). Cada secuencia tiene 8 poses por orientación. Estas hojas son candidatas de revisión y no sustituyen los atlas en uso hasta pasar una pelea de prueba.
+Dos secuencias por personaje: doble salto completo (#10) y recogida defensiva tras un golpe aéreo (#33R). Cada secuencia tiene 8 poses por orientación. La versión de cierre usa estos atlas en los estados descritos, con el arte anterior como respaldo si falta un recurso.
 
 - **Aria:** en los sprites anteriores de salto, gran parte del cambio era subir o bajar el cuerpo. En los nuevos se distinguen la pierna adelantada en el despegue, ambas rodillas al pecho durante el giro, la extensión al bajar y la flexión al apoyar. Antes de instalar, comprobar de cerca que su única trenza permanezca en el lado correcto y que no se confunda con el pelo suelto.
 - **Joziel:** usar el modelo de la selección de La Flama Blanca, no mezclarlo con Lumenfall. Tatuaje comprobado contra ambos perfiles: en el brazo derecho anatómico; no trasladarlo al izquierdo cuando cambia de orientación. Si el derecho se oculta, el izquierdo queda limpio.
@@ -145,7 +145,7 @@ Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto sim
 - Lore #38A: nueva pose final en ambos sentidos, con la cabeza abajo y apoyada, sin mirar hacia delante ni sostenerse en los codos. En la copia privada solo sustituye el último cuadro del KO frontal; no altera el KO de espaldas ni las caídas no definitivas.
 - Aria, victoria principal: cuatro poses de arte independiente por sentido. Baja los brazos, mano al pecho con un gesto breve y termina firme. Sin baile ni balanceo artificial; se conserva la variante de teléfono y no se retoca a las demás luchadoras.
 - **#38B, pose final boca arriba:** Joziel descansa con las dos piernas extendidas y los talones bajos. Lore termina con los brazos y manos relajados a lo largo del cuerpo, no doblados ante la cara; se conserva su postura de piernas. Se dibujaron ambas orientaciones de cada luchadora, con el tatuaje de Joziel solo en su brazo derecho. El cambio es el último cuadro de la derrota de espaldas; los cuadros previos de la caída y el KO boca abajo no cambian.
-- Las ocho hojas aprobadas de doble salto y recuperación aérea quedan archivadas como sprites. Su instalación se verifica por separado.
+- Las ocho hojas aprobadas de doble salto y recuperación aérea se conservaron como sprites y se probaron en los estados correspondientes de la versión de cierre.
 
 ### Joziel · escala consistente entre movimientos
 

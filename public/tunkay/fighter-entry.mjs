@@ -17,6 +17,13 @@ export function fighterEntry(fighter,elapsed,length=ENTRY_SECONDS){
 
 // A separate, visible beat before the announcer in every round (even round 1).
 export const ROUND_GREETING_SECONDS=1.12
+// Use the authored guard frames after the two rotating entrance gestures.
+export function roundGuardFrame(elapsed,reducedMotion=false){
+  if(reducedMotion)return .375
+  const t=Math.max(0,elapsed)
+  if(t<.45)return Math.min(.375,.125+t*.64)
+  return .125*[3,2,1,2][Math.floor((t-.45)*6)%4]
+}
 export function roundGreetingPose(fighter,round,slot,elapsed){
   const presentationEntry=openingPresentation(elapsed,ROUND_GREETING_SECONDS,(round-1+slot)%2)
   const {state,frame}=fighterEntry(fighter,elapsed,ROUND_GREETING_SECONDS)

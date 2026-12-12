@@ -358,6 +358,8 @@
     "joziel-jump-keys-right.webp": [384, 192, "fad2933af18402694b223ab9e88495089500a5a338e15c6150b077ef64b33e84"],
     "joziel-jump-left.webp": [1536, 192, "1efe97ef7651947ff9d79b0a7c099ce31bf9b5f79c863f43b322b20a2f8b3ba4"],
     "joziel-jump-right.webp": [576, 384, "5219725066a9b3052d34ab44b3d003f4b47be279869fe4c84acf7da24734548b"],
+    "joziel-ko-supine-left.webp": [192, 192, "845d9485e7d1eaf778ead1bfb05cb18da9193ee593d9b8c62631da6e2570d6c7"],
+    "joziel-ko-supine-right.webp": [192, 192, "137cdc624a1e695eef37be628b7b647608b0ab33b8f4b079618948437148b8a0"],
     "joziel-ko-left.webp": [768, 192, "50a69ac0a1ce2bb0755ce7a57369c85e096b0b1386c2f8f6f09ebf899590fd06"],
     "joziel-ko-right.webp": [768, 192, "7d38a986394b56fb8d78abf4ed89c18dcf8fe2ed042d3c48548527f441673125"],
     "joziel-landing-left.webp": [768, 192, "c3187e80550783f09a8130d1d05bbb2338fe713bf8266ae2f55f9b2ec072a38b"],

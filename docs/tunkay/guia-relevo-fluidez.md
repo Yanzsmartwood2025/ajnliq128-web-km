@@ -1,9 +1,9 @@
 # La Flama Blanca: cierre de la etapa de fluidez
-12 de diciembre de 2026 · Lista para revisión privada. No es el lanzamiento público ni el modo Live.
+12 de diciembre de 2026 · Cierre de la etapa para el juego público en Vercel. La copia aislada privada se conserva como respaldo. El modo Live no se modifica.
 
 ## Cómo retomar
 1. Abre la prueba directa, pulsa «Ver combate con sonido» y observa primero Lore–Nayla y luego Joziel–Aria. Los manda el juego, no es un video ni un resultado escrito.
-2. La copia jugable está en este Site privado. La carpeta que se sirve es `dist/tunkay/`. El original del proyecto es `Yanzsmartwood2025/ajnliq128-web-km`, en `public/tunkay/`. No asumir que las mejoras privadas ya están en main o producción. Base del ensayo local: `4536f1254529d0a0024ed207167da210daf1c9b0`; comprobar diferencias contra el checkout actual antes de portar.
+2. En Vercel: [Lore–Nayla](https://ajnliq128.vercel.app/tunkay/index.html?combate=lore-nayla) y [Joziel–Aria](https://ajnliq128.vercel.app/tunkay/index.html?combate=joziel-aria). El código está en `public/tunkay/` en `Yanzsmartwood2025/ajnliq128-web-km`. La base anterior al cierre fue `4536f1254529d0a0024ed207167da210daf1c9b0`.
 3. Haz los cambios de uno en uno. Valida cada luchadora y ambas orientaciones a velocidad normal, luego repite despacio. Conserva los originales y no publiques ni fusiones a producción sin una indicación posterior de Juan.
 
 ## Qué ya se probó en el juego
@@ -14,8 +14,8 @@
 - Aria tiene una victoria serena de cuatro poses por sentido: baja los brazos, mano al pecho, pausa y se queda firme. Se quitó su baile; no se tocó la variante de teléfono ni las demás victorias.
 - Joziel: 51 pares de hojas, 529 celdas auditadas. Su tamaño se calibra una vez por hoja y orientación, no por cuadro. Su salto vertical usa una sola hoja para no encogerse al pasar de un dibujo a otro. No redimensionar todo el cuerpo por el rectángulo de una pose (agachada, giro o caída se comprimen de forma natural).
 
-## Qué se guarda como sprite y qué no se instala todavía
-- Las ocho hojas nuevas de doble salto y recuperación aérea (dos por luchadora, ocho poses por orientación) están aprobadas como arte de referencia y guardadas con transparencia, pero no sustituyen las animaciones de esta pelea. Están en el paquete «Flama-Blanca-Sprites-Saltos-Lore-y-Aria.zip» entregado a Juan. Próxima etapa: integrar por separado y probar en combate. En el juego de hoy se ven las secuencias instaladas y comprobadas, no esas ocho hojas nuevas.
+## Qué se guarda como sprite y cómo se usa
+- Los ocho atlas nuevos de doble salto y recuperación aérea (dos por luchadora y ocho poses por orientación) están en `public/tunkay/aerial-approved/` y en el ZIP entregado a Juan. `aerial-approved.mjs` selecciona poses del atlas según la fase del motor: despegue, recogida, inversión, apertura, apoyo y guardia. No altera el estado de combate. Si falta un recurso, conserva el sprite anterior.
 - Para cada cambio aprobado, conserva atlas WebP/PNG con alfa, nombre de movimiento, mapa de celdas y ambos sentidos independientes. El video no sustituye al archivo fuente. Cada hoja puede usar distinto tamaño de celda: lee su manifiesto.
 - Aria: chaqueta y pantalón plateados y una sola trenza, en su lado original; no duplicarla. Joziel: usar la versión de este juego; tatuaje solo en el brazo derecho anatómico, nunca reflejarlo al izquierdo. Nayla y Lore conservan caras, proporciones y vestuario de sus sprites originales.
 - Para el próximo pase aéreo: despegue desde los pies, segunda recogida con voltereta compacta, abrir antes de caer, doblar rodillas al apoyar y volver a guardia. Tras un golpe, reacción rápida con rodillas al pecho y brazos protegiendo, sin confundirla con el doble salto ni sustituir la caída normal cuando no se activa el comando.

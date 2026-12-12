@@ -1,0 +1,257 @@
+{
+  "lore-2.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "9a3acff9833514e8a271dd6c1fc22ace29fbab0376f6239929f56a0dada5a95b"
+  },
+  "lore-3.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "d726e83285ec3a3d140bbbe4da720a873525496aff7de35f71a7114429a090f0"
+  },
+  "lore-8.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "dd748c787b9936a88f61be45615d9ac7196b7ffc461c83d05152899e6ef8632b"
+  },
+  "lore-10.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "32ccf10f5bdb4cbd47b7cf0d1a2d450001176eb702ead9a0764edb2bfd520a27"
+  },
+  "lore-20.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      340,
+      340,
+      340,
+      339,
+      340,
+      340,
+      339,
+      340
+    ],
+    "sha256": "907d684ff7d9cf0572148145913e27fea9e2caccb41152034d8caa5f747185c9"
+  },
+  "lore-23.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "2d96dac20ea475dc870004cef4762fc9012b095ce8ad3c776675ea3271d92ec5"
+  },
+  "lore-26.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "1c41a2828a2181a4bc7838f843bc98da646dddff1f85f6e0f57bfbd4a37fa7ca"
+  },
+  "lore-27.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "a9fd7fba59d5861c8af807342c2f68d31b4c66b1d39580b701ed7a3654f67e59"
+  },
+  "lore-28.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "40f50de9cd336db77730daeda2166a7df9718f1664382342f15e77c76732f702"
+  },
+  "lore-29.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "9f6774385bd7ca6477f29792e7fb80d763d0a18f254f9061891cac6994cd085b"
+  },
+  "lore-30.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "b10ccb2e985373f6167d520846bc3b34ddffa5d5ea8739e13be50107634087e3"
+  },
+  "lore-33.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      340,
+      340,
+      340,
+      340,
+      340,
+      340,
+      340,
+      340
+    ],
+    "sha256": "07feb15009f0d30501678229dd99231839875c00324864350726a5df26b4e3c7"
+  },
+  "lore-35.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "8270c2b0f06feac83d2d005c8a6f155d745e8b57b6f0b837dd9157d7d05f0eb2"
+  },
+  "lore-37.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "21c6b240e7e7ea11f194e2c0b6db1950db0398bfe9d6c03616fd85dff387e7be"
+  },
+  "lore-103.webp": {
+    "width": 1536,
+    "height": 768,
+    "cell": 384,
+    "positions": 8,
+    "ground_alpha_112": [
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375,
+      375
+    ],
+    "sha256": "24d5386b81b5d8ce10af07f13a524941f6333ce871f23e742c1f9d1160955b02"
+  }
+}

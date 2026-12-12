@@ -38,6 +38,15 @@ export function gestureFrame(fighter,player){
   return {side:'right',row:2+variant,col,kind:'victoria',variant}
 }
 
+function ariaSereneAsset(){
+  if(!files.has('aria-serena')){
+    const img=new Image()
+    img.src=new URL('./gesture-art/aria-serena.webp?v=1',import.meta.url).href
+    files.set('aria-serena',img)
+  }
+  return files.get('aria-serena')
+}
+
 function asset(fighter,side){
   const key=fighter+'-'+side
   if(!files.has(key)){
@@ -51,12 +60,21 @@ function asset(fighter,side){
 export function warmGestureArt(fighters){
   for(const fighter of new Set(fighters))if(authored.has(fighter)){
     asset(fighter,'right');if(fighter!=='nayla')asset(fighter,'left')
+    if(fighter==='aria')ariaSereneAsset()
   }
 }
 
 export function gestureArt(fighter,player,height){
   const sample=gestureFrame(fighter,player)
   if(!sample||fighter==='nayla'&&sample.kind==='entrada')return null
+  if(fighter==='aria'&&sample.kind==='victoria'&&sample.variant===0){
+    const original=ariaSereneAsset()
+    if(original.complete&&original.naturalWidth===4*CELL){
+      const row=player.facing<0?1:0, col=Math.min(3,sample.index??0),fit=height/STANDING
+      return {...sample, row,col,image:original, sourceCell:CELL,
+        sx:col*CELL, sy:row*CELL,left:player.x-AXIS*fit,sole:SOLE*fit,size:CELL*fit}
+    }
+  }
   const image=asset(fighter,sample.side)
   if(!image.complete||!image.naturalWidth)return null
   const fit=height/STANDING

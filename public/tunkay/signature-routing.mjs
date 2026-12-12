@@ -47,6 +47,8 @@ function voiceRecord(match,index,who){
   return rec
 }
 export function emitSignatureVoice(audio,bus,match,index,cue,{strength=.5,pan=0,allowEscalation=false,fallback=null}={}){
+  const authored=match?.spanishCombatVoice?.(index,cue,{strength,state:match.players?.[index]?.state})
+  if(authored!==undefined)return authored
   const who=match?.fighters?.[index],bank=voiceBank(who)
   if(!audio||audio.state!=='running'||!bus||!Number.isInteger(index)||!bank)return false
   const rec=voiceRecord(match,index,who)
@@ -80,9 +82,10 @@ export function emitSignatureVoice(audio,bus,match,index,cue,{strength=.5,pan=0,
   return true
 }
 export function signatureVoiceTail(audio,match){
-  if(!audio)return 0
+  const authored=match?.spanishVoiceTail?.()??0
+  if(!audio)return authored
   const slots=voiceTimes.get(match)
-  return slots?Math.max(0,...Array.from(slots.values(),rec=>rec.until-audio.currentTime)):0
+  return slots?Math.max(authored,...Array.from(slots.values(),rec=>rec.until-audio.currentTime)):authored
 }
 export function clearSignatureVoices(match){
   const slots=voiceTimes.get(match)

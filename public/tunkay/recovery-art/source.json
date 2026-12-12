@@ -1,0 +1,266 @@
+{
+  "Aria": {
+    "right": [
+      {
+        "asset": "public/tunkay/sprites/aria-airhit-right.webp",
+        "column": 1,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-backroll-right.webp",
+        "column": 1,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-backroll-right.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-airhit-right.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-guard-right.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      }
+    ],
+    "left": [
+      {
+        "asset": "public/tunkay/sprites/aria-airhit-left.webp",
+        "column": 1,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-backroll-left.webp",
+        "column": 1,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-backroll-left.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-airhit-left.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/aria-guard-left.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      }
+    ]
+  },
+  "Joziel": {
+    "right": [
+      {
+        "asset": "public/tunkay/sprites/joziel-airhit-right.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-right.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-right.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-right.webp",
+        "column": 5,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-guard-high-right.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      }
+    ],
+    "left": [
+      {
+        "asset": "public/tunkay/sprites/joziel-airhit-left.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-left.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-left.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-double-jump-left.webp",
+        "column": 5,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/joziel-guard-high-left.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      }
+    ]
+  },
+  "Nayla": {
+    "right": [
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/air-hit.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/double-jump.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/backward-roll.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/double-jump.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/standing-guard.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 192
+      }
+    ],
+    "left": [
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/air-hit.webp",
+        "column": 3,
+        "row": 1,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/double-jump.webp",
+        "column": 2,
+        "row": 1,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/backward-roll.webp",
+        "column": 2,
+        "row": 1,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/double-jump.webp",
+        "column": 3,
+        "row": 1,
+        "cell": 192
+      },
+      {
+        "asset": "public/tunkay/sprites/nayla-preview/standing-guard.webp",
+        "column": 2,
+        "row": 1,
+        "cell": 192
+      }
+    ]
+  },
+  "Lore": {
+    "right": [
+      {
+        "asset": "public/tunkay/sprites/lore-hurt-directional.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 0,
+        "row": 0,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 2,
+        "row": 0,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-11-aterrizaje.webp",
+        "column": 3,
+        "row": 0,
+        "cell": 384
+      }
+    ],
+    "left": [
+      {
+        "asset": "public/tunkay/sprites/lore-hurt-directional.webp",
+        "column": 3,
+        "row": 1,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 0,
+        "row": 1,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 2,
+        "row": 1,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-10-doble-salto.webp",
+        "column": 3,
+        "row": 1,
+        "cell": 384
+      },
+      {
+        "asset": "public/tunkay/sprites/lore-11-aterrizaje.webp",
+        "column": 3,
+        "row": 1,
+        "cell": 384
+      }
+    ]
+  }
+}

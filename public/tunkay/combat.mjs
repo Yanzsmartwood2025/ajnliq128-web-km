@@ -1,3 +1,5 @@
+import {AIR_RECOVERY_WINDOW,AIR_RECOVERY_DURATION,canAirRecover} from './air-recovery.mjs'
+export {canAirRecover} from './air-recovery.mjs'
 import {VICTORY_BANNER_AT} from './victory-motion.mjs'
 import {NAYLA_THROW_RELEASE,NAYLA_THROW_DURATION,naylaThrowHand} from './nayla-throw.mjs?v=1'
 import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=3'
@@ -643,6 +645,7 @@ export function tick(match, commands, dt) {
   match.baquetaEvents=[]
   match.baquetaChecks=0
   match.defenseEvents=[]
+  match.recoveryEvents=[]
   match.powerEvents=[]
   match.loreLimbEvents=[]
   if(match.livePowers||match.practiceBlueShot||match.practiceReceiverFx||match.blueShotFx){
@@ -706,6 +709,7 @@ export function tick(match, commands, dt) {
   if(match.powerSequence){advancePowerSequence(match,dt);return}
   match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
+  const gaitBefore=match.players.map(p=>[p.x,p.state,p.facing])
   if(match.showcaseMeter)for(const p of match.players)p.energy=Math.min(POWER_COST,p.energy+1.8*dt)
   const hits = []
   const breakers = []
@@ -723,7 +727,14 @@ export function tick(match, commands, dt) {
     const powerStarter=powerOpeners[i]
     p.powerCooldown=Math.max(0,(p.powerCooldown??0)-dt)
     p.projectileCooldown=Math.max(0,(p.projectileCooldown??0)-dt)
-    if(p.y===FLOOR && !p.downed)p.juggleHits=0
+    if(p.y===FLOOR && !p.downed && !p.airRecovery){
+      p.juggleHits=0
+      p.airRecoveryUsed=false
+      p.airRecoveryGuard=false
+      p.airRecoveryWindow=0
+    }
+    const recoveryPressed=Boolean(c.recover||c.evade)&&!p.airRecoveryHeld
+    p.airRecoveryHeld=Boolean(c.recover||c.evade)
     const aria = match.fighters?.[i] === 'aria'
     const joziel = isJoziel(match.fighters?.[i])
     const nayla = match.fighters?.[i] === 'nayla'
@@ -770,6 +781,7 @@ export function tick(match, commands, dt) {
       p.pursuitAttack=null
       clearCancel(p)
       if(combo){
+        p.airRecoveryWindow=0
         p.comboBreakerUsed=true
         p.breakerShield=COMBO_BREAKER_INVULNERABILITY
         p.hurt=0
@@ -825,7 +837,49 @@ export function tick(match, commands, dt) {
       }
       return
     }
+    if(recoveryPressed&&!c.breaker&&canAirRecover(match,i,FLOOR)){
+      // Keep velocity continuity: no teleport, new jump, or invulnerability.
+      p.airRecovery={age:0,direction:Math.sign(other.x-p.x)||p.facing,drift:p.knockback*.38}
+      p.airRecoveryUsed=true
+      p.airRecoveryWindow=0
+      p.downed=false
+      p.fall=null
+      p.hurt=0
+      p.recovery=0
+      p.knockback=0
+      p.eyeStun=0
+      p.swing=0
+      p.strike=null
+      p.block=0
+      p.facing=p.airRecovery.direction
+      p.takeoffFacing=p.facing
+      p.groundFlipDirection=0
+      p.doubleJump=true
+      p.jumpSpinDirection=0
+      p.shortHop=false
+      p.fireBuffer=p.slideBuffer=0
+      clearCancel(p)
+      setPose(p,'air-recovery')
+      match.recoveryEvents.push({fighter:i,character:match.fighters[i]})
+    }
+    if(p.airRecovery){
+      const rec=p.airRecovery
+      rec.age+=dt
+      const t=Math.min(1,rec.age/AIR_RECOVERY_DURATION)
+      p.x=clamp(p.x+rec.drift*(1-t)*dt,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      advanceBreakerGravity(p,dt)
+      p.frame=rec.age
+      if(p.y===FLOOR||t===1){
+        p.facing=Math.sign(other.x-p.x)||rec.direction
+        p.takeoffFacing=p.facing
+        p.airRecovery=null
+        p.airRecoveryGuard=p.y<FLOOR
+        setPose(p,p.y===FLOOR?'landing':c.move*p.facing<-.18?'air-recovery-guard':'jump')
+      }
+      return
+    }
     if (p.downed) {
+      p.airRecoveryWindow=Math.max(0,(p.airRecoveryWindow??0)-dt)
       advanceFall(p, dt)
       return
     }
@@ -1081,6 +1135,7 @@ export function tick(match, commands, dt) {
       else if(nayla)p.baquetaPending=true
       else if(!p.blueShotMode)match.shots.push({ x:p.x + 33*p.facing, y:p.y+floorOffset(p.x)-PROJECTILE_HEIGHT, direction:p.facing, owner:i, blueFire:joziel })
     }
+    else if (back && p.airRecoveryGuard && p.y<FLOOR && !c.down) state='air-recovery-guard'
     else if (back && threatened && p.y === FLOOR && !c.charge && !preparingJump && !(c.down && c.attack)) state = c.down ? 'guard-low' : 'guard-high'
     else if (startingAttack || p.slideBuffer > 0 && p.y === FLOOR) {
       const sliding = p.slideBuffer > 0 && p.y === FLOOR
@@ -1098,6 +1153,7 @@ export function tick(match, commands, dt) {
       const stats=armBlueStrike(match,p,i,sliding?null:move)
       p.swing = sliding ? 0 : stats.duration
       state = sliding ? 'slide' : 'melee-'+move
+      if(lore&&move==='throw')p.loreThrowVisual=false
       const powered = !lore && !sliding && move!=='throw' && move!=='combo' && c.charge && p.energy >= 30
       if (powered) p.energy -= 30
       if (!sliding) p.strike = {powered,target:other,direction:p.facing,stats,move,beat:0}
@@ -1182,14 +1238,19 @@ export function tick(match, commands, dt) {
       }
       if (state === 'idle' && !aria && !nayla && (p.state === 'idle-gesture' && p.frame < 1.2 || p.state === 'idle' && p.frame >= 4.8)) state = 'idle-gesture'
     }
+    const offGroundBefore=p.y<FLOOR
+    p.attackLandingArt=Math.max(0,(p.attackLandingArt??0)-dt)
     p.vy += 1350 * dt
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     if (p.y === FLOOR) {
-      if (state === 'jump' || state === 'short-hop' || state === 'double-jump') state = 'landing'
+      if(offGroundBefore&&state.startsWith('melee-air-'))p.attackLandingArt=.126
+      else if(state!=='idle'&&state!=='landing'&&!state.startsWith('melee-air-'))p.attackLandingArt=0
+      if (state === 'jump' || state === 'short-hop' || state === 'double-jump' || state==='air-recovery-guard') state = 'landing'
       p.vy = 0
       p.doubleJump = false
       if(state!=='jump-prep') p.groundFlipDirection=0
     }
+    if(p.y<FLOOR)p.attackLandingArt=0
     setPose(p,state,dt)
   })
   for(const event of breakers){
@@ -1236,6 +1297,13 @@ export function tick(match, commands, dt) {
     a.x = mid - 26*order
     b.x = mid + 26*order
   }
+  match.players.forEach((p,i)=>{
+    const [x,was,face]=gaitBefore[i]
+    if(p.y===FLOOR&&['walk','backstep','run'].includes(p.state)){
+      const d=Math.min(12,Math.abs(p.x-x))
+      p.gaitDistance=(was===p.state&&face===p.facing?(p.gaitDistance??0):0)+d
+    }else p.gaitDistance=0
+  })
   match.shots = match.shots.filter(shot => {
     const previousX=shot.x
     if(shot.baqueta){
@@ -1299,7 +1367,8 @@ export function tick(match, commands, dt) {
     const impactBefore=chainMove?poseSnapshot(attacker,target,FLOOR):null
     const lowGuard=input.down && (input.move * direction > .18 || Math.abs(input.move)<.18)
     const highGuard=!input.down && input.move * direction > .18
-    const guarding = !unblockable && target.y === FLOOR && !target.hurt && !target.swing &&
+    const airGuard=target.state==='air-recovery-guard'&&target.airRecoveryGuard&&target.y<FLOOR&&highGuard&&zone!=='low'&&chainMove!=='throw'
+    const guarding = !unblockable && (target.y === FLOOR||airGuard) && !target.hurt && !target.swing &&
       target.state !== 'charge' && target.state !== 'slide' &&
       ((lowGuard && zone!=='face') || (highGuard && zone!=='low'))
     if (guarding) {
@@ -1308,9 +1377,9 @@ export function tick(match, commands, dt) {
       attacker.combo.age=Math.max(COMBO_WINDOW,attacker.combo.age)
       clearCancel(attacker)
       target.facing = -direction
-      target.block = .2
-      target.blockedMelee=Boolean(chainMove)
-      setPose(target, input.down ? 'guard-low' : 'guard-high')
+      target.block = airGuard?0:.2
+      target.blockedMelee=!airGuard&&Boolean(chainMove)
+      setPose(target, airGuard?'air-recovery-guard':input.down ? 'guard-low' : 'guard-high')
       if(chainMove){
         if(match.showcaseMeter)target.energy=Math.min(100,target.energy+5)
         impactFeedback(match,target,direction,zone,chainMove,damage,true,contact,impactBefore)
@@ -1344,6 +1413,10 @@ export function tick(match, commands, dt) {
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
     target.hp -= dealt
+    // Annotate a confirmed ordinary throw for its animation only. The game
+    // already launches the opponent in this same hit; don't move either fighter.
+    if(chainMove==='throw'&&dealt>0&&match.fighters?.[source]==='lore'&&attacker.state==='melee-throw'&&!powerSpec)
+      attacker.loreThrowVisual=true
     if(limb&&dealt>0){
       attacker.loreImbueHits--
       if(!attacker.loreImbueHits)attacker.loreImbueTime=0
@@ -1366,6 +1439,10 @@ export function tick(match, commands, dt) {
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
     }
+    const interruptedRecovery=Boolean(target.airRecovery||target.airRecoveryUsed)
+    target.airRecovery=null
+    target.airRecoveryGuard=false
+    target.airRecoveryWindow=0
     target.evadeTime = 0
     target.guardCross=null
     target.breakerRecoil=0
@@ -1406,6 +1483,8 @@ export function tick(match, commands, dt) {
       target.recovery = 0
       target.finalKO = target.hp === 0 && decidedAfterRound(match,match.players.indexOf(attacker))
       target.koLandedFromAir = false
+      if(!alreadyFalling&&!interruptedRecovery&&target.hp>0&&launch&&target.vy<0&&chainMove!=='throw'&&!powerSpec)
+        {target.airRecoveryWindow=AIR_RECOVERY_WINDOW;target.airRecoveryTraitsDecided=false}
       setPose(target, customFall && target.y < FLOOR ? 'air-hit' : target.fall + (target.fall === 'front' ? '-fall' : '-air'))
     } else {
       target.hurt = stun??(canChain?.42:combo.hits>=CHAIN_HIT_LIMIT?.19:.32)

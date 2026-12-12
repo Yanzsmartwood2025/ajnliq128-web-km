@@ -42,7 +42,7 @@ const airKeys={
   }
 }
 export function airJumpKey(player,fighter){
-  const keys=airKeys[fighter]?.[player.state]
+  const keys=fighter==='joziel'&&player.state==='jump' ? [['jump-full',0],['jump-full',1],['jump-full',2],['jump-full',2],['jump-full',3]] : airKeys[fighter]?.[player.state]
   if(!keys)return null
   const ratio=player.vy/(player.state==='short-hop'?SHORT_HOP_IMPULSE:JUMP_IMPULSE)
   // The compressed apex gets its own beat. The extension becomes readable
@@ -179,4 +179,12 @@ export function aerialPresentation(player,fighter,offFloor,reducedMotion=false){
   }
   const key=airJumpKey(player,fighter)
   return key?{...key,rotation:jumpFollowThrough(player,false,reducedMotion)}:null
+}
+
+// Preserve an airborne attack's cooldown and hitboxes at touchdown, but show
+// the same planted landing frames as an uninterrupted jump for every fighter.
+export function presentAttackLanding(player,floor){
+  if(player.y!==floor||!(player.attackLandingArt>0)||player.hp<=0||player.downed||
+     !(player.state==='idle'||player.state==='landing'||player.state.startsWith('melee-air-')))return player
+  return {...player,state:'landing',frame:Math.max(0,.126-player.attackLandingArt)}
 }

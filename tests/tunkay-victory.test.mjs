@@ -18,10 +18,10 @@ function finish(match,commands=[neutral,neutral]){
   assert(isFightFinished(match))
   for(let f=0;f<85;f++)tick(match,[neutral,neutral],dt)
 }
-test('each original victory sequence holds its own gesture before the banner',()=>{
+test('each victory sequence keeps its approved gesture before the banner',()=>{
   for(const fighter of roster){
     const frames=[...new Set(Array.from({length:Math.floor(VICTORY_BANNER_AT*120)},(_,i)=>victoryPoseIndex(fighter,i/120)))]
-    assert.deepEqual(frames,fighter==='lore'?[0,1,2]:fighter==='aria'?[1,0,2,3]:[0,1,2,3])
+    assert.deepEqual(frames,fighter==='lore'?[0,1,2]:fighter==='aria'?[1]:[0,1,2,3])
     assert.equal(victoryPoseIndex(fighter,VICTORY_FREEZE_AT),frames.at(-1))
   }
   assert.equal(victoryPoseIndex('beat',1),null)
@@ -103,8 +103,19 @@ test('ordinary winning rounds render each Aria and Lore choreography with the ri
       if(match.resetPositions)break
     }
     assert(assigned)
-    assert(samples.size>=7)
-    assert([...samples.values()].some(f=>f.row===2+serial&&f.side==='right'))
+    if(fighter==='aria'&&serial===0){
+      assert.equal(samples.size,4)
+      for(const f of samples.values())assert.equal(f.side,winner===0?'right':'left')
+      for(const t of [0,.25,.7,1.5]) {
+        const motion=victoryMotion(fighter,t,serial)
+        assert.equal(motion.id,'serena')
+        assert.equal(motion.upperShear,0)
+        assert.equal(motion.offsetY,0)
+      }
+    }else{
+      assert(samples.size>=7)
+      assert([...samples.values()].some(f=>f.row===2+serial&&f.side==='right'))
+    }
     assert.equal([...samples.values()].at(-1).side,winner===0?'right':'left')
   }
 })

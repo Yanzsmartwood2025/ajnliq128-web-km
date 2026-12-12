@@ -15,6 +15,23 @@ const joziel = {
   }
 }
 
+// Visual source registration, measured from matching poses, not per-frame bounds.
+// Values are source pixels at the shared Joziel standing scale, [right, left].
+// Tucked poses, different head angles and movement keep their authored silhouette.
+export const JOZIEL_DIRECTIONAL_REFERENCE = Object.freeze({
+  airhit:[119,121], airkick:[137,152], airpunch:[122,150],
+  backdash:[140,139], combo:[136,151], counter:[139,138],
+  'crouch-control':[148,155], dodge:[135,154],
+  'flame-idle':[139,140], hair:[136,136], hop:[138,139],
+  'jump-full':[115,115], ko:[124,125], 'ko-supine':[153,153],
+  spin:[137,137], throw:[137,138], uppercut:[134,151],
+  'hook-launch':[132,132], recovery:[149,149]
+})
+const jozielSoleStems=new Set([
+ 'airhit','airkick','airpunch','backdash','combo','counter','crouch-control','dodge',
+ 'flame-idle','hair','hop','jump-full','ko','spin','throw','uppercut','hook-launch','landing'
+])
+
 const fighters = {
   joziel,
   black: joziel,
@@ -35,13 +52,13 @@ const fighters = {
 // records these values alongside approved original atlas bytes.
 const configuredProfile = fighter => Object.hasOwn(fighters, fighter) ? fighters[fighter] : null
 
-export function fighterGeometryProfile(fighter, sheet) {
+export function fighterGeometryProfile(fighter, sheet, side = null) {
   const profile = configuredProfile(fighter)
   if (!profile) return null
   return {
     cm: profile.cm,
     standingPixels: profile.standingPixels,
-    referencePixels: profile.referencePixels?.[sheet] ?? profile.standingPixels,
+    referencePixels: (fighter==='joziel'&&side?JOZIEL_DIRECTIONAL_REFERENCE[sheet]?.[side==='left'||side<0?1:0]:null) || (profile.referencePixels?.[sheet] ?? profile.standingPixels),
     widthRatio: profile.widthRatio,
     fit: profile.visualScales?.[sheet] ?? 1,
     soleRow: profile.soleRows?.[sheet] ?? profile.soleRow,
@@ -57,9 +74,9 @@ export function fighterStandingHeight(fighter) {
   return (fighterHeightCm(fighter) ?? joziel.cm) * WORLD_UNITS_PER_CM
 }
 
-export function fighterSpriteScale(fighter, sheet) {
+export function fighterSpriteScale(fighter, sheet, side = null) {
   const profile = configuredProfile(fighter) ?? joziel
-  const reference = profile.referencePixels?.[sheet] ?? profile.standingPixels
+  const reference = fighterGeometryProfile(fighter,sheet,side)?.referencePixels ?? profile.referencePixels?.[sheet] ?? profile.standingPixels
   const y = profile.cm * WORLD_UNITS_PER_CM / reference * (profile.visualScales?.[sheet] ?? 1)
-  return {x: y * profile.widthRatio, y, soleRow: profile.soleRows?.[sheet] ?? profile.soleRow}
+  return {x: y * profile.widthRatio, y, soleRow: fighter==='joziel'&&side?(sheet==='ko-supine'?190:jozielSoleStems.has(sheet)?191:profile.soleRows?.[sheet]??profile.soleRow):profile.soleRows?.[sheet]??profile.soleRow}
 }

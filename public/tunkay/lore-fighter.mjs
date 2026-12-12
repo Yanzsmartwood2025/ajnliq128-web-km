@@ -1,3 +1,5 @@
+import {gaitFrame} from './gait-visual.mjs?v=1'
+import {LORE_REVIEW_SHEETS,loreReviewPose} from './lore-review-pose.mjs?v=1'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs'
 import {victoryPoseIndex} from './victory-motion.mjs'
@@ -83,6 +85,8 @@ const detailFiles = {
   'short-hop': 'lore-09-salto-corto',
   'double-jump': 'lore-10-doble-salto',
   landing: 'lore-11-aterrizaje',
+  'guard-high': 'lore-24-guardia-de-pie',
+  'guard-low': 'lore-25-guardia-agachada',
   'melee-jab': 'lore-12-puno-ligero',
   'melee-heavy-punch': 'lore-13-puno-fuerte',
   'melee-light-kick': 'lore-14-patada-ligera',
@@ -116,14 +120,26 @@ export function loreMovementAtlas() {
 function loreDetailAtlas(state) {
   if (!detailAtlases[state]) {
     const image = new Image()
-    image.src = './sprites/' + detailFiles[state] + '.webp'
+    image.src = (state.startsWith('guard-')?'./recovery-art/':'./sprites/') + detailFiles[state] + '.webp'
     detailAtlases[state] = image
   }
   return detailAtlases[state]
 }
 
+const reviewAtlases=new Map()
+const bridgeFallback={jab:'melee-jab',cross:'melee-heavy-punch',kick:'melee-heavy-kick'}
+function reviewAtlas(sheet){
+  if(typeof sheet==='string')return loreDetailAtlas(bridgeFallback[sheet])
+  if(!reviewAtlases.has(sheet)){
+    const image=new Image()
+    image.src='./lore-review-art/lore-'+sheet+'.webp?v=1'
+    reviewAtlases.set(sheet,image)
+  }
+  return reviewAtlases.get(sheet)
+}
 export function warmLoreDetail() {
   for (const state of Object.keys(detailFiles)) loreDetailAtlas(state)
+  for (const id of [...LORE_REVIEW_SHEETS,138,139]) reviewAtlas(id)
 }
 
 const movementTracks = {
@@ -141,7 +157,7 @@ function movementCell(player,round) {
   const track=player.state==='idle' ? {band:(round-1)%3,fps:4,loop:true} : movementTracks[player.state]
   if(!track)return null
   const frames=track.frames??[0,1,2,3]
-  const time=Math.floor(player.frame*track.fps)
+  const time=gaitFrame(player,'lore',frames.length,track.fps)
   const frame=frames[track.loop?time%frames.length:Math.min(frames.length-1,time)]
   const row=2*track.band+(jumpFacing(player)<0?1:0)
   return row*ATLAS_COLUMNS+frame
@@ -181,6 +197,27 @@ export function loreComboFrame(frame){
 
 export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear=null,aerial=null){
   const {state,frame,vy,shortHop} = player
+  const reviewPose=loreReviewPose(player,aerial)
+  const reviewImage=reviewPose?reviewAtlas(reviewPose.sheet):null
+  if(reviewImage?.complete&&reviewImage.naturalWidth===DETAIL_CELL*ATLAS_COLUMNS){
+    const facing=jumpFacing(player),row=facing<0?1:0
+    const pose=row*ATLAS_COLUMNS+reviewPose.column
+    const sx=reviewPose.column*DETAIL_CELL,sy=row*DETAIL_CELL
+    const tile=filteredFrame(reviewImage,pose,sx,sy,tone,DETAIL_CELL,'lore')
+    const width=SPRITE_CELL*scale.x,height=SPRITE_CELL*scale.y
+    const center=(scale.soleRow-SPRITE_CELL/2)*scale.y
+    ctx.save()
+    ctx.translate(player.x,feet-center)
+    if(reviewPose.rotation)ctx.rotate(reviewPose.rotation)
+    // The new reels include the pose tilt and roll; applying the legacy
+    // aerial/power rotation again would turn them twice.
+    ctx.drawImage(tile??reviewImage,tile?0:sx,tile?0:sy,DETAIL_CELL,DETAIL_CELL,-width/2,-height/2,width,height)
+    const marks=fighterWearOverlay(reviewImage,sx,sy,DETAIL_CELL,wear,'lore',facing,false)
+    if(marks)ctx.drawImage(marks,-width/2,-height/2,width,height)
+    if(ctx.canvas?.dataset)ctx.canvas.dataset.loreReviewPose=[state,reviewPose.sheet,reviewPose.column,row].join(':')
+    ctx.restore()
+    return
+  }
   const combo=state==='melee-combo'?loreComboFrame(frame):null
   const reaction=loreReactionCell(state)
   const detailState = combo?.stem??aerial?.stem??(state === 'jump-prep' ? (shortHop ? 'short-hop' : 'jump') : state)
@@ -199,6 +236,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
     if(combo)column=combo.frame
     else if(aerial)column=aerial.frame
     else if(reaction!==null)column=reaction
+    else if(state.startsWith('guard-'))column=player.block>.10?2:player.block>0?3:Math.min(1,Math.floor(frame*18))
     else if(state==='charge'||state==='charge-release'){
       column=loreChargeCell(state,frame,player.chargePose)
     }else if(state==='landing'){
@@ -227,7 +265,7 @@ export function drawLore(ctx,player,feet,tone,filteredFrame,angle=0,round=1,wear
     ctx.rotate(rotation)
     ctx.translate(0,-pivot)
   }
-  // Lore's original guard has one authored pose. Add a brief planted recoil at contact.
+  // A brief planted recoil complements the directional guard frames.
   if(state.startsWith('guard-')&&player.block>0){
     ctx.translate(0,center)
     ctx.rotate(-player.facing*.055*Math.min(1,player.block/.14))
