@@ -113,6 +113,12 @@ Referencia de diseño, no calco de animaciones: [Capcom distingue salto neutro, 
 4. Preservar controles, alturas, tiempos y colisiones en la primera pasada visual; si el arco real todavía se siente mal, probar una variante aparte y comparar alcance, respuesta y ventanas de combo antes de adoptarla. No corregir física duplicando cuadros.
 5. Conservar ambas orientaciones independientes, fondo alfa y referencias oficiales. Los efectos y voces van aparte. Esta sección actualiza objetivos de producción; no implica instalación ni publicación de nuevos sprites.
 
+### Lore · continuidad de despegue, giro y recuperación
+
+- **#10, doble salto completo:** carga en el suelo → impulso de puntas → primera subida → segundo impulso con recogida → inversión de cabeza con las piernas cerradas → apertura en descenso → absorción con rodillas → guardia de pie. El giro solo ocurre cuando se activa el doble salto, no durante un salto simple.
+- **#33R, reacción rápida tras golpe aéreo (variante, no renumera los 44):** retroceso por el golpe → rodillas al pecho y brazos de protección → recogida máxima → equilibrio → búsqueda de apoyo → primer pie toca → ambos pies y rodillas absorben → guardia de pie. Esta variante usa una recogida defensiva sin la voltereta del #10. Si no se activa la recuperación rápida en la ventana actual, sigue la caída normal #34/#35 y su levantada #36/#37; no recuperar automáticamente ni forzar aterrizaje visual antes del contacto real.
+- **Material V2:** creados dos atlas WebP alfa de Lore, cada uno con 8 poses a la derecha y 8 a la izquierda, celdas de 384 px. En revisión de movimiento, **aún no instalados**: probar continuidad en ambos sentidos con una pelea real antes de reemplazar el arte en uso. Revisar la fase entre la recogida y la inversión en el doble salto, sin tocar tiempos ni colisiones.
+
 ## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
