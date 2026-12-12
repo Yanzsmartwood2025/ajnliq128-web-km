@@ -1,4 +1,5 @@
-import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=flama-20261212-r2'
+import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
+import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=flama-cal-r1'
 import {gaitFrame} from './gait-visual.mjs?v=1'
 import {drawRecovery,warmRecoveryArt} from './recovery-art.mjs?v=flama-20261212-r2'
 import {paletteChoice} from './fuego-dials.mjs?v=1'
@@ -29,7 +30,7 @@ import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=flama-20261212-r2'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=flama-20261212-r2'
-import {JUMP_PREP_TIME, aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
+import {aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs?v=lore-caidas-r3'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 
@@ -41,65 +42,7 @@ function lowSpinSheet(fighter){
   return sprites.get(key)
 }
 
-const tracks = {
-  'walk':{stem:'walk',frames:[0, 1, 2, 3],fps:8},
-  'run-stop':{stem:'runstop',frames:[0, 1, 2, 3],fps:12,once:true},
-  'backdash':{stem:'backdash',frames:[0, 1, 2, 3],fps:12,once:true},
-  'crouch':{stem:'crouch',frames:[0,1,2,3,4],fps:20,once:true},
-  'crouch-rise':{stem:'crouch',frames:[5,6,7],fps:20,once:true},
-  'jump-prep':{stem:'crouch',frames:[1,2],fps:2/JUMP_PREP_TIME,once:true},
-  'short-hop':{stem:'hop',frames:[0, 1, 2, 3],fps:12,once:true},
-  'landing':{stem:'landing',frames:[0,1,2,3],fps:20,once:true},
-  'melee-crouch-jab':{stem:'crouch-jab',frames:[0, 1, 2, 3],fps:15,once:true},
-  'melee-sweep':{stem:'sweep',frames:[0, 1, 2, 3],fps:10,once:true},
-  'melee-low-spin':{stem:'sweep',frames:[0, 1, 2, 3],fps:8,once:true},
-  'melee-spin':{stem:'spin',frames:[0, 1, 2, 3],fps:8,once:true},
-  'melee-air-kick':{stem:'airkick',frames:[0, 0, 1, 2, 3],fps:11,once:true},
-  'melee-air-punch':{stem:'airpunch',frames:[0, 0, 1, 2, 3],fps:15,once:true},
-  'melee-uppercut':{stem:'uppercut',frames:[0, 1, 2, 3],fps:12,once:true},
-  'melee-combo':{stem:'combo',frames:[0, 1, 2, 3, 4, 5],fps:10,once:true},
-  'roll-forward':{stem:'forwardroll',frames:[0, 1, 2, 3],fps:12,once:true},
-  'roll-back':{stem:'backroll',frames:[0, 1, 2, 3],fps:12,once:true},
-  'dodge':{stem:'dodge',frames:[0, 1, 2, 3],fps:12,once:true},
-  'melee-counter':{stem:'counter',frames:[0, 1, 2, 3],fps:14,once:true},
-  'melee-throw':{stem:'throw',frames:[0, 1, 2, 3],fps:10,once:true},
-  'idle-hair':{stem:'hair',frames:[0, 1, 2, 3],fps:5,once:true},
 
-  'idle-flame':{stem:'flame-idle',frames:[0,0,2,2],fps:3,once:true},
-  intro:{stem:'intro',frames:[0,1,2,3],fps:4,once:true},
-  ready:{stem:'ready',frames:[0,1,2,3],fps:8,once:true},
-  victory:{stem:'victory',frames:[0,1,2,3],fps:5,once:true},
-  idle: { stem:'idle-gesture', frames:[0,1,2,3,2,1], fps:2.5 },
-  backstep: {stem:'backstep',frames:[0,1,2,3],fps:9},
-  run: { stem:'run', cols:8, rows:2, frames:[5,6,7,8,9,10], rightFrames:[3,4,5,6,7,8], fps:12 },
-  melee: { stem:'melee', cols:8, rows:1, frames:[0,1,2,3,4,5,6,7] },
-  'melee-jab': {stem:'jab',frames:[0,1,2],fps:8,once:true},
-  'melee-heavy-punch': {stem:'heavy-punch',frames:[0,1,2],fps:5,once:true},
-  'melee-light-kick': {stem:'light-kick',frames:[0,1,2],fps:6,once:true},
-  'melee-heavy-kick': {stem:'heavy-kick',frames:[0,1,2],fps:4.3,once:true},
-  'hurt-body': {stem:'hurt-body',frames:[0,1,2],fps:10,once:true},
-  'hurt-face': {stem:'hurt-face',frames:[0,1,2],fps:10,once:true},
-  charge: { stem:'charge', frames:[0] },
-  'charge-release': { stem:'charge', frames:[0] },
-  hurt: { stem:'hurt-front', cols:9, rows:1, frames:[1,2,3], once:true },
-  'front-fall': { stem:'hurt-front', frames:[1,2,3,4], once:true },
-  'front-down': { stem:'hurt-front', frames:[5] },
-  'front-rise': { stem:'hurt-front', frames:[6,7,8], once:true },
-  'back-air': { stem:'hurt-back', frames:[1,2,3,4], once:true },
-  'back-down': { stem:'hurt-back', frames:[5] },
-  'back-rise': { stem:'hurt-back', frames:[6,7,8,9], once:true },
-  'guard-low': { stem:'guard-low', frames:[0,1,2,3] },
-  'guard-high': { stem:'guard-high', frames:[0,1,2,3] },
-  'idle-gesture': { stem:'idle-gesture', frames:[0,1,2,3,4,5,5,6,7], fps:7.5, once:true },
-  'double-jump': { stem:'double-jump', frames:[0,1,2,3,4,5,6,7], once:true },
-  crawl: { stem:'crawl', frames:[0,1,2,3,4,5,6,7,8] },
-  slide: { stem:'slide', frames:[5,6,7,7,8,9,10,11,12,13], once:true },
-  shoot: { stem:'shoot', frames:[0,1,2,3,4,5], rightFrames:[0,1,2,3,4,5,6,7], once:true },
-  'air-hit':{stem:'airhit',frames:[0,1,2,3],fps:14,once:true},
-  'ko-fall':{stem:'ko',frames:[0,1,2,3],fps:10,once:true},
-  'ko-down':{stem:'ko',frames:[3],once:true},
-  ko:{stem:'ko',frames:[3],once:true}
-}
 function picture(url) {
   const img = new Image()
   img.src = url
@@ -517,67 +460,7 @@ function drawStudioLightLayer(ctx,f) {
   if(f.hasBackdrop&&f.effects!=='off')drawStudioAtmosphere(ctx,f.artX,f.artY,f.w,f.h,f.reducedMotion?0:f.elapsed,'lights',f.compact)
 }
 
-const ariaIdle={stem:'idle',frames:[0,1,2,3],fps:3}
-const ariaRun={stem:'run',frames:[0,1,2,3,4,5],fps:12}
-const ariaHighGuard={stem:'guard',frames:[1,2],fps:12,once:true}
-const ariaLowGuard={stem:'guard',frames:[3,4,5],fps:12,once:true}
-const ariaTracks={
-  'aria-power-windup':{stem:'charge',frames:[0],fps:1,once:true},
-  'aria-portal-cast':{stem:'cast',frames:[0,1,2,3],fps:12,once:true},
-  'melee-braid':{stem:'spin',frames:[0,1,0,3],fps:10,once:true},
-  'portal-swing':{stem:'airhit',frames:[0,3],fps:4,once:true},
-  'air-hit':{stem:'airhit',frames:[1, 2, 3],fps:14,once:true},
-  'front-fall':{stem:'frontfall',frames:[0, 1, 2, 3],fps:12,once:true},
-  'front-down':{stem:'frontfall',frames:[3],fps:1,once:true},
-  'back-air':{stem:'backfall',frames:[0, 1, 2],fps:7,once:true},
-  'back-down':{stem:'backfall',frames:[3],fps:1,once:true},
-  'front-rise':{stem:'frontrise',frames:[0, 1, 2, 3],fps:15,once:true},
-  'back-rise':{stem:'backrise',frames:[0, 1, 2, 3],fps:15,once:true},
-  'ko-fall':{stem:'ko',frames:[0,1,2,3],fps:10,once:true},
-  'ko-down':{stem:'ko',frames:[3],fps:8,once:true},
-  'ko':{stem:'ko',frames:[3],fps:8,once:true},
-  'idle-phone':{stem:'phone',frames:[0, 1, 2, 2, 3, 1, 0],fps:6,once:true},
-  'idle-hair':{stem:'hair',frames:[0, 1, 2, 2, 3],fps:5,once:true},
-  'ready':{stem:'ready',frames:[0, 1, 2, 3],fps:8,once:true},
-  'intro':{stem:'intro',frames:[0, 1, 2, 3],fps:4,once:true},
-  'victory':{stem:'victory',frames:[0, 1, 2, 3],fps:5,once:true},
-  'charge':{stem:'charge',frames:[0],fps:1,once:true},
-  'charge-release':{stem:'charge',frames:[0],fps:1,once:true},
 
-  'melee-uppercut':{stem:'uppercut',frames:[0,1,2,3],fps:12,once:true},
-  'melee-combo':{stem:'combo',frames:[0,1,2,3,4,5],fps:10,once:true},
-  'melee-counter':{stem:'counter',frames:[0,1,2,3],fps:14,once:true},
-  'melee-throw':{stem:'throw',frames:[0,1,2,3],fps:10,once:true},
-  'roll-forward':{stem:'forwardroll',frames:[0,1,2,3],fps:12,once:true},
-  'roll-back':{stem:'backroll',frames:[0,1,2,3],fps:12,once:true},
-  'dodge':{stem:'dodge',frames:[0,1,2,3],fps:12,once:true},
-  'hurt-light':{stem:'hurtlight',frames:[0,2,3],fps:13,once:true},
-  'hurt-heavy':{stem:'hurtheavy',frames:[0,2,3,1],fps:13,once:true},
-
-  'short-hop':{stem:'hop',frames:[0,1,2,3],fps:12,once:true},
-  'jump-prep':{stem:'crouch',frames:[1,2],fps:2/JUMP_PREP_TIME,once:true},
-  'crouch-rise':{stem:'crouch',frames:[3,1,0],fps:20,once:true},
-  'melee-heavy-punch':{stem:'heavy-punch',frames:[0,1,2,3],fps:9,once:true},
-  'melee-light-kick':{stem:'light-kick',frames:[0,1,2,3],fps:12,once:true},
-  'melee-heavy-kick':{stem:'heavy-kick',frames:[0,1,2,3],fps:8,once:true},
-  'melee-crouch-jab':{stem:'crouch-jab',frames:[0,1,2,3],fps:15,once:true},
-  'melee-sweep':{stem:'sweep',frames:[0,1,2,3],fps:10,once:true},
-  'melee-low-spin':{stem:'sweep',frames:[0,1,2,3],fps:8,once:true},
-  'melee-spin':{stem:'spin',frames:[0,1,2,3],fps:8,once:true},
-  'melee-air-kick':{stem:'airkick',frames:[0,0,1,2,3],fps:11,once:true},
-  'melee-air-punch':{stem:'airpunch',frames:[0,0,1,2,3],fps:15,once:true},
-
-  walk:{stem:'walk',frames:[0,1,2,3,4,5],fps:8},
-  run:ariaRun, backstep:{stem:'backwalk',frames:[0,1,2,3],fps:9},
-  'run-stop':{stem:'runstop',frames:[0,1,2,3],fps:12,once:true},
-  backdash:{stem:'backdash',frames:[0,1,2,3],fps:12,once:true},
-  'double-jump':{stem:'flip',frames:[0,1,2,3],fps:11,once:true},
-  landing:{stem:'landing',frames:[1,2,3],fps:18,once:true},
-  'melee-jab':{stem:'jab',frames:[0,1,2,3],fps:15,once:true},
-  'guard-high':ariaHighGuard, 'guard-low':ariaLowGuard, crouch:{stem:'crouch',frames:[0,1,2],fps:14,once:true},
-  crawl:ariaLowGuard, slide:{stem:'slide',frames:[0,1,2,3],fps:5.5,once:true},
-  shoot:{stem:'cast',frames:[0,1,2,3],once:true}
-}
 export function ariaLashReaction(zone,age,facing,reducedMotion=false){
   const q=Math.max(0,Math.min(1,age/.156))
   const recoil=(1-q)**1.4*(reducedMotion?0:-facing)
@@ -681,10 +564,14 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const downArt=!backKO&&groundedFallArt(fighter,p)
   const groundedArt=downArt&&fighterSprite(downArt.stem,side,isAria?'aria':'joziel')
   const useGrounded=Boolean(groundedArt?.complete&&groundedArt.naturalWidth)
-  const track=useGrounded?{stem:downArt.stem,frames:[downArt.cell],once:true}:backKO?{stem:useSupine?'ko-supine':isAria?'backfall':'hurt-back',frames:[0],once:true}:usesVictoryAtlas?{stem:celebration.stem,frames:[celebration.cell],once:true}:hookPose?{stem:hookPose.stem,frames:[hookPose.cell],once:true}
-    :authoredReaction?{stem:authoredReaction.stem,frames:[authoredReaction.frame],once:true}
-    :aerial ? {stem:aerial.stem,frames:[aerial.frame]}
-    : isAria ? (ariaTracks[p.state]??ariaIdle) : tracks[p.state]
+  const track=selectDirectionalTrack(isAria?'aria':fighter==='black'?'black':'joziel',p.state,{
+    grounded:useGrounded?downArt:null,
+    backKO:backKO?{stem:useSupine?'ko-supine':isAria?'backfall':'hurt-back',cell:0}:null,
+    victory:usesVictoryAtlas?celebration:null,
+    hook:hookPose,
+    reaction:authoredReaction?{stem:authoredReaction.stem,cell:authoredReaction.frame}:null,
+    aerial:aerial?{stem:aerial.stem,cell:aerial.frame}:null
+  })
   const frames=p.facing > 0 && track.rightFrames || track.frames
   const atlas=fighterSprite(track.stem,side,isAria?'aria':'joziel')
   const ready=atlas.complete&&atlas.naturalWidth

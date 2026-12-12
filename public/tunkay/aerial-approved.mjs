@@ -1,12 +1,27 @@
 import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
-import {jumpFacing,JUMP_PREP_TIME} from './jump-motion.mjs?v=flama-20261212-r2'
-const known=new Set(['aria','joziel','nayla','lore']), bank=new Map()
+import {jumpFacing} from './jump-motion.mjs?v=flama-20261212-r2'
+const standardFit=Object.freeze({cell:320,standingPixels:250,sole:304})
+export const APPROVED_AERIAL_FIT=Object.freeze({
+ aria:standardFit, joziel:standardFit, nayla:standardFit,
+ lore:Object.freeze({cell:384,standingPixels:302,sole:368})
+})
+const known=id=>Object.hasOwn(APPROVED_AERIAL_FIT,id), bank=new Map()
+
+// Return a repeatable source rectangle and floor anchor. Move phases choose
+// a frame, not a new body size. The two facings select authored rows.
+export function approvedAerialPlacement(id,col,side,centerX,feetY){
+ if(!known(id)||!Number.isInteger(col)||col<0||col>7)return null
+ const {cell,standingPixels,sole}=APPROVED_AERIAL_FIT[id]
+ const row=side<0?1:0,fit=fighterStandingHeight(id)/standingPixels
+ const size=cell*fit,anchor=sole*fit
+ return {cell,row,sx:col*cell,sy:row*cell,x:centerX-size/2,y:feetY-anchor,size,anchor}
+}
 function asset(id,kind){
  const key=id+'-'+kind
  if(!bank.has(key)){const i=new Image();i.src=new URL('./aerial-approved/'+key+'.webp?v=1',import.meta.url).href;bank.set(key,i)}
  return bank.get(key)
 }
-export function warmApprovedAerial(fighters=[]){for(const id of new Set(fighters))if(known.has(id)){asset(id,'jump');asset(id,'recovery')}}
+export function warmApprovedAerial(fighters=[]){for(const id of new Set(fighters))if(known(id)){asset(id,'jump');asset(id,'recovery')}}
 export function approvedJumpCell(p,offFloor){
  const t=p.frame
  if(p.state==='jump-prep')return 0
@@ -22,21 +37,18 @@ export function approvedRecoveryCell(p,grounded){
  return age<.025?0:age<.059?1:age<.103?2:age<.145?3:age<.189?4:5
 }
 export function drawApprovedAerial(ctx,p,id,feet,floor,tone,kind,filteredFrame,wearFrame,wear){
- if(!known.has(id)||p.hp<=0||p.finalKO||p.powerTumble)return false
+ if(!known(id)||p.hp<=0||p.finalKO||p.powerTumble)return false
  const grounded=feet>=floor-.5
  const col=kind==='recovery'?approvedRecoveryCell(p,grounded):approvedJumpCell(p,!grounded)
  if(col===null)return false
- const art=asset(id,kind),cell=id==='lore'?384:320
- if(!art.complete||art.naturalWidth!==8*cell||art.naturalHeight!==2*cell)return false
  const side=kind==='recovery'?p.facing:jumpFacing(p)
- const row=side<0?1:0, sx=col*cell,sy=row*cell
- const fit=fighterStandingHeight(id)/(id==='lore'?302:250)
- const sole=id==='lore'?368:304
- const x=p.x-cell*fit/2,y=feet-sole*fit
+ const {cell,row,sx,sy,x,y,size}=approvedAerialPlacement(id,col,side,p.x,feet)
+ const art=asset(id,kind)
+ if(!art.complete||art.naturalWidth!==8*cell||art.naturalHeight!==2*cell)return false
  const tint=filteredFrame?.(art,col+8*row,sx,sy,tone,cell,id)
- ctx.drawImage(tint??art,tint?0:sx,tint?0:sy,cell,cell,x,y,cell*fit,cell*fit)
+ ctx.drawImage(tint??art,tint?0:sx,tint?0:sy,cell,cell,x,y,size,size)
  const marks=wearFrame?.(art,sx,sy,cell,wear,id,side,false)
- if(marks)ctx.drawImage(marks,x,y,cell*fit,cell*fit)
+ if(marks)ctx.drawImage(marks,x,y,size,size)
  if(ctx.canvas?.dataset)ctx.canvas.dataset.approvedAerial=id+':'+kind+':'+col+':'+row
  return true
 }
