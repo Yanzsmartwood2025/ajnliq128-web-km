@@ -1,7 +1,7 @@
 import {gaitFrame} from './gait-visual.mjs?v=1'
-import {koBackFrame} from './ko-motion.mjs'
-import {STRIKES} from './combat.mjs'
-import {directionalContactFrame} from './strike-motion.mjs'
+import {koBackFrame} from './ko-motion.mjs?v=flama-20261212-r2'
+import {STRIKES} from './combat.mjs?v=flama-20261212-r2'
+import {directionalContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 // Rendering only. Combat frames, input, damage, reach, and recovery windows are not redefined.
 const p=(sheet,column)=>({sheet,column})
 export const LORE_REVIEW_SHEETS=Object.freeze([2,3,8,10,20,23,26,27,28,29,30,33,35,37,103])

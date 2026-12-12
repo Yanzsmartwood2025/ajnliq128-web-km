@@ -1,5 +1,5 @@
-import {FLOOR, WORLD_WIDTH, deckOffset} from './combat.mjs'
-import {fighterStandingHeight} from './fighter-scale.mjs'
+import {FLOOR, WORLD_WIDTH, deckOffset} from './combat.mjs?v=flama-20261212-r2'
+import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 const STAGE_EDGE = 150
 const SIDE_MARGIN = 96

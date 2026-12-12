@@ -1,4 +1,4 @@
-import {fighterStandingHeight} from './fighter-scale.mjs'
+import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 // Use the physical intersection selected by strike registration, never an
 // independently estimated spark offset when a calibrated contact is available.

@@ -1,4 +1,4 @@
-import {authoredMeleeTip} from './melee-contact.mjs'
+import {authoredMeleeTip} from './melee-contact.mjs?v=flama-20261212-r2'
 const clamp=x=>Math.max(0,Math.min(1,x))
 const glow=(ctx,x,y,r,strength)=>{
   const g=ctx.createRadialGradient(x,y,1,x,y,r)

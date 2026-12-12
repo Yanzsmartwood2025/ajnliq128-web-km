@@ -1,5 +1,5 @@
 import {drawPlasmaImpact} from './blue-plasma.mjs?v=2'
-import {ariaPowerHands,powerLimbPoints} from './limb-light.mjs?v=fuego-sticks-1'
+import {ariaPowerHands,powerLimbPoints} from './limb-light.mjs?v=flama-20261212-r2'
 
 // Render only: the engine owns trigger, contact, damage and timing. Coordinates
 // are already in world space; never spawn a new hit or move either fighter here.

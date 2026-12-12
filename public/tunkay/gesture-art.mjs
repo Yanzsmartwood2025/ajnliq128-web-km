@@ -1,4 +1,4 @@
-import {victoryGesture} from './victory-motion.mjs?v=fuego-victory-2'
+import {victoryGesture} from './victory-motion.mjs?v=flama-20261212-r2'
 const CELL=280, SOLE=254, AXIS=140, STANDING=218
 const authored=new Set(['aria','joziel','lore','nayla'])
 const files=new Map()

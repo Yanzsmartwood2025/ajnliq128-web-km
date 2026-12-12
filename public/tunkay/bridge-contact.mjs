@@ -1,4 +1,4 @@
-import {FLOOR,WORLD_WIDTH} from './combat.mjs'
+import {FLOOR,WORLD_WIDTH} from './combat.mjs?v=flama-20261212-r2'
 
 const stride={
   default:{walk:[8,4],backstep:[9,4],run:[12,6]},

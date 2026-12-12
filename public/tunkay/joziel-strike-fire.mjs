@@ -1,5 +1,5 @@
 import {HOOK_FISTS,JOZIEL_HOOK_ATLAS} from './joziel-rising-hook.mjs?v=3'
-import {fighterSpriteScale} from './fighter-scale.mjs'
+import {fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
 import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 
 // Landmarks in the existing 192px tiles. Separate atlases preserve tattoo,

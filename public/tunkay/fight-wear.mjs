@@ -1,5 +1,5 @@
-import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs'
-import { fighterStandingHeight } from './fighter-scale.mjs'
+import { FLOOR, WORLD_WIDTH, deckOffset } from './combat.mjs?v=flama-20261212-r2'
+import { fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 
 const MAX_MARKS = 30
 const MAX_DUST = 7

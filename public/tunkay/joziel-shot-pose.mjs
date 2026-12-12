@@ -1,4 +1,4 @@
-import {fighterSpriteScale} from './fighter-scale.mjs'
+import {fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
 export const BLUE_SHOT_RELEASE=.28
 const scale=fighterSpriteScale('joziel','shoot')
 const poses={

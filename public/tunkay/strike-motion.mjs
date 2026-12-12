@@ -1,5 +1,5 @@
-import {STRIKES} from './combat.mjs'
-import {aerialContactCell} from './melee-contact.mjs'
+import {STRIKES} from './combat.mjs?v=flama-20261212-r2'
+import {aerialContactCell} from './melee-contact.mjs?v=flama-20261212-r2'
 
 const timedNormalStates = new Set(['melee-jab','melee-heavy-punch','melee-light-kick','melee-heavy-kick'])
 export const isTimedNormal = state => timedNormalStates.has(state)

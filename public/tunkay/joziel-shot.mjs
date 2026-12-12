@@ -1,4 +1,4 @@
-import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
+import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs?v=flama-20261212-r2'
 import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 
 const clamp=t=>Math.max(0,Math.min(1,t))

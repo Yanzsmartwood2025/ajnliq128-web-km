@@ -1,4 +1,4 @@
-import {openingPresentation} from './gesture-art.mjs?v=vercel-rehearsal'
+import {openingPresentation} from './gesture-art.mjs?v=flama-20261212-r2'
 
 // A brief individual warm-up during the existing announcement, never during input.
 export const ENTRY_SECONDS=1.25

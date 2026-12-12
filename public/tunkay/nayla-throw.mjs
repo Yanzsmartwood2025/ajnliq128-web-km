@@ -1,4 +1,4 @@
-import {fighterSpriteScale,SPRITE_CELL} from './fighter-scale.mjs'
+import {fighterSpriteScale,SPRITE_CELL} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 export const NAYLA_THROW_RELEASE=.31
 export const NAYLA_THROW_DURATION=.60

@@ -1,6 +1,6 @@
 import {ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
-import {fighterStandingHeight} from './fighter-scale.mjs'
-import {authoredMeleeTip} from './melee-contact.mjs'
+import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
+import {authoredMeleeTip} from './melee-contact.mjs?v=flama-20261212-r2'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const powerProfiles={

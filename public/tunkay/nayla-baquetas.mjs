@@ -1,4 +1,4 @@
-import {fighterGeometryProfile,fighterSpriteScale} from './fighter-scale.mjs'
+import {fighterGeometryProfile,fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 // One full-size 41 cm stick in the canonical Nayla art and arena.
 const naylaProfile=fighterGeometryProfile('nayla')

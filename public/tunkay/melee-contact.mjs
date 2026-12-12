@@ -1,4 +1,4 @@
-import {fighterSpriteScale,fighterStandingHeight} from './fighter-scale.mjs'
+import {fighterSpriteScale,fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 // Native authored hit poses projected into the normal 192-unit source-cell space.
 // Each pair is [leading hand/boot x, its y] for right, then left. Low-spin sheets

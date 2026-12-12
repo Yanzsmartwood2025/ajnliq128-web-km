@@ -1,5 +1,5 @@
-import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike, canStartLoreImbue, LORE_IMBUE_COST} from './combat.mjs'
-import {authoredMeleeReach,meleeStepBudget} from './melee-contact.mjs'
+import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike, canStartLoreImbue, LORE_IMBUE_COST} from './combat.mjs?v=flama-20261212-r2'
+import {authoredMeleeReach,meleeStepBudget} from './melee-contact.mjs?v=flama-20261212-r2'
 
 const WAIT = {move:0}
 const LOW_GUARDS = new Set(['crouch','crawl','guard-low'])

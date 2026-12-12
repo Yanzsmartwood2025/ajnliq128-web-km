@@ -1,5 +1,5 @@
-import {fighterStandingHeight} from './fighter-scale.mjs'
-import {jumpFacing,JUMP_PREP_TIME} from './jump-motion.mjs'
+import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
+import {jumpFacing,JUMP_PREP_TIME} from './jump-motion.mjs?v=flama-20261212-r2'
 const known=new Set(['aria','joziel','nayla','lore']), bank=new Map()
 function asset(id,kind){
  const key=id+'-'+kind

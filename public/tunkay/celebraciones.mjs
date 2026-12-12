@@ -1,12 +1,12 @@
-import {openingPresentation} from './gesture-art.mjs?v=vercel-rehearsal'
+import {openingPresentation} from './gesture-art.mjs?v=flama-20261212-r2'
 import {primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
-import {fighterEntry,ENTRY_SECONDS} from './fighter-entry.mjs?v=1'
-import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor} from './signature-routing.mjs?v=each-impact-1'
-import {createMatch,tick,POWER_COST,canStartPower,FLOOR} from './combat.mjs?v=fuego-impacts-victory-1'
-import {makeCamera} from './fight-camera.mjs'
-import {renderFrame,warmBattleArt} from './scene.mjs?v=fuego-sticks-1'
+import {fighterEntry,ENTRY_SECONDS} from './fighter-entry.mjs?v=flama-20261212-r2'
+import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor} from './signature-routing.mjs?v=flama-20261212-r2'
+import {createMatch,tick,POWER_COST,canStartPower,FLOOR} from './combat.mjs?v=flama-20261212-r2'
+import {makeCamera} from './fight-camera.mjs?v=flama-20261212-r2'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=flama-20261212-r2'
 import {samplePowerCue} from './power-cue.mjs?v=cue-1'
-import {VICTORY_FREEZE_AT} from './victory-motion.mjs?v=vercel-rehearsal'
+import {VICTORY_FREEZE_AT} from './victory-motion.mjs?v=flama-20261212-r2'
 const by=id=>document.getElementById(id)
 const canvas=by('stage'), ctx=canvas.getContext('2d'), reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const quiet={move:0}, dt=1/60, buttons=['jump-demo','entrada','first','second']

@@ -1,9 +1,9 @@
 // This rehearsal uses the same power command, recipe, contacts, sprites, and
 // renderer as the normal game. Only the starting positions and rival inputs
 // are scripted; no test state or training privilege leaks into regular play.
-import {createMatch,tick,FLOOR} from './combat.mjs'
-import {makeCamera} from './fight-camera.mjs'
-import {renderFrame,warmBattleArt} from './scene.mjs'
+import {createMatch,tick,FLOOR} from './combat.mjs?v=flama-20261212-r2'
+import {makeCamera} from './fight-camera.mjs?v=flama-20261212-r2'
+import {renderFrame,warmBattleArt} from './scene.mjs?v=flama-20261212-r2'
 import {fightCanvasResolution} from './fighter-clarity.mjs'
 
 const arena=document.getElementById('arena')

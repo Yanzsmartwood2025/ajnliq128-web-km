@@ -1,16 +1,16 @@
 import {AIR_RECOVERY_WINDOW,AIR_RECOVERY_DURATION,canAirRecover} from './air-recovery.mjs'
 export {canAirRecover} from './air-recovery.mjs'
-import {VICTORY_BANNER_AT} from './victory-motion.mjs'
-import {NAYLA_THROW_RELEASE,NAYLA_THROW_DURATION,naylaThrowHand} from './nayla-throw.mjs?v=1'
+import {VICTORY_BANNER_AT} from './victory-motion.mjs?v=flama-20261212-r2'
+import {NAYLA_THROW_RELEASE,NAYLA_THROW_DURATION,naylaThrowHand} from './nayla-throw.mjs?v=flama-20261212-r2'
 import {JOZIEL_HOOK_TAKEOFF,JOZIEL_HOOK_HIT,JOZIEL_HOOK_DURATION,JOZIEL_HOOK_LIFT,hookRushDistance} from './joziel-rising-hook.mjs?v=3'
-import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs'
-import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs'
+import {BLUE_SHOT_RELEASE,blueShotPose} from './joziel-shot-pose.mjs?v=flama-20261212-r2'
+import {buildImpactContact,poseSnapshot,powerImpactProfile} from './impact-contract.mjs?v=flama-20261212-r2'
 import {ariaPortalArc} from './aria-braid.mjs'
 import {ENERGY_PER_CAPSULE,POWER_COST,powerComboFor} from './power-combos.mjs'
 export {ENERGY_CAPSULES,ENERGY_PER_CAPSULE,POWER_COST} from './power-combos.mjs'
-import {KO_SETTLE_TIME} from './ko-motion.mjs'
-import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs'
-import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs'
+import {KO_SETTLE_TIME} from './ko-motion.mjs?v=flama-20261212-r2'
+import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs?v=flama-20261212-r2'
+import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs?v=flama-20261212-r2'
 
 export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200

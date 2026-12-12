@@ -1,6 +1,6 @@
 import {drawPlasmaLightning,drawPlasmaOrb} from './blue-plasma.mjs?v=2'
-import {fighterStandingHeight} from './fighter-scale.mjs'
-import {blueFlameBand} from './impact-contract.mjs'
+import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
+import {blueFlameBand} from './impact-contract.mjs?v=flama-20261212-r2'
 
 const TAU=2*Math.PI
 const clamp=x=>Math.max(0,Math.min(1,x))

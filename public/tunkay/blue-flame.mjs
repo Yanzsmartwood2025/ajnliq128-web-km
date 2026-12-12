@@ -1,6 +1,6 @@
-import {drawBlueCapsule} from './blue-capsule.mjs?v=6'
-import {drawJozielChargeFlame} from './power-vfx.mjs?v=joziel-receiver-9'
-import {fighterSpriteScale} from './fighter-scale.mjs'
+import {drawBlueCapsule} from './blue-capsule.mjs?v=flama-20261212-r2'
+import {drawJozielChargeFlame} from './power-vfx.mjs?v=flama-20261212-r2'
+import {fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 const tau=2*Math.PI
 const clamp=(x)=>Math.max(0,Math.min(1,x))

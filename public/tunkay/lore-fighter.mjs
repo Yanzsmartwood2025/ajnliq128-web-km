@@ -1,11 +1,11 @@
 import {gaitFrame} from './gait-visual.mjs?v=1'
-import {LORE_REVIEW_SHEETS,loreReviewPose} from './lore-review-pose.mjs?v=1'
+import {LORE_REVIEW_SHEETS,loreReviewPose} from './lore-review-pose.mjs?v=flama-20261212-r2'
 import {fighterWearOverlay} from './fighter-wear.mjs'
-import {koContactFrame} from './ko-motion.mjs'
-import {victoryPoseIndex} from './victory-motion.mjs'
-import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs'
-import {JUMP_PREP_TIME, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs?v=fuego-air-1'
-import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs'
+import {koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
+import {victoryPoseIndex} from './victory-motion.mjs?v=flama-20261212-r2'
+import {SPRITE_CELL, fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
+import {JUMP_PREP_TIME, jumpFacing, jumpPhase, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
+import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 
 const ATLAS_COLUMNS = 4
 const DETAIL_CELL = 384

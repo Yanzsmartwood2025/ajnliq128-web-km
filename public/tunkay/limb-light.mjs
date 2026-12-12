@@ -1,6 +1,6 @@
-import {fighterSpriteScale} from './fighter-scale.mjs'
-import {grippingStickCenter,NAYLA_STICK_ART_LENGTH} from './nayla-baquetas.mjs?v=fuego-sticks-1'
-import {authoredMeleeTip} from './melee-contact.mjs'
+import {fighterSpriteScale} from './fighter-scale.mjs?v=flama-20261212-r2'
+import {grippingStickCenter,NAYLA_STICK_ART_LENGTH} from './nayla-baquetas.mjs?v=flama-20261212-r2'
+import {authoredMeleeTip} from './melee-contact.mjs?v=flama-20261212-r2'
 
 // Atlas-space landmarks, stored per facing: source sheets are not mirrors.
 const DRUM_HANDS=[

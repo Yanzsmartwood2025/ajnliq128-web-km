@@ -1,6 +1,6 @@
-import {drawApprovedAerial} from './aerial-approved.mjs'
+import {drawApprovedAerial} from './aerial-approved.mjs?v=flama-20261212-r2'
 import {AIR_RECOVERY_FIGHTERS,recoveryFrame} from './air-recovery.mjs'
-import {SPRITE_CELL,fighterSpriteScale,fighterStandingHeight} from './fighter-scale.mjs'
+import {SPRITE_CELL,fighterSpriteScale,fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
 
 // Per-frame hip registration measured in source cells; no size changes or row mirroring.
 const pivot={
