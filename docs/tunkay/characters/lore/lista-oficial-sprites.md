@@ -137,6 +137,13 @@ Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto sim
 - **#38B, KO boca arriba.** Para el lanzamiento hacia atrás, seguir la caída de espaldas y sostener la pose boca arriba al terminar. Reutilizar caídas direccionales existentes, no girar ni espejar un cuerpo boca abajo. Lore usa su hoja #35 para esta variante; Aria, Joziel y Nayla usan sus propias secuencias.
 - Las caídas normales #34/#35 aún admiten #36/#37; #38A/#38B son variantes del KO final, sin renumerar el inventario. Mantener golpe y frase por separado del arte; en el KO sonoro, primero el grito y luego la frase, sin cambios de audio en esta pasada.
 
+### Arte reutilizable y correcciones de pose final
+
+- Cada animación que Juan apruebe se conserva como hoja de sprites con transparencia, celdas, orientación y secuencia verificables. El video es evidencia para revisar el movimiento, no sustituye al atlas ni implica que el arte esté instalado.
+- Lore #38A: nueva pose final en ambos sentidos, con la cabeza abajo y apoyada, sin mirar hacia delante ni sostenerse en los codos. En la copia privada solo sustituye el último cuadro del KO frontal; no altera el KO de espaldas ni las caídas no definitivas.
+- Aria, victoria principal: cuatro poses de arte independiente por sentido. Baja los brazos, mano al pecho con un gesto breve y termina firme. Sin baile ni balanceo artificial; se conserva la variante de teléfono y no se retoca a las demás luchadoras.
+- Las ocho hojas aprobadas de doble salto y recuperación aérea quedan archivadas como sprites. Su instalación se verifica por separado.
+
 ## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
