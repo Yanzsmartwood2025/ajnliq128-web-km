@@ -83,7 +83,37 @@ Referencia visual de cuerpo completo: [Lore](../../../../public/tunkay/brand/lor
 - No convertir al personaje en muñeca, caricatura, anime ni figura de plástico.
 - Cada movimiento debe tener una secuencia natural, coherente y fluida.
 
-## Bandas publicadas
+## Revisión de saltos y animación aérea · 12 de diciembre de 2026
+
+Referencia de diseño, no calco de animaciones: [Capcom distingue salto neutro, hacia delante y hacia atrás](https://game.capcom.com/cfn/sfv/column/131382?lang=en). En [su explicación de la composición del ataque](https://game.capcom.com/cfn/sfv/column/131432?lang=en) separa preparación, actividad y recuperación. [Yoshinori Ono explica cómo Capcom afinó los arcos por personaje y por interacción con proyectiles](https://www.gamedeveloper.com/design/saving-street-fighter-yoshi-ono-on-building-street-fighter-iv-i-). No se encontró un conteo oficial de poses que debamos copiar. Los rangos de abajo son metas del equipo para La Flama Blanca, no fotogramas de simulación ni una promesa de más tiempo en el aire.
+
+**Problema a corregir:** la figura no debe parecer arrastrada por el aire. El impulso tiene que salir de los pies, el torso y las piernas deben cambiar de forma durante el arco, y el contacto debe devolverle peso al cuerpo. Antes de generar intermedios, aprobar en silueta el impulso, punto alto y apoyo.
+
+| Entrada existente | Poses clave por orientación, meta inicial | Qué debe verse |
+| --- | --- | --- |
+| #8 Salto normal, neutro | 8–10 | Carga corta de rodillas y cadera, empuje de pies, extensión breve, rodillas recogidas arriba, pies que buscan el suelo, contacto y regreso a guardia. El salto neutro no deriva lateralmente. |
+| #8A / #8B Variantes del #8, avance y retroceso | 8–10 cada una | Inclinación y apoyo propios de la dirección. Al retirarse, la mirada permanece en combate. No usar el mismo cuerpo trasladado o invertido. No renumeran los 44 movimientos. |
+| #9 Salto corto | 5–6 | Poco recorrido y silueta compacta; impulso y frenado breves. No es el salto normal acelerado. |
+| #10 Doble salto con voltereta | 6–8 para el segundo impulso | Recoger rodillas, llevar talones hacia el cuerpo, cerrar la voltereta como una bolita, abrir antes de tocar tierra. No girar un cuerpo rígido ni estirar las piernas durante el giro. |
+| #11 Aterrizaje | 4–5 | Pie de contacto en el instante real del suelo, rodillas absorben el peso y después vuelve la guardia. Aplicar también si termina con golpe, sin saltar la recuperación. |
+| #19 Patada aérea / #20 Puño aéreo | 5–7 / 4–5 | Preparar, extender con silueta clara al impacto y retraer antes de apoyar. La pose activa coincide con el golpe; fallar no repite el impacto. |
+| #33 Daño aéreo → #34 / #35 Caída → #36 / #37 Recuperación | 5–7 para reacción y transición; evaluar las caídas existentes | Desviar el cuerpo según el golpe y pasar a la caída correcta. Daño aéreo, aterrizaje normal y reacción rápida son estados distintos. |
+| Puente aéreo de combo, solo donde ya esté permitido | Reutilizar poses aptas y añadir las transiciones que falten | La pose de salida de una acción debe preparar la siguiente. Sin salto a reposo, congelado ni reinicio de arco. Al fallar, recuperar normalmente. No crear cancelaciones nuevas por arte. |
+
+**Dirección por luchadora (propuesta artística, no cambio de estadísticas):**
+- **Lore, primero:** despegue elegante con peso en la cadera, voltereta compacta, abrir y plantar los botines; conservar cara, vestuario y silueta.
+- **Aria:** subida limpia y controlada, recogida breve; su trenza continúa el movimiento y se asienta después del cuerpo.
+- **Joziel:** impulso más brusco visualmente, caída firme y una sola trenza frontal; conservar el lado del tatuaje.
+- **Nayla:** contrapeso claro de hombros y piernas; si lleva baquetas, deben acompañar el gesto sin teletransportarse entre poses.
+
+**Instalación y prueba en pelea (pendiente de esta revisión):**
+1. Auditar primero por luchadora y reutilizar solo cuadros que encajen. Hacer y aprobar el bloque de Lore antes de extrapolar al resto.
+2. Ajustar las poses sobre la trayectoria real, con ritmo distinto al subir, llegar al punto alto y caer. Sin frenar artificialmente en el aire; separar el arco de la animación de pelo, ropa y efectos. Mantener punto de anclaje de la cadera en vuelo y pie firme en contacto.
+3. Probar derecha e izquierda, neutro/avance/retroceso, salto corto, doble salto, golpe aéreo acertado y fallado, daño en el aire, borde de arena y contacto con el suelo. Grabar una pelea a velocidad normal y repetir el tramo lento para detectar pies flotantes, patinaje, cambios de tamaño o cortes de silueta.
+4. Preservar controles, alturas, tiempos y colisiones en la primera pasada visual; si el arco real todavía se siente mal, probar una variante aparte y comparar alcance, respuesta y ventanas de combo antes de adoptarla. No corregir física duplicando cuadros.
+5. Conservar ambas orientaciones independientes, fondo alfa y referencias oficiales. Los efectos y voces van aparte. Esta sección actualiza objetivos de producción; no implica instalación ni publicación de nuevos sprites.
+
+## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
 
