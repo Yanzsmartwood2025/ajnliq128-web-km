@@ -130,6 +130,13 @@ Dos secuencias por personaje: doble salto completo (#10) y recogida defensiva tr
 
 Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto simple sin giro, doble salto con giro completo, recibir golpe sin recuperar y recibir golpe con la reacción rápida. Comprobar el retorno a pie y a guardia, sin retocar reglas de combate para disimular una pose.
 
+### Arranque de pelea y derrota · revisión en copia privada
+
+- **#42A y #42B, dos reacciones de arranque por luchadora.** Se conservan las dos variantes que ya alternaban por ronda y puesto. El anuncio no debe clavar a la luchadora en un cuadro fijo: al terminar cada reacción, pasa a los cuadros de guardia existentes hasta FIGHT, sin cambiar el momento de habilitar los controles. Queda anotado para un futuro pase de arte: revisar si hacen falta poses dibujadas entre cada gesto y su guardia; no contar cuadros repetidos como poses nuevas.
+- **#38A, KO boca abajo.** Ceder al impacto, bajar hacia delante, apoyar manos o rodillas según su sprite y cerrar en el suelo. No reutilizar las poses de levantada en una derrota final.
+- **#38B, KO boca arriba.** Para el lanzamiento hacia atrás, seguir la caída de espaldas y sostener la pose boca arriba al terminar. Reutilizar caídas direccionales existentes, no girar ni espejar un cuerpo boca abajo. Lore usa su hoja #35 para esta variante; Aria, Joziel y Nayla usan sus propias secuencias.
+- Las caídas normales #34/#35 aún admiten #36/#37; #38A/#38B son variantes del KO final, sin renumerar el inventario. Mantener golpe y frase por separado del arte; en el KO sonoro, primero el grito y luego la frase, sin cambios de audio en esta pasada.
+
 ## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
