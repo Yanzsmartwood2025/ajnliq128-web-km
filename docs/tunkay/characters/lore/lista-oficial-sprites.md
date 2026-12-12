@@ -119,6 +119,17 @@ Referencia de diseño, no calco de animaciones: [Capcom distingue salto neutro, 
 - **#33R, reacción rápida tras golpe aéreo (variante, no renumera los 44):** retroceso por el golpe → rodillas al pecho y brazos de protección → recogida máxima → equilibrio → búsqueda de apoyo → primer pie toca → ambos pies y rodillas absorben → guardia de pie. Esta variante usa una recogida defensiva sin la voltereta del #10. Si no se activa la recuperación rápida en la ventana actual, sigue la caída normal #34/#35 y su levantada #36/#37; no recuperar automáticamente ni forzar aterrizaje visual antes del contacto real.
 - **Material V2:** creados dos atlas WebP alfa de Lore, cada uno con 8 poses a la derecha y 8 a la izquierda, celdas de 384 px. En revisión de movimiento, **aún no instalados**: probar continuidad en ambos sentidos con una pelea real antes de reemplazar el arte en uso. Revisar la fase entre la recogida y la inversión en el doble salto, sin tocar tiempos ni colisiones.
 
+### Aplicación a las cuatro luchadoras · revisión de sprites V2
+
+Dos secuencias por personaje: doble salto completo (#10) y recogida defensiva tras un golpe aéreo (#33R). Cada secuencia tiene 8 poses por orientación. Estas hojas son candidatas de revisión y no sustituyen los atlas en uso hasta pasar una pelea de prueba.
+
+- **Aria:** en los sprites anteriores de salto, gran parte del cambio era subir o bajar el cuerpo. En los nuevos se distinguen la pierna adelantada en el despegue, ambas rodillas al pecho durante el giro, la extensión al bajar y la flexión al apoyar. Antes de instalar, comprobar de cerca que su única trenza permanezca en el lado correcto y que no se confunda con el pelo suelto.
+- **Joziel:** usar el modelo de la selección de La Flama Blanca, no mezclarlo con Lumenfall. Tatuaje comprobado contra ambos perfiles: en el brazo derecho anatómico; no trasladarlo al izquierdo cuando cambia de orientación. Si el derecho se oculta, el izquierdo queda limpio.
+- **Nayla:** preservar cabello corto claro y conjunto negro. Marcar la transición entre una pierna de impulso, dos recogidas y apoyo, sin añadir accesorios fuera de su referencia.
+- **Lore:** mantener los dos recogidos, botas y conjunto blanco; contrastar el giro compacto con la recogida sin voltereta de #33R.
+
+Lista de prueba por luchadora: observar ambos sentidos de lado a lado, salto simple sin giro, doble salto con giro completo, recibir golpe sin recuperar y recibir golpe con la reacción rápida. Comprobar el retorno a pie y a guardia, sin retocar reglas de combate para disimular una pose.
+
 ## Bandas publicadas (referencia del material existente)
 
 El reposo tiene tres variantes. Caminar, caminar hacia atrás, correr, frenar, retroceder rápido y agacharse con levantada tienen una banda cada uno. Cada banda contiene cuatro poses por dirección. La fila superior mira a la derecha y la inferior a la izquierda. La cabeza y la mirada siguen la orientación de combate, incluso cuando Lore se desplaza hacia atrás.
