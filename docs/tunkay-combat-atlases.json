@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "aerialFit": {
+    "aria": {
+      "cell": 320,
+      "standingPixels": 250,
+      "sole": 302,
+      "airSole": 268
+    },
+    "joziel": {
+      "cell": 320,
+      "standingPixels": 250,
+      "sole": 302,
+      "airSole": 268
+    },
+    "nayla": {
+      "cell": 320,
+      "standingPixels": 250,
+      "sole": 302,
+      "airSole": 268
+    },
+    "lore": {
+      "cell": 384,
+      "standingPixels": 302,
+      "sole": 366,
+      "airSole": 321
+    }
+  },
+  "jozielDirectional": {
+    "airhit": [
+      119,
+      121
+    ],
+    "airkick": [
+      137,
+      152
+    ],
+    "airpunch": [
+      122,
+      150
+    ],
+    "backdash": [
+      140,
+      139
+    ],
+    "combo": [
+      136,
+      151
+    ],
+    "counter": [
+      139,
+      138
+    ],
+    "crouch-control": [
+      148,
+      155
+    ],
+    "dodge": [
+      135,
+      154
+    ],
+    "flame-idle": [
+      139,
+      140
+    ],
+    "hair": [
+      136,
+      136
+    ],
+    "hop": [
+      138,
+      139
+    ],
+    "jump-full": [
+      115,
+      115
+    ],
+    "ko": [
+      124,
+      125
+    ],
+    "ko-supine": [
+      153,
+      153
+    ],
+    "spin": [
+      137,
+      137
+    ],
+    "throw": [
+      137,
+      138
+    ],
+    "uppercut": [
+      134,
+      151
+    ],
+    "hook-launch": [
+      132,
+      132
+    ],
+    "recovery": [
+      149,
+      149
+    ]
+  },
+  "files": {
+    "aerial-approved/aria-jump.webp": [
+      2560,
+      640,
+      "a093dc0da2f3e0d0089c467ad299073dae67179b7037ce0b26c79167a75b0dee"
+    ],
+    "aerial-approved/aria-recovery.webp": [
+      2560,
+      640,
+      "1025b11531edfa4e732956ccd53cc2005269797f1d98074cc5a8575eba503322"
+    ],
+    "aerial-approved/joziel-jump.webp": [
+      2560,
+      640,
+      "eb6853854a3a71aca61576653692d129e99f1ef0fcb1698428e6b6c3ce9c0f1f"
+    ],
+    "aerial-approved/joziel-recovery.webp": [
+      2560,
+      640,
+      "4d0d994bbc1e30f953468ffbf2b1bb5ce77c6d3cbc0ed91c8ecb511b7cdbb419"
+    ],
+    "aerial-approved/lore-jump.webp": [
+      3072,
+      768,
+      "d6f3d925920822239aaee227f5dd5a9687123a994a85f3c7c639da84dbd15a9a"
+    ],
+    "aerial-approved/lore-recovery.webp": [
+      3072,
+      768,
+      "204d1522c601190519982858bbde80e1c82fc22ec67bfcac3e3b88ff88b9186b"
+    ],
+    "aerial-approved/nayla-jump.webp": [
+      2560,
+      640,
+      "22f2fcfcfc24b525e402dd0c0545ffceb665e9d455d0389324b6359d998e0a85"
+    ],
+    "aerial-approved/nayla-recovery.webp": [
+      2560,
+      640,
+      "0acd2ffc6faf431e871976114f348ed962eb1387ebb63578d0307dd9804e8c9b"
+    ],
+    "recovery-art/aria-fx.webp": [
+      230,
+      153,
+      "4464bf5d2f63eedf89dabebacd949083750eecaf7fc7b6337e93d184d537bae4"
+    ],
+    "recovery-art/aria.webp": [
+      960,
+      384,
+      "786d069011d25a78a4ea3528023024baba2fe4bcdb848e0c6061b3baaaa6261e"
+    ],
+    "recovery-art/joziel-fx.webp": [
+      230,
+      153,
+      "fdb7ed6f6b757181c5b41e4eeb1c3ad55e4edc7c552226d3850bb5cce4aae8b7"
+    ],
+    "recovery-art/joziel.webp": [
+      960,
+      384,
+      "7eda6e440d96f0ea880853185acffb472c55780220645b4876bb22c78bb184e6"
+    ],
+    "recovery-art/lore-24-guardia-de-pie.webp": [
+      1536,
+      768,
+      "02131c5b9679b8d6e4892a062a4081db0017c6cd9b94f6cd892487a1e39090aa"
+    ],
+    "recovery-art/lore-25-guardia-agachada.webp": [
+      1536,
+      768,
+      "a64e68eff2f752625f5184fc3782e57ae503f11b5044561b985d9396cd164ad2"
+    ],
+    "recovery-art/lore-fx.webp": [
+      230,
+      153,
+      "f3d77669be5541e2ae802b97f9a57d1b759d4f73578f775d42d4609eab79ba6d"
+    ],
+    "recovery-art/lore.webp": [
+      1920,
+      768,
+      "f5c8554b440656ae4818ec03839980fe7bb18b233fb5acadedfed6343ab0ff1e"
+    ],
+    "recovery-art/nayla-fx.webp": [
+      230,
+      153,
+      "075dd6bfc34e9a1405788407527122f1878e1d48395143a657e79729d436e835"
+    ],
+    "recovery-art/nayla.webp": [
+      960,
+      384,
+      "44ecbd74b7814682079bbb7e43dee05e953facba3841f303055586163d01d548"
+    ],
+    "gesture-art/aria-left.webp": [
+      1120,
+      1120,
+      "fd0102345a5ca2dc7665c1ea182fd687908af85e85e1e7ea0a1f8af2741b6c81"
+    ],
+    "gesture-art/aria-right.webp": [
+      1120,
+      1120,
+      "62b9757301fa4b3ddd4efbe79e77214416dc46f6d615427605959c83043d0909"
+    ],
+    "gesture-art/aria-serena.webp": [
+      1120,
+      560,
+      "519a300982955a855eedf9b9dc2c1437814283cd9a4ef4ca85fea5bc31e90ab3"
+    ],
+    "gesture-art/joziel-left.webp": [
+      1120,
+      1120,
+      "6a6535b2681ddd45ad577cc83f5b37d6a98df51fa6c7610747bcd1d76440f242"
+    ],
+    "gesture-art/joziel-right.webp": [
+      1120,
+      1120,
+      "8f13e838f105788186c6e80091a1370f9d7aae116c92bcb6a27d93bbb42e387d"
+    ],
+    "gesture-art/lore-left.webp": [
+      1120,
+      1120,
+      "2591452009e0d75b55a2250ccc636ecefecdfa46292cdf7f4d42567fbaa8f535"
+    ],
+    "gesture-art/lore-right.webp": [
+      1120,
+      1120,
+      "0e29b1fae1755957ff1919abaf1f9e676d1ead2b377cc3ac0baf03ab615ca132"
+    ],
+    "gesture-art/nayla-left.webp": [
+      1120,
+      1120,
+      "394388e63291d1a903f52aaeaa2fc2dca3dcf849f9cdf3979ab7c7f874ca3ac0"
+    ],
+    "gesture-art/nayla-right.webp": [
+      1120,
+      1120,
+      "b585a88d6faf09da1cf26c0f3de6f5f65fa961eb6fc8b356018154e2c2fc8648"
+    ],
+    "lore-review-art/lore-10.webp": [
+      1536,
+      768,
+      "32ccf10f5bdb4cbd47b7cf0d1a2d450001176eb702ead9a0764edb2bfd520a27"
+    ],
+    "lore-review-art/lore-103.webp": [
+      1536,
+      768,
+      "24d5386b81b5d8ce10af07f13a524941f6333ce871f23e742c1f9d1160955b02"
+    ],
+    "lore-review-art/lore-138.webp": [
+      1536,
+      768,
+      "f262630b1e198a7c1c800e7a30b2bd9c52b4fc2a8c2447299378d0ca3e0116a9"
+    ],
+    "lore-review-art/lore-139.webp": [
+      1536,
+      768,
+      "952f79a4227e2c99aa70dc9822480e1e58ff9e4dd8121f7d14f7e19bb9275e82"
+    ],
+    "lore-review-art/lore-2.webp": [
+      1536,
+      768,
+      "9a3acff9833514e8a271dd6c1fc22ace29fbab0376f6239929f56a0dada5a95b"
+    ],
+    "lore-review-art/lore-20.webp": [
+      1536,
+      768,
+      "907d684ff7d9cf0572148145913e27fea9e2caccb41152034d8caa5f747185c9"
+    ],
+    "lore-review-art/lore-23.webp": [
+      1536,
+      768,
+      "2d96dac20ea475dc870004cef4762fc9012b095ce8ad3c776675ea3271d92ec5"
+    ],
+    "lore-review-art/lore-26.webp": [
+      1536,
+      768,
+      "1c41a2828a2181a4bc7838f843bc98da646dddff1f85f6e0f57bfbd4a37fa7ca"
+    ],
+    "lore-review-art/lore-27.webp": [
+      1536,
+      768,
+      "a9fd7fba59d5861c8af807342c2f68d31b4c66b1d39580b701ed7a3654f67e59"
+    ],
+    "lore-review-art/lore-28.webp": [
+      1536,
+      768,
+      "40f50de9cd336db77730daeda2166a7df9718f1664382342f15e77c76732f702"
+    ],
+    "lore-review-art/lore-29.webp": [
+      1536,
+      768,
+      "9f6774385bd7ca6477f29792e7fb80d763d0a18f254f9061891cac6994cd085b"
+    ],
+    "lore-review-art/lore-3.webp": [
+      1536,
+      768,
+      "d726e83285ec3a3d140bbbe4da720a873525496aff7de35f71a7114429a090f0"
+    ],
+    "lore-review-art/lore-30.webp": [
+      1536,
+      768,
+      "b10ccb2e985373f6167d520846bc3b34ddffa5d5ea8739e13be50107634087e3"
+    ],
+    "lore-review-art/lore-33.webp": [
+      1536,
+      768,
+      "07feb15009f0d30501678229dd99231839875c00324864350726a5df26b4e3c7"
+    ],
+    "lore-review-art/lore-35.webp": [
+      1536,
+      768,
+      "8270c2b0f06feac83d2d005c8a6f155d745e8b57b6f0b837dd9157d7d05f0eb2"
+    ],
+    "lore-review-art/lore-37.webp": [
+      1536,
+      768,
+      "21c6b240e7e7ea11f194e2c0b6db1950db0398bfe9d6c03616fd85dff387e7be"
+    ],
+    "lore-review-art/lore-8.webp": [
+      1536,
+      768,
+      "dd748c787b9936a88f61be45615d9ac7196b7ffc461c83d05152899e6ef8632b"
+    ]
+  }
+}

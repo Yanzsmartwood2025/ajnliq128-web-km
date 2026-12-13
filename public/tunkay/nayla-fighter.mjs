@@ -1,6 +1,6 @@
 import {gaitFrame} from './gait-visual.mjs?v=1'
 import {naylaThrowFrame,naylaThrownStickPoint} from './nayla-throw.mjs?v=flama-20261212-r2'
-import {gestureFrame} from './gesture-art.mjs?v=flama-20261212-r2'
+import {gestureFrame} from './gesture-art.mjs?v=fuego-pisada-1'
 import {naylaDrumSticks} from './limb-light.mjs?v=flama-20261212-r2'
 import {fighterWearOverlay} from './fighter-wear.mjs'
 import {koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
@@ -61,7 +61,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
   let move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
-  let frame=gaitFrame(p,'nayla',4,loops[move]??11)
+  let frame=gaitFrame(p,'nayla',4,p.state==='front-rise'?16:(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
   if(isTimedNormal(p.state))frame=strikeContactFrame(p.state.slice(6),p.frame)
   if(isTimedDirectional(p.state))frame=directionalContactFrame('nayla',p.state,p.frame,p.facing)

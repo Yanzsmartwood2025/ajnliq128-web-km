@@ -305,19 +305,26 @@ function advanceRoundIntermission(match,dt){
   if(match.intermission<match.resetWalkAt)return
   const move=ROUND_RESET_WALK_SPEED*dt
   const left=match.resetPositions[0]<=match.resetPositions[1]?0:1
+  let stepped=false
   match.players.forEach((p,i)=>{
     const destination=match.resetPositions[i]
     const distance=destination-p.x
-    p.facing=i===left?1:-1
-    if(Math.abs(distance)<=move){
-      p.x=destination
-      setPose(p,'idle',dt)
+    const facing=i===left?1:-1
+    const previousX=p.x, previousState=p.state, previousFacing=p.facing
+    p.facing=facing
+    if(Math.abs(distance)>1e-8&&move>0){
+      p.x=Math.abs(distance)<=move?destination:p.x+Math.sign(distance)*move
+      setPose(p,distance*facing>0?'walk':'backstep',dt)
+      stepped=true
     }else{
-      p.x+=Math.sign(distance)*move
-      setPose(p,distance*p.facing>0?'walk':'backstep',dt)
+      if(Math.abs(distance)<=1e-8)p.x=destination
+      setPose(p,'idle',dt)
     }
+    updateGroundGait(p,previousX,previousState,previousFacing)
   })
-  if(match.players.every((p,i)=>p.x===match.resetPositions[i])){
+  // Use the moving cel through the final step. Settle only after both
+  // fighters have switched to a planted idle, not while they still advance.
+  if(!stepped&&match.players.every((p,i)=>p.x===match.resetPositions[i])){
     match.resetSettle+=dt
     match.roundReady=match.resetSettle>=ROUND_PLANT_BEAT
   }
@@ -813,6 +820,7 @@ export function tick(match, commands, dt) {
     const other = match.players[1-i]
     const c = commands[i]
     const powerStarter=powerOpeners[i]
+    if(p.crossDrawOffset)p.crossDrawOffset*=Math.exp(-24*dt)
     p.powerCooldown=Math.max(0,(p.powerCooldown??0)-dt)
     p.projectileCooldown=Math.max(0,(p.projectileCooldown??0)-dt)
     if(p.y===FLOOR && !p.downed && !p.airRecovery){
@@ -1437,15 +1445,18 @@ export function tick(match, commands, dt) {
   if (!a.portal && !b.portal && !crossing(a) && !crossing(b) && Math.abs(a.x-b.x) < 52 && Math.abs(a.y-b.y) < 55) {
     const mid = clamp((a.x+b.x)/2,WALK_EDGE+26,WORLD_WIDTH-WALK_EDGE-26)
     const order=a.x===b.x?a.facing:Math.sign(b.x-a.x)
-    a.x = mid - 26*order
-    b.x = mid + 26*order
+    const separated=[mid-26*order,mid+26*order]
+    for(const [i,p] of match.players.entries()){
+      // Keep collision and attack reach exact. Blend only the rendered
+      // displacement caused by the pushbox snapping apart on roll recovery.
+      if(match.fighters[i]==='aria'&&p.state==='roll-forward'&&p.evadeChord&&p.evadeTime<=ROLL_RECOVERY)
+        p.crossDrawOffset=clamp((p.crossDrawOffset??0)+p.x-separated[i],-16,16)
+      p.x=separated[i]
+    }
   }
   match.players.forEach((p,i)=>{
     const [x,was,face]=gaitBefore[i]
-    if(p.y===FLOOR&&['walk','backstep','run'].includes(p.state)){
-      const d=Math.min(12,Math.abs(p.x-x))
-      p.gaitDistance=(was===p.state&&face===p.facing?(p.gaitDistance??0):0)+d
-    }else p.gaitDistance=0
+    updateGroundGait(p,x,was,face)
   })
   match.shots = match.shots.filter(shot => {
     const previousX=shot.x
@@ -1668,6 +1679,13 @@ export function tick(match, commands, dt) {
     match.ending = Number.EPSILON
     match.shots = []
   }
+}
+
+function updateGroundGait(p,previousX,previousState,previousFacing){
+  if(p.y===FLOOR&&['walk','backstep','run'].includes(p.state)){
+    const distance=Math.min(12,Math.abs(p.x-previousX))
+    p.gaitDistance=(previousState===p.state&&previousFacing===p.facing?(p.gaitDistance??0):0)+distance
+  }else p.gaitDistance=0
 }
 
 function setPose(p, state, dt = 0) {

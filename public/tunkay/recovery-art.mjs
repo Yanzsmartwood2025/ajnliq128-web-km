@@ -1,4 +1,4 @@
-import {drawApprovedAerial} from './aerial-approved.mjs?v=flama-cal-r1'
+import {drawApprovedAerial} from './aerial-approved.mjs?v=fuego-escala-fija-2'
 import {AIR_RECOVERY_FIGHTERS,recoveryFrame} from './air-recovery.mjs'
 import {SPRITE_CELL,fighterSpriteScale,fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
 

@@ -1,6 +1,7 @@
 import {victoryGesture} from './victory-motion.mjs?v=flama-20261212-r2'
 const CELL=280, SOLE=254, AXIS=140, STANDING=218
 const authored=new Set(['aria','joziel','lore','nayla'])
+const conceptOnlyNayla='nayla'
 const files=new Map()
 const boundaries={
   aria:[[0,.30,.63,1.02],[0,.18,.50,1.02]],
@@ -58,15 +59,19 @@ function asset(fighter,side){
 }
 
 export function warmGestureArt(fighters){
-  for(const fighter of new Set(fighters))if(authored.has(fighter)){
-    asset(fighter,'right');if(fighter!=='nayla')asset(fighter,'left')
+  for(const fighter of new Set(fighters))if(authored.has(fighter)&&fighter!==conceptOnlyNayla){
+    asset(fighter,'right');asset(fighter,'left')
     if(fighter==='aria')ariaSereneAsset()
   }
 }
 
 export function gestureArt(fighter,player,height){
+  // Nayla uses her approved directional 192px atlas for the entire match.
+  // Her longer-haired concept sheets may define timing, but never replace
+  // a combat drawing (entry OR victory).
+  if(fighter===conceptOnlyNayla)return null
   const sample=gestureFrame(fighter,player)
-  if(!sample||fighter==='nayla'&&sample.kind==='entrada')return null
+  if(!sample)return null
   if(fighter==='aria'&&sample.kind==='victoria'&&sample.variant===0){
     const original=ariaSereneAsset()
     if(original.complete&&original.naturalWidth===4*CELL){

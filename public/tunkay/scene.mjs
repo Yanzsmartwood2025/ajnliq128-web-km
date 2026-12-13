@@ -3,9 +3,9 @@ import {drawJozielOverloadFx} from './joziel-overload-fx.mjs'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
 import {drawJozielComboArt} from './joziel-combo-art.mjs'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
-import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=flama-cal-r1'
+import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=fuego-escala-fija-2'
 import {gaitFrame} from './gait-visual.mjs?v=1'
-import {drawRecovery,warmRecoveryArt} from './recovery-art.mjs?v=flama-20261212-r2'
+import {drawRecovery,warmRecoveryArt} from './recovery-art.mjs?v=fuego-escala-fija-2'
 import {paletteChoice} from './fuego-dials.mjs?v=1'
 import { drawDigitalSky, skyCleanBackdrop } from './sky-digital.mjs?v=fuego-cloud-1'
 import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
@@ -29,11 +29,11 @@ import {fighterWearOverlay} from './fighter-wear.mjs'
 import {groundedFallArt} from './grounded-fall-art.mjs?v=flama-integral-r4'
 import {koBackFrame,koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=flama-20261212-r2'
-import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=flama-20261212-r2'
-import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=flama-integral-r4'
+import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=fuego-escala-fija-2'
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=fuego-escala-fija-2'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=fuego-fx-combate-1'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
-import {frameFightCamera} from './fight-camera.mjs?v=flama-20261212-r2'
+import {frameFightCamera} from './fight-camera.mjs?v=fuego-escala-fija-2'
 import {aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs?v=lore-caidas-r3'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
@@ -110,11 +110,11 @@ export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
   for(const side of ['left','right']){
     if(practiceBlueHook)fighterSprite(JOZIEL_HOOK_ATLAS,side)
     if(fighters?.includes('joziel'))fighterSprite('ko-supine',side)
-    for(const stem of ['idle','idle-gesture','flame-idle','intro','ready','victory','run','backstep','shoot','charge',
+    for(const stem of ['idle','idle-gesture','flame-idle','walk','slide','intro','ready','victory','run','backstep','shoot','charge',
       'hurt-front','hurt-back','airhit','ko','jab','heavy-punch','light-kick','heavy-kick','hurt-body','hurt-face','guard-high','guard-low',
       'crouch','uppercut','jump','jump-keys','jump-full','hop','double-jump','landing'])fighterSprite(stem,side)
     if(fighters?.includes('aria')){
-      for(const stem of ['idle','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory','phone'])fighterSprite(stem,side,'aria')
+      for(const stem of ['idle','walk','backwalk','slide','spin','airhit','crouch','jump','jump-extended','hop','flip','landing','ko','victory','phone'])fighterSprite(stem,side,'aria')
     }
   }
   ray ??= picture('./vfx/projectile.webp')
@@ -541,7 +541,13 @@ export function powerTumbleRotation(p,reducedMotion=false){
   return !reducedMotion&&p.y<FLOOR-1&&Number.isFinite(p.powerTumbleAngle)?p.powerTumbleAngle:0
 }
 
+export function crossDrawX(p,fighter){
+  return p.x+(fighter==='aria'&&['roll-forward','idle','ready'].includes(p.state)&&Math.abs(p.crossDrawOffset??0)>.25?p.crossDrawOffset:0)
+}
+
 function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?100:0,round=1,wear=null,reducedMotion=false,braidAim=null,whiteCharge=false,lashReaction=null,blueInferno=false,practiceBlueShot=false,practiceBlueStrike=null,receiver=null,flameScale=1,celebration=null) {
+  const presentedX=crossDrawX(p,fighter)
+  if(presentedX!==p.x)p={...p,x:presentedX}
   const landing=presentAttackLanding(p,FLOOR)
   if(landing!==p){if(ctx.canvas?.dataset)ctx.canvas.dataset.lastAttackLanding=fighter+':'+p.state;p=landing}
   if(reducedMotion&&wear?.surfaceFlow<1)wear={...wear,surfaceFlow:1}

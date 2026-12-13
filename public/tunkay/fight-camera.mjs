@@ -84,17 +84,34 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   const topSafe = TOP_SAFE - .06 * cinematic
   const bottomSafe = BOTTOM_SAFE + .08 * cinematic
   const safeSpan = bottomSafe - topSafe
-  const left = Math.min(a.x, b.x) - sideMargin
-  const right = Math.max(a.x, b.x) + sideMargin
+  const retreat=match.result!==null&&Array.isArray(match.resetPositions)&&match.resetPositions.every(Number.isFinite)
+  const retreatTargets=retreat?match.resetPositions:[]
+  const left = Math.min(a.x,b.x,...retreatTargets) - sideMargin
+  const right = Math.max(a.x,b.x,...retreatTargets) + sideMargin
   const fit = Math.min(aspect / (right - left), safeSpan / (bottom - top))
   // Leave a little lead room before enforcing the hard framing bounds.
   const softFit = Math.min(aspect / (right - left + 36 - 14 * cinematic), safeSpan / (bottom - top + 24 - 14 * cinematic))
   const impact = reducedMotion ? 0 : camera.impact
   const target = Math.min((1 + .075 * impact + .25 * cinematic) / DEFAULT_VIEW_HEIGHT, softFit)
   const zoomRate = cinematic > .01 ? 17 : target < camera.viewScale ? 11 : impact > .01 ? 12 : 4
-  camera.viewScale = portrait
-    ? portraitViewScale(camera,aspect,right-left,bottom-top,safeSpan,step,initialized)
-    : Math.min(fit, initialized ? camera.viewScale + (target - camera.viewScale) * ease(zoomRate, step) : target)
+  if(retreat){
+    // Frame the whole visible retreat once. The characters otherwise appear
+    // to shrink as they walk apart even though their world heights never change.
+    const viewport=width+':'+height
+    if(camera.retreatMatch!==match||camera.retreatViewport!==viewport){
+      camera.retreatMatch=match
+      camera.retreatViewport=viewport
+      const room=portrait?aspect/Math.max(PORTRAIT_WIDTH,right-left+42,aspect*(bottom-top+24)/safeSpan):softFit
+      camera.retreatScale=Math.min(initialized?camera.viewScale:target,room)
+    }
+    camera.viewScale=camera.retreatScale
+    if(portrait){camera.portraitSpan=aspect/camera.viewScale;camera.portraitRelease=PORTRAIT_RELEASE_DELAY}
+  }else{
+    camera.retreatMatch=null
+    camera.viewScale = portrait
+      ? portraitViewScale(camera,aspect,right-left,bottom-top,safeSpan,step,initialized)
+      : Math.min(fit, initialized ? camera.viewScale + (target - camera.viewScale) * ease(zoomRate, step) : target)
+  }
   const scale = camera.viewScale * height
   const halfView = width / (2 * scale)
 

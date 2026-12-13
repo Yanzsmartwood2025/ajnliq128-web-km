@@ -23,11 +23,11 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-fx-combate-1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-escala-fija-2'
 import { createOpponent } from './opponent.mjs?v=fuego-fx-combate-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-fx-combate-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-escala-fija-2'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
-import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=flama-20261212-r2'
+import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
 let tournament=null
 let liveAccess=false, liveSelection=false
