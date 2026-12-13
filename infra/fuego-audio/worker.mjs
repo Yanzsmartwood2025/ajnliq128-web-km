@@ -43,43 +43,65 @@ const allow=new Set([
   "puente/tormenta/trueno-01.mp3",
   "puente/tormenta/trueno-02.mp3"
 ])
-const keyCache=new Map()
+const keyCache=new Map(), inFlight=new Map()
 const textEncoder=new TextEncoder(),textDecoder=new TextDecoder()
 function raw(v){
   if(!/^[A-Za-z0-9_-]+$/.test(v))throw new Error('encoding')
   return Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
 }
 function decode(v){return JSON.parse(textDecoder.decode(raw(v)))}
+async function loadKeys(iss){
+  // Vercel publishes a team-specific JWKS and a global fallback. Trust only this host.
+  const candidates = [iss+'/.well-known/jwks']
+  try{
+    const discovery=await fetch(iss+'/.well-known/openid-configuration',{redirect:'follow'})
+    if(discovery.ok&&new URL(discovery.url).origin===issuerBase){
+      const cfg=await discovery.json()
+      const u=new URL(cfg.jwks_uri)
+      if(u.origin===issuerBase&&!candidates.includes(u.href))candidates.unshift(u.href)
+    }
+  }catch{}
+  if(iss!==issuerBase)candidates.push(issuerBase+'/.well-known/jwks')
+  const keys=new Map()
+  for(const uri of candidates){
+    try{
+      const rsp=await fetch(uri,{redirect:'follow'})
+      if(!rsp.ok||new URL(rsp.url).origin!==issuerBase)continue
+      const json=await rsp.json()
+      for(const k of json.keys??[])
+        if(k.kty==='RSA'&&typeof k.kid==='string'&&typeof k.n==='string'&&typeof k.e==='string')keys.set(k.kid,{kty:'RSA',n:k.n,e:k.e})
+    }catch{}
+  }
+  keyCache.set(iss,{until:Date.now()+(keys.size?120000:8000),keys})
+  return keys
+}
 async function signingKey(iss,kid){
   const snapshot=keyCache.get(iss)
-  const now=Date.now()
-  if(snapshot&&snapshot.until>now)return snapshot.keys.get(kid)
-  const rsp=await fetch(iss+'/.well-known/jwks',{redirect:'error'})
-  if(!rsp.ok)throw new Error('jwks')
-  const json=await rsp.json()
-  const keys=new Map()
-  for(const k of json.keys??[])
-    if(k.kty==='RSA'&&(!k.alg||k.alg==='RS256')&&(!k.use||k.use==='sig')&&typeof k.kid==='string')keys.set(k.kid,k)
-  keyCache.set(iss,{until:now+120000,keys})
-  return keys.get(kid)
+  if(snapshot&&snapshot.until>Date.now())return snapshot.keys.get(kid)
+  let waiting=inFlight.get(iss)
+  if(!waiting){waiting=loadKeys(iss).finally(()=>inFlight.delete(iss));inFlight.set(iss,waiting)}
+  return (await waiting).get(kid)
 }
-export async function trusted(authorization, now=Math.floor(Date.now()/1000), getKey=signingKey){
+export async function trusted(authorization, now=Math.floor(Date.now()/1000), getKey=signingKey,diagnose=()=>{}){
+  let failed='bearer-format'
   try {
     const word=/^Bearer ([A-Za-z0-9_.-]{40,7000})$/.exec(authorization??'')?.[1]
     const parts=word?.split('.')
-    if(!parts||parts.length!==3)return false
+    if(!parts||parts.length!==3){diagnose(failed);return false}
     const [h,p,s]=parts
-    const head=decode(h),j=decode(p)
-    if(head.alg!=='RS256'||!head.kid||head.typ!=='JWT')return false
-    if(j.iss!==issuerBase&&j.iss!==issuerBase+'/'+team)return false
-    if(j.aud!=='https://vercel.com/'+team||j.owner_id!==ownerId||j.project_id!==projectId)return false
-    if(!['production','preview'].includes(j.environment)||j.sub!=='owner:'+team+':project:'+project+':environment:'+j.environment)return false
-    if(!Number.isInteger(j.exp)||!Number.isInteger(j.nbf)||!Number.isInteger(j.iat)||j.exp<=now||j.nbf>now+30||j.iat>now+30)return false
-    const jwk=await getKey(j.iss,head.kid)
-    if(!jwk)return false
+    failed='decode';const head=decode(h),j=decode(p)
+    failed='claims'
+    if(head.alg!=='RS256'||!head.kid||head.typ!=='JWT'){diagnose(failed);return false}
+    if(j.iss!==issuerBase&&j.iss!==issuerBase+'/'+team){diagnose(failed);return false}
+    if(j.aud!=='https://vercel.com/'+team||j.owner_id!==ownerId||j.project_id!==projectId){diagnose(failed);return false}
+    if(!['production','preview'].includes(j.environment)||j.sub!=='owner:'+team+':project:'+project+':environment:'+j.environment){diagnose(failed);return false}
+    if(!Number.isInteger(j.exp)||!Number.isInteger(j.nbf)||!Number.isInteger(j.iat)||j.exp<=now||j.nbf>now+30||j.iat>now+30){diagnose('clock');return false}
+    failed='keys';const jwk=await getKey(j.iss,head.kid)
+    if(!jwk){diagnose(failed);return false}
+    failed='import-key'
     const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify'])
-    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,raw(s),textEncoder.encode(h+'.'+p))
-  } catch{return false}
+    failed='signature';const matches=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,raw(s),textEncoder.encode(h+'.'+p));if(!matches)diagnose(failed);return matches
+  } catch{diagnose(failed);return false}
 }
 const denied=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}})
 export function parseRange(spec,size){
@@ -99,7 +121,8 @@ export async function serve(req,env,verify=trusted){
   if(!['GET','HEAD'].includes(req.method))return denied(405)
   const key=new URL(req.url).pathname.slice(1)
   if(!allow.has(key))return denied(404)
-  if(!await verify(req.headers.get('authorization')))return denied(401)
+  let why='denied';const auth=req.headers.get('authorization');const valid=verify===trusted?await verify(auth,undefined,undefined,x=>{why=x}):await verify(auth);
+  if(!valid)return new Response(null,{status:401,headers:{'Cache-Control':'no-store','X-Fuego-Auth-Check':why}})
   const rangeHeader=req.headers.get('range')
   const r2key=prefix+key
   const meta=(rangeHeader||req.method==='HEAD')?await env.AUDIO.head(r2key):null
