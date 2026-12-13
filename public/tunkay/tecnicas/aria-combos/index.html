@@ -1,0 +1,20 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aria | La Flama Blanca</title>
+<style>body{margin:0;background:#080d18;color:#def4ff;font:16px system-ui;text-align:center}canvas{width:min(95vw,540px);height:auto}button{font:inherit;margin:4px;padding:8px 14px;border-radius:8px;background:#213a54;color:#fff;border:1px solid #5698b9}button:focus-visible{outline:2px solid #fff}</style>
+<main><p><a href="../../movimientos.html" style="color:#cfe7ff">‹ Movimientos</a></p><canvas width="720" height="960" aria-label="Vista previa de Aria"></canvas><br>
+<button data-mode="cruce">Cruce</button><button data-mode="rebotes">Triple rebote</button><button id="side">Cambiar lado</button><button id="slow">Cámara lenta</button><p id="status" role="status"></p></main>
+<script type="module">
+import {lengths} from './core.mjs'
+import {loadArt,draw} from './art.mjs'
+const image=src=>new Promise((yes,no)=>{const im=new Image;im.onload=()=>yes(im);im.onerror=()=>no(Error('No se encontró '+src));im.src=src})
+const mk=(width,height)=>Object.assign(document.createElement('canvas'),{width,height})
+const c=document.querySelector('canvas'),g=c.getContext('2d'),status=document.querySelector('#status')
+try{
+ const art=await loadArt(image,mk);let mode='cruce',dir=1,slow=1,start=0,token=0
+ const play=()=>{start=performance.now();const serial=++token;status.textContent=mode==='cruce'?'Cruce binario':'Triple rebote binario';const step=t=>{if(token!==serial)return;const f=Math.min(lengths[mode]-1,Math.max(0,Math.floor((t-start)*.03*slow)));draw(g,art,mode,f,dir);if(f<lengths[mode]-1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+ document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{mode=el.dataset.mode;play()})
+ document.querySelector('#side').onclick=()=>{dir=-dir;play()}
+ document.querySelector('#slow').onclick=()=>{slow=slow===1?.53:1;document.querySelector('#slow').setAttribute('aria-pressed',slow!==1);play()}
+ play()
+}catch(e){status.textContent=e.message}
+</script></html>

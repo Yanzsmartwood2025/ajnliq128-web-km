@@ -1,4 +1,4 @@
-import {createSpanishCombatVoice,hasSpanishCombatVoice} from './combat-voice-es.mjs'
+import {createFighterVoiceV2,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=language-menu-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
@@ -20,9 +20,9 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=flama-20261212-r2'
+import { FLOOR, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-combate-20261213'
 import { createOpponent } from './opponent.mjs?v=flama-20261212-r2'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=flama-cal-r1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-combate-20261213'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=flama-20261212-r2'
 const $ = id => document.getElementById(id)
@@ -207,7 +207,7 @@ let roundCue=roundAnnouncement(1)
 let voiceRequest=0
 function syncRoundVoice(){
   const request=++voiceRequest
-  if(!roundCue.file||paused||document.hidden||roundGreeting>0||countdown<=0){
+  if(!roundCue.file||paused||document.hidden||roundGreeting>0||countdown<=0||esVoices.tail(match,'entry')>0){
     roundVoice.pause()
     return
   }
@@ -414,7 +414,11 @@ function loadChargeBuffers(){
 }
 function startCharge(index){
   chargePlaying[index]=true
-  if(hasSpanishCombatVoice(match.fighters?.[index])){sound('charge',.28,index);return}
+  if(isVoiceV2Fighter(match.fighters?.[index])){
+    esVoices.play(match,index,'charge')
+    sound('charge',.28,index)
+    return
+  }
   if(match.fighters?.[index]!=='joziel'){sound('charge',.30,index);return}
   duckMusic(.6)
   const token=++chargeTokens[index]
@@ -514,6 +518,25 @@ function playInfernoThunder(){
     source.start(now,0,Math.min(2.4,buffer.duration))
   })
 }
+// Short nonverbal release layer: blue-flame bass for Joziel, binary rise for Aria.
+// It starts under the sustained voice; regular hit and arena sounds stay separate.
+function playChargedVoiceEffect(who){
+  if(!audio||audio.state!=='running')return
+  const binary=who==='aria', t=audio.currentTime
+  for(const [i,hz] of (binary?[320,540,760]:[99,158]).entries()){
+    const osc=audio.createOscillator(), gain=audio.createGain()
+    const at=t+i*.045, span=binary?.22:.35
+    osc.type=binary?'sine':i?'triangle':'sine'
+    osc.frequency.setValueAtTime(hz,at)
+    osc.frequency.exponentialRampToValueAtTime(binary?hz*1.36:hz*.49,at+span)
+    gain.gain.setValueAtTime(.001,at)
+    gain.gain.exponentialRampToValueAtTime(binary?.044:.085,at+.025)
+    gain.gain.exponentialRampToValueAtTime(.001,at+span)
+    osc.connect(gain);gain.connect(mix?.effects??audio.destination)
+    osc.onended=()=>{osc.disconnect();gain.disconnect()}
+    osc.start(at);osc.stop(at+span+.015)
+  }
+}
 function playPowerBeat(beat,hasPowerVoice=false,contactPlayed=false){
   const cue=beat.cue??''
   if(beat.character==='nayla'){
@@ -565,9 +588,8 @@ function syncDrumstickAudio(dt){
 }
 function updateFighterSounds(fighter,before,index){
   const changed=fighter.state!==before.state
-  const who=match.fighters?.[index],authored=hasSpanishCombatVoice(who)
+  const who=match.fighters?.[index],authored=isVoiceV2Fighter(who)
   if(changed&&authored){
-    if(fighter.state==='charge')esVoices.play(match,index,'charge')
     if(fighter.state==='shoot')esVoices.play(match,index,'shot')
     if(fighter.state.endsWith('-rise'))esVoices.play(match,index,'rise')
     if(fighter.state.startsWith('guard-')&&fighter.block>0)esVoices.play(match,index,'guard')
@@ -575,6 +597,8 @@ function updateFighterSounds(fighter,before,index){
   if(fighter.state==='charge'){
     if(!chargePlaying[index])startCharge(index)
   }else if(before.state==='charge'||chargePlaying[index]){
+    const released=esVoices.release(match,index)
+    if(released&&fighter.state==='charge-release')playChargedVoiceEffect(who)
     stopCharge(index)
     if(fighter.state==='charge-release'&&before.frame>=.22&&match.fighters?.[index]==='joziel'&&!authored)sound('release',.4,index)
   }
@@ -586,7 +610,7 @@ function updateFighterSounds(fighter,before,index){
     }
     if(fighter.state==='shoot'&&match.fighters?.[index]!=='nayla')sound('fire',.45,index)
     if(['melee-low-spin','melee-spin','double-jump','roll-forward','roll-back'].includes(fighter.state))playLocalEffect('spinShort',index,.30)
-    if(fighter.state==='portal-swing'&&match.fighters?.[index]==='aria')playLocalEffect('braidWhip',index,.60)
+    if(fighter.state==='portal-swing'&&who==='aria'){esVoices.play(match,index,'cross');playLocalEffect('braidWhip',index,.60)}
 
   }
   if((changed||fighter.frame+.001<before.frame)&&(fighter.state==='melee'||fighter.state.startsWith('melee-')||fighter.state==='slide')){
@@ -674,9 +698,25 @@ const fighterCards=$('fighter-grid').querySelectorAll('[data-fighter]')
 const ariaRosterFace=$('fighter-grid').querySelector('[data-fighter="aria"] .roster-face')
 const paletteSlots=createPaletteSlots()
 const selectedTone=(side,id)=>paletteSlots.forSide(side,id)
-const esVoices=createSpanishCombatVoice({
-  remoteBase:document.querySelector('meta[name="tunkay-fighter-audio-base"]')?.content,
+const voiceOptions=$('fight-voice-language')
+const voiceLanguageKey='fuego-fighter-voice-language-v2'
+let storedVoiceLanguage
+try{storedVoiceLanguage=localStorage.getItem(voiceLanguageKey)}catch{}
+voiceOptions.value=resolveVoiceV2Language(urlOptions.get('lang'),storedVoiceLanguage)
+for(const option of voiceOptions.querySelectorAll('[data-value]'))
+  option.setAttribute('aria-pressed',String(option.dataset.value===voiceOptions.value))
+const esVoices=createFighterVoiceV2({
+  language:voiceOptions.value,
   level:gameLevel,forget:clip=>gameMedia.delete(clip),active:who=>match===who&&shouldRun()
+})
+voiceOptions.addEventListener('change',()=>{
+  esVoices.setLanguage(voiceOptions.value)
+  try{localStorage.setItem(voiceLanguageKey,voiceOptions.value)}catch{}
+  // An explicitly shared ?lang link is respected until the player deliberately changes it.
+  if(urlOptions.has('lang')){
+    urlOptions.set('lang',voiceOptions.value)
+    try{history.replaceState(history.state,'',location.pathname+'?'+urlOptions.toString()+location.hash)}catch{}
+  }
 })
 function bindFightAudio(fight){
   fight.spanishCombatVoice=(index,cue,opts)=>esVoices.play(fight,index,cue,opts)
@@ -695,7 +735,7 @@ function bindFightAudio(fight){
   }
 }
 function prepareFight(exhibition=false,tour=null,demo=false){
-  esVoices.stop()
+  esVoices.stop(match)
   clearSignatureVoices(match)
   const fight=createMatch(demo?60:tour?.roundSeconds??(exhibition?cpuDuration:regularDuration),selectedArena.value,exhibition,demo?DEFAULT_MATCH_ROUNDS:tour?.rounds??roundLimit,exhibition)
   if(demo)prepareDuelShowcase(fight)
@@ -711,6 +751,7 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   bindFightAudio(fight)
   fight.fighters=[selectedFighter,selectedRival]
   fight.livePowers=true
+  fight.jozielPower=$('joziel-special-choice').value
   fight.costumes=[selectedTone('left',selectedFighter),selectedTone('right',selectedRival)]
   return fight
 }
@@ -979,6 +1020,7 @@ function showVersus(preview=null){
   $('costume-picker-right').hidden=!rival||rival==='beat'
   $('fighter-grid').hidden=arenaStep
   arenaPicker.hidden=!arenaStep
+  $('joziel-special-menu').hidden=!arenaStep||![selectedFighter,rival].includes('joziel')
   for(const button of $('fighter-grid').querySelectorAll('[data-fighter],[data-preview-fighter]')){
     const pressed=preview ? button.dataset.previewFighter===preview
       : rivalStep && button.dataset.fighter===selectedRival
@@ -1100,7 +1142,7 @@ function startRound(previousWear = null) {
   if(match.round===1)Object.assign(camera,makeCamera({stablePortrait:true}))
   for(const source of activeAnnouncements)source.stop()
   activeAnnouncements=[]
-  esVoices.stop()
+  esVoices.stop(match)
   updateFighterHud()
   hudWear.reset()
   hudWear.sync(match.wear)
@@ -1302,8 +1344,9 @@ function updateEnergyMeter(index,energy){
 const breakerButton=document.querySelector('[data-action="breaker"]')
 const powerButton=document.querySelector('[data-action="power"]')
 const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',black:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
-const showPowerName=beat=>beat.character==='joziel'&&(beat.variant==='charged'||beat.variant==='blue-inferno')?'Inferno azul':
-  beat.character==='aria'&&beat.variant==='charged'?'Código explosivo · Cargado':powerNames[beat.character]??'Poder'
+const jozielPresentations={'flame-ladder':'Escalera de Flama','spiral-super':'Súper Espiral','joziel-overload':'Sobrecarga Azul'}
+const showPowerName=beat=>jozielPresentations[beat.presentation]??(beat.character==='joziel'&&(beat.variant==='charged'||beat.variant==='blue-inferno')?'Inferno azul':
+  beat.character==='aria'&&beat.variant==='charged'?'Código explosivo · Cargado':powerNames[beat.character]??'Poder')
 const fightNotices=[0,1].map(i=>{
   const combo=$('combo'+i)
   return {host:$('fight-notices'+i),defense:$('defense-notice'+i),power:$('power-notice'+i),
@@ -1521,16 +1564,21 @@ function loop(now){
       fightVoiceHold=Math.max(0,fightVoiceHold-dt)
       if(fightVoiceHold===0)tournament?.holdRoundVoice?.(false)
     }
+    esVoices.maintain(match)
     if(roundGreeting>0){
+      esVoices.entry(match)
       roundGreeting=Math.max(0,roundGreeting-dt)
       const gesture=ROUND_GREETING_SECONDS-roundGreeting
       match.players.forEach((p,i)=>Object.assign(p,roundGreetingPose(match.fighters?.[i],match.round,i,gesture)))
-      if(roundGreeting===0){
+    }else if(countdown>0&&esVoices.tail(match,'entry')>0){
+      // Let the first-round exchange finish; the round announcer never talks over it.
+      counter.textContent=''
+    }else if(countdown>0){
+      if(counter.dataset.phase==='entrada'){
         counter.dataset.phase='anuncio'
         counter.textContent=roundCue.label
         syncRoundVoice()
       }
-    }else if(countdown>0){
       const position=voicePlaying&&!roundVoice.ended ? roundVoice.currentTime : roundCue.fightAt-countdown+dt
       countdown=Math.max(0,roundCue.fightAt-position)
       counter.textContent=countdown===0?'FIGHT!':roundCue.label
@@ -1652,13 +1700,15 @@ function loop(now){
       if(event.fighter===0)vibrate(.32,.50,95)
     }
     emitSignatureFloor(audio,mix?.effects,match,before,FLOOR,mix?.voice)
-    const authoredPower=hasSpanishCombatVoice(match.powerSequence?.character)
+    const authoredPower=isVoiceV2Fighter(match.powerSequence?.character)
     const hasPowerVoice=authoredPower?(powerVoice.stop(),true):powerVoice.sync(match.powerSequence)
     if(hasPowerVoice)duckMusic(.24)
     const contactEvents=emitCombatImpactSounds(audio,mix?.effects,match,mix?.voice)
     for(const beat of match.powerEvents??[]){
       if(beat.kind==='power-start'){
-        esVoices.play(match,beat.fighter,'power')
+        if(esVoices.release(match,beat.fighter))playChargedVoiceEffect(beat.character)
+        esVoices.release(match,1-beat.fighter)
+        if(beat.character==='aria'&&beat.cue==='aria-braid-snap')esVoices.play(match,beat.fighter,'cross')
         stopCharge()
         stopDrumstickAudio()
         const panel=fightNotices[beat.fighter]
@@ -1668,18 +1718,24 @@ function loop(now){
         if(beat.character==='aria'&&beat.cue==='aria-braid-snap')playPowerBeat(beat)
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
+        if(beat.character==='joziel'){
+          if(beat.cue==='ladder-shot-3')esVoices.play(match,beat.fighter,'ladder')
+          if(beat.cue==='spiral-air-finish'||beat.cue==='overload-expel')match.voiceLaughAfterPower=beat.fighter
+        }
         playPowerBeat(beat,hasPowerVoice,contactEvents.includes(beat))
         nextDraw=0
+      }else if(beat.kind==='power-end'&&match.voiceLaughAfterPower===beat.fighter){
+        esVoices.play(match,beat.fighter,'laugh')
+        delete match.voiceLaughAfterPower
       }
     }
     if(wasActive)for(const ev of match.loreLimbEvents??[])if(ev.kind==='imbue')playPearlCue(audio,mix?.effects,ev.kind)
     if(match.wear)updateFightWear(match.wear,match,before,dt)
     hudWear.sync(match.wear,before,match.players,reduceCameraMotion.matches)
     if(wasActive){
-      if(match.round===1&&match.seconds-match.time>=2&&!match.esEntryChecked){
-        match.esEntryChecked=true
-        const p=match.players[0]
-        if(p.hp===100&&match.players[1].hp===100&&p.state==='idle')esVoices.play(match,0,'entry')
+      if(match.seconds-match.time>=2&&match.result===null&&!match.ending&&!match.powerSequence){
+        for(const [i,p] of match.players.entries())
+          if(p.hp>0&&p.hp<=25&&/^(idle|ready|walk|backstep)$/.test(p.state))esVoices.play(match,i,'danger')
       }
       const newBursts=(match.hitBursts??[]).filter(burst=>burst.age===0)
       if(!reduceCameraMotion.matches)for(const burst of newBursts)cueCameraImpact(camera,burst.strength*.72)
@@ -1732,7 +1788,7 @@ function loop(now){
       }
     }
     if(match.result!==null)counter.dataset.phase=match.players.some(p=>p.state==='victory')?'victoria':'entre-rondas'
-    if(match.roundReady&&!complete){
+    if(match.roundReady&&!complete&&esVoices.tail(match,'ko')<=0){
       const previousWear=match.wear
       clearSignatureVoices(match)
       match=nextRound(match)
@@ -1848,7 +1904,8 @@ function isMatchFinished(){
   return isFightFinished(match)
 }
 function shouldRun(){
-  return !paused && !document.hidden && (!isMatchFinished() || endIdle<VICTORY_FREEZE_AT)
+  return !paused && !document.hidden && (!isMatchFinished() || endIdle<VICTORY_FREEZE_AT ||
+    endIdle<14&&(esVoices.tail(match)>0||activeAnnouncements.length>0||!match.esVictoryChecked))
 }
 function resizeCanvas(){
   if(!resizeNeeded)return
@@ -1871,7 +1928,7 @@ function syncActivity(){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
     clearSignatureVoices(match)
-    esVoices.stop()
+    esVoices.stop(match)
     powerVoice.stop()
     stopCharge()
     stopDrumstickAudio()

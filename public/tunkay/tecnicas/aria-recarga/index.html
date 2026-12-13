@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recarga Binaria | Fuego</title>
+<style>body{margin:0;background:#080d18;color:#eef6ff;font:16px system-ui;text-align:center}canvas{width:min(95vw,480px);height:auto}a{color:#cfe7ff}button{font:inherit;color:inherit;background:#213a54;border:1px solid #5698b9;border-radius:8px;padding:10px;margin:5px}</style>
+<p><a href="../../movimientos.html">‹ Movimientos</a></p><h1>Recarga Binaria</h1><button id="play" disabled>Reproducir con voz</button><button id="flip" disabled>Cambiar lado</button><p id="status" role="status"></p><canvas width="720" height="960" aria-label="Demostración de la recarga de Aria"></canvas>
+<script type="module">
+import {loadArt,draw,LENGTH,YELL} from './recarga.mjs';
+import {createFighterVoiceV2} from '../../fighter-voice-v2.mjs';
+const play=document.querySelector('#play'),flip=document.querySelector('#flip'),status=document.querySelector('#status'),g=document.querySelector('canvas').getContext('2d');
+const match={fighters:['aria']},voices=createFighterVoiceV2(),load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('No cargó el arte de la recarga'));i.src=src});
+try{
+ const art=await loadArt(load,(width,height)=>Object.assign(document.createElement('canvas'),{width,height}));let side=1,serial=0;
+ draw(g,art,0,side);play.disabled=flip.disabled=false;
+ flip.onclick=()=>{side*=-1; if(!play.disabled)draw(g,art,0,side)};
+ play.onclick=()=>{
+  voices.stop(match);const run=++serial,start=performance.now();let vocal=false,released=false;
+  play.disabled=true;
+  const step=now=>{
+   if(run!==serial)return;const f=Math.min(LENGTH-1,Math.max(0,Math.round((now-start)*.06)));
+   if(f>=YELL&&!vocal){vocal=true;voices.play(match,0,'charge')}
+   if(f>=230&&!released){released=true;voices.release(match,0)}
+   voices.maintain(match);draw(g,art,f,side);
+   if(f<LENGTH-1)requestAnimationFrame(step);
+   else{voices.stop(match);play.disabled=false}
+  };
+  requestAnimationFrame(step)
+ };
+ addEventListener('pagehide',()=>voices.stop(match));
+}catch(error){status.textContent=error.message;}
+</script></html>

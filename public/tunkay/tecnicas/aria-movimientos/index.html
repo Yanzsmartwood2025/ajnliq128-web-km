@@ -1,0 +1,17 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aria · Movimientos binarios</title>
+<style>body{margin:0;background:#09121e;color:#f5fbff;font:16px system-ui;text-align:center}canvas{display:block;margin:auto;width:min(96vw,510px);height:auto}button,select{font:inherit;margin:4px;padding:9px 12px;border-radius:8px;background:#213a54;color:#fff;border:1px solid #5698b9}</style>
+<main><p><a href="../../movimientos.html" style="color:#cfe7ff">‹ Movimientos</a></p><canvas width="720" height="960" aria-label="Prueba privada de los movimientos de Aria"></canvas>
+<select id="mode" aria-label="Movimiento"><option value="desfase">Desfase libre</option><option value="rodillazo">Desfase · rodillazo</option><option value="rodillazo-fallo">Rodillazo · falla</option><option value="rasante">Portal · derribo</option><option value="rasante-bloqueo">Portal · bloqueo bajo</option><option value="rasante-salto">Portal · esquiva por salto</option><option value="vortice">Vórtice · impacto</option><option value="vortice-bloqueo">Vórtice · bloqueo</option></select>
+<button id="again">Repetir</button><button id="side">Cambiar lado</button><button id="slow" aria-pressed="false">Cámara lenta</button><p role="status"></p></main>
+<script type="module">
+import {length} from './core.mjs';import {loadArt,draw} from './art.mjs';
+const get=id=>document.getElementById(id),g=document.querySelector('canvas').getContext('2d');
+const im=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error(src));i.src=src});
+const mk=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+try{
+const art=await loadArt(im,mk);let serial=0,side=1,speed=1;
+const play=()=>{const id=++serial,s=performance.now(),v=get('mode').value;const step=t=>{if(id!==serial)return;const f=Math.max(0,Math.min(length[v]-1,((t-s)*.06*speed)|0));draw(g,art,v,f,side);if(f<length[v]-1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+get('mode').onchange=get('again').onclick=play;
+get('side').onclick=()=>{side=-side;play()};get('slow').onclick=e=>{speed=speed===1?.52:1;e.currentTarget.setAttribute('aria-pressed',speed!==1);play()};play();
+}catch(e){document.querySelector('[role=status]').textContent='No se pudo abrir un sprite: '+e.message}
+</script></html>

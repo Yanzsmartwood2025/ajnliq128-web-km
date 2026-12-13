@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La Flama Blanca · Joziel</title>
+<style>
+*{box-sizing:border-box}body{background:#09111f;color:#eff5ff;font:16px system-ui,sans-serif;margin:auto;max-width:1100px;padding:16px}
+small{font-weight:700;letter-spacing:.07em;color:#8ddfff}h1{margin:.25em 0 .5em;font-size:clamp(1.6rem,5vw,2.7rem)}
+canvas{display:block;width:100%;height:auto;border:1px solid #365478;border-radius:12px;background:#15243d}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button{cursor:pointer;color:#fff;background:#192b47;border:1px solid #547fa5;border-radius:9px;min-height:44px;padding:8px 13px;font:inherit;font-weight:650}
+button[aria-pressed=true]{color:#061829;background:#8ddfff;border-color:#8ddfff}
+.status{display:flex;justify-content:space-between;gap:12px;margin:10px 0;color:#bcddff;font-weight:650}
+p{color:#aec3dc;max-width:70ch}
+</style></head><body>
+<small>LA FLAMA BLANCA · LABORATORIO PRIVADO</small><h1>Combos de Joziel</h1>
+<div class="controls" id="routes" aria-label="Ruta">
+<button data-mode="ladder" aria-pressed="true">Escalera de Flama</button>
+<button data-mode="overload" aria-pressed="false">Sobrecarga Azul</button>
+<button data-mode="super" aria-pressed="false">Súper aéreo</button>
+<button data-mode="infinite-locked" aria-pressed="false">Infinita sin escape</button>
+<button data-mode="infinite" aria-pressed="false">Infinita con rompedor</button>
+<button data-mode="projectile" aria-pressed="false">Combo con proyectil</button>
+<button data-mode="hit" aria-pressed="false">Combo aéreo</button>
+<button data-mode="grab" aria-pressed="false">Doble Impacto</button>
+<button data-mode="block" aria-pressed="false">Bloqueo</button>
+<button data-mode="breaker" aria-pressed="false">Rompedor</button>
+<button data-mode="miss" aria-pressed="false">Fuera de alcance</button>
+</div>
+<canvas width="1000" height="560" aria-label="Arena de prueba: Joziel contra Aria"></canvas>
+<div class="status"><span id="phase">Cargando sprites…</span><span id="hp"></span></div>
+<div class="controls">
+<button id="replay">Repetir</button><button id="escape">Rompedor de Aria</button><button id="direction">Girar ←</button><button id="slow" aria-pressed="false">Cámara lenta</button><button id="pause" aria-pressed="false">Pausa</button>
+</div>
+<p>Las rutas usan el reloj y los contactos del motor. La rodilla necesita una orden aparte y el agarre solo entra si Aria sigue en el suelo. La infinita requiere la esquina y solo se repite en entrenamiento. La variante sin escape solo se corta al fallar la secuencia o al reiniciar. La otra sí admite rompedor. Esta prueba no cambia la edición pública.</p>
+<script type="module">
+import {renderFrame,warmBattleArt} from './scene.mjs'
+import {makeCamera} from './fight-camera.mjs'
+import {comboMatch,comboStep,STEP} from './combo-review.mjs'
+import {superMatch,superStep} from './super-review.mjs'
+import {ladderMatch,ladderStep} from './ladder-review.mjs'
+import {overloadMatch,overloadStep} from './overload-review.mjs'
+import {warmLadderArt} from './joziel-ladder-art.mjs'
+import {warmJozielComboArt} from './joziel-combo-art.mjs'
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),phase=document.querySelector('#phase'),hp=document.querySelector('#hp')
+let match,camera,mode='ladder',direction=1,slow=false,paused=false,clock=0,last=0,acc=0
+function reset(){
+ match=({super:superMatch,ladder:ladderMatch,overload:overloadMatch})[mode]?.(direction)??comboMatch(direction,mode);if(mode==='breaker')match.players[1].energy=100
+ document.querySelector('#escape').disabled=!mode.startsWith('infinite')
+ camera=makeCamera();clock=acc=0;paused=false
+ document.querySelector('#pause').setAttribute('aria-pressed','false');document.querySelector('#pause').textContent='Pausa'
+ draw()
+}
+function draw(){
+ renderFrame(ctx,canvas.width,canvas.height,camera,match,clock,STEP,'off',0,false,matchMedia('(prefers-reduced-motion: reduce)').matches)
+ phase.textContent=match.demo.blocks.length?'Aria bloquea · cadena interrumpida':match.players[1].comboBreakerUsed?'Rompedor de Aria · cadena interrumpida':match.demo.phase
+ hp.textContent=match.demo.hits.length+' contactos · '+(mode.startsWith('infinite')?'Vida de entrenamiento ∞':'Aria '+match.players[1].hp+' / 100')
+}
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;for(const n of b.parentNode.children)n.setAttribute('aria-pressed',String(n===b));reset()}
+document.querySelector('#replay').onclick=reset
+document.querySelector('#escape').onclick=()=>{match.demo.breakRequested=true;match.players[1].energy=100}
+document.querySelector('#direction').onclick=e=>{direction*=-1;e.currentTarget.textContent=direction<0?'Girar →':'Girar ←';reset()}
+document.querySelector('#slow').onclick=e=>{slow=!slow;e.currentTarget.setAttribute('aria-pressed',String(slow))}
+document.querySelector('#pause').onclick=e=>{paused=!paused;e.currentTarget.setAttribute('aria-pressed',String(paused));e.currentTarget.textContent=paused?'Continuar':'Pausa'}
+warmBattleArt('studio',['joziel','aria'])
+await Promise.all([warmJozielComboArt(),warmLadderArt()])
+reset()
+function raf(t){
+ if(last&&!paused&&(mode.startsWith('infinite')? !match.players[1].comboBreakerUsed||match.players[0].breakerRecoil>0:clock<(mode==='overload'?10.67:4.45))){
+   acc+=Math.min(.1,(t-last)/1000)*(slow?.5:1)
+   while(acc>=STEP){(({super:superStep,ladder:ladderStep,overload:overloadStep})[mode]??comboStep)(match);clock+=STEP;acc-=STEP}
+   draw()
+ }
+ last=t;requestAnimationFrame(raf)
+}
+requestAnimationFrame(raf)
+</script></body></html>

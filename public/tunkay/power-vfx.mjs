@@ -1,3 +1,4 @@
+import {drawSharedFlameVolume} from './joziel-ladder-art.mjs'
 import {drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 import {ariaPowerHands,powerLimbPoints} from './limb-light.mjs?v=flama-20261212-r2'
 
@@ -94,12 +95,13 @@ function tongues(ctx,t,pal,height,a,count,width=.36){
   }
 }
 function joziel(ctx,fx,t,pal,budget){
-  const pillar=fx.cue==='blue-pillar'||fx.cue==='final-cry'||fx.cue.startsWith('blue-inferno-')
-  const radius=pillar?39:26
+  const spiral=fx.cue==='spiral-air-finish'||fx.cue==='spiral-air-first'||fx.cue==='ladder-shot-3'||fx.cue==='ladder-hook'
+  const pillar=spiral||fx.cue==='blue-pillar'||fx.cue==='final-cry'||fx.cue.startsWith('blue-inferno-')
+  const radius=fx.cue==='spiral-air-finish'||fx.cue==='ladder-shot-3'?64:pillar?39:26
   const peak=envelope(t,.08)*(fx.visualStrength??1),swell=ease(t)
   steam(ctx,t,radius*1.28,4)
   if(pillar){
-    const height=(fx.cue==='final-cry'?88:71)*(1+t*.19)*(fx.heightScale??1)
+    const height=(fx.cue==='ladder-shot-3'?167:fx.cue==='spiral-air-finish'?146:fx.cue==='spiral-air-first'?95:fx.cue==='final-cry'?88:71)*(1+t*.19)*(fx.heightScale??1)
     sphere(ctx,0,-height*.39,radius,pal,peak*.61)
     sphere(ctx,0,2,27,pal,peak*.51)
     ctx.globalAlpha=peak*.43
@@ -655,6 +657,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
   const list=match.powerEffects??[]
   for(let i=Math.max(0,list.length-12);i<list.length;i++){
     const fx=list[i],isCast=fx.kind==='power-start',isGather=fx.cue==='aria-binary-gather'
+    if(fx.cue.startsWith('overload-'))continue
     const isRift=fx.cue==='aria-portal-cast'||fx.cue==='aria-portal-burst'
     const contact=fx.contact
     if(![fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue
@@ -675,7 +678,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
     }
     if(!isGather){
       drawPairedContact(ctx,contact,fx.age,Math.min(fx.duration,.155),{power:true,compact,reducedMotion,tint:char==='aria'?pal:null})
-      if(isCast||contact.kind==='block')continue
+      if(isCast||contact.kind==='block'||fx.cue==='ladder-shot-3')continue
     }
     const gatherPoint=isGather?ariaPowerHands(match.players?.[fx.fighter],feetOffset)[0]:null
     const groundPillar=(fx.cue==='blue-pillar'||fx.cue.startsWith('blue-inferno-'))&&contact?.sourceMode==='effect'
@@ -691,7 +694,11 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
     ctx.lineCap='round'
     ctx.lineJoin='round'
     ctx.globalCompositeOperation=reducedMotion?'screen':'lighter'
-    if(reducedMotion&&!isGather&&char!=='aria')sphere(ctx,0,0,16,pal,envelope(t)*.24)
+    if(char==='joziel'&&fx.cue.startsWith('spiral-air-')){
+      drawSharedFlameVolume(ctx,{x:0,y:0,r:fx.cue==='spiral-air-finish'?56:fx.cue==='spiral-air-first'?32:19,
+       age:fx.age,power:(1-t)**1.4,d:1,back:true,captured:false},reducedMotion)
+    }
+    else if(reducedMotion&&!isGather&&char!=='aria')sphere(ctx,0,0,16,pal,envelope(t)*.24)
     else if(char==='joziel')joziel(ctx,effect,t,pal,budget)
     else if(char==='nayla')nayla(ctx,effect,t,pal,budget)
     else if(char==='lore')lore(ctx,effect,t,pal,budget)

@@ -71,7 +71,7 @@ export function blueCapsuleGather(frame){
   return {x,y,t,index:beat.index,angle:Math.atan2(frame.targetFeet-frame.targetHeight*blueFlameBand(beat.index)-y,frame.b.x-x)}
 }
 
-function volleyFlame(ctx,s,power,reduced,gathering){
+export function drawBlueCapsuleFlame(ctx,s,power,reduced,gathering=false){
   if(!s)return
   const buildup=gathering?ease(s.t):1
   const size=gathering?.34+buildup*.44:.88+ease(s.t)*.31
@@ -170,9 +170,15 @@ function vapor(ctx,f,front,compact,reduced,pulse){
 export function drawBlueCapsule(ctx,match,{front=false,deck=null,compact=false,reducedMotion=false}={}){
   const f=blueCapsuleFrame(match,deck)
   if(!f)return
-  const {power,center,cy,rx,ry}=f
   const impact=(match.powerEffects??[]).findLast(e=>e.cue==='blue-inferno-rain'&&e.hit&&e.age<.10)
+  const finalStrike=(match.powerEffects??[]).findLast(e=>e.cue==='blue-inferno-launch'&&e.hit&&e.age<.23)
   const pulse=impact&&!reducedMotion?(1-impact.age/.10)*.19:0
+  drawBlueChargeCircle(ctx,f,{front,compact,reducedMotion,pulse,finalStrike,volley:true})
+}
+
+// Share the approved charge shell without running Inferno's attack timeline.
+export function drawBlueChargeCircle(ctx,f,{front=false,compact=false,reducedMotion=false,pulse=0,finalStrike=null,volley=false}={}){
+  const {power,center,cy,rx,ry}=f
   ctx.save()
   ctx.globalCompositeOperation='screen'
   if(!front){
@@ -189,14 +195,15 @@ export function drawBlueCapsule(ctx,match,{front=false,deck=null,compact=false,r
     // The soft vapor is not clipped. Only electricity and projectiles are confined.
     globePath(ctx,f,3)
     ctx.clip()
-    const finalStrike=(match.powerEffects??[]).findLast(e=>e.cue==='blue-inferno-launch'&&e.hit&&e.age<.23)
     if(finalStrike){
       blueCapsuleStrike(ctx,f,finalStrike,reducedMotion)
     }else{
       drawPlasmaLightning(ctx,f,reducedMotion,compact)
-      const strength=power*(reducedMotion?.74:1)
-      if(!reducedMotion)volleyFlame(ctx,blueCapsuleGather(f),strength,false,true)
-      for(const s of blueCapsuleRain(f))volleyFlame(ctx,s,strength,reducedMotion,false)
+      if(volley){
+        const strength=power*(reducedMotion?.74:1)
+        if(!reducedMotion)drawBlueCapsuleFlame(ctx,blueCapsuleGather(f),strength,false,true)
+        for(const s of blueCapsuleRain(f))drawBlueCapsuleFlame(ctx,s,strength,reducedMotion,false)
+      }
     }
   }
   ctx.restore()

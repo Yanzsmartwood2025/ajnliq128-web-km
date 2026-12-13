@@ -1,3 +1,7 @@
+import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
+import {drawJozielOverloadFx} from './joziel-overload-fx.mjs'
+import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
+import {drawJozielComboArt} from './joziel-combo-art.mjs'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
 import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=flama-cal-r1'
 import {gaitFrame} from './gait-visual.mjs?v=1'
@@ -35,6 +39,7 @@ import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fig
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 
 const LOW_SPIN_CELL = 384
+const fighterKick=p=>p.state==='melee-heavy-kick'
 
 function lowSpinSheet(fighter){
   const key=(fighter==='black'?'joziel':fighter)+'-low-spin'
@@ -122,6 +127,25 @@ export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
   }
 }
 
+// Direction-specific paired cels, used only by the private review harness.
+const reviewAtlases={}
+const reviewHands={
+  prime:{first:{right:[139,135],left:[277,127]},second:{right:[187,216],left:[320,219]}},
+  impact:{first:{right:[161,239],left:[330,250]},second:{right:[185,269],left:[320,267]}}
+}
+function drawReviewPair(ctx,art){
+  if(!art)return false
+  const right=art.direction===1
+  const key=right?'derecha':'izquierda'
+  const mode=art.first?'primero':'segundo'
+  const image=reviewAtlases[key+'-'+mode]??=(picture('./preview-art/doble-impacto/'+(art.first?'Primer-jalón-':'Joziel-Aria-mira-')+key+'.png'))
+  if(!image.complete||image.naturalWidth!==(art.first?1024:1536)||image.naturalHeight!==640)return false
+  const size=.58,offset=art.first?(right?78:426):(right?58:454)
+  const cols=art.first?2:3
+  ctx.drawImage(image,512*(art.frame%cols),320*Math.floor(art.frame/cols),512,320,art.x-offset*size,FLOOR-316*size,512*size,320*size)
+  if(ctx.canvas?.dataset)ctx.canvas.dataset.reviewPair=key+':'+mode+':'+art.frame
+  return true
+}
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null, depth = null) {
   if(ctx.canvas?.dataset){
     delete ctx.canvas.dataset.presentationFrames
@@ -172,6 +196,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   drawPowerCue(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset,effects})
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  drawJozielOverloadFx(ctx,match,{drawCharge:drawFighterCharge,pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
   drawBlueInferno(ctx,match,{compact,reducedMotion,deck:match.flatArena?null:deckOffset})
   const sequence=match.powerSequence
   const lash=sequence?.character==='aria'&&sequence.recipe.poses[sequence.pose]?.lash
@@ -193,8 +218,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const band=lash==='low'?.45:aerialLash?ARIA_AERIAL_LASH_BANDS[zone]*(1-blend)+ARIA_AERIAL_LASH_BANDS[otherZone]*blend:.67
   const reactions=receiverImpacts(match)
   const receiverActive=receiverFxActive(match)
-  for(const [i,p] of match.players.entries()){
-    const strike=p.blueStrike??match.practiceBlueStrike
+  if(ctx.canvas?.dataset){delete ctx.canvas.dataset.reviewPair;delete ctx.canvas.dataset.comboCel;delete ctx.canvas.dataset.ladderCel;delete ctx.canvas.dataset.ladderKick;delete ctx.canvas.dataset.ladderOrb;delete ctx.canvas.dataset.ladderRadius;delete ctx.canvas.dataset.ladderReaction;delete ctx.canvas.dataset.overloadShell}
+  const reviewPaired=drawReviewPair(ctx,match.reviewArt)
+  drawLadderCapture(ctx,match,'back',reducedMotion)
+  const actors=[...match.players.entries()]
+  if(match.practiceFlameLadder&&(!sequence||sequence.time<.78))actors.reverse()
+  if(!reviewPaired)for(const [i,p] of actors){
+    const strike=p.blueStrike??(match.practiceFlameLadder&&fighterKick(p)&&i===0?'heavy-kick':match.practiceBlueStrike)
     const struck=(match.hitBursts??[]).findLast(b=>b.source===i&&b.blueFire&&b.move===strike&&b.contact?.kind==='hit')
     // Pass the flame to the receiver at the point of contact. The age advances
     // during hit-stop too, so no bright origin hangs at the stopped fist.
@@ -217,6 +247,10 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       celebration.cues.fade=0
     }
     const feet=p.y+(match.flatArena?0:deckOffset(p.x)), body=fighterStandingHeight(fighter)
+    const superSource=(match.practiceSpiralSuper||p.state==='spiral-laugh'&&sequence?.recipe.overload)&&fighter==='joziel'&&(!sequence||sequence.fighter===i)
+    const ladderHook=sequence?.ladder&&sequence.fighter===i&&p.state==='melee-uppercut'
+    const isSuperDraw=(superSource||ladderHook)&&['melee-uppercut','melee-air-kick','spiral-laugh'].includes(p.state)
+    const sourceArt=isSuperDraw?{...p,risingBlueHook:p.state==='melee-uppercut',comboKnee:p.state==='melee-air-kick'}:p
     const drawActor=()=>{
       if(celebration){
         drawVictoryAccent(ctx,celebration,p.x,feet,body,p.facing,'rear',reducedMotion)
@@ -227,7 +261,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
         if(celebration.upperShear)ctx.transform(1,0,celebration.upperShear,1,0,0)
         ctx.translate(-p.x,-feet)
       }
-      drawFighter(ctx,p,fighter,match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale,celebration)
+      const ladderFighter=match.practiceFlameLadder&&fighter==='joziel'
+      const didCast=sequence?.ladder&&sequence.fighter===i&&drawLadderCast(ctx,p,feet,sequence,reducedMotion)
+      const didKick=ladderFighter&&drawStockLadderKick(ctx,p,feet,sequence)
+      const didReact=sequence?.ladder&&sequence.target===i&&fighter==='aria'&&drawStockLadderReaction(ctx,p,feet,sequence)
+      if(!didReact&&!didKick&&!didCast&&!((match.jozielComboLab&&fighter==='joziel'||isSuperDraw)&&drawJozielComboArt(ctx,sourceArt,feet,flameScale,reducedMotion,isSuperDraw)))
+        drawFighter(ctx,p.state==='spiral-laugh'?{...p,state:'victory',frame:.65}:p.state==='ladder-cast'?{...p,state:p.frame<.06?'charge':'double-jump',chargePose:3,frame:p.frame<.06?.1:.18+p.frame}:p.state==='ladder-plant'?{...p,state:'crouch',frame:.055+p.frame*.75}:p.state.startsWith('ladder-')?{...p,state:'melee-heavy-kick',frame:.26}:sequence?.recipe.overload&&sequence.fighter===i?{...p,hideStockCharge:true}:p,fighter,match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale,celebration)
+      if(didKick)drawStockKickFire(ctx,p,feet,sequence,reducedMotion)
       if(celebration){
         ctx.restore()
         drawVictoryAccent(ctx,celebration,p.x,feet,body,p.facing,'front',reducedMotion)
@@ -253,8 +293,28 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       ctx.restore()
     } else drawActor()
   }
+  drawLadderFlight(ctx,sequence,reducedMotion)
+  drawLadderCapture(ctx,match,'front',reducedMotion)
   for(const [i,p] of match.players.entries()){
     if(match.fighters?.[i]==='lore')drawLoreBodyLight(ctx,p,p.y+(match.flatArena?0:deckOffset(p.x)),elapsed,reducedMotion)
+  }
+  const grabFX=reviewPaired&&match.reviewArt?.flame
+  const exitFX=match.reviewExitFire
+  const reviewFire=grabFX?{...grabFX,source:match.reviewArt}:exitFX?{...exitFX,source:exitFX}:null
+  if(ctx.canvas?.dataset)delete ctx.canvas.dataset.reviewFire
+  if(reviewFire){
+    const {source}=reviewFire, direction=source.direction
+    const side=direction>0?'right':'left'
+    const first=source.first===true
+    const anchor=(reviewFire.priming?reviewHands.prime:reviewHands.impact)[first?'first':'second'][side]
+    const x=source.x+(anchor[0]-(first?(direction>0?78:426):(direction>0?58:454)))*.58
+    const y=FLOOR+(anchor[1]-316)*.58
+    if(reviewFire.priming)drawSharedPalmFlame(ctx,x,y,reviewFire.age,.88,direction,reducedMotion)
+    else {
+      const age=Math.max(0,reviewFire.age),power=Math.max(0,1-age/.36)**1.34
+      drawSharedFlameVolume(ctx,{x,y:Math.min(y,FLOOR-19),r:reviewFire.impact===2?32:22,age,power,d:direction,back:true,captured:false},reducedMotion)
+    }
+    if(ctx.canvas?.dataset)ctx.canvas.dataset.reviewFire=reviewFire.priming?'hand':String(reviewFire.impact)
   }
   if(wear)drawFightSpray(ctx,wear,compact,reducedMotion,cloud?1-closing:1)
   for(const p of match.players){
@@ -309,6 +369,8 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   for(const burst of match.breakerBursts??[])drawBreakerSpark(ctx,burst,reducedMotion)
   drawPowerVfx(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  drawJozielOverloadFx(ctx,match,{drawCharge:drawFighterCharge,compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
+  drawLadderAftermath(ctx,match,reducedMotion)
   for(const fx of match.powerEffects??[])drawSignatureImpact(ctx,fx,{compact,reducedMotion,effects,power:true,timeline:'combat'})
   ctx.restore()
   if (drawn3d) {
@@ -537,7 +599,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   const offset = flatArena ? 0 : deckOffset(p.x)
   const feetY = p.y + offset
   const aura=whiteCharge&&p.state==='aria-power-windup'?Math.min(.96,p.frame*3.4):p.state==='charge'?Math.min(1,.16+p.frame*5):p.state==='charge-release'?Math.max(0,1-p.frame/.33)*((p.releasePose??0)/6):0
-  const chargeStrength=blueInferno?Math.min(1,aura*1.32):aura
+  const chargeStrength=p.hideStockCharge?0:blueInferno?Math.min(1,aura*1.32):aura
   const chargeTime=blueInferno&&reducedMotion?0:p.frame
   if(fighter==='lore'){
     ctx.fillStyle='rgba(0,0,0,.35)'

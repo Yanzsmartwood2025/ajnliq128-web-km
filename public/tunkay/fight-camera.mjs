@@ -66,7 +66,14 @@ export function frameFightCamera(camera, match, width, height, dt, reducedMotion
   const feetA = a.y - FLOOR + (match.flatArena ? 0 : deckOffset(a.x))
   const feetB = b.y - FLOOR + (match.flatArena ? 0 : deckOffset(b.x))
   // Keep the floor and room above a raised arm or an airborne rotation in view.
-  const top = Math.min(feetA - firstHeight, feetB - secondHeight) - 14
+  const baseTop=Math.min(feetA-firstHeight,feetB-secondHeight)-14
+  const orb=match.powerSequence?.ladder?.capture
+  const orbAgo=orb?match.powerSequence.time-orb.start:0
+  const orbGrowth=orb?Math.min(1,Math.max(0,orbAgo/.19)):0
+  const overloadBall=match.powerSequence?.overloadWrap
+  const wrapped=overloadBall&&!overloadBall.releasedAt
+  const top=orb?Math.min(baseTop,(match.powerSequence.target===0?feetA:feetB)-172-37*orbGrowth):
+    wrapped?Math.min(baseTop,(match.powerSequence.target===0?feetA:feetB)-173-20*overloadBall.count/3):baseTop
   const bottom = Math.max(0, feetA, feetB)
   const aspect = width / height
   const portrait = camera.stablePortrait && aspect < .90

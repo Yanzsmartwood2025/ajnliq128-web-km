@@ -5,6 +5,7 @@ import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 // Landmarks in the existing 192px tiles. Separate atlases preserve tattoo,
 // handedness and the fist/boot silhouettes instead of drawing a new limb.
 const MARKS={
+  jab:{right:[[103,126],[167,98],[101,125]],left:[[91,126],[19,100],[93,126]]},
   uppercut:{
     right:[[114,114],[112,106],[123,85],[120,140]],
     left:[[97,132],[63,79],[68,44],[76,116]],

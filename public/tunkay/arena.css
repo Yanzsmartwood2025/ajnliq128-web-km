@@ -64,6 +64,12 @@ html,body{overscroll-behavior:none;overflow:hidden}
 .intro .menu-actions button{width:100%;min-width:0;background:#0b2036;border-color:#86a4be85;font-size:clamp(14px,4vmin,22px)}
 .intro .menu-actions #play{background:#d7e8f5;color:#0a2136;border-color:#eef6ff;font-weight:700}
 .menu-actions .rotate-tip{font-size:12px;padding:0}
+.intro .menu-actions .fight-voice-language{min-width:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px 5px 5px}
+.intro .fight-voice-language legend{font-size:clamp(12px,2.7vmin,15px);font-weight:600;padding:0 4px}
+.intro .menu-actions .fight-voice-language button{min-height:44px;padding:4px 1px;font-size:clamp(11px,2.55vmin,15px)}
+.intro .menu-actions .fight-voice-language button[aria-pressed="true"]{background:#d7e8f5;color:#0a2136;border-color:#eef6ff;font-weight:700}
+.intro .fight-voice-language button:focus-visible{outline:2px solid #9ccfff;outline-offset:2px}
+
 @media(orientation:portrait){
   .menu-board{width:min(86vw,460px);grid-template-columns:minmax(0,1fr)}
   .menu-art img{max-height:min(29dvh,175px)}
@@ -594,3 +600,6 @@ input[type=range].fuego-fader{
 @media(max-width:385px){
   .costume-picker{gap:3px 4px;font-size:10px}
 }
+
+.fight-special-menu{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;justify-content:center;color:#edf5ff;font-size:clamp(11px,2.8vmin,15px)}
+.fight-special-menu select{max-width:100%;border:1px solid #7690aa;border-radius:8px;padding:.45rem;background:#0b2036;color:#fff;font:inherit}

@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sobrecarga Azul · Demostración privada</title>
+<style>
+*{box-sizing:border-box}body{background:#071020;color:#fff;font:16px system-ui;margin:0;padding:18px}main{max-width:680px;margin:auto}h1{margin:.18em 0 .5em;font-size:clamp(28px,8vw,50px)}small{color:#73d6ff}canvas{width:100%;max-height:69vh;object-fit:contain;background:#0d172d;border:1px solid #294771;border-radius:7px}output{display:block;font-weight:700;font-size:20px;margin:12px 0;color:#98ddff}.controls{display:flex;gap:8px;flex-wrap:wrap}button{padding:.6em .9em;border:1px solid #4a6d98;background:#10223d;color:#fff;border-radius:5px;font:inherit;cursor:pointer}p{color:#a6bfd9}
+</style><main>
+<small>LA FLAMA BLANCA / LABORATORIO DE COMBATE</small><h1>Sobrecarga Azul</h1>
+<canvas width="720" height="960" aria-label="Combate animado, Joziel contra Aria"></canvas>
+<output aria-live="polite"></output>
+<div class="controls"><button data-v="hit">Repetir</button><button data-d="-1">Cambiar lado</button><button data-v="block">Bloquear</button><button data-v="miss">Fuera de alcance</button></div>
+<p>Inicio con 5 cápsulas: puños y patadas, cuatro pulsos durante la carga, avance bajo oleadas, dos descargas pequeñas y el campo eléctrico original antes de la expulsión.</p>
+<script type="module">
+import {renderFrame, warmBattleArt} from './scene.mjs'
+import {makeCamera} from './fight-camera.mjs'
+import {overloadMatch,overloadStep} from './overload-review.mjs'
+const c=document.querySelector('canvas'),ctx=c.getContext('2d'),out=document.querySelector('output')
+warmBattleArt('studio',['joziel','aria'])
+let side=1,m,cam,acc=0,last=0
+function reset(v='hit'){
+ m=overloadMatch(side,v);cam=makeCamera({stablePortrait:true});acc=0
+}
+reset();document.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ if(b.dataset.d)side*=-1
+ reset(b.dataset.v)
+})
+function frame(t){
+ if(last){
+   acc+=Math.min(.09,(t-last)/1000)
+   while(acc>=1/60){if(m.demo.f<640)overloadStep(m);acc-=1/60}
+   renderFrame(ctx,c.width,c.height,cam,m,t/1000,1/60,'off',0,true,matchMedia('(prefers-reduced-motion: reduce)').matches)
+   const label=`${m.demo.phase} · ${m.demo.hits.length} / 25 · Aria ${m.players[1].hp}%`
+   if(label!==out.value)out.value=label
+ }
+ last=t;requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></main></html>

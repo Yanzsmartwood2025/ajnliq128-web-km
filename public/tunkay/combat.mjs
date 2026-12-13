@@ -1,3 +1,7 @@
+import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.mjs'
+import {JOZIEL_FLAME_LADDER,initLadder,advanceLadder,captureLadderTarget,updateLadderCapture} from './joziel-ladder.mjs'
+import {JOZIEL_SPIRAL_SUPER,startSpiralSuper,steerSpiralSuper} from './joziel-spiral-super.mjs'
+import {startKnee,kneeTravel} from './joziel-combo.mjs'
 import {AIR_RECOVERY_WINDOW,AIR_RECOVERY_DURATION,canAirRecover} from './air-recovery.mjs'
 export {canAirRecover} from './air-recovery.mjs'
 import {VICTORY_BANNER_AT} from './victory-motion.mjs?v=flama-20261212-r2'
@@ -88,7 +92,8 @@ const isJoziel = fighter => fighter === 'joziel' || fighter === 'black'
 const liveBlueStrikes=new Set(['uppercut','heavy-punch','heavy-kick'])
 function armBlueStrike(match,p,index,move){
   const active=match.fighters?.[index]==='joziel'&&
-    ((match.livePowers&&liveBlueStrikes.has(move))||match.practiceBlueStrike===move)
+    ((match.livePowers&&liveBlueStrikes.has(move))||match.practiceBlueStrike===move||(match.jozielComboLab&&['jab','heavy-punch'].includes(move)))
+  p.comboKnee=false
   p.blueStrike=active?move:null
   p.risingBlueHook=p.blueStrike==='uppercut'
   p.blueStrikeContact=null
@@ -110,7 +115,7 @@ const isComboRecoil = target => target.hurt > 0 || isJuggle(target)
 // One shared legal-window query for controls, opponents and engine. A
 // deliberate combo escape is not a generic reversal after a single hit.
 export function availableBreaker(fighter, opponent){
-  if(fighter.hp<=0||opponent.hp<=0||fighter.portal||opponent.portal||
+  if(fighter.comboTrainingLock||fighter.hp<=0||opponent.hp<=0||fighter.portal||opponent.portal||
     fighter.breakerCooldown>0||fighter.breakerAction>0||fighter.breakerRecoil>0)return null
   const dx=opponent.x-fighter.x
   if(!fighter.comboBreakerUsed&&fighter.energy>=COMBO_BREAKER_COST
@@ -229,6 +234,7 @@ export function nextRound(match) {
   fresh.fighters = match.fighters
   fresh.costumes = match.costumes
   if(match.livePowers)fresh.livePowers=true
+  fresh.jozielPower=match.jozielPower
   if (isFightFinished(match)) return fresh
   fresh.round = match.round + 1
   fresh.roundResults = [...match.roundResults]
@@ -314,7 +320,14 @@ const LIVE_ARIA_GRAB={...powerComboFor('aria','charged'),windup:.24,grabContact:
 const explicitPowerVariant=variant=>variant==='simple'||variant==='charged'?variant:undefined
 function selectedPower(match,index,variant){
   const character=match.fighters?.[index]
+  if(character==='joziel'&&match.practiceJozielOverload===true)return JOZIEL_OVERLOAD
+  if(character==='joziel'&&match.practiceFlameLadder===true)return JOZIEL_FLAME_LADDER
+  if(character==='joziel'&&match.practiceSpiralSuper===true)return JOZIEL_SPIRAL_SUPER
   const requested=match.livePowers?explicitPowerVariant(variant):undefined
+  if(character==='joziel'&&match.livePowers&&requested!=='simple'){
+    const chosen={spiral:JOZIEL_SPIRAL_SUPER,ladder:JOZIEL_FLAME_LADDER,overload:JOZIEL_OVERLOAD}[match.jozielPower]
+    if(chosen)return chosen
+  }
   const aria=match.practiceAriaVariant??requested
   const joziel=match.practiceJozielVariant??requested??(match.livePowers?'charged':undefined)
   if(match.livePowers&&character==='aria'&&aria==='charged'&&!match.practiceAriaVariant)return LIVE_ARIA_GRAB
@@ -378,6 +391,7 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
     duration:meta.duration??.34,
     ...(meta.portal?{portalX:meta.portal.x,portalY:meta.portal.y,descending:meta.descending}:{}),
   }
+  if(sequence.recipe?.presentation)event.presentation=sequence.recipe.presentation
   if(meta.portal&&meta.contact){event.x=meta.contact.x;event.y=meta.contact.y}
   match.powerEvents.push(event)
   if(meta.contact||meta.audioContact){
@@ -436,12 +450,14 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   attacker.chargePose=pose.chargePose??0
   target.frame=0
   setPose(target,target.impactPose)
+  if(recipe===JOZIEL_FLAME_LADDER)initLadder(sequence)
+  if(recipe===JOZIEL_SPIRAL_SUPER)startSpiralSuper(sequence,attacker,target)
   const opening=recipe.opening??5
   const dealt=powerDamage(match,sequence,opening)
   const openingCue=recipe.openingCue??'confirm'
   const audioContact=opening>0?buildImpactContact({
     source:attacker,target,character:sequence.character,defender:match.fighters[victim],
-    direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:.075,
+    direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:recipe===JOZIEL_FLAME_LADDER?.029:.075,
     deck:match.flatArena?undefined:deckOffset,
   }):null
   const contact=dealt>0?audioContact:null
@@ -472,7 +488,9 @@ function advancePowerSequence(match,dt){
   sequence.time=Math.min(sequence.total,sequence.time+dt)
   // Move only from the authored impulses; a normal camera still follows
   // both participants. There is no cinematic position or camera teleport.
+  const captured=sequence.ladder&&updateLadderCapture(sequence,b,{edge:WALK_EDGE,width:WORLD_WIDTH})
   for(const p of [a,b]){
+    if(p===b&&captured)continue
     if(p===b&&sequence.suspension){
       const hold=sequence.suspension
       if(sequence.time<hold.until)p.vy=(p.vy+(hold.y-p.y)*92*dt)*Math.exp(-14*dt)
@@ -489,9 +507,11 @@ function advancePowerSequence(match,dt){
     const drag=sequence.pushDrag??13
     const decayed=sequence.push*Math.exp(-dt*drag)
     const step=(sequence.push-decayed)/drag
-    b.x=clamp(b.x+direction*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+    b.x=clamp(b.x+(sequence.travelDirection??direction)*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
     sequence.push=decayed
   }
+  if(recipe.overload)steerOverload(sequence,a,b,{edge:WALK_EDGE,width:WORLD_WIDTH,dt})
+  if(sequence.spiral)steerSpiralSuper(sequence,a,b,{floor:FLOOR,edge:WALK_EDGE,width:WORLD_WIDTH,dt})
   while(sequence.pose+1<recipe.poses.length&&recipe.poses[sequence.pose+1].at<=sequence.time+1e-8)sequence.pose++
   const pose=recipe.poses[sequence.pose]
   a.state=pose.state
@@ -500,7 +520,7 @@ function advancePowerSequence(match,dt){
   let freshImpact=false
   while(sequence.step<recipe.beats.length&&recipe.beats[sequence.step].at<=sequence.time+1e-8){
     const beat=recipe.beats[sequence.step]
-    const final=sequence.step===recipe.beats.length-1
+    const final=!sequence.ladder&&sequence.step===recipe.beats.length-1
     const snapshot=poseSnapshot(a,b,FLOOR)
     const descending=b.vy>0&&snapshot.targetAirborne
     const portal=beat.cue==='aria-portal-cast'||beat.cue==='aria-portal-burst'
@@ -513,11 +533,35 @@ function advancePowerSequence(match,dt){
       b.vy*=.12
     }
     if(beat.launch)b.vy=-beat.launch
+    let beatDirection=direction
+    if(sequence.spiral&&sequence.step>=2)beatDirection=-direction
+    if(beat.victimDrop){
+      b.vy=beat.victimDrop
+      sequence.suspension=null
+      sequence.push=0
+      sequence.travelDirection=beatDirection
+      a.vy=Math.max(30,a.vy)
+    }
     if(beat.tumble&&snapshot.targetAirborne)b.powerTumble={age:0,direction,drag:beat.drag}
     if(beat.actorLaunch)a.vy=-beat.actorLaunch
+    if(recipe.overload&&beat.packet){
+      sequence.overloadWrap??={time:sequence.time,count:0}
+      sequence.overloadWrap.count=beat.packet
+      sequence.overloadWrap.lastTime=sequence.time
+    }
+    if(recipe.overload&&beat.cue==='overload-expel'){
+      if(sequence.overloadWrap){
+        sequence.overloadWrap.releasedAt=sequence.time
+        sequence.overloadWrap.releaseActorCenter=a.x
+        sequence.overloadWrap.releaseActorFeet=a.y+(match.flatArena?0:deckOffset(a.x))
+      }
+      sequence.travelDirection=-direction
+      sequence.push=0
+    }
+    const pushDirection=sequence.travelDirection??beatDirection
     const push=beat.push??(beat.cue==='aria-binary-bomb'?25:0)
     if(push>0){
-      const space=direction>0?WORLD_WIDTH-WALK_EDGE-b.x:b.x-WALK_EDGE
+      const space=pushDirection>0?WORLD_WIDTH-WALK_EDGE-b.x:b.x-WALK_EDGE
       const drag=sequence.pushDrag=beat.drag??13
       sequence.push=Math.max(0,Math.min(sequence.push+push*drag,(space-3)*drag))
     }
@@ -525,10 +569,10 @@ function advancePowerSequence(match,dt){
     // The locked-in sequence still makes physical contact when early beats
     // are capped at 1 HP. Keep visual/hitstop/damage rules unchanged.
     const audible=beat.damage>0
-    const profile=audible?powerImpactProfile(beat.cue,pose.state,beat.index):null
+    const profile=audible?(recipe.overload?overloadProfile(beat):sequence.ladder?{move:beat.cue==='ladder-hook'?'uppercut':'heavy-kick',zone:beat.cue==='ladder-hook'?'face':'body',pause:.029}:beat.cue==='spiral-air-finish'?{zone:'body',pause:.11}:beat.cue==='spiral-air-grip'?{zone:'body',pause:.063}:powerImpactProfile(beat.cue,pose.state,beat.index)):null
     const audioContact=audible?buildImpactContact({
       source:a,target:b,character:sequence.character,defender:match.fighters[target],
-      direction,move:profile?.move??pose.state.replace(/^melee-/,''),cue:beat.cue,
+      direction:beatDirection,move:profile?.move??pose.state.replace(/^melee-/,''),cue:beat.cue,
       zone:profile?.zone??'body',profile,snapshot,hitStop:profile?.pause??.043,
       deck:match.flatArena?undefined:deckOffset,
     }):null
@@ -547,7 +591,35 @@ function advancePowerSequence(match,dt){
         :contact.zone==='face'?'hurt-face':'hurt-body'
     }
   }
-  setPose(b,b.y<FLOOR||b.vy<0?'air-hit':b.impactPose,dt)
+  if(sequence.ladder){
+    const arrivals=advanceLadder(sequence,a,b,{dt,floor:FLOOR,edge:WALK_EDGE,width:WORLD_WIDTH,
+      floorAt:match.flatArena?()=>0:deckOffset})
+    for(const hit of arrivals){
+      const final=hit.index===2
+      sequence.ladder.connects++
+      const damage=powerDamage(match,sequence,hit.damage,final)
+      if(final)captureLadderTarget(sequence,b,hit)
+      else{
+        b.vy=-hit.launch
+        const drag=sequence.pushDrag=8
+        const space=direction>0?WORLD_WIDTH-WALK_EDGE-b.x:b.x-WALK_EDGE
+        sequence.push=Math.max(0,Math.min(sequence.push+hit.push*drag,(space-3)*drag))
+      }
+      const cue='ladder-shot-'+(hit.index+1)
+      const contact=buildImpactContact({source:a,target:b,character:sequence.character,defender:match.fighters[target],
+        direction,move:'projectile',zone:'body',cue,calibrated:{contactX:hit.x,contactY:hit.y},
+        snapshot:poseSnapshot(a,b,FLOOR),hitStop:final?.031:.025,
+        deck:match.flatArena?undefined:deckOffset})
+      if(damage>0){
+        publishPower(match,sequence,'power-beat',cue,damage,{contact,index:hit.index,duration:final?.66:.38})
+        match.hitStop=Math.max(match.hitStop??0,contact.hitStop)
+        freshImpact=true
+      }
+    }
+  }
+  const spiralSlamLanded=(sequence.spiral||recipe.overload)&&sequence.step===recipe.beats.length&&b.y===FLOOR&&b.vy===0
+  if(spiralSlamLanded&&sequence.spiral&&sequence.spiral.floorAt===undefined)sequence.spiral.floorAt=sequence.time
+  setPose(b,spiralSlamLanded?'back-down':b.y<FLOOR||b.vy<0?'air-hit':b.impactPose,dt)
   if(freshImpact)b.frame=0
   a.combo.age=0
   if(sequence.time+1e-8<sequence.total)return
@@ -556,13 +628,13 @@ function advancePowerSequence(match,dt){
   a.swing=.22
   setPose(a,a.y<FLOOR?'double-jump':'ready')
   b.downed=true
-  b.recovery=0
+  b.recovery=spiralSlamLanded?.29:0
   b.hurt=0
-  b.fall=b.y<FLOOR?'back':'front'
-  b.knockback=b.y<FLOOR?direction*(b.powerTumble?sequence.push:76):0
+  b.fall=b.y<FLOOR||spiralSlamLanded?'back':'front'
+  b.knockback=b.y<FLOOR?(sequence.travelDirection??direction)*(b.powerTumble?sequence.push:76):0
   b.finalKO=b.hp===0&&decidedAfterRound(match,fighter)
   b.koLandedFromAir=false
-  setPose(b,b.y<FLOOR?'back-air':b.finalKO?'ko-fall':'front-fall')
+  setPose(b,b.y<FLOOR?'back-air':b.finalKO?'ko-fall':spiralSlamLanded?'back-rise':'front-fall')
   publishPower(match,sequence,'power-end','release',0,{duration:0})
   if(b.hp===0){
     match.ending=Number.EPSILON
@@ -654,6 +726,7 @@ export function tick(match, commands, dt) {
   match.powerEffects=(match.powerEffects??[]).filter(effect=>(effect.age+=dt)<effect.duration)
   match.players.forEach((p,i)=>{
     p.combo.age+=dt
+    if(p.comboTrainingLock&&match.players[1-i].combo.age>=COMBO_WINDOW)p.comboTrainingLock=false
     if(match.fighters?.[i]!=='lore'||p.loreImbueTime===undefined)return
     p.loreImbueTime=match.ending>0||match.result!==null?0:Math.max(0,p.loreImbueTime-dt)
     if(!p.loreImbueTime)p.loreImbueHits=0
@@ -707,7 +780,7 @@ export function tick(match, commands, dt) {
     return
   }
   if(match.powerSequence){advancePowerSequence(match,dt);return}
-  match.time = Math.max(0, match.time - dt)
+  if(match.jozielComboMode!=='infinite')match.time = Math.max(0, match.time - dt)
   const [a, b] = match.players
   const gaitBefore=match.players.map(p=>[p.x,p.state,p.facing])
   if(match.showcaseMeter)for(const p of match.players)p.energy=Math.min(POWER_COST,p.energy+1.8*dt)
@@ -790,6 +863,8 @@ export function tick(match, commands, dt) {
         p.knockback=0
         p.recovery=0
         p.juggleHits=0
+        p.comboCatch=false
+        p.comboCaught=false
         p.vy=Math.max(0,p.vy)
         p.facing=Math.sign(other.x-p.x)||p.facing
       }
@@ -837,8 +912,9 @@ export function tick(match, commands, dt) {
       }
       return
     }
-    if(recoveryPressed&&!c.breaker&&canAirRecover(match,i,FLOOR)){
+    if(recoveryPressed&&!p.comboTrainingLock&&!c.breaker&&canAirRecover(match,i,FLOOR)){
       // Keep velocity continuity: no teleport, new jump, or invulnerability.
+      p.comboCatch=false
       p.airRecovery={age:0,direction:Math.sign(other.x-p.x)||p.facing,drift:p.knockback*.38}
       p.airRecoveryUsed=true
       p.airRecoveryWindow=0
@@ -923,6 +999,27 @@ export function tick(match, commands, dt) {
     p.chainBufferTime=Math.max(0,(p.chainBufferTime??0)-dt)
     p.jumpBufferTime=Math.max(0,(p.jumpBufferTime??0)-dt)
     p.pursuitTime=Math.max(0,(p.pursuitTime??0)-dt)
+    const comboLab=match.jozielComboLab&&match.fighters?.[i]==='joziel'
+    if(comboLab&&p.comboKnee&&p.state!=='melee-air-kick')p.comboKnee=false
+    if(comboLab&&c.flameKnee&&p.risingBlueHook&&p.cancelFrom==='uppercut'&&other.downed)
+      p.comboKneeBuffer=.19
+    else if(p.comboKneeBuffer>0)p.comboKneeBuffer=Math.max(0,p.comboKneeBuffer-dt)
+    const kneeChain=comboLab&&p.y<FLOOR&&!p.strike&&
+      p.cancelFrom==='uppercut'&&p.cancelTime>0&&p.comboKneeBuffer>0&&p.frame>=.42&&
+      other.downed&&other.y<FLOOR&&(other.x-p.x)*p.facing>28&&Math.abs(other.x-p.x)<134&&
+      !other.airRecovery
+    if(comboLab&&c.doubleImpact&&p.cancelFrom==='heavy-punch'&&p.cancelTime>0)p.comboGrabBuffer=.19
+    else if(p.comboGrabBuffer>0)p.comboGrabBuffer=Math.max(0,p.comboGrabBuffer-dt)
+    const shotChain=comboLab&&match.jozielComboMode==='projectile'&&c.comboFire&&
+      p.cancelFrom==='heavy-punch'&&p.cancelTime>0&&!p.strike&&p.y===FLOOR&&
+      other.y===FLOOR&&other.hurt>0&&hasFreeProjectile(p,match.shots,i)
+    const infiniteLink=comboLab&&match.jozielComboMode==='infinite'&&p.cancelFrom==='air-kick'&&
+      p.cancelTime>0&&p.y===FLOOR&&other.comboCaught&&other.y===FLOOR&&
+      !p.strike&&other.hurt>0&&canReachFollowup(p,other,'jab')
+    const shotLink=comboLab&&match.jozielComboMode==='projectile'&&p.cancelFrom==='flame-shot'
+    const grabChain=comboLab&&p.comboGrabBuffer>0&&p.cancelFrom==='heavy-punch'&&p.cancelTime>0&&
+      !p.strike&&p.y===FLOOR&&other.y===FLOOR&&!other.downed&&other.hurt>0&&
+      (other.x-p.x)*p.facing>0&&Math.abs(other.x-p.x)<STRIKES.throw.reach
     const requestedMove=c.attack?selectedStrike(c,p.y<FLOOR,fullKit):null
     if(wasSwinging&&!p.hurt&&!p.block){
       if(requestedMove){
@@ -937,7 +1034,7 @@ export function tick(match, commands, dt) {
     const startingAttack=Boolean(startingMove)&&!(p.pursuitTime>0&&p.y===FLOOR)
     const followup=p.chainBufferTime>0?p.chainInput:null
     const chain=followup && p.cancelTime>0 && !p.strike &&
-      CHAIN_ROUTES[p.cancelFrom]?.includes(followup) &&
+      (CHAIN_ROUTES[p.cancelFrom]?.includes(followup)||infiniteLink&&followup==='jab'||shotLink&&followup==='uppercut') &&
       canReachFollowup(p,other,followup)
     const threatened = (other.swing > 0 || commands[1-i].attack) &&
       Math.abs(p.x-other.x) < 160 && Math.abs(p.y-other.y) < 64 ||
@@ -953,6 +1050,28 @@ export function tick(match, commands, dt) {
     }
     else if (p.hurt) state = p.impactPose || 'hurt'
     else if (p.block) state = p.state
+    else if(shotChain){
+      clearCancel(p)
+      p.blueStrike=null
+      p.fireBuffer=0
+      p.projectileCooldown=PROJECTILE_COOLDOWN
+      p.blueShotMode='normal'
+      p.swing=.58
+      state='shoot'
+    }
+    else if(grabChain){
+      clearCancel(p)
+      p.comboGrabBuffer=0
+      p.swing=STRIKES.throw.duration
+      p.strike={target:other,direction:p.facing,stats:STRIKES.throw,move:'throw',beat:0}
+      state='melee-throw'
+    }
+    else if(kneeChain || (comboLab&&c.flameKnee&&p.y<FLOOR&&!p.swing&&!p.downed&&!p.risingBlueHook)){
+      clearCancel(p)
+      p.comboKneeBuffer=0
+      startKnee(p,other)
+      state='melee-air-kick'
+    }
     else if(p.jumpBufferTime>0&&canPursue(p,other)){
       // A confirmed launcher can cancel into the normal grounded jump preparation.
       p.swing=0
@@ -982,6 +1101,7 @@ export function tick(match, commands, dt) {
     else if (p.swing) {
       if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
+      if(comboLab&&p.comboKnee&&p.y<FLOOR&&state==='melee-air-kick')kneeTravel(p,other,dt,x=>clamp(x,WALK_EDGE,WORLD_WIDTH-WALK_EDGE))
       if(p.risingBlueHook&&p.state==='melee-uppercut'){
         if(p.frame<JOZIEL_HOOK_TAKEOFF&&p.frame+dt>=JOZIEL_HOOK_TAKEOFF&&p.y===FLOOR)
           p.vy=-JOZIEL_HOOK_LIFT
@@ -989,7 +1109,7 @@ export function tick(match, commands, dt) {
         const gap=(other.x-p.x)*p.facing
         p.x=clamp(p.x+Math.min(step,Math.max(0,gap-33))*p.facing,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
       }
-      if(p.strike&&!p.strike.powered&&p.strike.powerSpec?.entry!=='close-grab'){
+      if(p.strike&&!p.strike.comboKnee&&!p.strike.powered&&p.strike.powerSpec?.entry!=='close-grab'){
         const {target,direction,stats,move}=p.strike
         const step=meleeApproach({fighter:match.fighters?.[i],defender:match.fighters?.[1-i],
           move,direction,separation:(target.x-p.x)*direction,maximum:stats.reach,
@@ -1012,6 +1132,10 @@ export function tick(match, commands, dt) {
           hits.push({target:other,damage:5,direction:p.facing,zone:'face',stun:.68,unblockable:true,auxiliary:'eye-flash'})
         }
       }
+      if(match.jozielComboMode==='projectile'&&p.blueShotMode==='normal'&&p.state==='shoot'&&p.frame<BLUE_SHOT_RELEASE){
+        const recoil=t=>Math.min(1,t/.18)
+        p.x=clamp(p.x-p.facing*18*(recoil(p.frame+dt)-recoil(p.frame)),WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
+      }
       if(p.blueShotMode==='impulse'&&p.state==='shoot'){
         const stride=(t)=>clamp((t-.12)/.16,0,1)**2
         const advance=(stride(p.frame+dt)-stride(p.frame))*44
@@ -1029,7 +1153,7 @@ export function tick(match, commands, dt) {
         match.shots.push({x:p.x+ARIA_SHOT_REACH*p.facing,y:p.y+floorOffset(p.x)-ARIA_SHOT_HEIGHT,direction:p.facing,owner:i,binary:true})
       }
       if (p.strike && p.swing <= p.strike.stats.duration-(p.strike.stats.beats?.[p.strike.beat] ?? p.strike.stats.windup)+1e-8) {
-        const {powered, target, direction, stats, move, powerSpec} = p.strike
+        const {powered, target, direction, stats, move, powerSpec, comboKnee} = p.strike
         const beat=p.strike.beat
         const more=stats.beats && beat<stats.beats.length-1
         if(more)p.strike.beat++
@@ -1038,14 +1162,16 @@ export function tick(match, commands, dt) {
         const heightLimit=highTarget?83:49
         const fighter=match.fighters?.[i], defender=match.fighters?.[1-i]
         const visible=authoredMeleeReach(fighter,defender,move,direction)
-        const reach=powered?Math.max(104,stats.reach):Math.min(stats.reach,visible??Infinity)
+        const reach=comboKnee?stats.reach:powered?Math.max(104,stats.reach):Math.min(stats.reach,visible??Infinity)
         const closeGrip=powerSpec?.entry==='close-grab'
         const gap=(target.x-p.x)*direction
         if ((!isAirStrike(move) || p.y < FLOOR) &&
           gap>0 && (closeGrip?gap<=powerSpec.reach+1e-8:gap<reach) &&
           Math.abs(p.y-target.y) < heightLimit && (!(stats.throw || stats.groundOnly) || target.y===FLOOR)) {
-          const contact=powered?null:authoredMeleeContact(p,target,fighter,defender,move,direction,floorOffset)
-          if(meleeOverlapsVertically(contact,target,defender,move,target.y+floorOffset(target.x),target.y<FLOOR))
+          const contact=comboKnee?{
+            contactX:target.x-direction*15,contactY:target.y+floorOffset(target.x)-62
+          }:powered?null:authoredMeleeContact(p,target,fighter,defender,move,direction,floorOffset)
+          if(comboKnee||meleeOverlapsVertically(contact,target,defender,move,target.y+floorOffset(target.x),target.y<FLOOR))
             hits.push({target, damage:powered ? Math.max(18,stats.damage) : stats.damage, zone:stats.zone, launch:powered || stats.throw || move==='uppercut', knockdown:stats.knockdown, unblockable:stats.throw&&!closeGrip, linked:more, direction, chainMove:move, contact,powerSpec})
         }
       }
@@ -1357,6 +1483,10 @@ export function tick(match, commands, dt) {
   })
   for (const {target, damage, direction, launch, knockdown, unblockable, linked, stun, baqueta, chainMove, contact, powerSpec, projectile, auxiliary, arrival, zone='body'} of hits) {
     const attacker=match.players.find(p=>p!==target)
+    const infinite=match.jozielComboMode==='infinite'&&match.fighters?.[match.players.indexOf(attacker)]==='joziel'
+    const corner=infinite&&(direction>0?WORLD_WIDTH-WALK_EDGE-target.x:target.x-WALK_EDGE)<=18
+    const comboShot=match.jozielComboMode==='projectile'&&projectile?.shot.layered&&match.fighters?.[projectile.shot.owner]==='joziel'
+    const comboMove=comboShot?'flame-shot':chainMove
     const juggling=isJuggle(target)
     if(juggling&&(target.juggleHits??0)>=JUGGLE_LIMIT)continue
     if ((chainMove && breakers.some(event=>match.players[event.target]===attacker)) ||
@@ -1402,17 +1532,21 @@ export function tick(match, commands, dt) {
     combo.hits=(inCombo?combo.hits:0)+1
     combo.damage=(inCombo?combo.damage:0)+dealt
     combo.age=0
-    const canChain=Object.hasOwn(CHAIN_ROUTES,chainMove) &&
-      combo.hits<CHAIN_HIT_LIMIT && target.hp>dealt
+    const chainLimit=match.jozielComboMode==='projectile'?5:CHAIN_HIT_LIMIT
+    const canChain=(Object.hasOwn(CHAIN_ROUTES,comboMove)||comboShot) &&
+      (corner||combo.hits<chainLimit)&& (infinite||target.hp>dealt)
     if(canChain){
-      attacker.cancelFrom=chainMove
-      attacker.cancelTime=CHAIN_CANCEL_TIME
+      attacker.cancelFrom=comboMove
+      attacker.cancelTime=corner&&chainMove==='air-kick'?.52:
+        match.jozielComboLab&&chainMove==='uppercut'&&attacker.risingBlueHook?.31:CHAIN_CANCEL_TIME
     }else clearCancel(attacker)
     clearCancel(target)
     target.pursuitTime=0
     target.pursuitAttack=null
     target.combo.age=Math.max(COMBO_WINDOW,target.combo.age)
-    target.hp -= dealt
+    if(!infinite)target.hp -= dealt
+    if(match.practiceLockedInfinite&&corner&&comboMove)target.comboTrainingLock=true
+    target.comboCaught=false
     // Annotate a confirmed ordinary throw for its animation only. The game
     // already launches the opponent in this same hit; don't move either fighter.
     if(chainMove==='throw'&&dealt>0&&match.fighters?.[source]==='lore'&&attacker.state==='melee-throw'&&!powerSpec)
@@ -1434,7 +1568,8 @@ export function tick(match, commands, dt) {
     target.meleeImpact=Boolean(chainMove)
     if(chainMove&&dealt>0)impactFeedback(match,target,direction,zone,chainMove,empoweredDamage,false,contact,impactBefore,Boolean(limb))
     if(baqueta&&dealt>0)recordBaquetaContact(match,baqueta,target,false)
-    if(auxiliary&&dealt>0)recordExtraContact(match,target,source,direction,zone,auxiliary,dealt,false,arrival)
+    if(auxiliary&&dealt>0)recordExtraContact(match,target,source,direction,zone,comboShot?'flame-shot':auxiliary,dealt,false,arrival)
+    if(comboShot)match.hitStop=Math.max(match.hitStop,.068)
     // Audio-only events, emitted after confirmed, unblocked damage.
     if(dealt>0 && ['jab','crouch-jab','air-punch','heavy-punch','uppercut','counter'].includes(chainMove)){
       match.punchContacts.push({target:match.players.indexOf(target),move:chainMove})
@@ -1479,6 +1614,11 @@ export function tick(match, commands, dt) {
       if (!alreadyFalling && target.fall === 'front') {
         target.knockback = 0
         target.x = clamp(target.x + direction * 18, WALK_EDGE, WORLD_WIDTH-WALK_EDGE)
+      }
+      if(corner&&chainMove==='air-kick'&&attacker.comboKnee){
+        target.comboCatch=true
+        target.vy=-95
+        target.knockback=direction*58
       }
       target.recovery = 0
       target.finalKO = target.hp === 0 && decidedAfterRound(match,match.players.indexOf(attacker))
@@ -1539,6 +1679,17 @@ function advanceFall(p, dt, betweenRounds = false) {
     p.y = Math.min(FLOOR, p.y + p.vy * dt)
     p.vy = p.y === FLOOR ? 0 : p.vy
     advancePowerTumble(p,dt)
+    if(p.y===FLOOR&&p.comboCatch&&!p.finalKO){
+      p.comboCatch=false
+      p.comboCaught=true
+      p.downed=false
+      p.hurt=.37
+      p.knockback=0
+      p.juggleHits=0
+      p.impactPose='hurt-body'
+      setPose(p,'hurt-body')
+      return
+    }
     if (p.finalKO && p.y === FLOOR) {
       p.koLandedFromAir = true
       setPose(p,'ko-fall')
