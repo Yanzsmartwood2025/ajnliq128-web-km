@@ -89,7 +89,7 @@ const CHAIN_ROUTES={
 }
 const JUGGLE_LIMIT=3
 const isJoziel = fighter => fighter === 'joziel' || fighter === 'black'
-const liveBlueStrikes=new Set(['uppercut','heavy-punch','heavy-kick'])
+const liveBlueStrikes=new Set(['jab','uppercut','heavy-punch','heavy-kick'])
 function armBlueStrike(match,p,index,move){
   const active=match.fighters?.[index]==='joziel'&&
     ((match.livePowers&&liveBlueStrikes.has(move))||match.practiceBlueStrike===move||(match.jozielComboLab&&['jab','heavy-punch'].includes(move)))
@@ -166,6 +166,14 @@ function canReachFollowup(attacker, target, move) {
     (target.x - attacker.x) * attacker.facing > 0 &&
     Math.abs(target.x - attacker.x) < STRIKES[move].reach + 16 &&
     Math.abs(target.y - attacker.y) < 82 && (target.juggleHits ?? 0) < JUGGLE_LIMIT
+}
+
+// Uses the same opening for the physical input and the PC opponent.
+export function canFlameKneeFollowup(p,other){
+  const gap=(other.x-p.x)*p.facing
+  return Boolean(p.risingBlueHook&&p.cancelFrom==='uppercut'&&p.cancelTime>0&&p.frame>=.42&&
+    !p.strike&&!p.hurt&&!p.downed&&p.hp>0&&p.y<FLOOR&&other.hp>0&&
+    isJuggle(other)&&!other.airRecovery&&gap>28&&gap<134)
 }
 
 export function availableFollowups(attacker, target) {
@@ -670,6 +678,7 @@ export function impactFeedback(match,target,direction,zone,move,damage,blocked=f
     target:targetIndex,source:sourceIndex,direction,zone,move,
     character:match.fighters?.[sourceIndex],defender:match.fighters?.[targetIndex],powered,
     ...(blueFire?{blueFire:true,blueFlame:true}:{}),
+    ...(!blocked&&match.livePowers&&match.fighters?.[sourceIndex]==='aria'?{binary:true}:{}),
     strength:blocked?.34:knockout?1:Math.min(.82,.3+damage*.025),
     blocked,knockout,age:0,duration:pause+.17,
     contact,hitStop:pause,
@@ -1006,11 +1015,13 @@ export function tick(match, commands, dt) {
     p.jumpBufferTime=Math.max(0,(p.jumpBufferTime??0)-dt)
     p.pursuitTime=Math.max(0,(p.pursuitTime??0)-dt)
     const comboLab=match.jozielComboLab&&match.fighters?.[i]==='joziel'
-    if(comboLab&&p.comboKnee&&p.state!=='melee-air-kick')p.comboKnee=false
+    if(p.comboKnee&&p.state!=='melee-air-kick')p.comboKnee=false
     if(comboLab&&c.flameKnee&&p.risingBlueHook&&p.cancelFrom==='uppercut'&&other.downed)
       p.comboKneeBuffer=.19
     else if(p.comboKneeBuffer>0)p.comboKneeBuffer=Math.max(0,p.comboKneeBuffer-dt)
-    const kneeChain=comboLab&&p.y<FLOOR&&!p.strike&&
+    const liveKnee=match.livePowers&&match.fighters?.[i]==='joziel'&&
+      (c.flameKnee||(c.attack&&c.strike==='heavy-kick'))&&canFlameKneeFollowup(p,other)
+    const kneeChain=liveKnee||comboLab&&p.y<FLOOR&&!p.strike&&
       p.cancelFrom==='uppercut'&&p.cancelTime>0&&p.comboKneeBuffer>0&&p.frame>=.42&&
       other.downed&&other.y<FLOOR&&(other.x-p.x)*p.facing>28&&Math.abs(other.x-p.x)<134&&
       !other.airRecovery
@@ -1107,7 +1118,7 @@ export function tick(match, commands, dt) {
     else if (p.swing) {
       if(p.state==='aria-power-windup'&&p.strike)setPose(p,'melee-'+p.strike.move)
       state = p.state
-      if(comboLab&&p.comboKnee&&p.y<FLOOR&&state==='melee-air-kick')kneeTravel(p,other,dt,x=>clamp(x,WALK_EDGE,WORLD_WIDTH-WALK_EDGE))
+      if(p.comboKnee&&p.y<FLOOR&&state==='melee-air-kick')kneeTravel(p,other,dt,x=>clamp(x,WALK_EDGE,WORLD_WIDTH-WALK_EDGE))
       if(p.risingBlueHook&&p.state==='melee-uppercut'){
         if(p.frame<JOZIEL_HOOK_TAKEOFF&&p.frame+dt>=JOZIEL_HOOK_TAKEOFF&&p.y===FLOOR)
           p.vy=-JOZIEL_HOOK_LIFT
@@ -1544,7 +1555,7 @@ export function tick(match, commands, dt) {
     if(canChain){
       attacker.cancelFrom=comboMove
       attacker.cancelTime=corner&&chainMove==='air-kick'?.52:
-        match.jozielComboLab&&chainMove==='uppercut'&&attacker.risingBlueHook?.31:CHAIN_CANCEL_TIME
+        (match.jozielComboLab||match.livePowers)&&chainMove==='uppercut'&&attacker.risingBlueHook?.31:CHAIN_CANCEL_TIME
     }else clearCancel(attacker)
     clearCancel(target)
     target.pursuitTime=0

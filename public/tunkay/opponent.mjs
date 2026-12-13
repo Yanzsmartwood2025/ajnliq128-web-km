@@ -1,4 +1,4 @@
-import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike, canStartLoreImbue, LORE_IMBUE_COST} from './combat.mjs?v=flama-20261212-r2'
+import {FLOOR, POWER_COST, NAYLA_FLASH_COST, hasFreeProjectile, WALK_EDGE, WORLD_WIDTH, STRIKES, availableBreaker, availableGuardCross, availableFollowups, canPursue, canStartEvade, deckOffset, hasFullFightKit, selectedStrike, canStartLoreImbue, LORE_IMBUE_COST, canFlameKneeFollowup} from './combat.mjs?v=fuego-fx-combate-1'
 import {authoredMeleeReach,meleeStepBudget} from './melee-contact.mjs?v=flama-20261212-r2'
 
 const WAIT = {move:0}
@@ -161,6 +161,9 @@ export function createOpponent(random = Math.random) {
       }
       return {move:away,down:fighter.state==='guard-low'}
     }
+
+    if(character==='joziel'&&livePower&&canFlameKneeFollowup(fighter,target))
+      return {move:0,flameKnee:true}
 
     if (fighter.swing > 0) {
       if(canPursue(fighter,target)&&!pursuitConsidered){

@@ -12,7 +12,7 @@ import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
 import {drawPowerCue} from './power-cue.mjs?v=cue-1'
 import {drawLoreBodyLight} from './lore-light.mjs?v=flama-20261212-r2';
 import {risingHookPose,JOZIEL_HOOK_ATLAS} from './joziel-rising-hook.mjs?v=3'
-import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact,receiverFxActive} from './receiver-impact.mjs?v=2'
+import {receiverImpacts,drawDigitalHitSprite,drawReceiverImpact,receiverFxActive} from './receiver-impact.mjs?v=fuego-fx-combate-1'
 import {drawBlueStrikeFire,drawBlueStrikeImpact,drawHookFlameWake} from './joziel-strike-fire.mjs?v=flama-20261212-r2'
 import {blueShotPose} from './joziel-shot-pose.mjs?v=flama-20261212-r2'
 import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joziel-shot.mjs?v=flama-20261212-r2'
@@ -31,7 +31,7 @@ import {koBackFrame,koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=flama-20261212-r2'
 import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=flama-20261212-r2'
 import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=flama-integral-r4'
-import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=flama-20261212-r2'
+import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=fuego-fx-combate-1'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=flama-20261212-r2'
 import {aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
@@ -247,7 +247,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       celebration.cues.fade=0
     }
     const feet=p.y+(match.flatArena?0:deckOffset(p.x)), body=fighterStandingHeight(fighter)
-    const superSource=(match.practiceSpiralSuper||p.state==='spiral-laugh'&&sequence?.recipe.overload)&&fighter==='joziel'&&(!sequence||sequence.fighter===i)
+    const superSource=(match.practiceSpiralSuper||sequence?.spiral||p.state==='spiral-laugh'&&sequence?.recipe.overload)&&fighter==='joziel'&&(!sequence||sequence.fighter===i)
     const ladderHook=sequence?.ladder&&sequence.fighter===i&&p.state==='melee-uppercut'
     const isSuperDraw=(superSource||ladderHook)&&['melee-uppercut','melee-air-kick','spiral-laugh'].includes(p.state)
     const sourceArt=isSuperDraw?{...p,risingBlueHook:p.state==='melee-uppercut',comboKnee:p.state==='melee-air-kick'}:p
@@ -265,7 +265,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
       const didCast=sequence?.ladder&&sequence.fighter===i&&drawLadderCast(ctx,p,feet,sequence,reducedMotion)
       const didKick=ladderFighter&&drawStockLadderKick(ctx,p,feet,sequence)
       const didReact=sequence?.ladder&&sequence.target===i&&fighter==='aria'&&drawStockLadderReaction(ctx,p,feet,sequence)
-      if(!didReact&&!didKick&&!didCast&&!((match.jozielComboLab&&fighter==='joziel'||isSuperDraw)&&drawJozielComboArt(ctx,sourceArt,feet,flameScale,reducedMotion,isSuperDraw)))
+      if(!didReact&&!didKick&&!didCast&&!((fighter==='joziel'&&(match.jozielComboLab||p.comboKnee)||isSuperDraw)&&drawJozielComboArt(ctx,sourceArt,feet,flameScale,reducedMotion,isSuperDraw)))
         drawFighter(ctx,p.state==='spiral-laugh'?{...p,state:'victory',frame:.65}:p.state==='ladder-cast'?{...p,state:p.frame<.06?'charge':'double-jump',chargePose:3,frame:p.frame<.06?.1:.18+p.frame}:p.state==='ladder-plant'?{...p,state:'crouch',frame:.055+p.frame*.75}:p.state.startsWith('ladder-')?{...p,state:'melee-heavy-kick',frame:.26}:sequence?.recipe.overload&&sequence.fighter===i?{...p,hideStockCharge:true}:p,fighter,match.flatArena,compact,match.costumes?.[i],match.round,wear?.fighters?.[i],reducedMotion,braidAim,whiteCharge,reaction,sequence?.variant==='blue-inferno'&&sequence.fighter===i,p.blueShotMode??match.practiceBlueShot,strike,reactions[i],flameScale,celebration)
       if(didKick)drawStockKickFire(ctx,p,feet,sequence,reducedMotion)
       if(celebration){
@@ -359,7 +359,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   }
   drawBlueInferno(ctx,match,{front:true,compact,reducedMotion,deck:match.flatArena?null:deckOffset})
   for(const fx of match.blueShotFx??[])if(fx.kind!=='impact'||!receiverActive)drawBlueShotAftermath(ctx,fx,reducedMotion)
-  for(const fx of reactions)if(fx)drawReceiverImpact(ctx,fx,reducedMotion)
+  for(const fx of reactions)if(fx){
+    drawReceiverImpact(ctx,fx,reducedMotion)
+    if(ctx.canvas?.dataset){
+      if(fx.material==='flame')ctx.canvas.dataset.lastFlameContact=fx.move??fx.cue??'projectile'
+      if(['bits','digital'].includes(fx.material))ctx.canvas.dataset.lastBinaryContact=fx.move??fx.cue??'projectile'
+    }
+  }
   for(const burst of match.binaryBursts??[])drawBinaryBurst(ctx,burst)
   for(const burst of match.hitBursts??[]){
     const signature=drawSignatureImpact(ctx,burst,{compact,reducedMotion,effects})

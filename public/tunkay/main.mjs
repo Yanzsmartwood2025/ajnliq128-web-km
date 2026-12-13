@@ -21,9 +21,9 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-pc-vs-pc-r1'
-import { createOpponent } from './opponent.mjs?v=fuego-pc-vs-pc-r1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-combate-20261213'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-fx-combate-1'
+import { createOpponent } from './opponent.mjs?v=fuego-fx-combate-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-fx-combate-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=flama-20261212-r2'
 const $ = id => document.getElementById(id)
@@ -768,6 +768,8 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   delete canvas.dataset.hurtVocal
   delete canvas.dataset.lastFighterVocal
   delete canvas.dataset.lastRecovery
+  delete canvas.dataset.lastFlameContact
+  delete canvas.dataset.lastBinaryContact
   canvas.dataset.hitAudio='0'
   canvas.dataset.bodyFalls='0'
   bindFightAudio(fight)
@@ -1339,6 +1341,7 @@ function startShowcaseDuel(){
 $('preview-duel').onclick=startShowcaseDuel
 if(directDuel){
   $('duel-ready').hidden=false
+  $('duel-ready').querySelector('strong').textContent=demoPair.map(id=>fighterNames[id]).join(' vs. ')
   $('preview-duel').textContent='Ver combate con sonido'
   const portraits=$('intro').querySelectorAll('.menu-art img')
   portraits[0].src=fighterPortrait(demoPair[0])

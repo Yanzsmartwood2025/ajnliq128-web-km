@@ -1,7 +1,7 @@
 import {drawPlasmaOrb} from './blue-plasma.mjs?v=2'
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
-const type=(fighter,blue,binary)=>fighter==='aria'?'digital':fighter==='joziel'||fighter==='black'||blue?'flame':binary?'bits':null
+const type=(fighter,blue,binary)=>binary?(fighter==='aria'?'digital':'bits'):blue?'flame':fighter==='aria'?'digital':fighter==='joziel'||fighter==='black'?'flame':null
 export const receiverFxActive=match=>Boolean(match.livePowers||match.practiceReceiverFx)
 const flameBeats=new Set(['blue-inferno-rain','blue-inferno-launch','blue-pillar','final-cry'])
 
@@ -13,7 +13,7 @@ export function receiverImpacts(match){
       .map(e=>({...e,blueFire:e.style!=='digital'&&e.style!=='binary',anchor:e.anchor??e.x})),
     ...(match.powerEffects??[]).filter(e=>flameBeats.has(e.cue)&&e.hit&&e.contact?.kind!=='block'&&e.contact)
       .map(e=>({...e,...e.contact,blueFire:true,anchor:e.x})),
-    ...(match.hitBursts??[]).filter(e=>!e.blocked&&e.contact?.kind==='hit'&&(e.blueFire||match.practiceReceiverFx))
+    ...(match.hitBursts??[]).filter(e=>!e.blocked&&e.contact?.kind==='hit'&&(e.blueFire||e.binary||match.practiceReceiverFx))
       .map(e=>({...e,...e.contact,anchor:e.x+e.direction*15})),
   ]
   const result=[]
@@ -59,13 +59,6 @@ export function drawReceiverImpact(ctx,fx,reduced){
   const {x,y,life:t,material,direction=1}=fx
   ctx.save();ctx.translate(x,y)
   const fade=(1-t)**1.3
-  if(fx.blueFire&&material==='digital'&&t<.72){
-    ctx.save()
-    ctx.globalCompositeOperation='screen';ctx.scale(.60+fade*.15,.62)
-    drawPlasmaOrb(ctx,{x:0,y:-2-t*8,t:.48+t*.4,angle:-1.44,index:9,core:t<.13},
-      (1-t/.72)**2*.78,reduced)
-    ctx.restore()
-  }
   if(material==='digital'||material==='bits'){
     const glow=ctx.createRadialGradient(0,0,1,0,0,30)
     glow.addColorStop(0,'#ecf9ffab');glow.addColorStop(.31,'#98d9ff65');glow.addColorStop(1,'#64a4ff00')
