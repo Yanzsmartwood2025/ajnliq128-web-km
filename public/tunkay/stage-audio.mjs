@@ -4,26 +4,42 @@ import {playBodyContact} from './contact-sound.mjs?v=fuego-sfx-timing-2'
 // playback route. No legacy effects, credentials, or external synthesis at runtime.
 const numbered=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i+1).padStart(2,'0')+'.mp3')
 const ARENAS=Object.freeze({
-  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.28,
-    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.38},
-  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:.56,
-    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.35},
-  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:1.20,
-    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.38}
+  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.41,
+    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.48},
+  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:1.54,
+    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.42},
+  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:4.15,
+    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.44}
 })
 const MENU=Object.freeze({move:'menu/mover.mp3',confirm:'menu/confirmar.mp3',back:'menu/volver.mp3',versus:'menu/entrada-versus.mp3'})
 const THUNDER=numbered('puente/tormenta/trueno-',2)
-// Stage beds use per-file trims: the studio amp source is ~21 dB quieter than the bridge source.
+// Integrated measured bed targets approximately -26/-26/-28 LUFS before master protection.
+// Music, ambience and transient gains are independent; the user master still controls all.
+// Night detail is intentionally quieter than the continuous ambience.
 const BRIDGE=Object.freeze([
-  ['puente/pesadilla/murcielagos.mp3',.24,1.65],
-  ['puente/pesadilla/pasos-detras.mp3',.18,4],
-  ['puente/pesadilla/presencia-nocturna.mp3',.16,8],
-  ['puente/pesadilla/murcielagos-02.mp3',.20,2.5],
-  ['puente/pesadilla/lamento-lejano.mp3',.20,6],
+  ['puente/pesadilla/murcielagos.mp3',.42,1.65],
+  ['puente/pesadilla/pasos-detras.mp3',.45,4],
+  ['puente/pesadilla/presencia-nocturna.mp3',.80,8],
+  ['puente/pesadilla/murcielagos-02.mp3',.39,2.5],
+  ['puente/pesadilla/lamento-lejano.mp3',.66,6],
 ])
 const IMPACT=Object.freeze({aria:'impactos/aria/digital.mp3',joziel:'impactos/joziel/flama-azul.mp3',
   nayla:'impactos/nayla/baqueta.mp3',lore:'impactos/lore/brasas.mp3'})
 const menuMusic='musica/menu.mp3'
+// Calibrated to the actual playback windows below (not silent lead-ins or tails).
+// The quiet studio surfaces need more gain, not different recordings. The
+// exceptionally bright third digital step and the loud blue flame need less.
+const GROUND_LEVEL=Object.freeze({
+  'puente/pisadas/madera-01.mp3':.23,'puente/pisadas/madera-02.mp3':.28,
+  'puente/pisadas/madera-03.mp3':.30,'puente/pisadas/madera-04.mp3':.21,
+  'cielo/pisadas/plataforma-01.mp3':.37,'cielo/pisadas/plataforma-02.mp3':.32,
+  'cielo/pisadas/plataforma-03.mp3':.145,'estudio/pisadas/suelo-01.mp3':1.40,
+  'estudio/pisadas/suelo-02.mp3':1.13,'estudio/pisadas/suelo-03.mp3':.63,
+  'puente/aterrizaje.mp3':.40,'cielo/aterrizaje.mp3':.26,'estudio/aterrizaje.mp3':.36,
+})
+const IMPACT_LEVEL=Object.freeze({
+  [IMPACT.aria]:.45,[IMPACT.joziel]:.24,[IMPACT.nayla]:.58,[IMPACT.lore]:.42,
+})
 // First useful onset in each approved one-shot. Keep the original objects;
 // only playback windows change with the timing of the actual event.
 const WINDOWS=Object.freeze({
@@ -109,11 +125,11 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     })
     return true
   }
-  const musicLevel=()=>scene==='menu'?.25:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.57:1):0
+  const musicLevel=()=>scene==='menu'?.35:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.67:1):0
   function updateMusic(){
     if(!musicGain||!ac)return
     const target=musicLevel()
-    if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.setTargetAtTime(target,ac.currentTime,.12)}
+    if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setTargetAtTime(target,ac.currentTime,ac.currentTime<duckUntil?.055:.17)}
   }
   function playMusic(){
     if(!music)return
@@ -192,7 +208,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
   function menu(kind){
     if(scene!=='menu')return
     playMusic()
-    emit(MENU[kind],{group:'menu',level:kind==='versus'?.33:.20,stale:.38,gap:.062})
+    emit(MENU[kind],{group:'menu',level:kind==='versus'?.31:.24,stale:.38,gap:.062})
   }
   function startRound(arena,first=false){
     contacts=new WeakSet();throws=new WeakSet()
@@ -214,7 +230,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
       const key=land?profile.land:profile.steps[last%profile.steps.length]
       if(!land)variations.set(scene,last+1)
       emit(key,{group:'ground:'+Number(land)+':'+(event.index??0),pan:2*event.x-1,
-        level:(land?.24:.17)*value(.7+event.amount,.7,1.22),span:land?.69:.39,gap:land?.24:.17})
+        level:(GROUND_LEVEL[key]??(land?.29:.23))*value(.7+(event.amount??0),.7,1.22),span:land?.69:.39,gap:land?.24:.17})
     }
   }
   function track(node){
@@ -230,7 +246,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
       if(!blocked&&(event.hit===false||event.damage===0))continue
       contacts.add(event)
       const key=approvedImpactKey(event,fighters)
-      if(key&&emit(key,{group:'impact:'+key,gap:.11,level:event.knockout?.42:.31,span:.85,pan:2*(c.x??worldWidth/2)/worldWidth-1}))continue
+      if(key&&emit(key,{group:'impact:'+key,gap:.11,level:IMPACT_LEVEL[key]*(event.knockout?1.22:1),span:.85,pan:2*(c.x??worldWidth/2)/worldWidth-1}))continue
       const heavy=!blocked&&(event.knockout||event.powered||event.strength>=.66||/heavy|uppercut|throw/.test(event.move??c.move??''))
       const group='contact:'+String(event.target??'any'),now=ac.currentTime
       if(now-(gates.get(group)??-Infinity)<.042)continue
@@ -273,7 +289,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
   }
   function thunder(){
     if(scene!=='bridge'||!weather)return
-    emit(THUNDER[thunderIndex++%THUNDER.length],{group:'thunder',level:.24,gap:5,stale:.38})
+    emit(THUNDER[thunderIndex++%THUNDER.length],{group:'thunder',level:thunderIndex%2?.43:.35,gap:5,stale:.38})
   }
   function tick(dt){
     updateMusic();syncBed()

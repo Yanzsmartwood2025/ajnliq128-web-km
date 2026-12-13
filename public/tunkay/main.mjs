@@ -1,5 +1,5 @@
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-mix-3'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-audio-balance-1'
 import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=joziel-laugh-2-fuego-combo-voice-prep-1'
 import {roundEndingAudio,notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=joziel-laugh-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
@@ -410,15 +410,20 @@ function createFightMix(context){
   const effects=context.createGain()
   effects.gain.value=LEGACY_FOLEY_ENABLED?1:0
   const limiter=context.createDynamicsCompressor()
-  limiter.threshold.value=-8
-  limiter.knee.value=14
-  limiter.ratio.value=5
+  // Peak protection only; the measured balance happens at the individual cues.
+  limiter.threshold.value=-7
+  limiter.knee.value=10
+  limiter.ratio.value=7
+  limiter.attack.value=.003
+  limiter.release.value=.16
+  const headroom=context.createGain()
+  headroom.gain.value=.9
   const game=context.createGain()
   game.gain.value=actualGameGain()
   voice.connect(game)
   effects.connect(game)
   game.connect(limiter)
-  limiter.connect(context.destination)
+  limiter.connect(headroom).connect(context.destination)
   return {voice,effects,game}
 }
 function loadChargeBuffers(){
@@ -747,7 +752,8 @@ function bindFightAudio(fight){
   fight.onImpactSound=({kind,mode})=>{canvas.dataset.hitAudio=String(Number(canvas.dataset.hitAudio)+1);canvas.dataset.lastImpactSound=kind+':'+mode}
   fight.onFighterVocal=(who,index,sample,cue)=>{
     if(cue==='fall'||cue==='attack')duckMusic(.29,true)
-    else if(['recovery','ko','victory','power','entry','cross'].includes(cue))duckMusic(.75,true)
+    else if(cue==='shot'||cue==='charge')duckMusic(.38,true)
+    else if(['recovery','ko','victory','power','entry','cross','combo','portal','ladder','laugh','danger'].includes(cue))duckMusic(.75,true)
     canvas.dataset.lastFighterVocal=[who,index,cue,sample].join(':')
   }
   fight.onHurtVocal=(who,index,sample)=>{
@@ -1756,7 +1762,8 @@ function loop(now){
     emitSignatureFloor(audio,mix?.effects,match,before,FLOOR,mix?.voice)
     const authoredPower=isVoiceV2Fighter(match.powerSequence?.character)
     const hasPowerVoice=authoredPower?(powerVoice.stop(),true):powerVoice.sync(match.powerSequence)
-    if(hasPowerVoice)duckMusic(.24)
+    // Authored powers only lower music when the playback callback reports a voice.
+    if(hasPowerVoice&&!authoredPower)duckMusic(.24)
     if(previewComboAudio){
       for(const cue of previewProjectileVoice(match.shots,match.fighters)){
         if(cue.line)esVoices.playCombo(match,cue.i,cue.line)
