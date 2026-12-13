@@ -1,6 +1,7 @@
+import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
 import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-mix-3'
-import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-final-voice-1'
-import {roundEndingAudio,notePowerLaugh,takePowerLaugh} from './fight-ending-audio.mjs?v=fuego-final-voice-1'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=joziel-laugh-2-fuego-combo-voice-prep-1'
+import {roundEndingAudio,notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=joziel-laugh-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
@@ -33,6 +34,8 @@ let liveAccess=false, liveSelection=false
 // Review hold: silence only legacy effects and music until replacement samples are approved.
 const LEGACY_FOLEY_ENABLED=false
 const urlOptions=new URLSearchParams(location.search)
+const previewComboAudio=urlOptions.get('combo-audio')!=='off'
+const previewProjectileVoice=createComboProjectileVoice()
 const showcasePreset=urlOptions.get('demostracion')==='joziel-aria'
 const demoPair=urlOptions.get('combate')==='joziel-aria'?['joziel','aria']:['lore','nayla']
 const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate'))
@@ -611,7 +614,7 @@ function updateFighterSounds(fighter,before,index){
   const changed=fighter.state!==before.state
   const who=match.fighters?.[index],authored=isVoiceV2Fighter(who)
   if(changed&&authored){
-    if(fighter.state==='shoot')esVoices.play(match,index,'shot')
+    if(fighter.state==='shoot'&&!previewComboAudio)esVoices.play(match,index,'shot')
     if(fighter.state.endsWith('-rise'))esVoices.play(match,index,'rise')
     if(fighter.state.startsWith('guard-')&&fighter.block>0)esVoices.play(match,index,'guard')
   }
@@ -1707,6 +1710,7 @@ function loop(now){
       : playerCommand
     const rivalCommand=openingCommands?null:opponent(p,rival,dt,match.shots,1,match.fighters[1],match.flatArena,remaining,playerId,canStartPower(match,1),Boolean(powerNames[match.fighters[1]]),powerChoices(1))
     tick(match,openingCommands??[automated?cpuRecovery(selected,0):selected,cpuRecovery(rivalCommand,1)],dt)
+    const laughInterrupted=interruptPowerLaughOnHits(match,esVoices)
     for(const event of match.recoveryEvents??[]){
       const p=match.players[event.fighter],panel=fightNotices[event.fighter]
       panel.defense.dataset.kind='recovery'
@@ -1753,10 +1757,23 @@ function loop(now){
     const authoredPower=isVoiceV2Fighter(match.powerSequence?.character)
     const hasPowerVoice=authoredPower?(powerVoice.stop(),true):powerVoice.sync(match.powerSequence)
     if(hasPowerVoice)duckMusic(.24)
+    if(previewComboAudio){
+      for(const cue of previewProjectileVoice(match.shots,match.fighters)){
+        if(cue.line)esVoices.playCombo(match,cue.i,cue.line)
+        else esVoices.play(match,cue.i,cue.cue)
+      }
+    }
     stageAudio.projectiles(match.shots,match.fighters)
     stageAudio.impact(match.impactAudioEvents,match.fighters,WORLD_WIDTH)
     const contactEvents=emitCombatImpactSounds(audio,mix?.effects,match,mix?.voice)
     for(const beat of match.powerEvents??[]){
+      if(previewComboAudio){
+        const cue=comboVoiceCue(beat)
+        if(cue){
+          const spoken=cue.line&&esVoices.playCombo(match,beat.fighter,cue.line)
+          if(!spoken&&cue.effort)esVoices.play(match,beat.fighter,'attack',{strength:cue.effort,state:cue.state})
+        }
+      }
       if(beat.kind==='power-start'){
         if(esVoices.release(match,beat.fighter))playChargedVoiceEffect(beat.character,beat.fighter)
         esVoices.release(match,1-beat.fighter)
@@ -1771,7 +1788,7 @@ function loop(now){
         nextDraw=0
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
         if(beat.character==='joziel'){
-          if(beat.cue==='ladder-shot-3')esVoices.play(match,beat.fighter,'ladder')
+          if(beat.cue===(previewComboAudio?'ladder-shot-2':'ladder-shot-3'))esVoices.play(match,beat.fighter,'ladder')
           notePowerLaugh(match.powerSequence,beat)
         }
         playPowerBeat(beat,hasPowerVoice,contactEvents.includes(beat))
@@ -1779,7 +1796,7 @@ function loop(now){
       }
     }
     const closingPower=match.powerSequence
-    if(closingPower&&takePowerLaugh(closingPower,match.players[closingPower.fighter]))
+    if(closingPower&&takePowerLaugh(closingPower,match.players[closingPower.fighter],laughInterrupted))
       esVoices.play(match,closingPower.fighter,'laugh')
     if(wasActive)for(const ev of match.loreLimbEvents??[])if(ev.kind==='imbue')playPearlCue(audio,mix?.effects,ev.kind)
     if(match.wear)updateFightWear(match.wear,match,before,dt)

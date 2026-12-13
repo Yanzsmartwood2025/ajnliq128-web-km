@@ -52,3 +52,65 @@ test('old result speech is absent from the final; original starts and mid-round 
  assert.equal(roundAnnouncement(1).file,'round-one')
  for(const id of ['aria','joziel'])assert(voiceV2Key(id,'es','victory'))
 })
+
+import {interruptPowerLaughOnHits} from '../public/tunkay/fight-ending-audio.mjs'
+import {createFighterVoiceV2} from '../public/tunkay/fighter-voice-v2.mjs'
+
+test('live attacks interrupt only the struck Joziel, not guard, miss, or audio-only contacts',()=>{
+ const match=createMatch(60,'studio',false,1)
+ match.fighters=['joziel','aria'];match.livePowers=true
+ const [p,q]=match.players
+ const events=[]
+ let time=0
+ const voice=createFighterVoiceV2({clock:()=>time,transient:{play:(key)=>{
+  events.push(key)
+  return {span:10,stop(){events.push('stop:'+key)}}
+ }}})
+ assert.equal(voice.play(match,0,'laugh'),true)
+ const laugh='joziel/und/laugh.mp3'
+ assert.equal(voice.speakingCue(match,0),'laugh')
+ const step=(attack,guard,x)=>{
+  p.x=540;q.x=x;p.facing=1;q.facing=-1
+  for(let i=0;i<38;i++){
+   if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-1/120);continue}
+   const hp=p.hp
+   tick(match,[{move:guard?-1:0},{move:0,attack:i===0&&attack}],1/120);time+=1/120
+   interruptPowerLaughOnHits(match,voice)
+   if(match.impactAudioEvents.length)return {event:match.impactAudioEvents[0],hp}
+  }
+  return null
+ }
+ assert.equal(step(true,false,950),null)
+ assert.equal(voice.speakingCue(match,0),'laugh')
+ for(let i=0;i<100;i++)tick(match,[{move:0},{move:0}],1/120)
+ const guard=step(true,true,580)
+ assert(guard?.event.blocked)
+ assert.equal(voice.speakingCue(match,0),'laugh')
+ match.impactAudioEvents=[{target:0,audioOnly:true,contact:{kind:'hit'}}]
+ interruptPowerLaughOnHits(match,voice)
+ assert.equal(voice.speakingCue(match,0),'laugh')
+ for(let i=0;i<100;i++)tick(match,[{move:0},{move:0}],1/120)
+ match.hitStop=0
+ const hit=step(true,false,580)
+ assert(!hit?.event.blocked&&p.hp<hit?.hp)
+ assert.equal(voice.speakingCue(match,0),null)
+ assert.deepEqual(events,[laugh,'stop:'+laugh])
+ assert.equal(voice.play(match,0,'hurt'),true)
+})
+
+test('same-tick real contact disarms pending laugh and leaves sustained charge and KO slots alone',()=>{
+ const match={fighters:['joziel','aria']}, s={character:'joziel',fighter:0}
+ const actor={state:'spiral-laugh'}
+ const create=()=>({paused:true,addEventListener(){},play(){this.paused=false},pause(){this.paused=true}})
+ const voice=createFighterVoiceV2({create})
+ assert(voice.play(match,0,'charge'))
+ match.impactAudioEvents=[{target:0,contact:{kind:'hit'},damage:4}]
+ const struck=interruptPowerLaughOnHits(match,voice)
+ assert.equal(voice.speakingCue(match,0),'charge')
+ notePowerLaugh(s,{character:'joziel',fighter:0,kind:'power-beat',cue:'overload-expel',hit:true})
+ assert.equal(takePowerLaugh(s,actor,struck),false)
+ assert.equal(takePowerLaugh(s,actor),false)
+ assert(voice.play(match,0,'ko'))
+ interruptPowerLaughOnHits(match,voice)
+ assert.equal(voice.speakingCue(match,0),'ko')
+})

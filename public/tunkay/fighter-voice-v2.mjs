@@ -1,3 +1,4 @@
+import {comboVoiceKey,comboVoiceDuration,COMBO_V3_BASE} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
 import {VOICE_V2_CATALOG as catalog} from './fighter-voice-catalog-v2.mjs'
 export const FIGHTER_VOICE_V2_BASE='https://pub-a13328795bd948f88f03c7671a60d6c7.r2.dev/fuego/audios/combate/v2/'
 const fighters=new Set(['aria','joziel'])
@@ -57,7 +58,7 @@ export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThi
   }
   return {connect,play}
 }
-const priority={entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:6,danger:4,victory:7}
+const priority={combo:4,entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:6,danger:4,victory:7}
 const languageCode=value=>String(value??'').toLowerCase().trim().split(/[-_]/,1)[0]
 const supportedLanguage=value=>['es','en','ja'].includes(value)
 export function voiceV2Language(value){
@@ -84,7 +85,7 @@ export const RELEASE_HOLD=.16
 export const RELEASE_FADE=.36
 export function chargeReleaseLevel(elapsed){return Math.max(0,Math.min(1,1-(elapsed-RELEASE_HOLD)/RELEASE_FADE))}
 export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forget,active=()=>true,
-  create=()=>new Audio(),clock=()=>performance.now()/1000,base=FIGHTER_VOICE_V2_BASE,transient}={}){
+  create=()=>new Audio(),clock=()=>performance.now()/1000,base=FIGHTER_VOICE_V2_BASE,transient,comboCatalog}={}){
   let locale=voiceV2Language(language)
   const slots=[null,null],entries=new WeakMap(),used=new WeakMap(),last=[null,null],lastPain=[null,null],chargeAttempt=[null,null]
   const setLanguage=value=>{locale=voiceV2Language(value)}
@@ -95,6 +96,16 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     x.hit?.stop()
     if(x.audio){x.audio.pause();forget?.(x.audio)}
     x.resolve()
+  }
+  function interruptLaugh(match,index){
+    const voice=slots[index]
+    if(voice?.match!==match||voice.cue!=='laugh')return false
+    stopFor(index)
+    return true
+  }
+  function speakingCue(match,index){
+    const voice=slots[index]
+    return voice?.match===match&&(!voice.audio||!voice.audio.paused)?voice.cue:null
   }
   function has(match,index,cue,opts){const id=match?.fighters?.[index];return Boolean(isVoiceV2Fighter(id)&&voiceV2Key(id,locale,voiceV2Event(id,cue,opts)??''))}
   function run(match,index,cue,key,opts={}){
@@ -111,7 +122,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     const prev=last[index], interval=cue==='attack'&&slice ? .32:.72
     if(prev?.match===match&&now-prev.at<interval&&rank<=prev.rank&&cue!=='charge'&&!pain)return false
     stopFor(index)
-    const amp=cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91
+    const amp=cue==='combo'?.72:cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91
     function reported(at){
       last[index]={match,at,rank}
       if(pain)lastPain[index]={match,at,rank:pain}
@@ -125,14 +136,14 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
       reported(now)
       return true
     }
-    const a=create(),span=slice?.[1]??(catalog[key]??1200)/1000
+    const a=create(),span=slice?.[1]??(opts.durationMs??catalog[key]??1200)/1000
     const x={match,audio:a,cue,rank,amp,begins:now,until:now+span+.28,release:null,slice}
     slots[index]=x
     x.finished=new Promise(ok=>x.resolve=ok)
     a.preload='auto'
     a.loop=cue==='charge'
     x.loop=cue==='charge'?chargeLoop[id]:null
-    a.src=base+key
+    a.src=(opts.audioBase??base)+key
     const start=x.loop?.[0]??slice?.[0]
     if(start!==undefined){
       const seek=()=>{if(slots[index]===x&&a.currentTime<start)try{a.currentTime=start}catch{}}
@@ -166,6 +177,11 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(!run(match,i,cue,key,opts))return false
     if(once)seen.add(token)
     return true
+  }
+  function playCombo(match,i,line,opts={}){
+    const id=match?.fighters?.[i],key=comboVoiceKey(id,locale,line,comboCatalog)
+    if(!key||slots[i]?.cue==='laugh'||slots[i]?.cue==='victory')return false
+    return run(match,i,'combo',key,{...opts,audioBase:COMBO_V3_BASE,durationMs:comboVoiceDuration(key,comboCatalog)})
   }
   function entry(match){
     if(entries.has(match)||match.round!==1||!active(match))return
@@ -234,5 +250,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(match){const e=entries.get(match);if(e)e.until=clock();entries.delete(match)}
     stopFor(0);stopFor(1)
   }
-  return {play,entry,has,maintain,release,ensureCharge,tail,stop,setLanguage}
+  return {play,playCombo,entry,has,interruptLaugh,speakingCue,maintain,release,ensureCharge,tail,stop,setLanguage}
 }
