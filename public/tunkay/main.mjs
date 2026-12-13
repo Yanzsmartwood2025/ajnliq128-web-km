@@ -1,3 +1,4 @@
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-sfx-1'
 import {createFighterVoiceV2,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=language-menu-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
@@ -20,7 +21,7 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-pc-vs-pc-r1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-pc-vs-pc-r1'
 import { createOpponent } from './opponent.mjs?v=fuego-pc-vs-pc-r1'
 import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-combate-20261213'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
@@ -35,6 +36,10 @@ const showcasePreset=urlOptions.get('demostracion')==='joziel-aria'
 const demoPair=urlOptions.get('combate')==='joziel-aria'?['joziel','aria']:['lore','nayla']
 const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate'))
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
+const stageAudio=createFuegoStageAudio({
+  base:document.querySelector('meta[name="tunkay-stage-audio-base"]')?.content,
+  onCue:key=>{canvas.dataset.lastStageAudio=key}
+})
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let stageThunderAt=0
 const bridgeMotion=createBridgeMotion()
@@ -242,6 +247,7 @@ function updateMusicMix(){
   gameLevel(arenaMusic,gameBase(arenaMusic)+(target-gameBase(arenaMusic))*.34)
 }
 function duckMusic(seconds=.4,forHitVoice=false){
+  stageAudio.duck(seconds)
   musicDuckedUntil=Math.max(musicDuckedUntil,elapsed+seconds)
   if(forHitVoice&&gameBase(arenaMusic)>.12)gameLevel(arenaMusic,.12)
 }
@@ -327,7 +333,7 @@ let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
   if(!LEGACY_FOLEY_ENABLED || !shouldRun() || match.flatArena || $('effects').value==='off'){
-    stageThunderAt=0
+    if(!shouldRun()||match.arena!=='bridge'||$('effects').value==='off')stageThunderAt=0
     rain.pause()
     thunder.pause()
     batCall.pause()
@@ -335,7 +341,7 @@ function syncAmbience(){
   } else if(rain.paused) void rain.play().catch(()=>{})
 }
 document.addEventListener('visibilitychange',syncAmbience)
-$('effects').addEventListener('change',syncAmbience)
+$('effects').addEventListener('change',()=>{syncAmbience();syncApprovedAudio()})
 const fighterAudio=Array.from({length:2},()=>{
   const makeClip=name=>{
     const clip=new Audio()
@@ -805,7 +811,9 @@ function syncMenuMusic(){
   void menuMusic.play().catch(()=>{})
 }
 document.addEventListener('visibilitychange',syncMenuMusic)
-function menuTick(confirm=false){
+function menuTick(confirm=false,approved=confirm?'confirm':'move'){
+  if(!audio)void primeArenaAudio()
+  stageAudio.menu(approved)
   if(!LEGACY_FOLEY_ENABLED||actualGameGain()===0)return
   try {
     menuAudio??=new (window.AudioContext||window.webkitAudioContext)()
@@ -825,7 +833,8 @@ function menuTick(confirm=false){
 }
 versusMenu.addEventListener('click',event=>{
   const button=event.target.closest('button')
-  if(button&&!button.disabled)menuTick(button.matches('#confirm-versus,#confirm-exhibition'))
+  if(!button||button.disabled||button.matches('#confirm-versus,#confirm-exhibition'))return
+  menuTick(button.matches('#confirm-tournament'),button.matches('#versus-back')?'back':button.matches('#confirm-tournament')?'confirm':'move')
 },true)
 const menuKnuckles=new Audio('./select-motion/knuckles.mp3')
 menuKnuckles.preload='none'
@@ -1048,11 +1057,13 @@ function showVersus(preview=null){
 for(const button of arenaCards)button.onclick=()=>{
   if(!selectingArena())return
   rosterArena=button.dataset.matchArena
+  stageAudio.preload(rosterArena)
   stageDepth.select(rosterArena)
   refreshArenaSelection()
 }
 function openRoster(modeLive=false) {
   if(modeLive&&!liveAccess)return
+  if(!audio)void primeArenaAudio()
   liveSelection=modeLive
   paused=true
   resetStageChoice()
@@ -1126,6 +1137,7 @@ $('versus-back').onclick=()=>{
   releaseSelectionMotion()
   syncMenuMusic()
   $('intro').hidden=false
+  syncApprovedAudio()
   $('play').focus()
 }
 function startRound(previousWear = null) {
@@ -1188,6 +1200,7 @@ function startRound(previousWear = null) {
   powerVoice.stop()
   syncRoundVoice()
   syncActivity()
+  stageAudio.startRound(match.arena,match.round===1)
 }
 $('full').onclick=fullscreen
 const combatAudioRetry=$('combat-audio-retry'),audioTest=$('fight-audio-test'),audioTestStatus=$('fight-audio-test-status')
@@ -1215,6 +1228,7 @@ function primeArenaAudio(){
       if(!Ctor){showCombatAudioState();return Promise.resolve(false)}
       audio=menuAudio&&menuAudio.state!=='closed' ? menuAudio : new Ctor()
       mix=createFightMix(audio)
+      stageAudio.connect(audio,mix.game)
       chargeBuffers=null;infernoThunder=null
       const context=audio
       context.addEventListener('statechange',showCombatAudioState)
@@ -1294,6 +1308,8 @@ function startRosterFaceOff(exhibition){
   // Only the dedicated tournament button starts the authenticated Live flow.
   liveSelection=false
   const pair={left:selectedFighter,right:selectedRival}
+  stageAudio.menu('versus')
+  stageAudio.preload(rosterArena)
   selectionVoice.pause()
   void primeArenaAudio()
   void fullscreen()
@@ -1554,9 +1570,15 @@ function loop(now){
     updateBridgeWood()
     tickNoticeTimers(dt)
     updateMusicMix()
+    stageAudio.tick(dt)
     const beat=Math.floor((elapsed+1.15)/12)
     const timedThunder=stageThunderAt>0&&elapsed>=stageThunderAt
     if(timedThunder)stageThunderAt=0
+    // The classic painter flashes at phase 10.6; its thunder is delayed .48s.
+    // The depth renderer uses its actual weather callback instead.
+    const classicThunder=!stageDepth.active()&&!reduceCameraMotion.matches&&
+      Math.floor((elapsed-11.08)/12)>Math.floor((elapsed-dt-11.08)/12)
+    if(match.arena==='bridge'&&(timedThunder||classicThunder))stageAudio.thunder()
     if(LEGACY_FOLEY_ENABLED&&(timedThunder||(beat>stormBeat&&elapsed>10&&!stageDepth.active()))&&!match.flatArena&&$('effects').value!=='off'){
       thunder.currentTime=0
       void thunder.play().catch(()=>{})
@@ -1601,6 +1623,7 @@ function loop(now){
         displayGo=.65
         roundVoice.pause()
         fightVoiceHold=FIGHT_ANNOUNCEMENT.duration
+        stageAudio.roundLive(match.arena)
         void announceResult(match,[FIGHT_ANNOUNCEMENT.file])
       }
     }else if(match.hitStop>0){
@@ -1685,12 +1708,18 @@ function loop(now){
     }
     if(tournament.active()&&wasActive&&match.result===null&&!match.ending)
       tournament.combatTick(dt,{names:match.fighters.map(id=>fighterNames[id]),hp:match.players.map(p=>p.hp),time:match.time,active:true})
-    if(wasActive&&match.arena==='bridge'){
-      const contacts=match.players.map((fighter,index)=>bridgeContact(before[index],fighter,match.fighters?.[index],dt)).filter(Boolean)
+    if(wasActive){
+      const contacts=match.players.flatMap((fighter,index)=>{
+        const contact=bridgeContact(before[index],fighter,match.fighters?.[index],dt)
+        return contact?[{...contact,index}]:[]
+      })
       if(contacts.length){
-        bridgeMotion.add(contacts)
-        playBridgeWood(contacts)
-        nextDraw=0
+        stageAudio.ground(match.arena,contacts)
+        if(match.arena==='bridge'){
+          bridgeMotion.add(contacts)
+          playBridgeWood(contacts)
+          nextDraw=0
+        }
       }
     }
     for(const event of match.defenseEvents??[]){
@@ -1714,6 +1743,7 @@ function loop(now){
     const authoredPower=isVoiceV2Fighter(match.powerSequence?.character)
     const hasPowerVoice=authoredPower?(powerVoice.stop(),true):powerVoice.sync(match.powerSequence)
     if(hasPowerVoice)duckMusic(.24)
+    stageAudio.impact(match.impactAudioEvents,match.fighters,WORLD_WIDTH)
     const contactEvents=emitCombatImpactSounds(audio,mix?.effects,match,mix?.voice)
     for(const beat of match.powerEvents??[]){
       if(beat.kind==='power-start'){
@@ -1926,8 +1956,14 @@ function resizeCanvas(){
   if(canvas.width!==bufferWidth)canvas.width=bufferWidth
   if(canvas.height!==bufferHeight)canvas.height=bufferHeight
 }
+function syncApprovedAudio(){
+  const setting=$('effects').value
+  const owner=document.hidden?null:shouldRun()?match.arena:!$('intro').hidden||!versusMenu.hidden?'menu':null
+  stageAudio.sync(LEGACY_FOLEY_ENABLED?null:owner,{weatherOn:setting!=='off',nightOn:setting==='night'})
+}
 function syncActivity(){
   const running=shouldRun()
+  syncApprovedAudio()
   syncArenaMusic(running)
   if(running && !frameRequest){
     last=0
@@ -1958,7 +1994,8 @@ function syncActivity(){
 }
 new ResizeObserver(()=>{resizeNeeded=true}).observe(canvas)
 document.addEventListener('visibilitychange',syncActivity)
-window.addEventListener('pagehide',event=>{stopBridgeWood();if(!event.persisted)stageDepth.dispose()})
+window.addEventListener('pagehide',event=>{stageAudio.sync(null);stopBridgeWood();if(!event.persisted)stageDepth.dispose()})
+window.addEventListener('pageshow',syncApprovedAudio)
 syncDepthChoice()
 syncActivity()
 

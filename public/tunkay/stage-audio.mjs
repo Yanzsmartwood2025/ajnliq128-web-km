@@ -1,0 +1,210 @@
+// Approved Fuego pack v1. A private object store can sit behind this same-origin
+// playback route. No legacy effects, credentials, or external synthesis at runtime.
+const numbered=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i+1).padStart(2,'0')+'.mp3')
+const ARENAS=Object.freeze({
+  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.16,
+    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.29},
+  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:.12,
+    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.27},
+  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:.095,
+    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.24}
+})
+const MENU=Object.freeze({move:'menu/mover.mp3',confirm:'menu/confirmar.mp3',back:'menu/volver.mp3',versus:'menu/entrada-versus.mp3'})
+const THUNDER=numbered('puente/tormenta/trueno-',2)
+const BRIDGE=Object.freeze([
+  ['puente/pesadilla/murcielagos.mp3',.14,1.65],
+  ['puente/pesadilla/pasos-detras.mp3',.11,4],
+  ['puente/pesadilla/presencia-nocturna.mp3',.09,8],
+  ['puente/pesadilla/murcielagos-02.mp3',.115,2.5],
+  ['puente/pesadilla/lamento-lejano.mp3',.12,6],
+])
+const IMPACT=Object.freeze({aria:'impactos/aria/digital.mp3',joziel:'impactos/joziel/flama-azul.mp3',
+  nayla:'impactos/nayla/baqueta.mp3',lore:'impactos/lore/brasas.mp3'})
+const menuMusic='musica/menu.mp3'
+const value=(v,low,high)=>Math.min(high,Math.max(low,v))
+export const FUEGO_AUDIO_KEYS=Object.freeze([menuMusic,...Object.values(MENU),...Object.values(IMPACT),...THUNDER,
+  ...BRIDGE.map(([k])=>k),...Object.values(ARENAS).flatMap(x=>[x.music,x.bed,...x.steps,x.land,x.open,x.round].filter(Boolean))])
+
+// The engine emits impactAudioEvents only after collision/guard resolution, but
+// some authored beats carry audio-only placeholders. Do not treat them as hits.
+export function approvedImpactKey(event,fighters=[]){
+  const contact=event?.contact
+  if(contact?.kind!=='hit'||event.blocked||event.audioOnly||event.hit===false)return null
+  const char=event.character??fighters[event.source??event.fighter]
+  const move=event.move??contact.move??''
+  const authored=String(event.kind??'').startsWith('power-')
+  const special=event.powered||authored||
+    (char==='joziel'&&(event.blueFire||event.blueFlame||/flame-shot|blue-flame/.test(move)))||
+    (char==='nayla'&&(event.baqueta||/baqueta/.test(move)))||
+    (char==='aria'&&/portal|binary/.test(move))||
+    (char==='lore'&&/lore-fire|ember/.test(move))
+  return special?IMPACT[char]??null:null
+}
+
+export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globalThis.fetch,onCue}={}){
+  const root=new URL((base||'/api/tunkay/audio/').replace(/\/?$/,'/'),globalThis.location?.href??'https://localhost/')
+  const url=key=>new URL(key,root).href
+  let ac,out,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false
+  let bedState=null,lastMusicLevel=-1,bridgeTime=0,bridgeIndex=0,nextBridge=13,thunderIndex=0
+  const waits=[13,20,26,20,34]
+  const variations=new Map(),buffers=new Map(),failures=new Map(),oneShots=new Set(),gates=new Map()
+  let contacts=new WeakSet()
+  const get=(key)=>{
+    if(!key||!ac||!load)return Promise.resolve(null)
+    if((failures.get(key)??0)>Date.now())return Promise.resolve(null)
+    if(!buffers.has(key)){
+      const context=ac
+      buffers.set(key,Promise.resolve(load(url(key))).then(async r=>{
+        if(!r.ok)throw Error('No hay audio '+key)
+        return context.decodeAudioData(await r.arrayBuffer())
+      }).catch(()=>{if(context===ac){buffers.delete(key);failures.set(key,Date.now()+15000)}return null}))
+    }
+    return buffers.get(key)
+  }
+  function stopNode(node){try{node.stop()}catch{}}
+  function stopShots(){for(const n of oneShots)stopNode(n);oneShots.clear()}
+  function emit(key,{group=key,level=.19,pan=0,span=Infinity,stale=.14,gap=.1}={}){
+    if(!ac||!out||ac.state==='closed'||!scene||!key)return
+    const now=ac.currentTime, wall=Date.now(), epoch=generation, context=ac
+    if(now-(gates.get(group)??-Infinity)<gap)return
+    gates.set(group,now)
+    void get(key).then(buffer=>{
+      if(!buffer||context!==ac||generation!==epoch||ac.state!=='running'||Date.now()-wall>stale*1000)return
+      const t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain()
+      const len=Math.min(buffer.duration,span)
+      if(!len)return
+      src.buffer=buffer
+      g.gain.setValueAtTime(level,t)
+      if(len<buffer.duration){
+        g.gain.setValueAtTime(level,t+Math.max(0,len-.048))
+        g.gain.linearRampToValueAtTime(0,t+len)
+      }
+      const p=ac.createStereoPanner?.()
+      if(p){p.pan.value=value(pan,-.65,.65);src.connect(g).connect(p).connect(out)}
+      else src.connect(g).connect(out)
+      oneShots.add(src)
+      src.onended=()=>{oneShots.delete(src);src.disconnect();g.disconnect();p?.disconnect()}
+      src.start(t,0,len)
+      onCue?.(key)
+    })
+  }
+  const musicLevel=()=>scene==='menu'?.25:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.37:1):0
+  function updateMusic(){
+    if(!musicGain||!ac)return
+    const target=musicLevel()
+    if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.setTargetAtTime(target,ac.currentTime,.12)}
+  }
+  function playMusic(){
+    if(!music)return
+    const key=scene==='menu'?menuMusic:ARENAS[scene]?.music
+    if(!key){music.pause();return}
+    if(music.dataset.stageTrack!==key){music.dataset.stageTrack=key;music.src=url(key)}
+    if(music.paused)void music.play().catch(()=>{})
+    updateMusic()
+  }
+  function syncBed(){
+    const def=ARENAS[scene], key=def&&(scene!=='bridge'||weather)?def.bed:null
+    if(bedState===key)return
+    bedState=key
+    if(loop)stopNode(loop)
+    loop=null
+    if(!ac||!out||!key)return
+    const epoch=generation, context=ac
+    void get(key).then(buffer=>{
+      if(context!==ac||generation!==epoch||bedState!==key)return
+      if(!buffer){bedState=undefined;return}
+      const n=ac.createBufferSource(),g=ac.createGain()
+      n.buffer=buffer;n.loop=true;g.gain.value=def.bedLevel
+      n.connect(g).connect(out)
+      n.onended=()=>{n.disconnect();g.disconnect()}
+      loop=n;n.start();onCue?.(key)
+    })
+  }
+  function preload(next){
+    if(next==='menu')return void Object.values(MENU).forEach(get)
+    const row=ARENAS[next]
+    if(!row)return
+    ;[row.bed,...row.steps,row.land,row.round,row.open,...Object.values(IMPACT),...(next==='bridge'?[...THUNDER,...BRIDGE.map(([k])=>k)]:[])].forEach(get)
+  }
+  function connect(context,destination){
+    if(ac===context&&out===destination)return
+    stopShots()
+    if(loop)stopNode(loop)
+    loop=null;bedState=undefined
+    if(music)music.pause()
+    musicNode?.disconnect();musicGain?.disconnect()
+    buffers.clear();failures.clear();gates.clear()
+    ac=context;out=destination;music=null;musicNode=null;musicGain=null;lastMusicLevel=-1
+    if(ac&&out){
+      try{
+        music=makeMedia();music.crossOrigin='anonymous';music.loop=true;music.preload='none'
+        musicGain=ac.createGain();musicNode=ac.createMediaElementSource(music)
+        musicNode.connect(musicGain).connect(out)
+      }catch {music=null}
+      preload(scene)
+      playMusic();syncBed()
+    }
+  }
+  function sync(next,{weatherOn=true,nightOn=false}={}){
+    weather=weatherOn;night=nightOn
+    const nextScene=next==='menu'||ARENAS[next]?next:null
+    if(nextScene!==scene){
+      generation++;scene=nextScene;stopShots();gates.clear();duckUntil=0
+      preload(scene)
+    }
+    playMusic();syncBed()
+  }
+  function menu(kind){
+    if(scene!=='menu')return
+    playMusic()
+    emit(MENU[kind],{group:'menu',level:kind==='versus'?.33:.20,stale:.38,gap:.062})
+  }
+  function startRound(arena,first=false){
+    contacts=new WeakSet()
+    if(first){bridgeTime=0;bridgeIndex=0;nextBridge=13;thunderIndex=0}
+    if(scene===arena&&first){
+      const key=ARENAS[arena]?.open
+      if(key)emit(key,{group:'entrance',level:.23,stale:1.3})
+    }
+  }
+  function roundLive(arena){
+    if(scene===arena)emit(ARENAS[arena]?.round,{group:'round',level:.17,stale:.55})
+  }
+  function ground(arena,contacts=[]){
+    const profile=ARENAS[scene]
+    if(!profile||arena!==scene||!contacts.length)return
+    for(const event of contacts){
+      const land=event.kind==='landing'
+      const last=variations.get(scene)??0
+      const key=land?profile.land:profile.steps[last%profile.steps.length]
+      if(!land)variations.set(scene,last+1)
+      emit(key,{group:'ground:'+Number(land)+':'+(event.index??0),pan:2*event.x-1,
+        level:(land?.24:.17)*value(.7+event.amount,.7,1.22),span:land?.69:.39,gap:land?.24:.17})
+    }
+  }
+  function impact(events=[],fighters=[],worldWidth=1200){
+    if(!ARENAS[scene])return
+    for(const event of events){
+      const key=approvedImpactKey(event,fighters)
+      if(!key||contacts.has(event))continue
+      contacts.add(event)
+      emit(key,{group:'impact:'+key,gap:.11,level:event.knockout?.42:.31,span:.85,pan:2*(event.contact.x??worldWidth/2)/worldWidth-1})
+    }
+  }
+  function thunder(){
+    if(scene!=='bridge'||!weather)return
+    emit(THUNDER[thunderIndex++%THUNDER.length],{group:'thunder',level:.24,gap:5,stale:.38})
+  }
+  function tick(dt){
+    updateMusic()
+    if(scene!=='bridge'||!weather)return
+    bridgeTime+=Math.max(0,dt)
+    if(bridgeTime<nextBridge)return
+    const index=bridgeIndex++%BRIDGE.length
+    const [key,level,span]=BRIDGE[index]
+    nextBridge=bridgeTime+waits[(index+1)%waits.length]*(night?1:1.22)
+    emit(key,{group:'night',level:level*(night?1:.76),span,pan:index%2?.44:-.44,gap:10,stale:.5})
+  }
+  function duck(seconds=.4){if(ac){duckUntil=Math.max(duckUntil,ac.currentTime+seconds);updateMusic()}}
+  return {connect,sync,preload,startRound,roundLive,ground,impact,thunder,tick,duck,menu}
+}
