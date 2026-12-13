@@ -82,7 +82,7 @@ async function stream(req,context){
     const header=reply.headers.get('content-range')
     return empty(416,header?{'Content-Range':header}:{})
   }
-  if(reply.status!==200&&reply.status!==206){relaySignal(token,reply.status);await reply.body?.cancel();return empty(reply.status===404?404:502)}
+  if(reply.status!==200&&reply.status!==206){relaySignal(token,String(reply.status)+':'+(reply.headers.get('x-fuego-auth-check')??'-'));await reply.body?.cancel();return empty(reply.status===404?404:502)}
   if(reply.headers.get('content-type')!=='audio/mpeg'){relaySignal(token,'content-type');await reply.body?.cancel();return empty(502)}
   const outgoing=new Headers({'Cache-Control':'private, max-age=1800','Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff','Vary':'Referer, Sec-Fetch-Site, Sec-Fetch-Dest, Sec-Fetch-Mode'})
   for(const h of ['content-type','content-range','accept-ranges','content-length','etag']){
