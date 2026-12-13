@@ -1,20 +1,24 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {FUEGO_AUDIO_KEYS,approvedImpactKey,createFuegoStageAudio} from '../public/tunkay/stage-audio.mjs'
+import {FUEGO_AUDIO_KEYS,approvedImpactKey,approvedSfxWindow,createFuegoStageAudio} from '../public/tunkay/stage-audio.mjs'
 const tick=()=>new Promise(r=>setImmediate(r))
 function fixture(){
- const played=[], fetched=[], stops=[], gains=[]
+ const played=[], fetched=[], stops=[], gains=[],sweeps=[]
  const media={paused:true,dataset:{},play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}}
- const ac={state:'running',currentTime:1,createMediaElementSource(){return {connect(node){return node},disconnect(){}}},
+ const ac={state:'running',currentTime:1,sampleRate:8000,
+  createBuffer(_channels,n){return {getChannelData:()=>new Float32Array(n)}},
+  createBiquadFilter(){return {frequency:{},connect(node){return node},disconnect(){}}},
+  createOscillator(){return {frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(node){return node},disconnect(){},start(){sweeps.push(this)},stop(){}}},
+  createMediaElementSource(){return {connect(node){return node},disconnect(){}}},
   decodeAudioData:async()=>({duration:3}),
-  createGain(){const node={gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v}},connect(){return this},disconnect(){}};gains.push(node);return node},
+  createGain(){const node={gain:{value:0,setTargetAtTime(v){this.value=v},setValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v}},connect(){return this},disconnect(){}};gains.push(node);return node},
   createStereoPanner:()=>({pan:{value:0},connect(){return this},disconnect(){}}),
-  createBufferSource(){return {connect(node){return node},disconnect(){},start(){played.push(this)},stop(){stops.push(this);this.onended?.()}}}
+  createBufferSource(){return {playbackRate:{},connect(node){return node},disconnect(){},start(){played.push(this)},stop(){stops.push(this);this.onended?.()}}}
  }
  const cues=[]
  const audio=createFuegoStageAudio({base:'https://fixture.test/audio/',makeMedia:()=>media,load:async url=>{fetched.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}},onCue:s=>cues.push(s)})
  audio.connect(ac,{})
- return {audio,ac,media,cues,played,fetched,stops,gains}
+ return {audio,ac,media,cues,played,fetched,stops,gains,sweeps}
 }
 test('the 37 supported audio keys are unique and safe relative object names',()=>{
  assert.equal(FUEGO_AUDIO_KEYS.length,37)
@@ -30,6 +34,9 @@ test('stage, menu, music gain, ambient bed and current track follow the active s
  audio.menu('confirm')
  await tick()
  assert.equal(cues.at(-1),'menu/confirmar.mp3')
+ ac.currentTime+=.10;audio.menu('move');await tick();assert.equal(cues.at(-1),'menu/mover.mp3')
+ ac.currentTime+=.10;audio.menu('back');await tick();assert.equal(cues.at(-1),'menu/volver.mp3')
+ ac.currentTime+=.10;audio.menu('versus');await tick();assert.equal(cues.at(-1),'menu/entrada-versus.mp3')
  audio.sync('cloud')
  await tick()
  assert.equal(media.src,'https://fixture.test/audio/musica/cielo.mp3')
@@ -76,4 +83,33 @@ test('each signed impact fires once on real contact, excludes blocked or phantom
    audio.impact([{character,contact:{kind:'hit',move}}]);await tick()
    assert.equal(cues.at(-1),`impactos/${character}/${expected}.mp3`)
  }
+})
+
+test('ordinary, heavy and guard are distinct; whiffs, closed events and echo duplicates never play',async()=>{
+ const {audio,ac,cues}=fixture()
+ audio.sync('studio');await tick()
+ const n=cues.length
+ audio.impact([{contact:{kind:'hit'},hit:false},{contact:{kind:'hit'},audioOnly:true},{move:'jab'}])
+ await tick();assert.equal(cues.length,n)
+ const hit={target:0,move:'jab',contact:{kind:'hit',zone:'face'}}
+ audio.impact([hit,hit]);await tick()
+ assert.equal(cues.filter(x=>x==='cue/hit-light').length,1)
+ ac.currentTime+=.1
+ audio.impact([{target:1,move:'uppercut',strength:.8,contact:{kind:'hit',zone:'face'}}])
+ assert.equal(cues.at(-1),'cue/hit-heavy')
+ ac.currentTime+=.1
+ audio.impact([{target:0,blocked:true,damage:0,contact:{kind:'block',zone:'face'}}])
+ assert.equal(cues.at(-1),'cue/block')
+ assert.equal(approvedSfxWindow('estudio/aterrizaje.mp3')[0],.60)
+})
+test('one sweep per real spawned projectile and one release accent per burst; neither emits out of match',async()=>{
+ const {audio,ac,cues,sweeps}=fixture()
+ audio.sync('cloud');await tick()
+ const shot={owner:0,binary:true}
+ audio.projectiles([shot,shot]);audio.projectiles([shot])
+ assert.equal(cues.filter(x=>x==='cue/throw').length,1)
+ ac.currentTime+=.25;audio.release('aria',0);audio.release('aria',0)
+ assert.equal(cues.filter(x=>x==='cue/release').length,1)
+ audio.sync(null);ac.currentTime+=1;audio.release('aria',0);audio.projectiles([{owner:0}])
+ assert.equal(sweeps.length,2)
 })

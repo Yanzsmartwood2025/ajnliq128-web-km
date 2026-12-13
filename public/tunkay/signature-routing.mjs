@@ -1,6 +1,7 @@
 import {playBodyContact} from './contact-sound.mjs?v=each-impact-1'
 import {signatureImpact,playSignatureSound,signatureLanding} from './signature-sound.mjs?v=each-impact-1'
 import {playModernSound,modernSoundReady} from './modern-sound.mjs?v=voice-catalog-12'
+import {isVoiceV2Fighter} from './fighter-voice-v2.mjs?v=fuego-sfx-timing-2'
 import {fighterHurtId,fighterCuePool,voiceBank} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 
 const panAt=x=>Number.isFinite(x)?Math.max(-.64,Math.min(.64,(x-600)/650)):0
@@ -47,7 +48,7 @@ function voiceRecord(match,index,who){
   return rec
 }
 export function emitSignatureVoice(audio,bus,match,index,cue,{strength=.5,pan=0,allowEscalation=false,fallback=null}={}){
-  const authored=match?.spanishCombatVoice?.(index,cue,{strength,state:match.players?.[index]?.state})
+  const authored=match?.spanishCombatVoice?.(index,cue,{strength,pan,state:match.players?.[index]?.state})
   if(authored!==undefined)return authored
   const who=match?.fighters?.[index],bank=voiceBank(who)
   if(!audio||audio.state!=='running'||!bus||!Number.isInteger(index)||!bank)return false
@@ -123,7 +124,7 @@ export function emitSignatureContact(audio,bus,match,event,power=false,voiceBus=
   }
   if(attacker==='lore'&&!blocked&&event.contact.kind==='hit')playModernSound(audio,bus,'lore-fire',{strength:event.powered||power?.90:.34,pan,delay})
   if(played)match.onImpactSound?.({target:event.target,move:move??event.cue,zone,kind:blocked?'block':'hit',mode})
-  if(!blocked){
+  if(!blocked&&!(event.audioOnly&&isVoiceV2Fighter(defender))){
     const heavyReaction=event.knockout||event.powered||move==='projectile'||(!power&&modern==='hit-heavy')||(power&&event.kind!=='power-start'&&((event.damage??0)>=7||strength>=.83))
     const ko=event.knockout??(match.players?.[event.target]?.hp===0)
     emitSignatureVoice(audio,voiceBus,match,event.target,ko?'ko':'hurt',{strength:ko?1:heavyReaction?Math.max(.73,strength):Math.min(.64,strength),pan,allowEscalation:heavyReaction||ko})

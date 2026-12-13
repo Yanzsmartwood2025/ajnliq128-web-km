@@ -5,6 +5,58 @@ export const isVoiceV2Fighter=id=>fighters.has(id)
 const localized=new Set(['intro','air-recover','ko','trouble','victory','uppercut','ladder-finish','phase-cross','floor-portal','vortex'])
 // Cut the measured silence at both ends of the sustain loop, not from the source MP3.
 const chargeLoop={aria:[.11,2.56],joziel:[.24,1.96]}
+// [asset start, duration] from 30 ms RMS analysis of the approved MP3s.
+// The bank includes several takes per file. Combat never plays the second take.
+const trims=Object.freeze({
+  aria:{'effort-light':[.112,.257],'effort-heavy':[.234,.318],'pain-light':[.052,.30],
+    'pain-heavy':[.138,.41],'pain-launch':[.188,.51]},
+  joziel:{'effort-light':[.052,.26],'effort-heavy':[.129,.405],'pain-light':[.378,.275],
+    'pain-heavy':[.050,.42],'pain-launch':[.084,.50]}
+})
+export function voiceReactionSlice(key){
+  const [id,lang,name]=String(key).split('/')
+  return lang==='und'?trims[id]?.[name?.replace(/\.mp3$/,'')]:undefined
+}
+function reactionRank(event){return event==='pain-launch'?3:event==='pain-heavy'?2:1}
+export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThis.fetch}={}){
+  let ctx,bus
+  const ready=new Map()
+  function connect(context,destination){
+    if(ctx===context&&bus===destination)return
+    ctx=context;bus=destination;ready.clear()
+    if(!ctx||!bus||!load)return
+    for(const [id,names] of Object.entries(trims))for(const name of Object.keys(names)){
+      const key=id+'/und/'+name+'.mp3'
+      void load(base+key).then(async r=>r.ok?context.decodeAudioData(await r.arrayBuffer()):null)
+        .then(buffer=>{if(ctx===context&&buffer)ready.set(key,buffer)}).catch(()=>{})
+    }
+  }
+  function play(key,amp,pan=0){
+    const buffer=ready.get(key),slice=voiceReactionSlice(key)
+    if(!buffer||!slice||ctx?.state!=='running'||!bus)return null
+    const [start,max]=slice,len=Math.min(max,buffer.duration-start)
+    if(len<=.05)return null
+    const node=ctx.createBufferSource(), gain=ctx.createGain(), now=ctx.currentTime
+    const p=ctx.createStereoPanner?.()
+    node.buffer=buffer
+    gain.gain.setValueAtTime(0,now)
+    gain.gain.linearRampToValueAtTime(amp,now+.009)
+    gain.gain.setValueAtTime(amp,now+len-.033)
+    gain.gain.linearRampToValueAtTime(0,now+len)
+    if(p){p.pan.value=pan;node.connect(gain).connect(p).connect(bus)}
+    else node.connect(gain).connect(bus)
+    node.onended=()=>{node.disconnect();gain.disconnect();p?.disconnect()}
+    node.start(now,start,len)
+    return {span:len,stop(){
+      try{
+        const t=ctx.currentTime
+        gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,.004)
+        node.stop(t+.017)
+      }catch{}
+    }}
+  }
+  return {connect,play}
+}
 const priority={entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:5,danger:4,victory:7}
 const languageCode=value=>String(value??'').toLowerCase().trim().split(/[-_]/,1)[0]
 const supportedLanguage=value=>['es','en','ja'].includes(value)
@@ -32,37 +84,61 @@ export const RELEASE_HOLD=.16
 export const RELEASE_FADE=.36
 export function chargeReleaseLevel(elapsed){return Math.max(0,Math.min(1,1-(elapsed-RELEASE_HOLD)/RELEASE_FADE))}
 export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forget,active=()=>true,
-  create=()=>new Audio(),clock=()=>performance.now()/1000,base=FIGHTER_VOICE_V2_BASE}={}){
+  create=()=>new Audio(),clock=()=>performance.now()/1000,base=FIGHTER_VOICE_V2_BASE,transient}={}){
   let locale=voiceV2Language(language)
-  const slots=[null,null],entries=new WeakMap(),used=new WeakMap(),last=[null,null]
+  const slots=[null,null],entries=new WeakMap(),used=new WeakMap(),last=[null,null],lastPain=[null,null],chargeAttempt=[null,null]
   const setLanguage=value=>{locale=voiceV2Language(value)}
   const encounters=new Map()
   function stopFor(index){
     const x=slots[index];if(!x)return
     slots[index]=null
-    x.audio.pause()
-    forget?.(x.audio)
+    x.hit?.stop()
+    if(x.audio){x.audio.pause();forget?.(x.audio)}
     x.resolve()
   }
   function has(match,index,cue,opts){const id=match?.fighters?.[index];return Boolean(isVoiceV2Fighter(id)&&voiceV2Key(id,locale,voiceV2Event(id,cue,opts)??''))}
-  function run(match,index,cue,key){
-    const id=match.fighters[index],now=clock(),old=slots[index],rank=priority[cue]??2
+  function run(match,index,cue,key,opts={}){
+    const id=match.fighters[index],now=clock(),old=slots[index],slice=voiceReactionSlice(key)
+    const pain=cue==='hurt'?reactionRank(key.split('/').at(-1).slice(0,-4)):0
+    const rank=pain?pain+2:priority[cue]??2
     if(!active(match))return false
-    if(old?.match===match&&(old.cue==='ko'||old.rank>=rank))return false
-    const prev=last[index]
-    if(prev?.match===match&&now-prev.at<.72&&rank<=prev.rank&&cue!=='charge')return false
+    const previousPain=lastPain[index]
+    const escalates=pain&&previousPain?.match===match&&pain>previousPain.rank&&now-previousPain.at>=.18
+    const interruptsCharge=pain&&old?.cue==='charge'&&opts.state!=='charge'
+    if(old?.match===match&&(old.cue==='ko'||old.rank>=rank)&&!interruptsCharge&&!(escalates&&old.cue==='hurt'))return false
+    if(pain&&previousPain?.match===match&&now-previousPain.at<.49&&!escalates)return false
+    if(cue==='fall'&&previousPain?.match===match&&now-previousPain.at<.6)return false
+    const prev=last[index], interval=cue==='attack'&&slice ? .32:.72
+    if(prev?.match===match&&now-prev.at<interval&&rank<=prev.rank&&cue!=='charge'&&!pain)return false
     stopFor(index)
-    const a=create(),amp=cue==='charge'?.77:cue==='attack'?.67:cue==='hurt'?.74:.91
-    const span=(catalog[key]??1200)/1000, x={match,audio:a,cue,rank,amp,begins:now,until:now+span+.32,release:null}
+    const amp=cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91
+    function reported(at){
+      last[index]={match,at,rank}
+      if(pain)lastPain[index]={match,at,rank:pain}
+      if(pain||cue==='ko')match.onHurtVocal?.(id,index,key)
+      match.onFighterVocal?.(id,index,key,cue)
+    }
+    const hit=slice&&transient?.play(key,amp,opts.pan)
+    if(hit){
+      const x={match,hit,cue,rank,until:now+hit.span,release:null}
+      slots[index]=x;x.finished=new Promise(ok=>x.resolve=ok)
+      reported(now)
+      return true
+    }
+    const a=create(),span=slice?.[1]??(catalog[key]??1200)/1000
+    const x={match,audio:a,cue,rank,amp,begins:now,until:now+span+.28,release:null,slice}
     slots[index]=x
     x.finished=new Promise(ok=>x.resolve=ok)
     a.preload='auto'
     a.loop=cue==='charge'
     x.loop=cue==='charge'?chargeLoop[id]:null
     a.src=base+key
-    if(x.loop)a.addEventListener('loadedmetadata',()=>{
-      if(slots[index]===x&&a.currentTime<x.loop[0])a.currentTime=x.loop[0]
-    },{once:true})
+    const start=x.loop?.[0]??slice?.[0]
+    if(start!==undefined){
+      const seek=()=>{if(slots[index]===x&&a.currentTime<start)try{a.currentTime=start}catch{}}
+      seek()
+      a.addEventListener('loadedmetadata',seek,{once:true})
+    }
     level(a,amp)
     function end(){if(slots[index]===x)stopFor(index)}
     a.addEventListener('ended',end,{once:true})
@@ -72,9 +148,8 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
         if(slots[index]!==x)return
         if(!active(match)){end();return}
         x.begins=clock()
-        x.until=x.begins+(Number.isFinite(a.duration)?a.duration:span)+.25
-        last[index]={match,at:x.begins,rank}
-        match.onFighterVocal?.(id,index,key,cue)
+        x.until=x.begins+(slice?span:Number.isFinite(a.duration)?a.duration:span)+(slice ? .10:.25)
+        reported(x.begins)
       }).catch(end)
     }catch{end()}
     return slots[index]===x
@@ -88,7 +163,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(!seen)used.set(match,seen=new Set())
     const once=['ko','danger','victory'].includes(cue), token=i+':'+cue
     if(once&&seen.has(token))return false
-    if(!run(match,i,cue,key))return false
+    if(!run(match,i,cue,key,opts))return false
     if(once)seen.add(token)
     return true
   }
@@ -117,6 +192,13 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
       mark.until=clock()
     })()
   }
+  function ensureCharge(match,index){
+    if(slots[index]?.match===match&&slots[index].cue==='charge'&&slots[index].release===null)return true
+    const prev=chargeAttempt[index],now=clock()
+    if(prev?.match===match&&now-prev.at<.31)return false
+    chargeAttempt[index]={match,at:now}
+    return play(match,index,'charge')
+  }
   function release(match,index){
     const x=slots[index]
     if(x?.match!==match||x.cue!=='charge'||x.release!==null)return false
@@ -128,6 +210,12 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     const now=clock()
     for(const [i,x] of slots.entries()){
       if(x?.match!==match)continue
+      if(x.hit){if(now>=x.until)stopFor(i);continue}
+      if(x.slice){
+        const remaining=x.slice[0]+x.slice[1]-x.audio.currentTime
+        if(remaining<=0||now>x.until){stopFor(i);continue}
+        if(remaining<.04)level(x.audio,x.amp*Math.max(0,remaining/.04))
+      }
       if(x.loop&&x.audio.currentTime>=x.loop[1]&&!x.audio.seeking)x.audio.currentTime=x.loop[0]
       if(x.release!==null){
         const k=chargeReleaseLevel(now-x.release)
@@ -146,5 +234,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(match){const e=entries.get(match);if(e)e.until=clock();entries.delete(match)}
     stopFor(0);stopFor(1)
   }
-  return {play,entry,has,maintain,release,tail,stop,setLanguage}
+  return {play,entry,has,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

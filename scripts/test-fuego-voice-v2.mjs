@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {VOICE_V2_CATALOG} from '../public/tunkay/fighter-voice-catalog-v2.mjs'
-import {createFighterVoiceV2,resolveVoiceV2Language,voiceV2Key,voiceV2Event,voiceV2Language,chargeReleaseLevel,FIGHTER_VOICE_V2_BASE} from '../public/tunkay/fighter-voice-v2.mjs'
+import {createFighterVoiceV2,resolveVoiceV2Language,voiceV2Key,voiceV2Event,voiceV2Language,voiceReactionSlice,chargeReleaseLevel,FIGHTER_VOICE_V2_BASE} from '../public/tunkay/fighter-voice-v2.mjs'
 import {createMatch} from '../public/tunkay/combat.mjs'
 import {emitSignatureVoice} from '../public/tunkay/signature-routing.mjs'
 class AudioFake extends EventTarget{
@@ -114,4 +114,34 @@ test('changing the menu language selects the next fight voices without replacing
     await tick()
     media[i].end()
   }
+})
+
+test('warm hurt cues use isolated measured windows; short repeats gate and stronger reactions can cut through',async()=>{
+ let now=0,stops=0
+ const calls=[]
+ const match=createMatch();match.fighters=['aria','joziel']
+ const v=createFighterVoiceV2({clock:()=>now,create:()=>new AudioFake(),transient:{play(key){
+   const slice=voiceReactionSlice(key);calls.push([key,...slice]);return {span:slice[1],stop(){stops++}} 
+ }}})
+ assert(v.play(match,1,'hurt',{strength:.4}))
+ assert.deepEqual(calls[0],['joziel/und/pain-light.mp3',.378,.275])
+ now=.08;assert.equal(v.play(match,1,'hurt',{strength:.5}),false)
+ now=.21;assert(v.play(match,1,'hurt',{strength:.85}))
+ assert.match(calls[1][0],/pain-heavy/)
+ now=.27;assert.equal(v.play(match,1,'hurt',{strength:.9}),false)
+ assert.equal(stops,1)
+ assert(v.play(match,1,'ko'))
+ assert.equal(stops,2)
+ assert.equal(calls.length,2) // KO uses the full approved clip, never a chopped transient.
+})
+test('held charge retries a blocked start and neither creates a second loop nor restarts the release',async()=>{
+ const {match,voices,media,set}=fixture('es')
+ assert(voices.play(match,0,'recovery'));await tick()
+ assert.equal(voices.ensureCharge(match,0),false)
+ set(.95);media[0].end()
+ assert.equal(voices.ensureCharge(match,0),true)
+ assert.equal(voices.ensureCharge(match,0),true)
+ assert.equal(media.length,2)
+ assert.equal(voices.release(match,0),true)
+ assert.equal(voices.release(match,0),false)
 })

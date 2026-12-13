@@ -1,11 +1,11 @@
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-sfx-1'
-import {createFighterVoiceV2,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=language-menu-1'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-sfx-timing-2'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-sfx-timing-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
 import {jumpCanvasRate} from './jump-motion.mjs?v=flama-20261212-r2'
 import {ROUND_GREETING_SECONDS,roundGreetingPose,roundGuardFrame} from './fighter-entry.mjs?v=flama-20261212-r2'
-import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=flama-20261212-r2'
+import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=fuego-sfx-timing-2'
 import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 import {playPearlCue} from './contact-sound.mjs';
@@ -38,7 +38,9 @@ const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate')
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const stageAudio=createFuegoStageAudio({
   base:document.querySelector('meta[name="tunkay-stage-audio-base"]')?.content,
-  onCue:key=>{canvas.dataset.lastStageAudio=key}
+  onCue:key=>{canvas.dataset.lastStageAudio=key;canvas.dataset.stageAudioCues=String(1+Number(canvas.dataset.stageAudioCues??0))},
+  onMusic:(key,state)=>{canvas.dataset.stageMusic=key;canvas.dataset.stageMusicState=state},
+  onError:key=>{canvas.dataset.stageAudioErrors=String(1+Number(canvas.dataset.stageAudioErrors??0));canvas.dataset.stageAudioLastError=key}
 })
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let stageThunderAt=0
@@ -218,6 +220,7 @@ function syncRoundVoice(){
     roundVoice.pause()
     return
   }
+  stageAudio.duck(Math.max(.22,countdown))
   void roundVoice.play().then(()=>{if(request===voiceRequest)voicePlaying=true}).catch(()=>{if(request===voiceRequest)voicePlaying=false})
 }
 document.addEventListener('visibilitychange',syncRoundVoice)
@@ -425,8 +428,7 @@ function loadChargeBuffers(){
 function startCharge(index){
   chargePlaying[index]=true
   if(isVoiceV2Fighter(match.fighters?.[index])){
-    esVoices.play(match,index,'charge')
-    sound('charge',.28,index)
+    esVoices.ensureCharge(match,index)
     return
   }
   if(match.fighters?.[index]!=='joziel'){sound('charge',.30,index);return}
@@ -532,8 +534,9 @@ function playInfernoThunder(){
 }
 // Short nonverbal release layer: blue-flame bass for Joziel, binary rise for Aria.
 // It starts under the sustained voice; regular hit and arena sounds stay separate.
-function playChargedVoiceEffect(who){
-  if(!LEGACY_FOLEY_ENABLED||!audio||audio.state!=='running')return
+function playChargedVoiceEffect(who,index){
+  if(!LEGACY_FOLEY_ENABLED){stageAudio.release(who,index);return}
+  if(!audio||audio.state!=='running')return
   const binary=who==='aria', t=audio.currentTime
   for(const [i,hz] of (binary?[320,540,760]:[99,158]).entries()){
     const osc=audio.createOscillator(), gain=audio.createGain()
@@ -609,9 +612,10 @@ function updateFighterSounds(fighter,before,index){
   }
   if(fighter.state==='charge'){
     if(!chargePlaying[index])startCharge(index)
+    else if(authored)esVoices.ensureCharge(match,index)
   }else if(before.state==='charge'||chargePlaying[index]){
     const released=esVoices.release(match,index)
-    if(released&&fighter.state==='charge-release')playChargedVoiceEffect(who)
+    if(released&&fighter.state==='charge-release')playChargedVoiceEffect(who,index)
     stopCharge(index)
     if(fighter.state==='charge-release'&&before.frame>=.22&&match.fighters?.[index]==='joziel'&&!authored)sound('release',.4,index)
   }
@@ -718,8 +722,9 @@ try{storedVoiceLanguage=localStorage.getItem(voiceLanguageKey)}catch{}
 voiceOptions.value=resolveVoiceV2Language(urlOptions.get('lang'),storedVoiceLanguage)
 for(const option of voiceOptions.querySelectorAll('[data-value]'))
   option.setAttribute('aria-pressed',String(option.dataset.value===voiceOptions.value))
+const voiceHitBuffers=createVoiceHitBuffers()
 const esVoices=createFighterVoiceV2({
-  language:voiceOptions.value,
+  transient:voiceHitBuffers,language:voiceOptions.value,
   level:gameLevel,forget:clip=>gameMedia.delete(clip),active:who=>match===who&&shouldRun()
 })
 voiceOptions.addEventListener('change',()=>{
@@ -1229,6 +1234,7 @@ function primeArenaAudio(){
       audio=menuAudio&&menuAudio.state!=='closed' ? menuAudio : new Ctor()
       mix=createFightMix(audio)
       stageAudio.connect(audio,mix.game)
+      voiceHitBuffers.connect(audio,mix.voice)
       chargeBuffers=null;infernoThunder=null
       const context=audio
       context.addEventListener('statechange',showCombatAudioState)
@@ -1743,11 +1749,12 @@ function loop(now){
     const authoredPower=isVoiceV2Fighter(match.powerSequence?.character)
     const hasPowerVoice=authoredPower?(powerVoice.stop(),true):powerVoice.sync(match.powerSequence)
     if(hasPowerVoice)duckMusic(.24)
+    stageAudio.projectiles(match.shots,match.fighters)
     stageAudio.impact(match.impactAudioEvents,match.fighters,WORLD_WIDTH)
     const contactEvents=emitCombatImpactSounds(audio,mix?.effects,match,mix?.voice)
     for(const beat of match.powerEvents??[]){
       if(beat.kind==='power-start'){
-        if(esVoices.release(match,beat.fighter))playChargedVoiceEffect(beat.character)
+        if(esVoices.release(match,beat.fighter))playChargedVoiceEffect(beat.character,beat.fighter)
         esVoices.release(match,1-beat.fighter)
         if(beat.character==='aria'&&beat.cue==='aria-braid-snap')esVoices.play(match,beat.fighter,'cross')
         stopCharge()
