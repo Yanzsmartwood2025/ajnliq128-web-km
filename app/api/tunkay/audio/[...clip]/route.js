@@ -53,6 +53,17 @@ function isGameplayRequest(req){
     return ref.origin===origin && ['/tunkay','/juegos/tunkay'].some(p=>ref.pathname===p||ref.pathname.startsWith(p+'/'))
   }catch { return false }
 }
+function relaySignal(token,code){
+  let match={}
+  try{
+    const [h,p] = token.split('.')
+    const header=JSON.parse(Buffer.from(h,'base64url').toString('utf8'))
+    const c=JSON.parse(Buffer.from(p,'base64url').toString('utf8'))
+    const team='juan-s-projects-001ec0d9'
+    match={alg:header.alg==='RS256',typ:header.typ==='JWT',issuer:c.iss==='https://oidc.vercel.com/'+team?'team':c.iss==='https://oidc.vercel.com'?'global':'unexpected',aud:c.aud==='https://vercel.com/'+team,owner:c.owner_id==='team_PS4pTA3XpqLS6fxNT9hoyktN',project:c.project_id==='prj_QWo756quPj9W1xluEwawmlgycMau',subject:typeof c.sub==='string'&&c.sub.startsWith('owner:'+team+':project:ajnliq128:environment:'),stage:c.environment==='preview'||c.environment==='production',time:[c.exp,c.nbf,c.iat].every(Number.isInteger)}
+  }catch{}
+  console.warn('fuego-audio-upstream',code,JSON.stringify(match))
+}
 async function stream(req,context){
   const {clip}=await context.params
   const key=Array.isArray(clip)?clip.join('/'):''
@@ -66,13 +77,13 @@ async function stream(req,context){
   let reply
   try{
     reply=await fetch(worker+'/'+key,{method:req.method,headers,redirect:'error',cache:'no-store',signal:req.signal})
-  }catch {return empty(502)}
+  }catch {relaySignal(token,'fetch');return empty(502)}
   if(reply.status===416){
     const header=reply.headers.get('content-range')
     return empty(416,header?{'Content-Range':header}:{})
   }
-  if(reply.status!==200&&reply.status!==206){await reply.body?.cancel();return empty(reply.status===404?404:502)}
-  if(reply.headers.get('content-type')!=='audio/mpeg'){await reply.body?.cancel();return empty(502)}
+  if(reply.status!==200&&reply.status!==206){relaySignal(token,reply.status);await reply.body?.cancel();return empty(reply.status===404?404:502)}
+  if(reply.headers.get('content-type')!=='audio/mpeg'){relaySignal(token,'content-type');await reply.body?.cancel();return empty(502)}
   const outgoing=new Headers({'Cache-Control':'private, max-age=1800','Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff','Vary':'Referer, Sec-Fetch-Site, Sec-Fetch-Dest, Sec-Fetch-Mode'})
   for(const h of ['content-type','content-range','accept-ranges','content-length','etag']){
     const val=reply.headers.get(h)
