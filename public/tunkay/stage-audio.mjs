@@ -4,21 +4,22 @@ import {playBodyContact} from './contact-sound.mjs?v=fuego-sfx-timing-2'
 // playback route. No legacy effects, credentials, or external synthesis at runtime.
 const numbered=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i+1).padStart(2,'0')+'.mp3')
 const ARENAS=Object.freeze({
-  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.16,
-    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.29},
-  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:.12,
-    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.27},
-  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:.095,
-    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.24}
+  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.28,
+    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.38},
+  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:.56,
+    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.35},
+  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:1.20,
+    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.38}
 })
 const MENU=Object.freeze({move:'menu/mover.mp3',confirm:'menu/confirmar.mp3',back:'menu/volver.mp3',versus:'menu/entrada-versus.mp3'})
 const THUNDER=numbered('puente/tormenta/trueno-',2)
+// Stage beds use per-file trims: the studio amp source is ~21 dB quieter than the bridge source.
 const BRIDGE=Object.freeze([
-  ['puente/pesadilla/murcielagos.mp3',.14,1.65],
-  ['puente/pesadilla/pasos-detras.mp3',.11,4],
-  ['puente/pesadilla/presencia-nocturna.mp3',.09,8],
-  ['puente/pesadilla/murcielagos-02.mp3',.115,2.5],
-  ['puente/pesadilla/lamento-lejano.mp3',.12,6],
+  ['puente/pesadilla/murcielagos.mp3',.24,1.65],
+  ['puente/pesadilla/pasos-detras.mp3',.18,4],
+  ['puente/pesadilla/presencia-nocturna.mp3',.16,8],
+  ['puente/pesadilla/murcielagos-02.mp3',.20,2.5],
+  ['puente/pesadilla/lamento-lejano.mp3',.20,6],
 ])
 const IMPACT=Object.freeze({aria:'impactos/aria/digital.mp3',joziel:'impactos/joziel/flama-azul.mp3',
   nayla:'impactos/nayla/baqueta.mp3',lore:'impactos/lore/brasas.mp3'})
@@ -63,7 +64,7 @@ export function approvedImpactKey(event,fighters=[]){
 export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globalThis.fetch,onCue,onMusic,onError}={}){
   const root=new URL((base||'/api/tunkay/audio/').replace(/\/?$/,'/'),globalThis.location?.href??'https://localhost/')
   const url=key=>new URL(key,root).href
-  let ac,out,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false
+  let ac,out,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false,musicPending=null
   let bedState=null,lastMusicLevel=-1,bridgeTime=0,bridgeIndex=0,nextBridge=13,thunderIndex=0
   const waits=[13,20,26,20,34]
   const variations=new Map(),buffers=new Map(),failures=new Map(),oneShots=new Set(),gates=new Map()
@@ -108,7 +109,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     })
     return true
   }
-  const musicLevel=()=>scene==='menu'?.25:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.37:1):0
+  const musicLevel=()=>scene==='menu'?.25:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.57:1):0
   function updateMusic(){
     if(!musicGain||!ac)return
     const target=musicLevel()
@@ -118,19 +119,27 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     if(!music)return
     const key=scene==='menu'?menuMusic:ARENAS[scene]?.music
     if(!key){music.pause();onMusic?.('', 'stopped');return}
-    if(music.dataset.stageTrack!==key){music.dataset.stageTrack=key;music.src=url(key);onMusic?.(key,'loading')}
-    if(music.paused)void music.play().then(()=>{
-      if(music.dataset.stageTrack===key&&!music.paused)onMusic?.(key,'playing')
-    }).catch(()=>{})
+    if(music.dataset.stageTrack!==key){musicPending=null;music.dataset.stageTrack=key;music.src=url(key);onMusic?.(key,'loading')}
+    if(music.paused&&!musicPending){
+      const media=music
+      const pending=Promise.resolve(media.play())
+      musicPending=pending
+      void pending.then(()=>{
+        if(music===media&&media.dataset.stageTrack===key&&!media.paused)onMusic?.(key,'playing')
+      }).catch(error=>{
+        if(music===media&&media.dataset.stageTrack===key&&media.paused&&error?.name!=='AbortError')onMusic?.(key,'blocked')
+      }).finally(()=>{if(musicPending===pending)musicPending=null})
+    }
     updateMusic()
   }
   function syncBed(){
-    const def=ARENAS[scene], key=def&&(scene!=='bridge'||weather)?def.bed:null
+    const def=ARENAS[scene], key=def?.bed??null
     if(bedState===key)return
     bedState=key
     if(loop)stopNode(loop)
     loop=null
     if(!ac||!out||!key)return
+    if((failures.get(key)??0)>Date.now()){bedState=undefined;return}
     const epoch=generation, context=ac
     void get(key).then(buffer=>{
       if(context!==ac||generation!==epoch||bedState!==key)return
@@ -156,7 +165,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     if(music)music.pause()
     musicNode?.disconnect();musicGain?.disconnect()
     buffers.clear();failures.clear();gates.clear()
-    ac=context;out=destination;music=null;musicNode=null;musicGain=null;lastMusicLevel=-1
+    ac=context;out=destination;musicPending=null;music=null;musicNode=null;musicGain=null;lastMusicLevel=-1
     if(ac&&out){
       try{
         music=makeMedia();music.crossOrigin='anonymous';music.loop=true;music.preload='none'
@@ -267,7 +276,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     emit(THUNDER[thunderIndex++%THUNDER.length],{group:'thunder',level:.24,gap:5,stale:.38})
   }
   function tick(dt){
-    updateMusic()
+    updateMusic();syncBed()
     if(scene!=='bridge'||!weather)return
     bridgeTime+=Math.max(0,dt)
     if(bridgeTime<nextBridge)return
@@ -276,6 +285,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     nextBridge=bridgeTime+waits[(index+1)%waits.length]*(night?1:1.22)
     emit(key,{group:'night',level:level*(night?1:.76),span,pan:index%2?.44:-.44,gap:10,stale:.5})
   }
+  function retryMusic(){if(music?.error)music.load();playMusic()}
   function duck(seconds=.4){if(ac){duckUntil=Math.max(duckUntil,ac.currentTime+seconds);updateMusic()}}
-  return {connect,sync,preload,startRound,roundLive,ground,impact,projectiles,release,thunder,tick,duck,menu}
+  return {connect,sync,preload,startRound,roundLive,ground,impact,projectiles,release,thunder,tick,duck,menu,retryMusic}
 }

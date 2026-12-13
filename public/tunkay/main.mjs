@@ -1,4 +1,4 @@
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-sfx-timing-2'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-mix-3'
 import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-sfx-timing-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
@@ -39,7 +39,8 @@ const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeC
 const stageAudio=createFuegoStageAudio({
   base:document.querySelector('meta[name="tunkay-stage-audio-base"]')?.content,
   onCue:key=>{canvas.dataset.lastStageAudio=key;canvas.dataset.stageAudioCues=String(1+Number(canvas.dataset.stageAudioCues??0))},
-  onMusic:(key,state)=>{canvas.dataset.stageMusic=key;canvas.dataset.stageMusicState=state},
+  onMusic:(key,state)=>{canvas.dataset.stageMusic=key;canvas.dataset.stageMusicState=state;
+    const retry=$('music-retry'); if(retry)retry.hidden=!['blocked','error'].includes(state)},
   onError:key=>{canvas.dataset.stageAudioErrors=String(1+Number(canvas.dataset.stageAudioErrors??0));canvas.dataset.stageAudioLastError=key}
 })
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -270,7 +271,7 @@ const musicRetry=$('music-retry')
 function syncArenaMusic(running){
   if(!LEGACY_FOLEY_ENABLED||!running){
     arenaMusic.pause()
-    musicRetry.hidden=true
+    if(LEGACY_FOLEY_ENABLED)musicRetry.hidden=true
     return
   }
   if(musicArena!==match.arena){
@@ -297,7 +298,10 @@ arenaMusic.addEventListener('error',()=>{
     syncArenaMusic(true)
   }else if(shouldRun())musicRetry.hidden=false
 })
-musicRetry.onclick=()=>syncArenaMusic(shouldRun())
+musicRetry.onclick=()=>{
+  if(LEGACY_FOLEY_ENABLED)return syncArenaMusic(shouldRun())
+  void primeArenaAudio();stageAudio.retryMusic()
+}
 const bridgeWood=new Audio('./audio/bridge-3d/wood.mp3')
 bridgeWood.preload='none'
 let woodAt=-Infinity, woodEnd=0, woodGain=0
