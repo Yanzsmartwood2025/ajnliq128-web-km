@@ -28,6 +28,8 @@ import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=flama-20261212
 const $ = id => document.getElementById(id)
 let tournament=null
 let liveAccess=false, liveSelection=false
+// Review hold: silence only legacy effects and music until replacement samples are approved.
+const LEGACY_FOLEY_ENABLED=false
 const urlOptions=new URLSearchParams(location.search)
 const showcasePreset=urlOptions.get('demostracion')==='joziel-aria'
 const demoPair=urlOptions.get('combate')==='joziel-aria'?['joziel','aria']:['lore','nayla']
@@ -251,13 +253,13 @@ arenaMusic.addEventListener('loadedmetadata',cueMusic)
 arenaMusic.addEventListener('seeked',()=>{musicSeeking=false})
 arenaMusic.addEventListener('ended',()=>{
   cueMusic()
-  if(shouldRun())void arenaMusic.play().catch(()=>{musicRetry.hidden=false})
+  if(LEGACY_FOLEY_ENABLED&&shouldRun())void arenaMusic.play().catch(()=>{musicRetry.hidden=false})
 })
 let musicArena
 let musicFromBodega=false
 const musicRetry=$('music-retry')
 function syncArenaMusic(running){
-  if(!running){
+  if(!LEGACY_FOLEY_ENABLED||!running){
     arenaMusic.pause()
     musicRetry.hidden=true
     return
@@ -277,6 +279,7 @@ function syncArenaMusic(running){
 
 arenaMusic.addEventListener('playing',()=>{musicRetry.hidden=true})
 arenaMusic.addEventListener('error',()=>{
+  if(!LEGACY_FOLEY_ENABLED)return
   if(!musicFromBodega&&musicArena&&shouldRun()){
     musicFromBodega=true
     musicSeeking=true
@@ -294,7 +297,7 @@ function stopBridgeWood(){
   woodEnd=0
 }
 function playBridgeWood(events){
-  if(!shouldRun()||match.arena!=='bridge'||$('effects').value==='off')return
+  if(!LEGACY_FOLEY_ENABLED||!shouldRun()||match.arena!=='bridge'||$('effects').value==='off')return
   const strongest=events.reduce((best,event)=>!best||event.amount>best.amount?event:best,null)
   if(!strongest)return
   const landing=strongest.kind==='landing'
@@ -323,7 +326,7 @@ gameLevel(batCall,.24)
 let batBeat=0
 let stormBeat=-1
 function syncAmbience(){
-  if(!shouldRun() || match.flatArena || $('effects').value==='off'){
+  if(!LEGACY_FOLEY_ENABLED || !shouldRun() || match.flatArena || $('effects').value==='off'){
     stageThunderAt=0
     rain.pause()
     thunder.pause()
@@ -356,7 +359,7 @@ const fighterAudio=Array.from({length:2},()=>{
   }).map(([key,name])=>[key,makeClip(name)]))
   bank.charge.loop=true
   bank.drumstickSpin.loop=true
-  for(const [key,clip] of Object.entries(bank))if(key.startsWith('punch')||['kickLight','kickMedium','braidWhip','drumstickSpin','spinShort','maleImpact'].includes(key))clip.preload='auto'
+  if(LEGACY_FOLEY_ENABLED)for(const [key,clip] of Object.entries(bank))if(key.startsWith('punch')||['kickLight','kickMedium','braidWhip','drumstickSpin','spinShort','maleImpact'].includes(key))clip.preload='auto'
   return bank
 })
 const chargePlaying=[false,false]
@@ -388,6 +391,7 @@ function createFightMix(context){
   const voice=context.createGain()
   voice.gain.value=1.45
   const effects=context.createGain()
+  effects.gain.value=LEGACY_FOLEY_ENABLED?1:0
   const limiter=context.createDynamicsCompressor()
   limiter.threshold.value=-8
   limiter.knee.value=14
@@ -452,6 +456,7 @@ function startCharge(index){
 function sound(name, volume=.45, index=0) {
   const who=match.fighters?.[index]
   const voice=fighterVoiceClip(index,name)
+  if(!LEGACY_FOLEY_ENABLED&&!voice)return
   const charFoley=who==='joziel'?ownedClip(characterFoleyPlayers,index,name,JOZIEL_ONLY_NONVOCAL_ACTIONS[name]):null
   const clip=voice??charFoley??fighterAudio[index][name]
   if(!clip){
@@ -471,6 +476,7 @@ function sound(name, volume=.45, index=0) {
 // Seek past measured leading silence, leaving the attack transient intact.
 const contactOffsets={punchLight:.08,punchShort:.045,punchKungFu:.19,punchHeavyA:.40,punchHeavyB:.49,kickLight:.04,kickMedium:.14,braidWhip:.18,maleImpact:.06,spinShort:0}
 function playLocalEffect(key,index,volume,fallback=false){
+  if(!LEGACY_FOLEY_ENABLED)return
   const clip=fighterAudio[index][key]
   gameLevel(clip,volume)
   try{clip.currentTime=contactOffsets[key]??0}catch{}
@@ -480,7 +486,7 @@ function playLocalEffect(key,index,volume,fallback=false){
 }
 // Original electronic toms; no sampled drums or third-party music.
 function playPowerTom(beat){
-  if(!audio||audio.state!=='running')return
+  if(!LEGACY_FOLEY_ENABLED||!audio||audio.state!=='running')return
   const now=audio.currentTime, osc=audio.createOscillator(), gain=audio.createGain()
   const hits=beat.index??beat.beat??0
   const burst=/burst|blast|bomb/.test(beat.cue??'')
@@ -497,14 +503,14 @@ function playPowerTom(beat){
 }
 let infernoThunder
 function queueInfernoThunder(){
-  if(!audio||infernoThunder)return
+  if(!LEGACY_FOLEY_ENABLED||!audio||infernoThunder)return
   infernoThunder=fetch('./audio/bridge-3d/thunder.mp3').then(response=>{
     if(!response.ok)throw Error('Thunder audio unavailable')
     return response.arrayBuffer()
   }).then(bytes=>audio.decodeAudioData(bytes)).catch(()=>null)
 }
 function playInfernoThunder(){
-  if(!audio||audio.state!=='running')return
+  if(!LEGACY_FOLEY_ENABLED||!audio||audio.state!=='running')return
   queueInfernoThunder()
   const eventMatch=match
   void infernoThunder?.then(buffer=>{
@@ -521,7 +527,7 @@ function playInfernoThunder(){
 // Short nonverbal release layer: blue-flame bass for Joziel, binary rise for Aria.
 // It starts under the sustained voice; regular hit and arena sounds stay separate.
 function playChargedVoiceEffect(who){
-  if(!audio||audio.state!=='running')return
+  if(!LEGACY_FOLEY_ENABLED||!audio||audio.state!=='running')return
   const binary=who==='aria', t=audio.currentTime
   for(const [i,hz] of (binary?[320,540,760]:[99,158]).entries()){
     const osc=audio.createOscillator(), gain=audio.createGain()
@@ -571,6 +577,7 @@ function stopDrumstickAudio(){
   }
 }
 function syncDrumstickAudio(dt){
+  if(!LEGACY_FOLEY_ENABLED)return
   for(let i=0;i<2;i++){
     const clip=fighterAudio[i].drumstickSpin
     const active=match.result===null&&!match.ending&&match.shots.some(shot=>shot.baqueta&&shot.owner===i&&!shot.drop)
@@ -790,7 +797,7 @@ menuMusic.loop=true
 gameLevel(menuMusic,.32)
 let menuAudio
 function syncMenuMusic(){
-  if(versusMenu.hidden||document.hidden){
+  if(!LEGACY_FOLEY_ENABLED||versusMenu.hidden||document.hidden){
     menuMusic.pause()
     return
   }
@@ -799,7 +806,7 @@ function syncMenuMusic(){
 }
 document.addEventListener('visibilitychange',syncMenuMusic)
 function menuTick(confirm=false){
-  if(actualGameGain()===0)return
+  if(!LEGACY_FOLEY_ENABLED||actualGameGain()===0)return
   try {
     menuAudio??=new (window.AudioContext||window.webkitAudioContext)()
     if(menuAudio.state==='suspended')void menuAudio.resume().catch(()=>{})
@@ -826,6 +833,7 @@ gameLevel(menuKnuckles,.42)
 let knuckleTimer=0
 function playMenuKnuckles(portrait,image){
   clearTimeout(knuckleTimer)
+  if(!LEGACY_FOLEY_ENABLED)return
   knuckleTimer=setTimeout(()=>{
     if(document.hidden||versusMenu.hidden||versusMenu.inert||portrait.getAttribute('src')!==image||reducedSelectionMotion.matches)return
     menuKnuckles.currentTime=0
@@ -1549,13 +1557,13 @@ function loop(now){
     const beat=Math.floor((elapsed+1.15)/12)
     const timedThunder=stageThunderAt>0&&elapsed>=stageThunderAt
     if(timedThunder)stageThunderAt=0
-    if((timedThunder||(beat>stormBeat&&elapsed>10&&!stageDepth.active()))&&!match.flatArena&&$('effects').value!=='off'){
+    if(LEGACY_FOLEY_ENABLED&&(timedThunder||(beat>stormBeat&&elapsed>10&&!stageDepth.active()))&&!match.flatArena&&$('effects').value!=='off'){
       thunder.currentTime=0
       void thunder.play().catch(()=>{})
     }
     stormBeat=beat
     const currentBatBeat=Math.floor((elapsed+4)/17)
-    if(currentBatBeat>batBeat&&!match.flatArena&&$('effects').value!=='off'){
+    if(LEGACY_FOLEY_ENABLED&&currentBatBeat>batBeat&&!match.flatArena&&$('effects').value!=='off'){
       batCall.currentTime=0
       void batCall.play().catch(()=>{})
     }
