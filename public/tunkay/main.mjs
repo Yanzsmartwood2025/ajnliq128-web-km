@@ -1,5 +1,6 @@
 import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-stage-mix-3'
-import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-sfx-timing-2'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-final-voice-1'
+import {roundEndingAudio,notePowerLaugh,takePowerLaugh} from './fight-ending-audio.mjs?v=fuego-final-voice-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
@@ -690,11 +691,7 @@ async function announceResult(matchAtResult,ids){
     const source=audio.createBufferSource()
     source.buffer=clip
     const output=mix?.voice??audio.destination
-    if(id==='you-lose'){
-      const level=audio.createGain()
-      level.gain.value=.71
-      source.connect(level).connect(output)
-    }else source.connect(output)
+    source.connect(output)
     activeAnnouncements.push(source)
     source.onended=()=>{activeAnnouncements=activeAnnouncements.filter(item=>item!==source)}
     source.start(when)
@@ -1247,7 +1244,7 @@ function primeArenaAudio(){
       loadChargeBuffers()
       void primeModernSounds(context).then(ids=>{if(context===audio)canvas.dataset.foley=String(ids.length)})
       queueInfernoThunder()
-      cues=Object.fromEntries(['ko','time',FIGHT_ANNOUNCEMENT.file,'wins','draw','you-lose',...fighterVoiceIds].map(id=>[id,
+      cues=Object.fromEntries(['ko','time',FIGHT_ANNOUNCEMENT.file].map(id=>[id,
         fetch(announcerAudioPath(id))
           .then(r=>r.ok?r.arrayBuffer():Promise.reject())
           .then(bytes=>context.decodeAudioData(bytes)).catch(()=>null)]))
@@ -1775,15 +1772,15 @@ function loop(now){
       }else if(beat.kind==='power-beat'&&beat.hit!==false){
         if(beat.character==='joziel'){
           if(beat.cue==='ladder-shot-3')esVoices.play(match,beat.fighter,'ladder')
-          if(beat.cue==='spiral-air-finish'||beat.cue==='overload-expel')match.voiceLaughAfterPower=beat.fighter
+          notePowerLaugh(match.powerSequence,beat)
         }
         playPowerBeat(beat,hasPowerVoice,contactEvents.includes(beat))
         nextDraw=0
-      }else if(beat.kind==='power-end'&&match.voiceLaughAfterPower===beat.fighter){
-        esVoices.play(match,beat.fighter,'laugh')
-        delete match.voiceLaughAfterPower
       }
     }
+    const closingPower=match.powerSequence
+    if(closingPower&&takePowerLaugh(closingPower,match.players[closingPower.fighter]))
+      esVoices.play(match,closingPower.fighter,'laugh')
     if(wasActive)for(const ev of match.loreLimbEvents??[])if(ev.kind==='imbue')playPearlCue(audio,mix?.effects,ev.kind)
     if(match.wear)updateFightWear(match.wear,match,before,dt)
     hudWear.sync(match.wear,before,match.players,reduceCameraMotion.matches)
@@ -1809,8 +1806,8 @@ function loop(now){
       if(p.hp<before[0].hp)vibrate(.62,.34,120)
       if(match.result!==null){
         stopCharge()
-        const ids=[match.time===0?'time':'ko']
-        canvas.dataset.finishKind=ids[0]
+        const finishKind=match.time===0?'time':'ko'
+        canvas.dataset.finishKind=finishKind
         const champion=matchChampion(match)
         const celebrant=isMatchFinished()?champion:match.result
         if(celebrant===0||celebrant===1){
@@ -1824,13 +1821,8 @@ function loop(now){
           tournament.roundEnd({round:match.round,winner:match.result,names,score})
           if(isMatchFinished())tournament.matchEnd({winner:champion,names,score})
         }
-        if(champion==='draw'||champion===null&&match.result==='draw')ids.push('draw')
-        else if(champion!==null){
-          const winner=(match.fighters??DEFAULT_FIGHTERS)[champion]
-          if(fighterVoiceIds.has(winner))ids.push(winner,'wins')
-          if(champion===1&&!bothCpu())ids.push('you-lose')
-        }
-        void announceResult(match,ids)
+        const ids=roundEndingAudio(isMatchFinished(),finishKind)
+        if(ids.length)void announceResult(match,ids)
       }
     }
     const complete=isMatchFinished()

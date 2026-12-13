@@ -11,7 +11,7 @@ const trims=Object.freeze({
   aria:{'effort-light':[.112,.257],'effort-heavy':[.234,.318],'pain-light':[.052,.30],
     'pain-heavy':[.138,.41],'pain-launch':[.188,.51]},
   joziel:{'effort-light':[.052,.26],'effort-heavy':[.129,.405],'pain-light':[.378,.275],
-    'pain-heavy':[.050,.42],'pain-launch':[.084,.50]}
+    'pain-heavy':[.050,.42],'pain-launch':[.084,.50],laugh:[3.91,.64]}
 })
 export function voiceReactionSlice(key){
   const [id,lang,name]=String(key).split('/')
@@ -57,7 +57,7 @@ export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThi
   }
   return {connect,play}
 }
-const priority={entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:5,danger:4,victory:7}
+const priority={entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:6,danger:4,victory:7}
 const languageCode=value=>String(value??'').toLowerCase().trim().split(/[-_]/,1)[0]
 const supportedLanguage=value=>['es','en','ja'].includes(value)
 export function voiceV2Language(value){
