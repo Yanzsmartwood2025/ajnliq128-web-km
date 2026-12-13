@@ -8,20 +8,20 @@ import {gaitFrame} from '../public/tunkay/gait-visual.mjs'
 import {webpDimensions} from '../scripts/check-tunkay-geometry.mjs'
 
 const equalWithin=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`)
-test('all eight approved atlases fit the four characters, both directions, on a constant floor anchor',()=>{
+test('all eight approved atlases preserve one scale and both authored source anchors',()=>{
   for(const [id,{cell,standingPixels}] of Object.entries(APPROVED_AERIAL_FIT)){
+    const [groundRow,airRow]=id==='lore'?[366,321]:[302,268]
     for(const kind of ['jump','recovery']){
       const image=new URL(`../public/tunkay/aerial-approved/${id}-${kind}.webp`,import.meta.url)
       assert.deepEqual(webpDimensions(readFileSync(image)),[8*cell,2*cell])
-    }
-    for(const side of [-1,1]){
-      const anchor=approvedAerialPlacement(id,0,side,600,467)
-      assert.equal(anchor.sy,side<0?cell:0)
-      equalWithin(anchor.size/cell*standingPixels,fighterStandingHeight(id))
-      for(let col=0;col<8;col++){
-        const p=approvedAerialPlacement(id,col,side,600,467)
+      for(const side of [-1,1])for(let col=0;col<8;col++){
+        const p=approvedAerialPlacement(id,col,side,600,467,kind)
+        const air=kind==='jump'?col>=1&&col<=5:col<=4
+        const sourceRow=air?airRow:groundRow
         assert.equal(p.sx,col*cell)
-        assert.deepEqual([p.sy,p.x,p.y,p.size,p.anchor],[anchor.sy,anchor.x,anchor.y,anchor.size,anchor.anchor])
+        assert.equal(p.sy,side<0?cell:0)
+        equalWithin(p.size/cell*standingPixels,fighterStandingHeight(id))
+        equalWithin(p.anchor,sourceRow*fighterStandingHeight(id)/standingPixels)
         equalWithin(p.y+p.anchor,467)
         equalWithin(p.x+p.size/2,600)
       }
