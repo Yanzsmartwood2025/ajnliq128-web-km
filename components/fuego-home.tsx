@@ -253,15 +253,16 @@ export function FuegoHome() {
         )}
 
         <img
-          src="/assets/home/ajnliq128.png"
-          alt="AJNLIQ128"
+          src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/fuego-logo-G2PCdkmLUY9WanONAly32H7KwVOZRh.png"
+          alt="FUEGO"
           style={{
-            width: 'clamp(190px, 32vw, 260px)',
+            width: 'clamp(96px, 16vw, 144px)',
             height: 'auto',
             objectFit: 'contain',
             display: 'block',
             position: 'relative',
             zIndex: 4,
+            mixBlendMode: 'screen',
           }}
         />
 
