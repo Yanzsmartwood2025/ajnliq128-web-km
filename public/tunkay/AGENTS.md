@@ -19,3 +19,10 @@ El registro inicial fija las hojas existentes, incluidas tres excepciones histó
 Aplica la [regla de impacto y avisos](../../docs/tunkay-regla-de-impacto.md)
 a todos los luchadores, golpes y poderes. El contacto confirmado por el motor
 manda; nunca inventes un destello de impacto si la técnica falla.
+
+## Regla de integración: PC vs PC usa todas las actualizaciones aprobadas
+
+Cada movimiento, combo, agarre, evasión o poder aprobado para combate debe quedar conectado al motor y disponible para la IA en PC vs PC. No se considera integrado si solo funciona en una galería, en entrenamiento o con control manual. Los prototipos y las infinitas de laboratorio no entran en producción por defecto.
+
+- Registra cada actualización por luchador con su animación, requisitos, efecto y sonido cuando corresponda. Al agregar una técnica apta, inclúyela en la selección de la CPU y en la rotación que corresponda. La CPU debe respetar distancia, energía, oportunidades de contraataque y confirmación de impactos; no fuerces todas las técnicas en una sola ronda.
+- Antes de publicar, compara la lista aprobada con la lista que usa la CPU. Corre peleas reproducibles desde el modo PC vs PC y comprueba que la CPU ejecuta cada técnica nueva y que se activan correctamente sus sprites, efectos y audios. Si alguna no se puede verificar, identifícala por nombre como pendiente y no la anuncies como disponible.
