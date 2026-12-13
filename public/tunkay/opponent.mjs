@@ -264,7 +264,7 @@ export function createOpponent(random = Math.random) {
       return attack({id:'uppercut',strike:'heavy-punch',down:true})
     }
     if(liveReady&&attackCooldown<=0&&targetOpen&&!target.swing&&target.y===FLOOR&&!target.downed&&!incoming){
-      const wantGrab=hasVariants&&preferredPower==='charged'&&missedGrabs<2
+      const wantGrab=hasVariants&&(livePower.featured||preferredPower==='charged')&&missedGrabs<2
       const grab=hasVariants&&livePower.charged
       // Give the close grab one short opportunity, then prefer a legal
       // simple opener rather than walking into the same counter forever.

@@ -235,6 +235,7 @@ export function nextRound(match) {
   fresh.costumes = match.costumes
   if(match.livePowers)fresh.livePowers=true
   fresh.jozielPower=match.jozielPower
+  fresh.jozielPowerTurn=match.jozielPowerTurn?.slice()
   if (isFightFinished(match)) return fresh
   fresh.round = match.round + 1
   fresh.roundResults = [...match.roundResults]
@@ -317,6 +318,7 @@ function advanceRoundIntermission(match,dt){
 // Preserve the cinematic rehearsal and full confirmed sequence. The live
 // grab needs a shorter opening like Joziel's: .24 s charge + .09 s reach.
 const LIVE_ARIA_GRAB={...powerComboFor('aria','charged'),windup:.24,grabContact:.09,grabDuration:.35}
+const EXHIBITION_JOZIEL_POWERS=[JOZIEL_FLAME_LADDER,JOZIEL_SPIRAL_SUPER,JOZIEL_OVERLOAD]
 const explicitPowerVariant=variant=>variant==='simple'||variant==='charged'?variant:undefined
 function selectedPower(match,index,variant){
   const character=match.fighters?.[index]
@@ -325,6 +327,7 @@ function selectedPower(match,index,variant){
   if(character==='joziel'&&match.practiceSpiralSuper===true)return JOZIEL_SPIRAL_SUPER
   const requested=match.livePowers?explicitPowerVariant(variant):undefined
   if(character==='joziel'&&match.livePowers&&requested!=='simple'){
+    if(match.exhibition&&match.jozielPower==='auto')return EXHIBITION_JOZIEL_POWERS[(match.jozielPowerTurn?.[index]??0)%EXHIBITION_JOZIEL_POWERS.length]
     const chosen={spiral:JOZIEL_SPIRAL_SUPER,ladder:JOZIEL_FLAME_LADDER,overload:JOZIEL_OVERLOAD}[match.jozielPower]
     if(chosen)return chosen
   }
@@ -435,6 +438,9 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   clearForPower(attacker)
   clearForPower(target)
   attacker.energy-=POWER_COST
+  if(sequence.character==='joziel'&&match.exhibition&&match.jozielPower==='auto'&&EXHIBITION_JOZIEL_POWERS.includes(recipe)){
+    const turns=match.jozielPowerTurn??=[0,0];turns[fighter]++
+  }
   attacker.powerCooldown=1.35
   attacker.combo={hits:0,damage:0,age:0}
   attacker.facing=direction

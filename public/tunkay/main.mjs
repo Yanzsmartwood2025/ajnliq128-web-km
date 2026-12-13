@@ -20,8 +20,8 @@ import {createHudWear} from './hud-wear.mjs'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-combate-20261213'
-import { createOpponent } from './opponent.mjs?v=flama-20261212-r2'
+import { FLOOR, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-pc-vs-pc-r1'
+import { createOpponent } from './opponent.mjs?v=fuego-pc-vs-pc-r1'
 import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-combate-20261213'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=flama-20261212-r2'
@@ -1640,7 +1640,10 @@ function loop(now){
     frozenPadInput=null
     const exhibition=match.exhibition, automated=bothCpu()
     const remaining=exhibition?match.time:Infinity
-    const powerChoices=i=>automated?{simple:canStartPower(match,i,'simple'),charged:canStartPower(match,i,'charged')}:null
+    const powerChoices=i=>automated?{
+      simple:canStartPower(match,i,'simple'),charged:canStartPower(match,i,'charged'),
+      featured:match.fighters[i]==='joziel'&&['auto','ladder','spiral','overload'].includes(match.jozielPower)
+    }:null
     const playerCommand=bufferedPad??human
     const playerId=match.fighters[0]
     // Down + Power selects the other recipe. Down + Fire is the free impulse shot.
