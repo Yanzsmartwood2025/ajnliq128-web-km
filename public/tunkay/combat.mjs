@@ -635,8 +635,8 @@ function advancePowerSequence(match,dt){
     if(recipe.overload&&beat.cue==='overload-expel'){
       if(sequence.overloadWrap){
         sequence.overloadWrap.releasedAt=sequence.time
-        sequence.overloadWrap.releaseActorCenter=a.x
-        sequence.overloadWrap.releaseActorFeet=a.y+(match.flatArena?0:deckOffset(a.x))
+        sequence.overloadWrap.releaseTargetCenter=b.x
+        sequence.overloadWrap.releaseTargetFeet=b.y+(match.flatArena?0:deckOffset(b.x))
       }
       sequence.travelDirection=-direction
       sequence.push=0
@@ -667,6 +667,10 @@ function advancePowerSequence(match,dt){
       audioContact.sourceMode='effect'
     }
     const contact=dealt>0?audioContact:null
+    if(recipe.overload&&beat.packet&&audioContact){
+      sequence.overloadWrap.contactX=audioContact.x
+      sequence.overloadWrap.contactY=audioContact.y
+    }
     publishPower(match,sequence,beat.cue==='aria-portal-cast'?'power-cast':'power-beat',beat.cue,dealt,
       {...beat,contact,audioContact,portal,descending})
     if(contact){

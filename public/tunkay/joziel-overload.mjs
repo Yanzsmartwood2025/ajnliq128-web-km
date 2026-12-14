@@ -71,6 +71,7 @@ export function overloadProfile(beat){
       pause:beat.cue==='overload-inside'?.052:.025}
   }
   if(beat.cue==='overload-expel')return {limb:'energy',zone:'body',band:.62,origin:[48,98],pause:.135}
+  if(beat.packet)return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:[.077,.098,.127][beat.packet-1]}
   if(beat.cue==='overload-wall-wave')return {limb:'energy',zone:'body',band:.53,origin:[37,88],pause:.023}
   return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:.032}
 }

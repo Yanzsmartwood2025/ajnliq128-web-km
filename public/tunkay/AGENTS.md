@@ -32,8 +32,7 @@ Cada movimiento, combo, agarre, evasión o poder aprobado para combate debe qued
 En el saludo de Aria y Joziel la boca se dibuja encima del sprite original
 de la arena, con celdas independientes para ambos lados. No usar recuadros
 ni retratos superpuestos. La apertura sigue el reloj real del audio de
-entrada; el primer plano es la cámara de la arena y vuelve al encuadre de
-combate antes de pelear. Sin cámara animada al usar movimiento reducido.
+entrada. Conserva la cámara normal: no acercar ni recortar para mostrar los labios.
 Mantén el cráneo, cabello, trenza, tatuajes, ropa, escala y apoyo del arte
 original. Esto no añade un sprite de voz a todo golpe, caída o victoria.
 
@@ -41,7 +40,7 @@ Si se reemplazan audios de V2/V3, regenera las pistas con
 `python scripts/prepare-tunkay-mouth-cues.py`. Para otra pose de entrada,
 mide cada anclaje en el original (no espejar), actualiza
 `gesture-mouth.mjs` y `scripts/prepare-tunkay-gesture-mouth.py`, genera
-las capas y prueba el diálogo y el regreso al encuadre normal en PC vs PC.
+las capas y prueba el diálogo sin zoom en PC vs PC.
 
 ## Doble Impacto
 La demostración PC vs PC usa el agarre real en el duelo Joziel contra Aria
@@ -49,3 +48,14 @@ con atuendos originales. Los dos impactos usan celdas de pareja sin
 espejo y contacto confirmado; bloqueo, fallo y Breaker antes de captura
 no gastan MAX. No incluyas esta hoja de pareja en otros enfrentamientos ni
 actives su receta en la rotación general sin recalibrar esos casos.
+
+## Comprobación de poderes de producción
+El menú Movimientos separa los duelos PC vs PC de las galerías. Las
+entradas directas de Escalera, Espiral, Sobrecarga, Inferno, Doble Impacto
+y Triple Rebote deben usar entradas legales del motor y conservar los
+contactos en impactAudioEvents. En modo normal, la CPU elige poderes
+según energía, distancia, guardia y rotación; no se fuerzan resultados.
+Doble Impacto usa una apertura de demostración en su pareja aprobada.
+Triple Rebote está en la rotación de Aria y no sustituye su agarre con
+portales. Filo Binario y las infinitas de ensayo siguen en la galería
+hasta portar y comprobar sus contactos reales.

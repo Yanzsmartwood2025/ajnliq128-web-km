@@ -13,52 +13,63 @@ function flameFold(ctx,x,y,angle,w,h,time,index,strength,core,reduced){
  drawPlasmaOrb(ctx,{x:7,y:0,t:.44+time,angle:0,index,core},strength,reduced)
  ctx.restore()
 }
-// Confirmed earlier charges use the same archived aura. Only duration and
-// scale differ across the three pulses; the final field stays on Joziel.
+// Confirmed earlier charges use the same archived aura. Duration and
+// scale differ across the three pulses; the last encloses the rival.
 const ease=q=>{q=clip(q);return q*q*(3-2*q)}
-export function overloadOriginalCharge(s,x,feet){
+export function overloadOriginalCharge(s,attacker,target,feetOffset=null){
  const shell=s?.overloadWrap
- if(s?.variant!=='joziel-overload')return null
+ if(s?.variant!=='joziel-overload'||!attacker||!target)return null
  const t=s.time
- if(shell?.releasedAt){
+ const feetAt=p=>p.y+(feetOffset?.(p.x)??0)
+ const targetFeet=feetAt(target)
+ if(Number.isFinite(shell?.releasedAt)){
   const elapsed=t-shell.releasedAt
-  if(elapsed>.37)return null
-  return {x:shell.releaseActorCenter??x,feet:shell.releaseActorFeet??feet,scale:1.37+.17*ease(elapsed/.37),
-   strength:(1-ease(elapsed/.37)),time:t,step:4,full:.99}
+  if(elapsed>.44)return null
+  // Leave the collapsed sphere at the original capture point, not on
+  // Joziel's hand or riding the body that was just expelled.
+  return {x:shell.releaseTargetCenter??target.x,feet:shell.releaseTargetFeet??targetFeet,
+   scale:1.51+.28*ease(elapsed/.44),strength:1-ease(elapsed/.44),time:t,step:4,full:.99}
  }
- for(let i=2;i>=0;i--){
-  const delta=t-OVERLOAD_PACKETS[i]
-  if(delta<-.20)continue
-  if(i<2&&delta>.25)break
-  const q=ease((delta+.20)/.26)
-  return {x,feet,step:i+1,time:t,full:[.59,.80,.99][i],
-   scale:[.65,.79,1.37][i]*(.66+.34*q),
-   strength:(.36+.64*q)*(i<2?1-ease((delta-.08)/.17):1)}
+ const n=shell?.count??0
+ if(n>0&&n<=3){
+  const delta=Math.max(0,t-(shell.lastTime??OVERLOAD_PACKETS[n-1]))
+  const q=ease(delta/.15)
+  // All packets share exactly the same archived charge painter and atlas;
+  // only transform and intensity differ. The last cylinder encloses the
+  // rival all the way through the enclosed blows until actual expulsion.
+  const hold=n===3?1:1-.54*ease((delta-.29)/.20)
+  const x=n===3?target.x:lerp(shell.contactX??target.x,target.x,.46*q)
+  const feet=n===3?targetFeet:lerp((shell.contactY??targetFeet-78)+78,targetFeet,.34*q)
+  return {x,feet,step:n,time:t,full:[.64,.84,.99][n-1],
+   scale:[.58,.93,1.51][n-1]*(.91+.09*q),strength:(.90+.10*q)*hold}
  }
  if(t>.97&&t<1.78||t>2.68&&t<3.21)
-  return {x,feet,step:0,time:t,full:t<2?.59:.80,scale:1,strength:1}
+  return {x:attacker.x,feet:feetAt(attacker),step:0,time:t,full:t<2?.59:.80,scale:1,strength:1}
  return null
 }
 export function drawJozielOverloadFx(ctx,m,{pass='front',compact=false,reducedMotion=false,feetOffset=null,drawCharge=null}={}){
- if(!m.practiceJozielOverload)return
  const s=m.powerSequence
+ const effects=m.powerEffects??[]
+ if(s?.variant!=='joziel-overload'&&!effects.some(e=>e.cue?.startsWith('overload-')))return
  ctx.save();ctx.globalCompositeOperation='screen'
  if(s?.variant==='joziel-overload'){
-  const a=m.players[s.fighter],feet=a.y+(feetOffset?.(a.x)??0)
-  const f=overloadOriginalCharge(s,a.x,feet)
+  const f=overloadOriginalCharge(s,m.players[s.fighter],m.players[s.target],feetOffset)
   if(f&&f.strength>.005){
    // Same center and scale for rear glow, the stock atlas and the front core.
    ctx.save();ctx.translate(f.x,f.feet-78);ctx.scale(f.scale,f.scale)
    drawOriginalChargeCore(ctx,0,78,f.time,s.direction,f.full,pass,compact,reducedMotion,f.strength)
    drawCharge?.(ctx,0,78,f.time,f.strength,pass==='front',false)
    ctx.restore()
-   if(pass==='front'&&ctx.canvas?.dataset&&f.step)ctx.canvas.dataset.originalCharge=String(f.step)
+   if(pass==='front'&&ctx.canvas?.dataset&&f.step){
+    ctx.canvas.dataset.originalCharge=String(f.step)
+    ctx.canvas.dataset.overloadOrb=[f.step,f.x.toFixed(1),(f.feet-78).toFixed(1),f.scale.toFixed(2),f.strength.toFixed(2)].join(':')
+   }
   }
   if(pass==='front'&&s.overloadWrap&&!s.overloadWrap.releasedAt&&ctx.canvas?.dataset)
     ctx.canvas.dataset.overloadShell=String(s.overloadWrap.count)
  }
  if(pass==='back'){ctx.restore();return}
- for(const e of m.powerEffects??[]){
+ for(const e of effects){
   if(!e.cue?.startsWith('overload-')||!e.contact||e.contact.kind!=='hit')continue
   if(e.cue==='overload-expel'){
    const {x,y}=e.contact

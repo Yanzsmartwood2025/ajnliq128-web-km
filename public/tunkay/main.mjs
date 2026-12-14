@@ -1,5 +1,5 @@
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-fondos-claros-1'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-puente-audible-1'
 import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-voz-unica-1'
 import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-voz-unica-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
@@ -24,9 +24,9 @@ import {mouthFrame} from './hud-speaking.mjs?v=fuego-actor-labios-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-triple-rebote-1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-labios-sin-zoom-1'
 import { createOpponent } from './opponent.mjs?v=fuego-triple-rebote-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-triple-rebote-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-labios-sin-zoom-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
@@ -44,10 +44,16 @@ const demoJozielPower=demoPair[0]==='joziel'?requestedJozielShowcase(urlOptions.
 const demoAriaTriple=demoPair[1]==='aria'&&urlOptions.get('especial')==='triple-rebote'
 const demoJozielNames={ladder:'Escalera de Flama',spiral:'Súper Espiral',overload:'Sobrecarga Azul',inferno:'Inferno Azul','double-impact':'Doble Impacto'}
 const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate'))
+const demoArena=urlOptions.get('escenario')==='puente'?'bridge':'studio'
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const stageAudio=createFuegoStageAudio({
   base:document.querySelector('meta[name="tunkay-stage-audio-base"]')?.content,
-  onCue:key=>{canvas.dataset.lastStageAudio=key;canvas.dataset.stageAudioCues=String(1+Number(canvas.dataset.stageAudioCues??0))},
+  onCue:key=>{
+    canvas.dataset.lastStageAudio=key
+    canvas.dataset.stageAudioCues=String(1+Number(canvas.dataset.stageAudioCues??0))
+    if(key==='puente/ambiente/lluvia-y-cascada.mp3')canvas.dataset.bridgeRainCues=String(1+Number(canvas.dataset.bridgeRainCues??0))
+    if(/^puente\/pesadilla\/murcielagos/.test(key))canvas.dataset.bridgeBatCues=String(1+Number(canvas.dataset.bridgeBatCues??0))
+  },
   onMusic:(key,state)=>{canvas.dataset.stageMusic=key;canvas.dataset.stageMusicState=state;
     const retry=$('music-retry'); if(retry)retry.hidden=!['blocked','error'].includes(state)},
   onError:key=>{canvas.dataset.stageAudioErrors=String(1+Number(canvas.dataset.stageAudioErrors??0));canvas.dataset.stageAudioLastError=key}
@@ -1362,7 +1368,7 @@ $('confirm-exhibition').onclick=()=>startRosterFaceOff(true)
 function startShowcaseDuel(){
   openRoster()
   ;[selectedFighter,selectedRival]=demoPair
-  rosterArena='studio'
+  rosterArena=demoArena
   versusMenu.dataset.step='arena'
   showVersus()
   confirmFight(true,null,true)
@@ -1371,6 +1377,7 @@ $('preview-duel').onclick=startShowcaseDuel
 if(directDuel){
   $('duel-ready').hidden=false
   $('duel-ready').querySelector('strong').textContent=demoPair.map(id=>fighterNames[id]).join(' vs. ')
+  if(demoArena==='bridge')$('duel-ready').querySelector('p').textContent='Pelea automática en el puente nocturno con sonido. No necesitas controles.'
   $('preview-duel').textContent=demoAriaTriple?'Ver PC vs PC · Triple Rebote Binario':
     demoJozielPower?'Ver PC vs PC · '+demoJozielNames[demoJozielPower]:'Ver combate con sonido'
   const portraits=$('intro').querySelectorAll('.menu-art img')
@@ -1892,7 +1899,6 @@ function loop(now){
     }
   }
   }
-  match.entrySpeaker=null
   for(const [i,actor] of match.players.entries()){
     actor.entryMouth=0
     if(countdown<=0||counter.dataset.phase!=='entrada'||esVoices.speakingCue(match,i)!=='entry')continue
@@ -1901,7 +1907,6 @@ function loop(now){
     const gesture=Math.min(ROUND_GREETING_SECONDS*.77,Math.max(.04,playback.seconds))
     Object.assign(actor,roundGreetingPose(match.fighters[i],match.round,i,gesture))
     actor.entryMouth=mouthFrame(playback.key,playback.seconds)
-    match.entrySpeaker=i
   }
   syncDrumstickAudio(dt)
   if(!preserveInput)pressed.clear()
@@ -2039,7 +2044,6 @@ function syncActivity(){
   }else if(!running){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
-    match.entrySpeaker=null
     for(const p of match.players)p.entryMouth=0
     stopRoundAnnouncements()
     clearSignatureVoices(match)

@@ -1,7 +1,6 @@
-import {drawGestureMouth,warmGestureMouth} from './gesture-mouth.mjs'
-import {frameOpeningDialogue} from './dialogue-framing.mjs'
+import {drawGestureMouth,warmGestureMouth} from './gesture-mouth.mjs?v=fuego-labios-sin-zoom-1'
 import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
-import {drawJozielOverloadFx} from './joziel-overload-fx.mjs'
+import {drawJozielOverloadFx} from './joziel-overload-fx.mjs?v=stock-three-orbs-1'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
 import {drawJozielComboArt,warmJozielComboArt} from './joziel-combo-art.mjs?v=fuego-knee-1'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
@@ -177,14 +176,8 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
     studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : (bridgeBackdrop ??= picture('./arena.webp'))
-  const combatView=frameFightCamera(camera,match,width,height,dt,reducedMotion)
-  const speech=match.players[match.entrySpeaker]
-  const dialogue=speech?{
-    x:speech.x,facing:speech.facing,
-    headToFloor:FLOOR-speech.y-(match.flatArena?0:deckOffset(speech.x))+
-      fighterStandingHeight(match.fighters[match.entrySpeaker])*.91
-  }:null
-  const {scale,anchorY,x:viewX}=frameOpeningDialogue(camera,{...combatView,x:camera.x},dialogue,width,height,dt,reducedMotion)
+  const {scale,anchorY}=frameFightCamera(camera,match,width,height,dt,reducedMotion)
+  const viewX=camera.x
   const artFloor = cloud ? .66 : studio ? .73 : .615
   ctx.fillStyle=cloud?'#cedbeb':'#050b16'
   ctx.fillRect(0,0,width,height)
@@ -243,7 +236,7 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const band=lash==='low'?.45:aerialLash?ARIA_AERIAL_LASH_BANDS[zone]*(1-blend)+ARIA_AERIAL_LASH_BANDS[otherZone]*blend:.67
   const reactions=receiverImpacts(match)
   const receiverActive=receiverFxActive(match)
-  if(ctx.canvas?.dataset){delete ctx.canvas.dataset.reviewPair;delete ctx.canvas.dataset.doubleImpact;delete ctx.canvas.dataset.comboCel;delete ctx.canvas.dataset.ladderCel;delete ctx.canvas.dataset.ladderKick;delete ctx.canvas.dataset.ladderOrb;delete ctx.canvas.dataset.ladderRadius;delete ctx.canvas.dataset.ladderReaction;delete ctx.canvas.dataset.overloadShell}
+  if(ctx.canvas?.dataset){delete ctx.canvas.dataset.reviewPair;delete ctx.canvas.dataset.doubleImpact;delete ctx.canvas.dataset.comboCel;delete ctx.canvas.dataset.ladderCel;delete ctx.canvas.dataset.ladderKick;delete ctx.canvas.dataset.ladderOrb;delete ctx.canvas.dataset.ladderRadius;delete ctx.canvas.dataset.ladderReaction;delete ctx.canvas.dataset.overloadShell;delete ctx.canvas.dataset.overloadOrb;delete ctx.canvas.dataset.originalCharge}
   const impactSequence=sequence?.variant===DOUBLE_IMPACT_ID?sequence:null
   const impactActor=impactSequence?match.players[impactSequence.fighter]:null
   const impactBase=impactActor?{x:impactActor.x,

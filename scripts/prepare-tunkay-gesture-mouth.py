@@ -4,8 +4,8 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]/'public/tunkay'
 # x, y, half-width in source pixels; each point was checked on its own cell.
 ANCHORS={
- 'aria-right': [[(149,62,4.8),(139,64,4),(139,64,4.9),(145,64,4.6)],[(150,61,4.2),(157,62,3.7),(146,62,4.5),(151,66,3.9)]],
- 'aria-left': [[(134,64,4.1),(127,62,3.8),(129,63,4.2),(127,64,4.1)],[(128,63,4.5),(123,63,3.6),(124,64,4.5),(123,68,4.4)]],
+ 'aria-right': [[(150,63,3.7),(138,64,3.0),(138,65,3.7),(145,64,3.5)],[(152,62,3.2),(158,63,2.45),(145,63,3.2),(150,67,2.95)]],
+ 'aria-left': [[(133,65,3.1),(127,62,3.15),(129,64,3.2),(128,65,3.2)],[(129,64,3.4),(124,63,2.75),(124,65,3.2),(124,66,3.0)]],
  'joziel-right':[[(156,91,6.5),(164,97,5.7),(164,103,6.8),(160,99,6.2)],[(160,103,6.5),(153,103,7.2),(161,83,6.5),(164,109,7)]],
  'joziel-left': [[(121,98,6.3),(117,100,6.2),(119,102,6.8),(119,102,6.8)],[(124,105,6.1),(128,105,6.2),(120,86,6.2),(113,114,6.2)]]
 }
@@ -29,15 +29,15 @@ for source,rows in ANCHORS.items():
       slope=(-.09 if source.endswith('right') else .09)
       v=(j+.5)/K-7-slope*u*half
       shape=(1-u*u)**.76
-      aperture=shape*((2.05 if human else 2.7) if frame==2 else (1.18 if human else 1.55))
-      limit=(5.6 if human else 6.45)
+      aperture=shape*((1.42 if human else 2.7) if frame==2 else (.76 if human else 1.55))
+      limit=(3.65 if human else 6.45)
       if not -.83*shape<=v<limit:continue
       old=tile.getpixel((i,j))
       if old[3]<248:continue # no paint outside the approved facial silhouette
       if v<aperture:
        amt=min(1,(v+.83*shape)*1.5,(aperture-v)*1.55)*shape
        ref=tile.getpixel((i,max(0,round((7+slope*u*half)*K))))
-       inner=tuple(round(ch*(.50 if human else .47)) for ch in ref[:3])
+       inner=tuple(round(ch*(.59 if human else .47)) for ch in ref[:3])
        if v>aperture*.66:inner=(inner[0]+(7 if human else 3),inner[1],inner[2])
        color=inner
       else:

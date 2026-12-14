@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
-import {frameOpeningDialogue} from '../public/tunkay/dialogue-framing.mjs'
 import {drawGestureMouth,gestureMouthPlacement} from '../public/tunkay/gesture-mouth.mjs'
 import {gestureFrame} from '../public/tunkay/gesture-art.mjs'
 import {roundGreetingPose} from '../public/tunkay/fighter-entry.mjs'
@@ -23,7 +22,7 @@ test('every authorized entrance cell paints just its own original mouth in eithe
   assert.equal(drawGestureMouth(ctx,fighter,original,1,500,40),true)
   assert.equal(drawGestureMouth(ctx,fighter,original,2,500,40),true)
   const q=gestureMouthPlacement(fighter,original,2,500,40)
-  assert.ok(cells.every(p=>p[0].src.endsWith(fighter+'-'+original.side+'.webp')))
+  assert.ok(cells.every(p=>new URL(p[0].src).pathname.endsWith(fighter+'-'+original.side+'.webp')))
   assert.equal(q.sy-cells[0][2],51)
   assert.equal(q.x,cells[0][5]);assert.equal(q.y,cells[0][6])
   assert.equal(q.width,16.5);assert.equal(q.height,12.75)
@@ -47,19 +46,14 @@ test('entrance dialogue remains an original gesture for the full English, Spanis
   assert.ok(switched,key)
  }
 })
-test('dialogue camera tracks on-stage actor and returns to exact combat view; reduced motion is unchanged',()=>{
- for(const [width,height] of [[432,810],[1280,720]]){
-  const camera={},normal={x:600,scale:width<500?1:2.3,anchorY:height*.8}
-  const actor={x:530,headToFloor:140,facing:1}
-  let shot
-  for(let i=0;i<90;i++)shot=frameOpeningDialogue(camera,normal,actor,width,height,1/60,false)
-  assert.ok(shot.scale>normal.scale*1.8)
-  assert.ok(Math.abs(shot.x-538)<.1)
-  assert.ok((shot.anchorY-actor.headToFloor*shot.scale)/height<.33)
-  for(let i=0;i<90;i++)shot=frameOpeningDialogue(camera,normal,null,width,height,1/60,false)
-  assert.deepEqual(shot,normal)
-  assert.deepEqual(frameOpeningDialogue(camera,normal,actor,width,height,1/60,true),normal)
- }
+test('the greeting follows the regular fight camera, and Aria profile lip registration is local',()=>{
+ const scene=readFileSync(new URL('../public/tunkay/scene.mjs',import.meta.url),'utf8')
+ assert.match(scene,/const \{scale,anchorY\}=frameFightCamera/)
+ assert.doesNotMatch(scene,/frameOpeningDialogue|entrySpeaker/)
+ const profile={kind:'entrada',side:'left',row:1,col:3,size:280,sourceCell:280}
+ const lips=gestureMouthPlacement('aria',profile,2,0,0)
+ assert.equal(lips.x+11,124)
+ assert.equal(lips.y+7,66)
 })
 test('the game mounts no speech boxes during the entrance',()=>{
  const main=readFileSync(new URL('../public/tunkay/main.mjs',import.meta.url),'utf8')
