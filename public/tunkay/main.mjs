@@ -4,7 +4,7 @@ import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoice
 import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-voz-unica-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
-import {prepareDuelShowcase,showcaseOpeningCommands,createJozielExhibitionRotation,requestedJozielShowcase} from './duel-showcase.mjs?v=fuego-cpu-variedad-1'
+import {prepareDuelShowcase,showcaseOpeningCommands,createJozielExhibitionRotation,requestedJozielShowcase} from './duel-showcase.mjs?v=fuego-doble-real-1'
 import {jumpCanvasRate} from './jump-motion.mjs?v=flama-20261212-r2'
 import {ROUND_GREETING_SECONDS,roundGreetingPose,roundGuardFrame} from './fighter-entry.mjs?v=flama-20261212-r2'
 import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice} from './signature-routing.mjs?v=fuego-sfx-timing-2'
@@ -24,9 +24,9 @@ import {mouthFrame} from './hud-speaking.mjs?v=fuego-actor-labios-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-actor-labios-1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-doble-real-1'
 import { createOpponent } from './opponent.mjs?v=fuego-cpu-variedad-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-actor-labios-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-doble-real-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
@@ -41,7 +41,7 @@ const showcasePreset=urlOptions.get('demostracion')==='joziel-aria'
 const demoPair=urlOptions.get('combate')==='joziel-aria'?['joziel','aria']:['lore','nayla']
 const nextJozielAutoOpening=createJozielExhibitionRotation()
 const demoJozielPower=demoPair[0]==='joziel'?requestedJozielShowcase(urlOptions.get('especial')):null
-const demoJozielNames={ladder:'Escalera de Flama',spiral:'Súper Espiral',overload:'Sobrecarga Azul',inferno:'Inferno Azul'}
+const demoJozielNames={ladder:'Escalera de Flama',spiral:'Súper Espiral',overload:'Sobrecarga Azul',inferno:'Inferno Azul','double-impact':'Doble Impacto'}
 const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate'))
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const stageAudio=createFuegoStageAudio({
@@ -799,7 +799,8 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   // Real input/CPU/round logic for the explicit 'see this technique' demo.
   // Give Joziel MAX at the opening, but never force the combo or any contact.
   if(demo&&demoJozielPower&&fight.fighters[0]==='joziel')fight.players[0].energy=POWER_COST
-  fight.costumes=[selectedTone('left',selectedFighter),selectedTone('right',selectedRival)]
+  fight.costumes=demo&&demoJozielPower==='double-impact'?[0,0]:
+    [selectedTone('left',selectedFighter),selectedTone('right',selectedRival)]
   return fight
 }
 function updateFighterHud(){
@@ -1209,7 +1210,8 @@ function startRound(previousWear = null) {
     panel.combo.hidden=panel.host.hidden=true
   }
   endIdle=0
-  warmBattleArt(match.arena,match.fighters,{practiceBlueHook:match.livePowers&&match.fighters.includes('joziel')})
+  warmBattleArt(match.arena,match.fighters,{practiceBlueHook:match.livePowers&&match.fighters.includes('joziel'),
+    doubleImpact:match.jozielPower==='double-impact'})
   document.querySelector('main').dataset.arena=match.arena
   clear()
   roundCue=roundAnnouncement(match.round,match.roundLimit)
@@ -1403,7 +1405,7 @@ function updateEnergyMeter(index,energy){
 const breakerButton=document.querySelector('[data-action="breaker"]')
 const powerButton=document.querySelector('[data-action="power"]')
 const powerNames={nayla:'Solo de tormenta',joziel:'Flama ascendente',black:'Flama ascendente',lore:'Ráfaga perlada',aria:'Código explosivo'}
-const jozielPresentations={'flame-ladder':'Escalera de Flama','spiral-super':'Súper Espiral','joziel-overload':'Sobrecarga Azul'}
+const jozielPresentations={'flame-ladder':'Escalera de Flama','spiral-super':'Súper Espiral','joziel-overload':'Sobrecarga Azul','double-impact':'Doble Impacto'}
 const showPowerName=beat=>jozielPresentations[beat.presentation]??(beat.character==='joziel'&&(beat.variant==='charged'||beat.variant==='blue-inferno')?'Inferno azul':
   beat.character==='aria'&&beat.variant==='charged'?'Código explosivo · Cargado':powerNames[beat.character]??'Poder')
 const fightNotices=[0,1].map(i=>{
@@ -1707,7 +1709,7 @@ function loop(now){
     const remaining=exhibition?match.time:Infinity
     const powerChoices=i=>automated?{
       simple:canStartPower(match,i,'simple'),charged:canStartPower(match,i,'charged'),
-      featured:match.fighters[i]==='joziel'&&['auto','ladder','spiral','overload'].includes(match.jozielPower)
+      featured:match.fighters[i]==='joziel'&&['auto','ladder','spiral','overload','double-impact'].includes(match.jozielPower)
     }:null
     const playerCommand=bufferedPad??human
     const playerId=match.fighters[0]

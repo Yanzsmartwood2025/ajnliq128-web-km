@@ -657,7 +657,7 @@ export function drawPowerVfx(ctx,match,{pass='front',compact=false,reducedMotion
   const list=match.powerEffects??[]
   for(let i=Math.max(0,list.length-12);i<list.length;i++){
     const fx=list[i],isCast=fx.kind==='power-start',isGather=fx.cue==='aria-binary-gather'
-    if(fx.cue.startsWith('overload-'))continue
+    if(fx.cue.startsWith('overload-')||fx.cue.startsWith('double-impact-'))continue
     const isRift=fx.cue==='aria-portal-cast'||fx.cue==='aria-portal-burst'
     const contact=fx.contact
     if(![fx.age,fx.duration].every(Number.isFinite)||fx.age<0||fx.duration<=0||fx.age>=fx.duration)continue

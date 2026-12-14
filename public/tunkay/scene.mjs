@@ -11,6 +11,8 @@ import {drawRecovery,warmRecoveryArt} from './recovery-art.mjs?v=fuego-escala-fi
 import {paletteChoice} from './fuego-dials.mjs?v=1'
 import { drawDigitalSky, skyCleanBackdrop } from './sky-digital.mjs?v=fuego-cloud-1'
 import {drawSignatureImpact} from './signature-impact.mjs?v=flame-2'
+import {drawReviewGrabFire} from './double-impact-fire.mjs'
+import {DOUBLE_IMPACT_ID,DOUBLE_IMPACT_FIT,DOUBLE_IMPACT_SHEETS,doubleImpactCel} from './joziel-double-impact.mjs'
 import {drawPowerCue} from './power-cue.mjs?v=cue-1'
 import {drawLoreBodyLight} from './lore-light.mjs?v=flama-20261212-r2';
 import {risingHookPose,JOZIEL_HOOK_ATLAS} from './joziel-rising-hook.mjs?v=3'
@@ -21,7 +23,7 @@ import {drawBlueShotCharge,drawBlueShotFlight,drawBlueShotAftermath} from './joz
 import {drawBlueProjectile,drawBlueInferno} from './blue-flame.mjs?v=flama-20261212-r2'
 import {ARIA_AERIAL_LASH_START,ARIA_AERIAL_LASH_INTERVAL,ARIA_AERIAL_LASH_ZONES,ARIA_AERIAL_LASH_BANDS} from './aria-power-recipe.mjs'
 import { stageFrame } from './stage-depth.mjs?v=3'
-import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=flama-20261212-r2'
+import {drawAriaStageLight,drawPairedContact,drawPowerVfx} from './power-vfx.mjs?v=fuego-doble-real-1'
 import {ariaCastCell} from './limb-light.mjs?v=flama-20261212-r2'
 import {strikeSparkPoint} from './contact-visual.mjs?v=flama-20261212-r2'
 import {refineSpritePixels} from './fighter-clarity.mjs'
@@ -98,7 +100,8 @@ function fighterSprite(stem,side,fighter='joziel'){
   if(!sprites.has(key))sprites.set(key,picture(stem===JOZIEL_HOOK_ATLAS?'./preview-art/'+key+'.webp?v=1':'./sprites/'+key+'.webp'))
   return sprites.get(key)
 }
-export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
+export function warmBattleArt(arena,fighters,{practiceBlueHook=false,doubleImpact=false}={}){
+  if(doubleImpact)for(const sheet of Object.values(DOUBLE_IMPACT_SHEETS))doubleImpactSheet(sheet)
   warmGestureArt(fighters??[])
   warmGestureMouth(fighters??[])
   warmRecoveryArt(fighters??[])
@@ -148,6 +151,16 @@ function drawReviewPair(ctx,art){
   const cols=art.first?2:3
   ctx.drawImage(image,512*(art.frame%cols),320*Math.floor(art.frame/cols),512,320,art.x-offset*size,FLOOR-316*size,512*size,320*size)
   if(ctx.canvas?.dataset)ctx.canvas.dataset.reviewPair=key+':'+mode+':'+art.frame
+  return true
+}
+const doubleImpactSheet=sheet=>reviewAtlases[sheet]??=picture('./preview-art/doble-impacto/'+sheet)
+function drawDoubleImpactPair(ctx,cel,anchor){
+  const img=doubleImpactSheet(cel.sheet)
+  const {scale,width,height,sole}=DOUBLE_IMPACT_FIT
+  if(!img.complete||img.naturalWidth!==cel.columns*width||img.naturalHeight!==2*height)return false
+  ctx.drawImage(img,width*(cel.frame%cel.columns),height*Math.floor(cel.frame/cel.columns),width,height,
+    anchor.x-cel.pad*scale,anchor.feet-sole*scale,width*scale,height*scale)
+  if(ctx.canvas?.dataset)ctx.canvas.dataset.doubleImpact=cel.sheet+':'+cel.frame
   return true
 }
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null, depth = null) {
@@ -230,12 +243,18 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const band=lash==='low'?.45:aerialLash?ARIA_AERIAL_LASH_BANDS[zone]*(1-blend)+ARIA_AERIAL_LASH_BANDS[otherZone]*blend:.67
   const reactions=receiverImpacts(match)
   const receiverActive=receiverFxActive(match)
-  if(ctx.canvas?.dataset){delete ctx.canvas.dataset.reviewPair;delete ctx.canvas.dataset.comboCel;delete ctx.canvas.dataset.ladderCel;delete ctx.canvas.dataset.ladderKick;delete ctx.canvas.dataset.ladderOrb;delete ctx.canvas.dataset.ladderRadius;delete ctx.canvas.dataset.ladderReaction;delete ctx.canvas.dataset.overloadShell}
-  const reviewPaired=drawReviewPair(ctx,match.reviewArt)
+  if(ctx.canvas?.dataset){delete ctx.canvas.dataset.reviewPair;delete ctx.canvas.dataset.doubleImpact;delete ctx.canvas.dataset.comboCel;delete ctx.canvas.dataset.ladderCel;delete ctx.canvas.dataset.ladderKick;delete ctx.canvas.dataset.ladderOrb;delete ctx.canvas.dataset.ladderRadius;delete ctx.canvas.dataset.ladderReaction;delete ctx.canvas.dataset.overloadShell}
+  const impactSequence=sequence?.variant===DOUBLE_IMPACT_ID?sequence:null
+  const impactActor=impactSequence?match.players[impactSequence.fighter]:null
+  const impactBase=impactActor?{x:impactActor.x,
+    feet:FLOOR+(match.flatArena?0:deckOffset(impactActor.x))}:null
+  const impactCel=impactSequence?doubleImpactCel(impactSequence.time,impactSequence.direction):null
+  const paired=(impactCel&&drawDoubleImpactPair(ctx,impactCel,impactBase))||drawReviewPair(ctx,match.reviewArt)
+  const reviewPaired=Boolean(!impactSequence&&paired)
   drawLadderCapture(ctx,match,'back',reducedMotion)
   const actors=[...match.players.entries()]
   if(match.practiceFlameLadder&&(!sequence||sequence.time<.78))actors.reverse()
-  if(!reviewPaired)for(const [i,p] of actors){
+  if(!paired)for(const [i,p] of actors){
     const strike=p.blueStrike??(match.practiceFlameLadder&&fighterKick(p)&&i===0?'heavy-kick':match.practiceBlueStrike)
     const struck=(match.hitBursts??[]).findLast(b=>b.source===i&&b.blueFire&&b.move===strike&&b.contact?.kind==='hit')
     // Pass the flame to the receiver at the point of contact. The age advances
@@ -309,6 +328,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   drawLadderCapture(ctx,match,'front',reducedMotion)
   for(const [i,p] of match.players.entries()){
     if(match.fighters?.[i]==='lore')drawLoreBodyLight(ctx,p,p.y+(match.flatArena?0:deckOffset(p.x)),elapsed,reducedMotion)
+  }
+  const liveImpact=(match.powerEffects??[]).findLast(fx=>fx.hit&&fx.contact&&
+    fx.presentation===DOUBLE_IMPACT_ID&&fx.cue.startsWith('double-impact-palm-'))
+  if(liveImpact&&effects!=='off'){
+    const fxFeet=FLOOR+(match.flatArena?0:deckOffset(liveImpact.sourceX))
+    drawReviewGrabFire(ctx,{x:liveImpact.contact.x,y:liveImpact.contact.y,ground:fxFeet,age:liveImpact.age,
+      impact:liveImpact.index+1,direction:liveImpact.direction},reducedMotion)
   }
   const grabFX=reviewPaired&&match.reviewArt?.flame
   const exitFX=match.reviewExitFire

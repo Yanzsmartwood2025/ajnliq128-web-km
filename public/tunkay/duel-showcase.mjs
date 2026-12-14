@@ -10,7 +10,7 @@ export function createJozielExhibitionRotation(random=Math.random){
   }
 }
 export function requestedJozielShowcase(value){
-  return featuredChoices.includes(value)||value==='inferno'?value:null
+  return featuredChoices.includes(value)||value==='inferno'||value==='double-impact'?value:null
 }
 const hold=Object.freeze({move:0})
 const opening=[

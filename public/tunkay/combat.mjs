@@ -3,6 +3,7 @@ import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.m
 import {JOZIEL_FLAME_LADDER,initLadder,advanceLadder,captureLadderTarget,updateLadderCapture} from './joziel-ladder.mjs'
 import {JOZIEL_SPIRAL_SUPER,startSpiralSuper,steerSpiralSuper} from './joziel-spiral-super.mjs'
 import {startKnee,kneeTravel} from './joziel-combo.mjs'
+import {DOUBLE_IMPACT_ID,JOZIEL_DOUBLE_IMPACT,doubleImpactEligible,doubleImpactContact} from './joziel-double-impact.mjs'
 import {AIR_RECOVERY_WINDOW,AIR_RECOVERY_DURATION,canAirRecover} from './air-recovery.mjs'
 export {canAirRecover} from './air-recovery.mjs'
 import {VICTORY_BANNER_AT} from './victory-motion.mjs?v=flama-20261212-r2'
@@ -349,6 +350,7 @@ function selectedPower(match,index,variant){
   if(character==='joziel'&&match.practiceSpiralSuper===true)return JOZIEL_SPIRAL_SUPER
   const requested=match.livePowers?explicitPowerVariant(variant):undefined
   if(character==='joziel'&&match.livePowers&&requested!=='simple'){
+    if(match.jozielPower===DOUBLE_IMPACT_ID)return doubleImpactEligible(match,index)?JOZIEL_DOUBLE_IMPACT:null
     if(match.exhibition&&match.jozielPower==='auto')return EXHIBITION_JOZIEL_POWERS[(match.jozielPowerTurn?.[index]??0)%EXHIBITION_JOZIEL_POWERS.length]
     const chosen={spiral:JOZIEL_SPIRAL_SUPER,ladder:JOZIEL_FLAME_LADDER,overload:JOZIEL_OVERLOAD}[match.jozielPower]
     if(chosen)return chosen
@@ -597,11 +599,13 @@ function advancePowerSequence(match,dt){
     // The locked-in sequence still makes physical contact when early beats
     // are capped at 1 HP. Keep visual/hitstop/damage rules unchanged.
     const audible=beat.damage>0
-    const profile=audible?(recipe.overload?overloadProfile(beat):sequence.ladder?{move:beat.cue==='ladder-hook'?'uppercut':'heavy-kick',zone:beat.cue==='ladder-hook'?'face':'body',pause:.029}:beat.cue==='spiral-air-finish'?{zone:'body',pause:.11}:beat.cue==='spiral-air-grip'?{zone:'body',pause:.063}:powerImpactProfile(beat.cue,pose.state,beat.index)):null
+    const profile=audible?(recipe===JOZIEL_DOUBLE_IMPACT?{move:'throw',zone:'body',pause:beat.index===0?.077:.112}:recipe.overload?overloadProfile(beat):sequence.ladder?{move:beat.cue==='ladder-hook'?'uppercut':'heavy-kick',zone:beat.cue==='ladder-hook'?'face':'body',pause:.029}:beat.cue==='spiral-air-finish'?{zone:'body',pause:.11}:beat.cue==='spiral-air-grip'?{zone:'body',pause:.063}:powerImpactProfile(beat.cue,pose.state,beat.index)):null
     const audioContact=audible?buildImpactContact({
       source:a,target:b,character:sequence.character,defender:match.fighters[target],
       direction:beatDirection,move:profile?.move??pose.state.replace(/^melee-/,''),cue:beat.cue,
       zone:profile?.zone??'body',profile,snapshot,hitStop:profile?.pause??.043,
+      calibrated:recipe===JOZIEL_DOUBLE_IMPACT
+        ?doubleImpactContact(beat.index,direction,a.x,FLOOR+(match.flatArena?0:deckOffset(a.x))):null,
       deck:match.flatArena?undefined:deckOffset,
     }):null
     if(portal&&audioContact){
@@ -652,6 +656,12 @@ function advancePowerSequence(match,dt){
   a.combo.age=0
   if(sequence.time+1e-8<sequence.total)return
   match.powerSequence=null
+  // The approved paired pose ends on the floor. Only then does the game
+  // release Aria into real ballistic motion, without jumping to a new X.
+  if(recipe===JOZIEL_DOUBLE_IMPACT){
+    b.y=FLOOR-4
+    b.vy=-recipe.releaseLaunch
+  }
   // After the last authored beat, the ordinary game owns the landing / KO.
   a.swing=.22
   setPose(a,a.y<FLOOR?'double-jump':'ready')
@@ -659,7 +669,7 @@ function advancePowerSequence(match,dt){
   b.recovery=spiralSlamLanded?.29:0
   b.hurt=0
   b.fall=b.y<FLOOR||spiralSlamLanded?'back':'front'
-  b.knockback=b.y<FLOOR?(sequence.travelDirection??direction)*(b.powerTumble?sequence.push:76):0
+  b.knockback=b.y<FLOOR?(sequence.travelDirection??direction)*(recipe.releaseDrift??(b.powerTumble?sequence.push:76)):0
   b.finalKO=b.hp===0&&decidedAfterRound(match,fighter)
   b.koLandedFromAir=false
   setPose(b,b.y<FLOOR?'back-air':b.finalKO?'ko-fall':spiralSlamLanded?'back-rise':'front-fall')

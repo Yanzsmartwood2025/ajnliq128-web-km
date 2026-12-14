@@ -324,6 +324,32 @@
       1536,
       768,
       "dd748c787b9936a88f61be45615d9ac7196b7ffc461c83d05152899e6ef8632b"
+    ],
+    "preview-art/doble-impacto/Joziel-Aria-mira-derecha.png": [
+      1536,
+      640,
+      "a1f45379bdd7f5ba41ad2ddc037d547210d0f4c3c8701d6ae6b8243860327515"
+    ],
+    "preview-art/doble-impacto/Joziel-Aria-mira-izquierda.png": [
+      1536,
+      640,
+      "29e63abaac67a69c2ed0420666caa5c5c108048eeeb16897deba16e25bff77a9"
+    ],
+    "preview-art/doble-impacto/Primer-jalón-derecha.png": [
+      1024,
+      640,
+      "4c272994d8efd13acd599307c843117068ebb4647687e7cb52f363debbbdaa70"
+    ],
+    "preview-art/doble-impacto/Primer-jalón-izquierda.png": [
+      1024,
+      640,
+      "c9abbcab925a21c224ac57538072e417629ffc3de88a4c520e7c701e083ced6e"
     ]
+  },
+  "doubleImpactFit": {
+    "width": 512,
+    "height": 320,
+    "sole": 316,
+    "scale": 0.58
   }
 }

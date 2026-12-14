@@ -42,3 +42,10 @@ Si se reemplazan audios de V2/V3, regenera las pistas con
 mide cada anclaje en el original (no espejar), actualiza
 `gesture-mouth.mjs` y `scripts/prepare-tunkay-gesture-mouth.py`, genera
 las capas y prueba el diálogo y el regreso al encuadre normal en PC vs PC.
+
+## Doble Impacto
+La demostración PC vs PC usa el agarre real en el duelo Joziel contra Aria
+con atuendos originales. Los dos impactos usan celdas de pareja sin
+espejo y contacto confirmado; bloqueo, fallo y Breaker antes de captura
+no gastan MAX. No incluyas esta hoja de pareja en otros enfrentamientos ni
+actives su receta en la rotación general sin recalibrar esos casos.

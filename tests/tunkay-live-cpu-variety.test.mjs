@@ -20,7 +20,7 @@ function cpuFight(seed,arena,option,initial,preview=false){
     const opening=showcaseOpeningCommands(m)
     const commands=opening??bots.map((bot,i)=>bot(m.players[1-i],m.players[i],dt,m.shots,i,m.fighters[i],m.flatArena,m.time,m.fighters[1-i],canStartPower(m,i),true,{
       simple:canStartPower(m,i,'simple'),charged:canStartPower(m,i,'charged'),
-      featured:m.fighters[i]==='joziel'&&['auto','ladder','spiral','overload'].includes(option)
+      featured:m.fighters[i]==='joziel'&&['auto','ladder','spiral','overload','double-impact'].includes(option)
     }))
     if(!opening)for(let i=0;i<2;i++){
       const p=m.players[i]
@@ -68,12 +68,12 @@ test('PC vs PC cycles its starting special, executes all Joziel featured combos,
   console.log({first,knees,portals})
 })
 test('all explicit PC vs PC technique links select a real finite recipe, not gallery or fake contact',()=>{
-  const expected={ladder:'flame-ladder',spiral:'spiral-super',overload:'joziel-overload',inferno:'blue-inferno'}
+  const expected={ladder:'flame-ladder',spiral:'spiral-super',overload:'joziel-overload',inferno:'blue-inferno','double-impact':'double-impact'}
   for(const [type,name] of Object.entries(expected)){
     assert.equal(requestedJozielShowcase(type),type)
     const r=cpuFight(1,'studio',type,[0,0],true)
     assert.ok(r.confirmed['joziel:'+name]>0,type)
   }
   assert.equal(requestedJozielShowcase('infinite'),null)
-  assert.equal(requestedJozielShowcase('double-impact'),null)
+  assert.equal(requestedJozielShowcase('double-impact'),'double-impact')
 })
