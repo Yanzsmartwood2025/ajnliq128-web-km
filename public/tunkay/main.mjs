@@ -1,13 +1,13 @@
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-audio-balance-1'
-import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-voz-visible-1'
-import {roundEndingAudio,notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=joziel-laugh-2'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-fondos-claros-1'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-voz-unica-1'
+import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-voz-unica-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
 import {jumpCanvasRate} from './jump-motion.mjs?v=flama-20261212-r2'
 import {ROUND_GREETING_SECONDS,roundGreetingPose,roundGuardFrame} from './fighter-entry.mjs?v=flama-20261212-r2'
-import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice,signatureVoiceTail} from './signature-routing.mjs?v=fuego-sfx-timing-2'
+import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice} from './signature-routing.mjs?v=fuego-sfx-timing-2'
 import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 import {playPearlCue} from './contact-sound.mjs';
@@ -223,7 +223,7 @@ let roundCue=roundAnnouncement(1)
 let voiceRequest=0
 function syncRoundVoice(){
   const request=++voiceRequest
-  if(!roundCue.file||paused||document.hidden||roundGreeting>0||countdown<=0||esVoices.tail(match,'entry')>0){
+  if(!roundCue.file||roundVoice.ended||paused||document.hidden||roundGreeting>0||countdown<=0||esVoices.tail(match,'entry')>0){
     roundVoice.pause()
     return
   }
@@ -680,6 +680,8 @@ const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
 const selectionVoice=new Audio()
 gameLevel(selectionVoice,.95)
 let activeAnnouncements=[]
+let audioAnnouncementEpoch=0
+const fightAnnounced=new WeakSet()
 
 function announceSelection(fighter){
   selectionVoice.pause()
@@ -690,24 +692,29 @@ function announceSelection(fighter){
   void selectionVoice.play().catch(()=>{})
 }
 
-async function announceResult(matchAtResult,ids){
-  const clips=await Promise.all(ids.map(async id=>({id,clip:await cues[id]})))
-  if(!audio||match!==matchAtResult)return
-  const available=clips.filter(({clip})=>clip)
-  duckMusic(available.reduce((duration,{clip})=>duration+clip.duration+.14,0))
-  const tail=ids.some(id=>id==='ko'||id==='time')?signatureVoiceTail(audio,matchAtResult):0
-  let when=audio.currentTime+tail
-  for(const {id,clip} of available){
-    const source=audio.createBufferSource()
-    source.buffer=clip
-    const output=mix?.voice??audio.destination
-    source.connect(output)
-    activeAnnouncements.push(source)
-    source.onended=()=>{activeAnnouncements=activeAnnouncements.filter(item=>item!==source)}
-    source.start(when)
-    canvas.dataset.announcerCues=[canvas.dataset.announcerCues,id].filter(Boolean).join(' ')
-    when+=clip.duration+.14
+function stopRoundAnnouncements(){
+  audioAnnouncementEpoch++
+  for(const source of activeAnnouncements)try{source.stop()}catch{}
+  activeAnnouncements=[]
+}
+async function announceFight(round){
+  if(fightAnnounced.has(round))return
+  const epoch=audioAnnouncementEpoch
+  fightAnnounced.add(round)
+  const id=FIGHT_ANNOUNCEMENT.file
+  const clip=await cues[id]
+  if(!clip||!audio||audio.state!=='running'||match!==round||epoch!==audioAnnouncementEpoch||!shouldRun()||round.result!==null)return
+  duckMusic(clip.duration+.14)
+  const source=audio.createBufferSource()
+  source.buffer=clip
+  source.connect(mix?.voice??audio.destination)
+  activeAnnouncements.push(source)
+  source.onended=()=>{
+    activeAnnouncements=activeAnnouncements.filter(item=>item!==source)
+    source.disconnect()
   }
+  source.start()
+  canvas.dataset.announcerCues=[canvas.dataset.announcerCues,id].filter(Boolean).join(' ')
 }
 const fighterNames={joziel:'Joziel',aria:'Aria',nayla:'Nayla',lore:'Lore',beat:'Beat'}
 $('fighter-heights').textContent=Object.entries(fighterNames)
@@ -1180,8 +1187,7 @@ function startRound(previousWear = null) {
   delete canvas.dataset.legacyVocal
   for(const bank of [...vocalPlayers,...characterFoleyPlayers])for(const clip of bank.values())if(!clip.paused)clip.pause()
   if(match.round===1)Object.assign(camera,makeCamera({stablePortrait:true}))
-  for(const source of activeAnnouncements)source.stop()
-  activeAnnouncements=[]
+  stopRoundAnnouncements()
   esVoices.stop(match)
   updateFighterHud()
   hudWear.reset()
@@ -1256,7 +1262,7 @@ function primeArenaAudio(){
       loadChargeBuffers()
       void primeModernSounds(context).then(ids=>{if(context===audio)canvas.dataset.foley=String(ids.length)})
       queueInfernoThunder()
-      cues=Object.fromEntries(['ko','time',FIGHT_ANNOUNCEMENT.file].map(id=>[id,
+      cues=Object.fromEntries([FIGHT_ANNOUNCEMENT.file].map(id=>[id,
         fetch(announcerAudioPath(id))
           .then(r=>r.ok?r.arrayBuffer():Promise.reject())
           .then(bytes=>context.decodeAudioData(bytes)).catch(()=>null)]))
@@ -1538,8 +1544,7 @@ function leaveResult(toRoster){
   selectionVoice.pause()
   roundVoice.pause()
   tournament?.holdRoundVoice?.(false)
-  for(const source of activeAnnouncements)source.stop()
-  activeAnnouncements=[]
+  stopRoundAnnouncements()
   clear()
   if(toRoster){openRoster();return}
   versusMenu.hidden=true
@@ -1647,7 +1652,7 @@ function loop(now){
         roundVoice.pause()
         fightVoiceHold=FIGHT_ANNOUNCEMENT.duration
         stageAudio.roundLive(match.arena)
-        void announceResult(match,[FIGHT_ANNOUNCEMENT.file])
+        void announceFight(match)
       }
     }else if(match.hitStop>0){
       // Freeze the combat clock, physics, poses and AI together. Keep input edges for combos.
@@ -1849,8 +1854,7 @@ function loop(now){
           tournament.roundEnd({round:match.round,winner:match.result,names,score})
           if(isMatchFinished())tournament.matchEnd({winner:champion,names,score})
         }
-        const ids=roundEndingAudio(isMatchFinished(),finishKind)
-        if(ids.length)void announceResult(match,ids)
+        stopRoundAnnouncements()
       }
     }
     const complete=isMatchFinished()
@@ -2010,6 +2014,7 @@ function syncActivity(){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
     syncHudSpeaking(match,esVoices,false)
+    stopRoundAnnouncements()
     clearSignatureVoices(match)
     esVoices.stop(match)
     powerVoice.stop()

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {roundEndingAudio,notePowerLaugh,takePowerLaugh} from '../public/tunkay/fight-ending-audio.mjs'
+import {readFileSync} from 'node:fs'
+import {notePowerLaugh,takePowerLaugh} from '../public/tunkay/fight-ending-audio.mjs'
 import {createMatch,tick,canStartPower} from '../public/tunkay/combat.mjs'
 import {voiceReactionSlice,voiceV2Key} from '../public/tunkay/fighter-voice-v2.mjs'
 import {roundAnnouncement,FIGHT_ANNOUNCEMENT} from '../public/tunkay/round-announcer.mjs'
@@ -43,11 +44,10 @@ test('no laugh on a miss, wrong pose, or wrong character; one trimmed chuckle',(
  const key=voiceV2Key('joziel','es','laugh')
  assert.deepEqual(voiceReactionSlice(key),[3.91,.64])
 })
-test('old result speech is absent from the final; original starts and mid-round cues are unchanged',()=>{
- assert.deepEqual(roundEndingAudio(true,'ko'),[])
- assert.deepEqual(roundEndingAudio(true,'time'),[])
- assert.deepEqual(roundEndingAudio(false,'ko'),['ko'])
- assert.deepEqual(roundEndingAudio(false,'time'),['time'])
+test('only the approved Cartesia Fight cue is queued; there is no second result voice',()=>{
+ const src=readFileSync(new URL('../public/tunkay/main.mjs',import.meta.url),'utf8')
+ assert.match(src,/cues=Object\.fromEntries\(\[FIGHT_ANNOUNCEMENT\.file\]/)
+ assert.doesNotMatch(src,/announceResult|roundEndingAudio|announcerAudioPath\(['"](?:ko|time)['"]\)/)
  assert.equal(FIGHT_ANNOUNCEMENT.file,'fight')
  assert.equal(roundAnnouncement(1).file,'round-one')
  for(const id of ['aria','joziel'])assert(voiceV2Key(id,'es','victory'))

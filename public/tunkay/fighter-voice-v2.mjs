@@ -89,7 +89,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
   let locale=voiceV2Language(language)
   const slots=[null,null],entries=new WeakMap(),used=new WeakMap(),last=[null,null],lastPain=[null,null],chargeAttempt=[null,null]
   const setLanguage=value=>{locale=voiceV2Language(value)}
-  const encounters=new Map()
+  const encounters=new Map(), sampleTimes=new WeakMap(), chargeCycles=[null,null]
   function stopFor(index){
     const x=slots[index];if(!x)return
     slots[index]=null
@@ -130,6 +130,13 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     const pain=cue==='hurt'?reactionRank(key.split('/').at(-1).slice(0,-4)):0
     const rank=pain?pain+2:priority[cue]??2
     if(!active(match))return false
+    // Same recording can arrive from a move transition and its contact cue.
+    // Rate-limit the recording itself, not just the name of the event.
+    let samples=sampleTimes.get(match)
+    if(!samples)sampleTimes.set(match,samples=[new Map(),new Map()])
+    const gap=cue==='attack'&&(slice?.[1]??1)<.5 ? .68 : cue==='hurt'||cue==='fall' ? 1.05 :
+      ['combo','cross','portal','shot','recovery','ladder'].includes(cue)?2.8:0
+    if(gap&&now-(samples[index].get(key)??-Infinity)<gap)return false
     const previousPain=lastPain[index]
     const escalates=pain&&previousPain?.match===match&&pain>previousPain.rank&&now-previousPain.at>=.18
     const interruptsCharge=pain&&old?.cue==='charge'&&opts.state!=='charge'
@@ -141,6 +148,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     stopFor(index)
     const amp=cue==='combo'?.72:cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91
     function reported(at){
+      samples[index].set(key,at)
       last[index]={match,at,rank}
       if(pain)lastPain[index]={match,at,rank:pain}
       if(pain||cue==='ko')match.onHurtVocal?.(id,index,key)
@@ -190,7 +198,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(!key)return false
     let seen=used.get(match)
     if(!seen)used.set(match,seen=new Set())
-    const once=['ko','danger','victory'].includes(cue), token=i+':'+cue
+    const once=['ko','danger','victory','laugh'].includes(cue), token=i+':'+cue
     if(once&&seen.has(token))return false
     if(!run(match,i,cue,key,opts))return false
     if(once)seen.add(token)
@@ -220,7 +228,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     mark.until=clock()+lines.reduce((t,[,key])=>t+catalog[key]/1000+.5,0)
     void (async()=>{
       for(const [i,key] of lines){
-        if(entries.get(match)!==mark||!active(match))break
+        if(entries.get(match)!==mark||mark.cancelled||!active(match))break
         if(run(match,i,'entry',key))await slots[i]?.finished
       }
       mark.until=clock()
@@ -228,12 +236,16 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
   }
   function ensureCharge(match,index){
     if(slots[index]?.match===match&&slots[index].cue==='charge'&&slots[index].release===null)return true
+    if(chargeCycles[index]===match)return false
     const prev=chargeAttempt[index],now=clock()
     if(prev?.match===match&&now-prev.at<.31)return false
     chargeAttempt[index]={match,at:now}
-    return play(match,index,'charge')
+    const started=play(match,index,'charge')
+    if(started)chargeCycles[index]=match
+    return started
   }
   function release(match,index){
+    if(chargeCycles[index]===match)chargeCycles[index]=null
     const x=slots[index]
     if(x?.match!==match||x.cue!=='charge'||x.release!==null)return false
     x.release=clock()
@@ -266,8 +278,10 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     return Math.max(0,waiting,...slots.filter(x=>x?.match===match&&x.cue!=='charge'&&(!cue||x.cue===cue)).map(x=>x.until-now))
   }
   function stop(match){
-    if(match){const e=entries.get(match);if(e)e.until=clock();entries.delete(match)}
+    if(match){const e=entries.get(match);if(e){e.until=clock();e.cancelled=true}}
     stopFor(0);stopFor(1)
+    chargeCycles.fill(null)
+    chargeAttempt.fill(null)
   }
   return {play,playCombo,entry,has,interruptLaugh,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

@@ -106,3 +106,52 @@ test('real lip overlay presents a face close-up through speech and clears on pau
     assert.equal(focus.hidden,true)
   }finally{globalThis.document=old}
 })
+
+test('pausing cannot replay the opening exchange or queue the second half of a stopped one',async()=>{
+  let starts=0
+  const voice=createFighterVoiceV2({create:()=>({paused:true,readyState:4,currentTime:0,
+    addEventListener(){},play(){starts++;this.paused=false;return Promise.resolve()},pause(){this.paused=true}})})
+  const match={fighters:['joziel','aria'],round:1}
+  voice.entry(match)
+  await Promise.resolve()
+  assert.equal(starts,1)
+  voice.stop(match)
+  voice.entry(match)
+  await Promise.resolve()
+  assert.equal(starts,1)
+  voice.entry({...match})
+  assert.equal(starts,2)
+})
+test('short re-triggers do not repeat the same recording, and laugh is once per fighter per round',()=>{
+  let at=0
+  const played=[]
+  const voice=createFighterVoiceV2({clock:()=>at,transient:{play(key){played.push(key);return {span:.2,stop(){}}}}})
+  const match={fighters:['joziel','aria']}
+  assert.equal(voice.play(match,0,'attack'),true)
+  at=.48;voice.maintain(match)
+  assert.equal(voice.play(match,0,'attack'),false)
+  at=.75
+  assert.equal(voice.play(match,0,'attack'),true)
+  at=1.5;voice.maintain(match)
+  assert.equal(voice.play(match,0,'laugh'),true)
+  assert.equal(voice.interruptLaugh(match,0),true)
+  at=7
+  assert.equal(voice.play(match,0,'laugh'),false)
+  assert.equal(voice.play({...match},0,'laugh'),true)
+  assert.equal(played.length,4)
+})
+test('an interrupted charge cannot launch a second voice in the same charge action',()=>{
+  let time=0
+  let count=0
+  const voice=createFighterVoiceV2({clock:()=>time,create:()=>({paused:true,readyState:4,currentTime:0,
+    addEventListener(){},play(){count++;this.paused=false;return Promise.resolve()},pause(){this.paused=true}})})
+  const match={fighters:['joziel','aria']}
+  assert.equal(voice.ensureCharge(match,0),true)
+  time=.45
+  assert.equal(voice.play(match,0,'hurt',{strength:.9,state:'hurt-body'}),true)
+  time=2;voice.maintain(match)
+  assert.equal(voice.ensureCharge(match,0),false)
+  voice.release(match,0)
+  assert.equal(voice.ensureCharge(match,0),true)
+  assert.equal(count,3)
+})

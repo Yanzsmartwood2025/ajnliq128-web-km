@@ -4,16 +4,16 @@ import {playBodyContact} from './contact-sound.mjs?v=fuego-sfx-timing-2'
 // playback route. No legacy effects, credentials, or external synthesis at runtime.
 const numbered=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i+1).padStart(2,'0')+'.mp3')
 const ARENAS=Object.freeze({
-  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.41,
-    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.48},
-  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:1.54,
-    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.42},
-  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:4.15,
-    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.44}
+  bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.61,
+    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.68},
+  cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:2.20,
+    steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.60},
+  studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:6.20,
+    steps:numbered('estudio/pisadas/suelo-',3),land:'estudio/aterrizaje.mp3',round:'estudio/entrada/acople-de-guitarra.mp3',gain:.62}
 })
 const MENU=Object.freeze({move:'menu/mover.mp3',confirm:'menu/confirmar.mp3',back:'menu/volver.mp3',versus:'menu/entrada-versus.mp3'})
 const THUNDER=numbered('puente/tormenta/trueno-',2)
-// Integrated measured bed targets approximately -26/-26/-28 LUFS before master protection.
+// Integrated measured bed targets approximately -22/-23/-24.5 LUFS before master protection.
 // Music, ambience and transient gains are independent; the user master still controls all.
 // Night detail is intentionally quieter than the continuous ambience.
 const BRIDGE=Object.freeze([
@@ -80,7 +80,7 @@ export function approvedImpactKey(event,fighters=[]){
 export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globalThis.fetch,onCue,onMusic,onError}={}){
   const root=new URL((base||'/api/tunkay/audio/').replace(/\/?$/,'/'),globalThis.location?.href??'https://localhost/')
   const url=key=>new URL(key,root).href
-  let ac,out,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false,musicPending=null
+  let ac,out,background,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false,musicPending=null
   let bedState=null,lastMusicLevel=-1,bridgeTime=0,bridgeIndex=0,nextBridge=13,thunderIndex=0
   const waits=[13,20,26,20,34]
   const variations=new Map(),buffers=new Map(),failures=new Map(),oneShots=new Set(),gates=new Map()
@@ -125,11 +125,11 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     })
     return true
   }
-  const musicLevel=()=>scene==='menu'?.35:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.67:1):0
+  const musicLevel=()=>scene==='menu'?.55:scene?(ARENAS[scene]?.gain??0)*(ac.currentTime<duckUntil?.76:1):0
   function updateMusic(){
     if(!musicGain||!ac)return
     const target=musicLevel()
-    if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setTargetAtTime(target,ac.currentTime,ac.currentTime<duckUntil?.055:.17)}
+    if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setTargetAtTime(target,ac.currentTime,ac.currentTime<duckUntil?.085:.12)}
   }
   function playMusic(){
     if(!music)return
@@ -162,7 +162,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
       if(!buffer){bedState=undefined;return}
       const n=ac.createBufferSource(),g=ac.createGain()
       n.buffer=buffer;n.loop=true;g.gain.value=def.bedLevel
-      n.connect(g).connect(out)
+      n.connect(g).connect(background??out)
       n.onended=()=>{n.disconnect();g.disconnect()}
       loop=n;n.start();onCue?.(key)
     })
@@ -179,10 +179,21 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     if(loop)stopNode(loop)
     loop=null;bedState=undefined
     if(music)music.pause()
-    musicNode?.disconnect();musicGain?.disconnect()
+    musicNode?.disconnect();musicGain?.disconnect();background?.disconnect();background=null
     buffers.clear();failures.clear();gates.clear()
     ac=context;out=destination;musicPending=null;music=null;musicNode=null;musicGain=null;lastMusicLevel=-1
     if(ac&&out){
+      // Music and continuous ambience share a peak guard; hits, UI and voices
+      // still go through their original routing and the player's master.
+      if(ac.createDynamicsCompressor){
+        background=ac.createDynamicsCompressor()
+        background.threshold.value=-8
+        background.knee.value=6
+        background.ratio.value=4
+        background.attack.value=.004
+        background.release.value=.19
+        background.connect(out)
+      }
       try{
         music=makeMedia();music.crossOrigin='anonymous';music.loop=true;music.preload='none'
         music.addEventListener?.('error',()=>{
@@ -190,7 +201,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
           if(key){onMusic?.(key,'error');onError?.(key)}
         })
         musicGain=ac.createGain();musicGain.gain.value=0;musicNode=ac.createMediaElementSource(music)
-        musicNode.connect(musicGain).connect(out)
+        musicNode.connect(musicGain).connect(background??out)
       }catch {music=null}
       preload(scene)
       playMusic();syncBed()
