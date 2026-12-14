@@ -17,7 +17,7 @@ import {ENERGY_PER_CAPSULE,POWER_COST,powerComboFor} from './power-combos.mjs'
 export {ENERGY_CAPSULES,ENERGY_PER_CAPSULE,POWER_COST} from './power-combos.mjs'
 import {KO_SETTLE_TIME} from './ko-motion.mjs?v=flama-20261212-r2'
 import {authoredMeleeContact,authoredMeleeReach,meleeApproach,meleeOverlapsVertically} from './melee-contact.mjs?v=flama-20261212-r2'
-import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs?v=flama-20261212-r2'
+import {JUMP_PREP_TIME, JUMP_IMPULSE, SHORT_HOP_IMPULSE, LANDING_TIME, LANDING_MOVING_TIME} from './jump-motion.mjs?v=fuego-duelo-completo-1'
 
 export const ROUND_SECONDS = 99
 export const WORLD_WIDTH = 1200
@@ -422,6 +422,7 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
     ...(meta.portal?{portalX:meta.portal.x,portalY:meta.portal.y,descending:meta.descending}:{}),
   }
   if(sequence.recipe?.presentation)event.presentation=sequence.recipe.presentation
+  if(sequence.recipe?.overload&&meta.audioContact?.kind==='hit')event.confirmedOverloadContact=true
   if(meta.portal&&meta.contact){event.x=meta.contact.x;event.y=meta.contact.y}
   match.powerEvents.push(event)
   if(meta.contact||meta.audioContact){

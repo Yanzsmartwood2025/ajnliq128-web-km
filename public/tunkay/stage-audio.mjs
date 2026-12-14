@@ -5,7 +5,7 @@ import {playBodyContact} from './contact-sound.mjs?v=fuego-impacto-mezcla-1'
 const numbered=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i+1).padStart(2,'0')+'.mp3')
 const ARENAS=Object.freeze({
   bridge:{music:'musica/puente.mp3',bed:'puente/ambiente/lluvia-y-cascada.mp3',bedLevel:.83,
-    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.68},
+    steps:numbered('puente/pisadas/madera-',4),land:'puente/aterrizaje.mp3',gain:.94},
   cloud:{music:'musica/cielo.mp3',bed:'cielo/ambiente/digital.mp3',bedLevel:2.20,
     steps:numbered('cielo/pisadas/plataforma-',3),land:'cielo/aterrizaje.mp3',open:'cielo/encendido.mp3',gain:.60},
   studio:{music:'musica/estudio.mp3',bed:'estudio/ambiente/amplificador.mp3',bedLevel:6.20,
@@ -15,7 +15,8 @@ const MENU=Object.freeze({move:'menu/mover.mp3',confirm:'menu/confirmar.mp3',bac
 const THUNDER=numbered('puente/tormenta/trueno-',2)
 // Integrated measured bed targets approximately -19.4/-23/-24.5 LUFS before master protection.
 // Music, ambience and transient gains are independent; the user master still controls all.
-// Night detail is intentionally quieter than the continuous ambience.
+// Preserve ordinary ambience preferences. Only a bat cue briefly clears room
+// for its much quieter approved recording; music remains independently audible.
 const BRIDGE_BATS=[
   'puente/pesadilla/murcielagos.mp3',
   'puente/pesadilla/murcielagos-02.mp3',
@@ -27,6 +28,10 @@ const BRIDGE_NIGHT=Object.freeze([
 ])
 const BRIDGE_BAT_FIRST_AT=2.2 // elapsed stage time, only when Web Audio is running
 const BRIDGE_BAT_FOLLOW_DELAY=27
+const BRIDGE_BAT_FIRST_GAIN=4.9
+const BRIDGE_BAT_REPEAT_GAIN=4.1
+const BRIDGE_BAT_MUSIC_FACTOR=.67
+const BRIDGE_BAT_RAIN_FACTOR=.46
 const BRIDGE_NIGHT_FIRST_AT=12
 const BRIDGE_NIGHT_FOLLOW_DELAYS=[19,24,30]
 const IMPACT=Object.freeze({aria:'impactos/aria/digital.mp3',joziel:'impactos/joziel/flama-azul.mp3',
@@ -88,7 +93,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
   const root=new URL((base||'/api/tunkay/audio/').replace(/\/?$/,'/'),globalThis.location?.href??'https://localhost/')
   const url=key=>new URL(key,root).href
   let ac,out,background,music,musicGain,musicNode,loop,scene=null,generation=0,duckUntil=0,weather=true,night=false,musicPending=null
-  let bedState=null,lastMusicLevel=-1,bridgeTime=0,bridgeEpoch=0,thunderIndex=0
+  let bedState=null,bedGain=null,lastBedLevel=-1,lastMusicLevel=-1,bridgeTime=0,bridgeEpoch=0,thunderIndex=0
   let bridgeBatCount=0,batPending=false,batFailures=0,nextBat=BRIDGE_BAT_FIRST_AT,batDuckUntil=0
   let bridgeNightIndex=0,nextNight=BRIDGE_NIGHT_FIRST_AT
   const variations=new Map(),buffers=new Map(),failures=new Map(),oneShots=new Set(),gates=new Map()
@@ -138,11 +143,20 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     return true
   }
   const musicLevel=()=>scene==='menu'?.55:scene?(ARENAS[scene]?.gain??0)*Math.min(
-    ac.currentTime<duckUntil?.76:1,scene==='bridge'&&ac.currentTime<batDuckUntil?.70:1):0
+    ac.currentTime<duckUntil?.76:1,scene==='bridge'&&ac.currentTime<batDuckUntil?BRIDGE_BAT_MUSIC_FACTOR:1):0
   function updateMusic(){
     if(!musicGain||!ac)return
     const target=musicLevel()
     if(target!==lastMusicLevel){lastMusicLevel=target;musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setTargetAtTime(target,ac.currentTime,ac.currentTime<Math.max(duckUntil,batDuckUntil)?.085:.12)}
+  }
+  function updateBed(){
+    if(!bedGain||!ac||!ARENAS[scene])return
+    const bat=scene==='bridge'&&ac.currentTime<batDuckUntil
+    const target=ARENAS[scene].bedLevel*(bat?BRIDGE_BAT_RAIN_FACTOR:1)
+    if(target===lastBedLevel)return
+    lastBedLevel=target
+    bedGain.gain.cancelScheduledValues(ac.currentTime)
+    bedGain.gain.setTargetAtTime(target,ac.currentTime,bat?.065:.22)
   }
   function playMusic(){
     if(!music)return
@@ -166,7 +180,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     if(bedState===key)return
     bedState=key
     if(loop)stopNode(loop)
-    loop=null
+    loop=null;bedGain=null;lastBedLevel=-1
     if(!ac||!out||!key)return
     if((failures.get(key)??0)>Date.now()){bedState=undefined;return}
     const epoch=generation, context=ac
@@ -174,7 +188,8 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
       if(context!==ac||generation!==epoch||bedState!==key)return
       if(!buffer){bedState=undefined;return}
       const n=ac.createBufferSource(),g=ac.createGain()
-      n.buffer=buffer;n.loop=true;g.gain.value=def.bedLevel
+      const bat=scene==='bridge'&&ac.currentTime<batDuckUntil
+      n.buffer=buffer;n.loop=true;bedGain=g;g.gain.value=lastBedLevel=def.bedLevel*(bat?BRIDGE_BAT_RAIN_FACTOR:1)
       n.connect(g).connect(background??out)
       n.onended=()=>{n.disconnect();g.disconnect()}
       loop=n;n.start();onCue?.(key)
@@ -190,7 +205,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     if(ac===context&&out===destination)return
     stopShots()
     if(loop)stopNode(loop)
-    loop=null;bedState=undefined
+    loop=null;bedState=undefined;bedGain=null;lastBedLevel=-1
     if(music)music.pause()
     musicNode?.disconnect();musicGain?.disconnect();background?.disconnect();background=null
     buffers.clear();failures.clear();gates.clear()
@@ -328,16 +343,15 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     const allowed=()=>bridgeBatCount===0||weather
     if(!allowed()||batPending||bridgeTime<nextBat)return
     const epoch=bridgeEpoch,key=BRIDGE_BATS[batFailures%BRIDGE_BATS.length]
-    const launch=emit(key,{group:'bridge-bat',level:bridgeBatCount===0?2.25:1.82,
+    const launch=emit(key,{group:'bridge-bat',level:bridgeBatCount===0?BRIDGE_BAT_FIRST_GAIN:BRIDGE_BAT_REPEAT_GAIN,
       pan:bridgeBatCount%2?.32:-.32,stale:3,gap:.58,permitted:()=>epoch===bridgeEpoch&&allowed(),
       onStart(t,len){
         if(epoch!==bridgeEpoch)return
         batPending=false;batFailures=0;bridgeBatCount++
         nextBat=bridgeTime+(night?BRIDGE_BAT_FOLLOW_DELAY:BRIDGE_BAT_FOLLOW_DELAY+8)
-        if(bridgeBatCount===1){
-          batDuckUntil=Math.max(batDuckUntil,t+len+.05)
-          updateMusic()
-        }
+        batDuckUntil=Math.max(batDuckUntil,t+len+.05)
+        updateMusic()
+        updateBed()
       },
       onMiss(interrupted){
         if(epoch!==bridgeEpoch)return
@@ -349,7 +363,7 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
     batPending=launch===true
   }
   function tick(dt){
-    updateMusic();syncBed()
+    updateMusic();syncBed();updateBed()
     if(scene!=='bridge'||ac?.state!=='running')return
     bridgeTime+=Math.max(0,dt)
     bridgeBat()

@@ -1,13 +1,14 @@
-import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-sobrecarga-voces-1'
-import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-impacto-mezcla-1'
-import {overloadVoiceStage,createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-sobrecarga-voces-1'
-import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-sobrecarga-voces-1'
+import {createContactVoice} from './contact-voice.mjs?v=fuego-duelo-completo-1'
+import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-duelo-completo-1'
+import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-puente-claridad-2'
+import {overloadVoiceStage,createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-duelo-completo-1'
+import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-duelo-completo-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
 import {prepareDuelShowcase,showcaseOpeningCommands,createJozielExhibitionRotation,requestedJozielShowcase} from './duel-showcase.mjs?v=fuego-triple-rebote-1'
-import {jumpCanvasRate} from './jump-motion.mjs?v=flama-20261212-r2'
+import {jumpCanvasRate} from './jump-motion.mjs?v=fuego-duelo-completo-1'
 import {ROUND_GREETING_SECONDS,roundGreetingPose,roundGuardFrame} from './fighter-entry.mjs?v=flama-20261212-r2'
-import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice} from './signature-routing.mjs?v=fuego-sfx-timing-2'
+import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice} from './signature-routing.mjs?v=fuego-duelo-completo-1'
 import {modernSoundReady,primeModernSounds,playModernSound} from './modern-sound.mjs?v=voice-catalog-12'
 import {fighterVoiceUrl,COMMON_NONVOCAL_ACTIONS,JOZIEL_ONLY_NONVOCAL_ACTIONS} from './fighter-voice-bank.mjs?v=voice-catalog-12'
 import {playPearlCue} from './contact-sound.mjs';
@@ -24,9 +25,9 @@ import {mouthFrame} from './hud-speaking.mjs?v=fuego-actor-labios-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-sobrecarga-fluida-1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-duelo-completo-1'
 import { createOpponent } from './opponent.mjs?v=fuego-triple-rebote-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-sobrecarga-fluida-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-duelo-completo-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
@@ -750,6 +751,10 @@ voiceOptions.value=resolveVoiceV2Language(urlOptions.get('lang'),storedVoiceLang
 for(const option of voiceOptions.querySelectorAll('[data-value]'))
   option.setAttribute('aria-pressed',String(option.dataset.value===voiceOptions.value))
 const voiceHitBuffers=createVoiceHitBuffers()
+const contactVoice=createContactVoice({onCue:(who,kind,index)=>{
+  canvas.dataset.contactVoiceCount=String(Number(canvas.dataset.contactVoiceCount??0)+1)
+  canvas.dataset.lastContactVoice=[who,index,kind].join(':')
+}})
 const esVoices=createFighterVoiceV2({
   transient:voiceHitBuffers,language:voiceOptions.value,
   level:gameLevel,forget:clip=>gameMedia.delete(clip),active:who=>match===who&&shouldRun()
@@ -766,6 +771,11 @@ voiceOptions.addEventListener('change',()=>{
 function bindFightAudio(fight){
   fight.spanishCombatVoice=(index,cue,opts)=>esVoices.play(fight,index,cue,opts)
   fight.spanishVoiceTail=()=>esVoices.tail(fight)
+  fight.emitContactHurt=(event,index,who,opts)=>{
+    if(!shouldRun()||match!==fight)return false
+    esVoices.interruptOnContact(fight,index)
+    return contactVoice.play(event,index,who,{...opts,quiet:event.presentation==='joziel-overload'&&event.cue!=='overload-strike'})
+  }
   fight.canBeginRoundRise=index=>!esVoices.knockoutPending(fight,index)
   fight.onFloorSound=(kind)=>{if(kind==='fall')canvas.dataset.bodyFalls=String(Number(canvas.dataset.bodyFalls??0)+1)}
   fight.onImpactSound=({kind,mode})=>{canvas.dataset.hitAudio=String(Number(canvas.dataset.hitAudio)+1);canvas.dataset.lastImpactSound=kind+':'+mode}
@@ -784,6 +794,7 @@ function bindFightAudio(fight){
 function prepareFight(exhibition=false,tour=null,demo=false){
   esVoices.stop(match)
   clearSignatureVoices(match)
+  contactVoice.reset()
   const fight=createMatch(demo?60:tour?.roundSeconds??(exhibition?cpuDuration:regularDuration),selectedArena.value,exhibition,demo?DEFAULT_MATCH_ROUNDS:tour?.rounds??roundLimit,exhibition)
   if(demo)prepareDuelShowcase(fight)
   canvas.dataset.duelMode=demo?'showcase':'normal'
@@ -791,6 +802,8 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   delete canvas.dataset.finishKind
   delete canvas.dataset.loreReaction
   delete canvas.dataset.hurtVocal
+  delete canvas.dataset.contactVoiceCount
+  delete canvas.dataset.lastContactVoice
   delete canvas.dataset.lastFighterVocal
   delete canvas.dataset.lastRecovery
   delete canvas.dataset.lastFlameContact
@@ -1276,6 +1289,7 @@ function primeArenaAudio(){
       mix=createFightMix(audio)
       stageAudio.connect(audio,mix.game)
       voiceHitBuffers.connect(audio,mix.voice)
+      contactVoice.connect(audio,mix.voice)
       chargeBuffers=null;infernoThunder=null
       const context=audio
       context.addEventListener('statechange',showCombatAudioState)
@@ -1896,6 +1910,7 @@ function loop(now){
     if(match.roundReady&&!complete&&esVoices.tail(match,'ko')<=0){
       const previousWear=match.wear
       clearSignatureVoices(match)
+      contactVoice.reset()
       esVoices.stop(match)
       match=nextRound(match)
       bindFightAudio(match)
@@ -2051,6 +2066,7 @@ function syncActivity(){
     for(const p of match.players)p.entryMouth=0
     stopRoundAnnouncements()
     clearSignatureVoices(match)
+    contactVoice.reset()
     esVoices.stop(match)
     powerVoice.stop()
     stopCharge()

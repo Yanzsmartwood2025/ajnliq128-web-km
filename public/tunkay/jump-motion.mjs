@@ -152,8 +152,17 @@ export function airImpactKey(player,fighter,offFloor,reducedMotion=false){
   const state=player.state
   if(!airKeys[fighter]||!offFloor||!airborneReaction.has(state))return null
   const t=safeTime(player.frame),fall=state==='back-air'||state==='front-air'
-  const phase=fall?(player.vy>=130||t>.22?'recover':t<.075&&player.vy<0?'recoil':'follow')
+  let phase=fall?(player.vy>=130||t>.22?'recover':t<.075&&player.vy<0?'recoil':'follow')
     :t<.075?'recoil':t<.145?'follow':'recover'
+  // A multi-beat suspension may keep the same air-hit state for seconds
+  // while still launching/releasing the body. Match the original cels to
+  // the direction of travel after the short first-recoil timing, not to
+  // the age of the state alone.
+  if(fighter==='joziel'&&t>=.145){
+    phase=player.vy<-130?'recoil':player.vy>130?'recover':'follow'
+    if(Math.abs(player.vy)<70&&t>.31)
+      phase=(Math.floor((t-.31)/.16)%2)?'recover':'follow'
+  }
   const index=phase==='recoil'?1:phase==='follow'?2:3
   // Lore's actual directional hurt sheet has only one airborne drawing.
   // Keep that silhouette and ease it backward, instead of borrowing a

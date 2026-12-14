@@ -53,7 +53,7 @@ test('optional voices share the old slot: no extra request when absent, charge p
  now=1.05
  assert.equal(voice.play(match,1,'ko'),true)
  assert.equal(media[1].paused,true)
- assert.match(media[2].src,/combate\/v2\/joziel\/es\/ko\.mp3$/)
+ assert.match(media[2].src,/audio\/joziel-overload\/joziel\/es\/ko\.mp3$/)
  assert.equal(voice.play(match,1,'ko'),false)
  voice.stop(match)
  assert.equal(media[2].paused,true)

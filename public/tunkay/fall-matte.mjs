@@ -7,6 +7,13 @@ export function hasJozielFallMatte(fighter,src,cell){
  return stem==='ko-supine'?cell===0:stem==='ko'?cell<=3:
    stem==='hurt-back'?cell>=3&&cell<=6:stem==='hurt-front'?cell>=3&&cell<=6:false
 }
+// Confirmed in live jump/impact cels and the especially bright right uppercut.
+const airAtlases=/\/sprites\/joziel-(?:airhit|airkick|airpunch|double-jump|hop|jump-full|jump-keys|uppercut)-(?:left|right)\.webp(?:[?#].*)?$/
+const approvedAir=/\/aerial-approved\/joziel-(?:jump|recovery)\.webp(?:[?#].*)?$/
+export function hasJozielMotionMatte(fighter,src,cell){
+ if(hasJozielFallMatte(fighter,src,cell))return true
+ return fighter==='joziel'&&Number.isInteger(cell)&&cell>=0&&(airAtlases.test(src)||approvedAir.test(src))
+}
 export function correctFallMatte(data,width,height){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||data?.length!==width*height*4)return 0
  let fixed=0

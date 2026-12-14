@@ -5,7 +5,7 @@ const overloadVoiceBase=new URL('./audio/joziel-overload/',import.meta.url).href
 const overloadChargeKey='joziel/und/charge.mp3'
 const overloadCues=Object.freeze({'overload-energy-1':1,'overload-energy-2':2,'overload-energy-3':3,'overload-expel':4})
 export function overloadVoiceStage(e){
-  if(e?.character!=='joziel'||e.presentation!=='joziel-overload'||e.kind!=='power-beat'||e.blocked||e.contact?.kind!=='hit'||e.hit!==true)return 0
+  if(e?.character!=='joziel'||e.presentation!=='joziel-overload'||e.kind!=='power-beat'||e.blocked||!(e.confirmedOverloadContact||(e.contact?.kind==='hit'&&e.hit===true)))return 0
   return Object.hasOwn(overloadCues,e.cue)?overloadCues[e.cue]:0
 }
 const fighters=new Set(['aria','joziel'])
@@ -112,6 +112,12 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(x.audio){x.audio.pause();forget?.(x.audio)}
     x.resolve()
   }
+  function interruptOnContact(match,index){
+    const voice=slots[index]
+    if(voice?.match!==match||!['laugh','charge','attack','overload-effort','combo','hurt','floor'].includes(voice.cue))return false
+    stopFor(index)
+    return true
+  }
   function interruptLaugh(match,index){
     const voice=slots[index]
     if(voice?.match!==match||voice.cue!=='laugh')return false
@@ -184,7 +190,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     a.preload='auto'
     a.loop=cue==='charge'
     x.loop=cue==='charge'?chargeLoop[id]:null
-    a.src=(opts.audioBase??base)+key
+    a.src=(opts.audioBase??(cue==='ko'&&base===FIGHTER_VOICE_V2_BASE?overloadVoiceBase:base))+key
     const start=x.loop?.[0]??slice?.[0]
     if(start!==undefined){
       const seek=()=>{if(slots[index]===x&&a.currentTime<start)try{a.currentTime=start}catch{}}
@@ -228,10 +234,10 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
   function playOverload(match,index,stage){
     if(match.fighters?.[index]!=='joziel')return false
     if(stage===4)return release(match,index)
-    if(stage===3)return run(match,index,'charge',overloadChargeKey,{sustain:true,amp:.92,audioBase:overloadVoiceBase})
+    if(stage===3)return run(match,index,'charge',overloadChargeKey,{sustain:true,amp:1.13,audioBase:overloadVoiceBase})
     if(stage===1||stage===2){
       const key='joziel/und/effort-'+(stage===1?'light':'heavy')+'.mp3'
-      return run(match,index,'overload-effort',key,{amp:stage===1?.65:.84,audioBase:overloadVoiceBase})
+      return run(match,index,'overload-effort',key,{amp:stage===1?.91:1.10,audioBase:overloadVoiceBase})
     }
     return false
   }
@@ -310,5 +316,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     chargeCycles.fill(null)
     chargeAttempt.fill(null)
   }
-  return {play,playCombo,playOverload,entry,has,interruptLaugh,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
+  return {play,playCombo,playOverload,entry,has,interruptLaugh,interruptOnContact,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

@@ -124,10 +124,11 @@ export function emitSignatureContact(audio,bus,match,event,power=false,voiceBus=
   }
   if(attacker==='lore'&&!blocked&&event.contact.kind==='hit')playModernSound(audio,bus,'lore-fire',{strength:event.powered||power?.90:.34,pan,delay})
   if(played)match.onImpactSound?.({target:event.target,move:move??event.cue,zone,kind:blocked?'block':'hit',mode})
-  if(!blocked&&!(event.audioOnly&&isVoiceV2Fighter(defender))){
+  if(!blocked&&!(event.audioOnly&&isVoiceV2Fighter(defender)&&!event.confirmedOverloadContact)){
     const heavyReaction=event.knockout||event.powered||move==='projectile'||(!power&&modern==='hit-heavy')||(power&&event.kind!=='power-start'&&((event.damage??0)>=7||strength>=.83))
     const ko=event.knockout??(match.players?.[event.target]?.hp===0)
-    emitSignatureVoice(audio,voiceBus,match,event.target,ko?'ko':'hurt',{strength:ko?1:heavyReaction?Math.max(.73,strength):Math.min(.64,strength),pan,allowEscalation:heavyReaction||ko})
+    const heard=!ko&&match.emitContactHurt?.(event,event.target,defender,{pan})
+    if(!heard)emitSignatureVoice(audio,voiceBus,match,event.target,ko?'ko':'hurt',{strength:ko?1:heavyReaction?Math.max(.73,strength):Math.min(.64,strength),pan,allowEscalation:heavyReaction||ko})
   }
   return played
 }

@@ -1,5 +1,5 @@
 import {fighterStandingHeight} from './fighter-scale.mjs?v=flama-20261212-r2'
-import {jumpFacing} from './jump-motion.mjs?v=flama-20261212-r2'
+import {jumpFacing} from './jump-motion.mjs?v=fuego-duelo-completo-1'
 const standardFit=Object.freeze({cell:320,standingPixels:250,sole:302,airSole:268})
 export const APPROVED_AERIAL_FIT=Object.freeze({
  aria:standardFit, joziel:standardFit, nayla:standardFit,
@@ -24,11 +24,19 @@ function asset(id,kind){
  return bank.get(key)
 }
 export function warmApprovedAerial(fighters=[]){for(const id of new Set(fighters))if(known(id)){asset(id,'jump');asset(id,'recovery')}}
-export function approvedJumpCell(p,offFloor){
+export function approvedJumpCell(p,offFloor,fighter){
  const t=p.frame
  if(p.state==='jump-prep')return 0
- if(p.state==='jump'&&!p.groundFlipDirection)return p.vy< -255?1:p.vy<95?2:5
- if(p.state==='double-jump')return t<.05?2:t<.17?3:t<.34?4:5
+ if(p.state==='jump'&&!p.groundFlipDirection){
+  if(fighter==='joziel')return p.vy< -272?1:p.vy< -65?2:p.vy<124?3:5
+  return p.vy< -255?1:p.vy<95?2:5
+ }
+ if(p.state==='double-jump'){
+  // The painted inversion still plays only once. Reopen with the authored
+  // leg-extension cel at the apex rather than hold cel 5 all the way down.
+  if(fighter==='joziel'&&t>=.34)return p.vy<135?2:5
+  return t<.05?2:t<.17?3:t<.34?4:5
+ }
  if(p.state==='landing'&&!offFloor)return t<.078?6:7
  return null
 }
@@ -41,7 +49,7 @@ export function approvedRecoveryCell(p,grounded){
 export function drawApprovedAerial(ctx,p,id,feet,floor,tone,kind,filteredFrame,wearFrame,wear){
  if(!known(id)||p.hp<=0||p.finalKO||p.powerTumble)return false
  const grounded=feet>=floor-.5
- const col=kind==='recovery'?approvedRecoveryCell(p,grounded):approvedJumpCell(p,!grounded)
+ const col=kind==='recovery'?approvedRecoveryCell(p,grounded):approvedJumpCell(p,!grounded,id)
  if(col===null)return false
  const side=kind==='recovery'?p.facing:jumpFacing(p)
  const {cell,row,sx,sy,x,y,size}=approvedAerialPlacement(id,col,side,p.x,feet,kind)

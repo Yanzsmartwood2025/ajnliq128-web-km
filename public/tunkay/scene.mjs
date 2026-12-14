@@ -1,11 +1,11 @@
-import {correctFallMatte,hasJozielFallMatte} from './fall-matte.mjs'
+import {correctFallMatte,hasJozielMotionMatte} from './fall-matte.mjs?v=fuego-duelo-completo-1'
 import {drawGestureMouth,warmGestureMouth} from './gesture-mouth.mjs?v=fuego-labios-sin-zoom-1'
 import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
 import {drawJozielOverloadFx} from './joziel-overload-fx.mjs?v=fuego-sobrecarga-fluida-1'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
 import {drawJozielComboArt,warmJozielComboArt} from './joziel-combo-art.mjs?v=fuego-knee-1'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
-import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=fuego-escala-fija-2'
+import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=fuego-duelo-completo-1'
 import {gaitFrame} from './gait-visual.mjs?v=1'
 import {drawRecovery,warmRecoveryArt} from './recovery-art.mjs?v=fuego-escala-fija-2'
 import {paletteChoice} from './fuego-dials.mjs?v=1'
@@ -38,7 +38,7 @@ import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=fuego-fx-combate-1'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=fuego-escala-fija-2'
-import {aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=flama-20261212-r2'
+import {aerialPresentation, presentAttackLanding, jumpFacing, jumpFollowThrough, landingKey} from './jump-motion.mjs?v=fuego-duelo-completo-1'
 import {loreAtlas, loreMovementAtlas, warmLoreDetail, drawLore} from './lore-fighter.mjs?v=lore-caidas-r3'
 import {directionalContactFrame,isTimedDirectional,isTimedNormal,strikeContactFrame} from './strike-motion.mjs?v=flama-20261212-r2'
 
@@ -1151,7 +1151,7 @@ function gradedSpriteFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL,fighter){
   // Keep costume tint, source alpha and all animation geometry. Wear is drawn later.
   try{
     const pixels=brush.getImageData(0,0,sourceCell,sourceCell)
-    if(hasJozielFallMatte(fighter,img.src,cell))correctFallMatte(pixels.data,sourceCell,sourceCell)
+    if(hasJozielMotionMatte(fighter,img.src,cell))correctFallMatte(pixels.data,sourceCell,sourceCell)
     refineSpritePixels(pixels.data,sourceCell,sourceCell,fighter)
     brush.putImageData(pixels,0,0)
   }catch { /* If readback is blocked, the original tinted sprite still renders. */ }
