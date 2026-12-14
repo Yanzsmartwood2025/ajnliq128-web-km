@@ -88,7 +88,8 @@ export function createOpponent(random = Math.random) {
       // Only a confirmed power spends MAX. Allow a shorter approach
       // after two missed grabs instead of retrying the same setup forever.
       if(fighter.energy<8&&fighter.powerCooldown>0){
-        preferredPower=queuedPower==='charged'?'simple':'charged'
+        preferredPower=character==='aria'?(queuedPower==='charged'?'triple-rebote':queuedPower==='triple-rebote'?'simple':'charged'):
+          queuedPower==='charged'?'simple':'charged'
         queuedPower=null
         missedGrabs=0
       }else if(observePower<=0){
@@ -225,7 +226,8 @@ export function createOpponent(random = Math.random) {
       const wantGrab=hasVariants&&(livePower.featured||preferredPower==='charged')&&missedGrabs<2
       const grab=hasVariants&&livePower.charged
       const waitForGrip=wantGrab&&!grab&&livePower.simple&&distance<95&&!urgent&&seekGrab<.64
-      const variant=waitForGrip?null:wantGrab&&grab?'charged':livePower.simple?'simple':grab?'charged':null
+      const variant=character==='aria'&&preferredPower==='triple-rebote'&&livePower.triple?'triple-rebote':
+        waitForGrip?null:wantGrab&&grab?'charged':livePower.simple?'simple':grab?'charged':null
       if(variant){
         queuedPower=variant
         observePower=1.35

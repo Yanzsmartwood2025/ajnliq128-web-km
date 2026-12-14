@@ -28,8 +28,21 @@ export function prepareDuelShowcase(match){
 }
 // The short opening passes button inputs through the real combat engine,
 // then hands back to the two CPU controllers. No result, HP or hit is set here.
-export function showcaseOpeningCommands(match){
-  if(!match.demoDuel||match.seconds-match.time>=3.68)return null
+export function showcaseOpeningCommands(match,legal){
+  if(!match.demoDuel)return null
+  if(match.demoSpecial){
+    // Only the explicitly selected replay has a staged opening input.
+    // The normal engine still resolves the guard, hit and energy spend.
+    const {side,variant}=match.demoSpecial
+    if(match.demoSpecialStarted||match.seconds-match.time>=.7)return null
+    const commands=[hold,hold]
+    if(legal?.(side,variant)){
+      match.demoSpecialStarted=true
+      commands[side]={move:0,power:true,powerVariant:variant}
+    }
+    return commands
+  }
+  if(match.seconds-match.time>=3.68)return null
   const step=opening[match.demoOpening]
   const commands=[hold,hold]
   if(step&&match.seconds-match.time>=step.at){

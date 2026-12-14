@@ -1,3 +1,4 @@
+import {ARIA_TRIPLE_REBOTE,tripleReboteRoom,initTripleRebote,steerTripleRebote,tripleReboteStrikeReady} from './aria-triple-rebote.mjs'
 import {ROUND_RISE_DURATION,ROUND_RISE_READY,roundRiseFrame} from './round-rise.mjs'
 import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.mjs'
 import {JOZIEL_FLAME_LADDER,initLadder,advanceLadder,captureLadderTarget,updateLadderCapture} from './joziel-ladder.mjs'
@@ -355,6 +356,7 @@ function selectedPower(match,index,variant){
     const chosen={spiral:JOZIEL_SPIRAL_SUPER,ladder:JOZIEL_FLAME_LADDER,overload:JOZIEL_OVERLOAD}[match.jozielPower]
     if(chosen)return chosen
   }
+  if(character==='aria'&&match.livePowers&&variant==='triple-rebote')return ARIA_TRIPLE_REBOTE
   const aria=match.practiceAriaVariant??requested
   const joziel=match.practiceJozielVariant??requested??(match.livePowers?'charged':undefined)
   if(match.livePowers&&character==='aria'&&aria==='charged'&&!match.practiceAriaVariant)return LIVE_ARIA_GRAB
@@ -369,6 +371,7 @@ export function canStartPower(match,index,variant){
     fighter.downed||target.downed||fighter.hurt>0||fighter.block>0||fighter.swing>0||
     fighter.evadeTime>0||fighter.guardCross||fighter.breakerRecoil>0||fighter.breakerAction>0||fighter.slide>0||
     fighter.portal||target.portal||fighter.state==='jump-prep')return false
+  if(recipe===ARIA_TRIPLE_REBOTE&&!tripleReboteRoom(fighter,target,WALK_EDGE,WORLD_WIDTH))return false
   const distance=Math.abs(target.x-fighter.x)
   return distance>0&&distance<=recipe.reach
 }
@@ -409,7 +412,7 @@ function publishPower(match,sequence,kind,cue,damage,meta={}){
   const a=match.players[fighter], b=match.players[target]
   const floorOffset=match.flatArena?0:deckOffset(b.x)
   const event={
-    kind,character,fighter,target,cue,direction,
+    kind,character,fighter,target,cue,direction:meta.direction??direction,
     ...(character==='aria'||character==='joziel'?{variant:['charged','blue-inferno'].includes(sequence.variant)?'charged':'simple'}:{}),
     x:b.x,y:b.y+floorOffset-94,feet:b.y+floorOffset,
     sourceX:a.x,sourceY:a.y+(match.flatArena?0:deckOffset(a.x))-92,
@@ -480,6 +483,7 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   attacker.chargePose=pose.chargePose??0
   target.frame=0
   setPose(target,target.impactPose)
+  if(recipe===ARIA_TRIPLE_REBOTE)initTripleRebote(sequence,attacker,target)
   if(recipe===JOZIEL_FLAME_LADDER)initLadder(sequence)
   if(recipe===JOZIEL_SPIRAL_SUPER)startSpiralSuper(sequence,attacker,target)
   const opening=recipe.opening??5
@@ -540,6 +544,16 @@ function advancePowerSequence(match,dt){
     b.x=clamp(b.x+(sequence.travelDirection??direction)*step,WALK_EDGE,WORLD_WIDTH-WALK_EDGE)
     sequence.push=decayed
   }
+  if(sequence.rebote){
+    steerTripleRebote(sequence,a,b,FLOOR)
+    if(sequence.rebote.pendingFloor&&b.y===FLOOR&&b.vy===0){
+      sequence.rebote.pendingFloor=false
+      const index=sequence.rebote.bounces++
+      const deck=match.flatArena?0:deckOffset(b.x)
+      match.binaryBursts.push({x:b.x,y:b.y+deck-9,age:0})
+      b.vy=index<2?-190:-145
+    }
+  }
   if(recipe.overload)steerOverload(sequence,a,b,{edge:WALK_EDGE,width:WORLD_WIDTH,dt})
   if(sequence.spiral)steerSpiralSuper(sequence,a,b,{floor:FLOOR,edge:WALK_EDGE,width:WORLD_WIDTH,dt})
   while(sequence.pose+1<recipe.poses.length&&recipe.poses[sequence.pose+1].at<=sequence.time+1e-8)sequence.pose++
@@ -553,6 +567,45 @@ function advancePowerSequence(match,dt){
     const final=!sequence.ladder&&sequence.step===recipe.beats.length-1
     const snapshot=poseSnapshot(a,b,FLOOR)
     const descending=b.vy>0&&snapshot.targetAirborne
+    if(sequence.rebote&&beat.damage>0){
+      const move=beat.cue==='aria-rebote-upper'?'uppercut':'air-punch'
+      const defender=match.fighters[target]
+      const deck=match.flatArena?()=>0:deckOffset
+      const contact=authoredMeleeContact(a,b,'aria',defender,move,a.facing,deck)
+      if(!tripleReboteStrikeReady(sequence,a,b,beat,FLOOR)||
+        !meleeOverlapsVertically(contact,b,defender,move,b.y+deck(b.x),b.y<FLOOR)){
+        // Do not invent a hit if the scripted path did not reach the limb.
+        sequence.step++
+        if(final)sequence.total=sequence.time
+        continue
+      }
+      const dealt=powerDamage(match,sequence,beat.damage,final)
+      sequence.step++
+      if(beat.cue==='aria-rebote-upper')b.vy=-455
+      else {
+        b.vy=880
+        sequence.rebote.pendingFloor=true
+        if(final){
+          sequence.travelDirection=a.facing
+          sequence.push=385
+          sequence.pushDrag=11
+        }
+      }
+      if(dealt>0){
+        const impact=buildImpactContact({source:a,target:b,character:'aria',defender,direction:a.facing,
+          move,cue:beat.cue,deck,calibrated:contact,snapshot,zone:move==='uppercut'?'face':'body',hitStop:.052})
+        publishPower(match,sequence,'power-beat',beat.cue,dealt,{contact:impact,index:beat.index,duration:.28,direction:a.facing})
+        match.hitStop=Math.max(match.hitStop??0,.052)
+        freshImpact=true
+      }
+      continue
+    }
+    if(sequence.rebote&&beat.cue==='aria-rebote-phase'){
+      sequence.step++
+      const rim={x:a.x,y:a.y+(match.flatArena?0:deckOffset(a.x))-90}
+      publishPower(match,sequence,'power-cast','aria-portal-cast',0,{portal:rim,index:beat.index,duration:.28})
+      continue
+    }
     const portal=beat.cue==='aria-portal-cast'||beat.cue==='aria-portal-burst'
       ? {x:clamp(b.x+direction*Math.min(14,b.vy*.08),WALK_EDGE,WORLD_WIDTH-WALK_EDGE),
          y:b.y+(match.flatArena?0:deckOffset(b.x))+35}
@@ -649,7 +702,7 @@ function advancePowerSequence(match,dt){
       }
     }
   }
-  const spiralSlamLanded=(sequence.spiral||recipe.overload)&&sequence.step===recipe.beats.length&&b.y===FLOOR&&b.vy===0
+  const spiralSlamLanded=(sequence.spiral||recipe.overload||sequence.rebote?.bounces===3)&&sequence.step===recipe.beats.length&&b.y===FLOOR&&b.vy===0
   if(spiralSlamLanded&&sequence.spiral&&sequence.spiral.floorAt===undefined)sequence.spiral.floorAt=sequence.time
   setPose(b,spiralSlamLanded?'back-down':b.y<FLOOR||b.vy<0?'air-hit':b.impactPose,dt)
   if(freshImpact)b.frame=0
@@ -662,6 +715,7 @@ function advancePowerSequence(match,dt){
     b.y=FLOOR-4
     b.vy=-recipe.releaseLaunch
   }
+  if(sequence.rebote)delete a.reboteVisibility
   // After the last authored beat, the ordinary game owns the landing / KO.
   a.swing=.22
   setPose(a,a.y<FLOOR?'double-jump':'ready')

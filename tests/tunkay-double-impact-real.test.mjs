@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {createMatch,tick,FLOOR,POWER_COST,canStartPower,availableBreaker} from '../public/tunkay/combat.mjs'
-import {doubleImpactCel,DOUBLE_IMPACT_FIRST_BEAT,DOUBLE_IMPACT_SECOND_BEAT,JOZIEL_DOUBLE_IMPACT} from '../public/tunkay/joziel-double-impact.mjs'
+import {createMatch,tick,deckOffset,FLOOR,POWER_COST,canStartPower,availableBreaker} from '../public/tunkay/combat.mjs'
+import {doubleImpactCel,DOUBLE_IMPACT_FIT,DOUBLE_IMPACT_FIRST_BEAT,DOUBLE_IMPACT_SECOND_BEAT,JOZIEL_DOUBLE_IMPACT} from '../public/tunkay/joziel-double-impact.mjs'
+import {makeCamera} from '../public/tunkay/fight-camera.mjs'
+import {renderFrame,warmBattleArt} from '../public/tunkay/scene.mjs'
 const frame=1/120,hold={move:0}
 function trial(direction,plan='hit',arena='studio'){
  const m=createMatch(60,arena,false,3,false);m.fighters=['joziel','aria'];m.jozielPower='double-impact';m.livePowers=true
@@ -64,4 +66,39 @@ test('on 1HP the normal victory/KO system is triggered only on the second impact
  assert.equal(r.events.find(x=>x.cue==='double-impact-palm-1').damage,0)
  assert.equal(r.events.find(x=>x.cue==='double-impact-palm-2').damage,1)
  assert.ok(r.impacts.find(x=>x.cue==='double-impact-palm-2').knockout)
+})
+
+test('actual renderer draws original paired cels in both facings and anchors them on bridge and flat stages',()=>{
+ const OldImage=globalThis.Image,oldDocument=globalThis.document
+ globalThis.Image=class{
+   constructor(){this.complete=true}
+   set src(s){this.asset=s;this.naturalWidth=s.includes('Primer-jal')?1024:s.includes('Joziel-Aria-mira')?1536:800;this.naturalHeight=s.includes('doble-impacto')?640:500}
+ }
+ try{
+  const gradient={addColorStop(){}}
+  const draws=[]
+  const ctx=new Proxy({canvas:{dataset:{}},drawImage(img,...args){if(img.asset?.includes('doble-impacto'))draws.push({s:img.asset,args})},createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]??(()=>{})})
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  for(const arena of ['studio','bridge'])for(const facing of [-1,1]){
+    const m=createMatch(60,arena,false)
+    m.fighters=['joziel','aria'];m.livePowers=true;m.jozielPower='double-impact';m.costumes=[0,0]
+    const [a,b]=m.players;a.x=480;b.x=a.x+facing*65;a.facing=facing;b.facing=-facing;a.energy=100
+    const camera=makeCamera({stablePortrait:true}),phases=new Set()
+    warmBattleArt(arena,m.fighters,{doubleImpact:true})
+    for(let i=0;i<400;i++){
+      tick(m,[i===0?{move:0,power:true,powerVariant:'charged'}:hold,hold],frame)
+      if(!m.powerSequence&&phases.size===0)continue
+      renderFrame(ctx,390,720,camera,m,i*frame,frame,'on',0,false,true)
+      if(!m.powerSequence){assert.equal(ctx.canvas.dataset.doubleImpact,undefined);break}
+      assert.ok(ctx.canvas.dataset.doubleImpact)
+      const {s,args}=draws.at(-1)
+      assert.ok(s.includes(facing>0?'derecha':'izquierda'))
+      phases.add(s.includes('Primer-jal')?'first':'second')
+      const y=FLOOR+(arena==='bridge'?deckOffset(a.x):0)-DOUBLE_IMPACT_FIT.sole*DOUBLE_IMPACT_FIT.scale
+      assert.ok(Math.abs(args[5]-y)<.001)
+      assert.ok(Math.abs(args[6]/args[7]-1.6)<.001)
+    }
+    assert.deepEqual([...phases],['first','second'])
+  }
+ }finally{globalThis.Image=OldImage;globalThis.document=oldDocument}
 })

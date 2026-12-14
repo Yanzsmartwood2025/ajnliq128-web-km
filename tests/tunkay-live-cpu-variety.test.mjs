@@ -77,3 +77,24 @@ test('all explicit PC vs PC technique links select a real finite recipe, not gal
   assert.equal(requestedJozielShowcase('infinite'),null)
   assert.equal(requestedJozielShowcase('double-impact'),'double-impact')
 })
+
+test('direct paired preview opens the selected technique through the real combat engine',()=>{
+ for(const [actor,variant,preset] of [[0,'charged','double-impact'],[1,'triple-rebote','triple-rebote']]){
+  const m=createMatch(60,'studio',true,3)
+  m.livePowers=true;m.fighters=['joziel','aria']
+  m.players[actor].energy=100
+  if(actor===0)m.jozielPower=preset
+  prepareDuelShowcase(m)
+  m.demoSpecial={side:actor,variant}
+  let hits=0
+  for(let f=0;f<500;f++){
+   if(m.hitStop>0){m.hitStop=Math.max(0,m.hitStop-1/60);continue}
+   tick(m,showcaseOpeningCommands(m,(i,v)=>canStartPower(m,i,v))??[{move:0},{move:0}],1/60)
+   hits+=m.impactAudioEvents.filter(e=>e.fighter===actor&&e.hit&&!e.audioOnly&&
+     (actor===0?e.cue?.startsWith('double-impact-palm-'):e.presentation==='aria-triple-rebote')).length
+  }
+  assert.equal(hits,actor===0?2:6)
+  assert(m.players[1-actor].hp<100)
+  assert.equal(m.demoSpecialStarted,true)
+ }
+})

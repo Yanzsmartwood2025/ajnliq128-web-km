@@ -777,6 +777,8 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   if(braid&&!braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
   if(validFrame&&hookPose?.stem===JOZIEL_HOOK_ATLAS)drawHookFlameWake(ctx,p,feetY,cell,reducedMotion,flameScale)
   const composed=chargeTile??recolored
+  const phased=isAria&&!reducedMotion&&Number.isFinite(p.reboteVisibility)&&p.reboteVisibility<1
+  if(phased){ctx.save();ctx.globalAlpha*=p.reboteVisibility}
   if(!drawDigitalHitSprite(ctx,composed??img,composed?0:sx,composed?0:sy,
     composed?composed.width:w,composed?composed.height:h,left,top,bodyWidth,bodyHeight,receiver,reducedMotion)){
     if(composed)ctx.drawImage(composed,left,top,bodyWidth,bodyHeight)
@@ -784,6 +786,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
   }
   const marks=fighterWearOverlay(img,sx,sy,w,wear,fighter,side==='left'?-1:1,!aerial?.roll&&p.state!=='double-jump')
   if(marks)ctx.drawImage(marks,left,top,bodyWidth,bodyHeight)
+  if(phased)ctx.restore()
   if(braid&&braid.front)drawAriaBraid(ctx,braid,braidDirection,p.frame,p.portal,braidAim)
   if(rotation && ready)ctx.restore()
   if(layeredShot&&ready)drawBlueShotCharge(ctx,p,feetY,reducedMotion,practiceBlueShot==='impulse')
