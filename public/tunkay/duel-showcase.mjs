@@ -34,10 +34,16 @@ export function showcaseOpeningCommands(match,legal){
     // Only the explicitly selected replay has a staged opening input.
     // The normal engine still resolves the guard, hit and energy spend.
     const {side,variant}=match.demoSpecial
-    if(match.demoSpecialStarted||match.seconds-match.time>=.7)return null
+    const elapsed=match.seconds-match.time
     const commands=[hold,hold]
+    // Hold the rehearsal's receiver through the normal windup. Switching it
+    // back to the defensive CPU on the next frame can block every showpiece
+    // before contact. The ordinary fight and normal counterplay follow this beat.
+    if(match.demoSpecialStarted)return elapsed-match.demoSpecialAt<.85?commands:null
+    if(elapsed>=.7)return null
     if(legal?.(side,variant)){
       match.demoSpecialStarted=true
+      match.demoSpecialAt=elapsed
       commands[side]={move:0,power:true,powerVariant:variant}
     }
     return commands

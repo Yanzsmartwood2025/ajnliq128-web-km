@@ -98,3 +98,14 @@ test('direct paired preview opens the selected technique through the real combat
   assert.equal(m.demoSpecialStarted,true)
  }
 })
+
+test('explicit demo does not hand the opponent back to the blocking CPU in the windup',()=>{
+ const m=createMatch(60,'studio',true,3)
+ prepareDuelShowcase(m)
+ m.demoSpecial={side:0,variant:'charged'}
+ assert.equal(showcaseOpeningCommands(m,()=>true)[0].power,true)
+ m.time-=.3
+ assert.deepEqual(showcaseOpeningCommands(m,()=>false),[{move:0},{move:0}])
+ m.time-=.7
+ assert.equal(showcaseOpeningCommands(m,()=>false),null)
+})
