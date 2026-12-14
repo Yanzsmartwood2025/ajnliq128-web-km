@@ -306,6 +306,7 @@ function advanceRoundIntermission(match,dt){
   if(match.intermission<.55||match.players.some(p=>p.downed))return
   if(!match.resetPositions){
     match.resetPositions=roundRetreatPositions(match.players,match.result)
+    for(const p of match.players)p.gaitDistance=0
     match.resetWalkAt=match.intermission+ROUND_RECOVERY_BEAT
   }
   if(match.intermission<match.resetWalkAt)return

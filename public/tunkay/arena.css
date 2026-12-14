@@ -603,20 +603,3 @@ input[type=range].fuego-fader{
 
 .fight-special-menu{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;justify-content:center;color:#edf5ff;font-size:clamp(11px,2.8vmin,15px)}
 .fight-special-menu select{max-width:100%;border:1px solid #7690aa;border-radius:8px;padding:.45rem;background:#0b2036;color:#fff;font:inherit}
-
-/* Lip frames share the source portrait registration, crop, tint, and facing. */
-.hud .hud-speaking{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.hud .hud-speaking img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center var(--hud-portrait-focus)}
-.hud .hud-speaking img[hidden]{display:none}
-.hud .rival .hud-portrait-stack[data-fighter=joziel] .hud-speaking{transform:scaleX(-1)}
-
-/* Voice inset uses the approved portrait at one uniform zoom; original sprite
- * proportions and fight framing stay intact. No animation when there is no voice. */
-.hud .hud-speech-focus{position:absolute;top:calc(100% + 7px);inset-inline-start:0;width:clamp(84px,27vmin,158px);aspect-ratio:1;z-index:3;pointer-events:none;overflow:hidden;border:1px solid #9acbf5ca;border-radius:10px;box-shadow:0 3px 14px #0009;background:#0a101a}
-.hud .hud-speech-focus[data-side=right]{inset-inline-start:auto;inset-inline-end:0}
-.hud .hud-speech-focus[data-cue=ko]{border-color:#eba69acb}
-.hud .hud-speech-focus[hidden],.hud .hud-speech-focus img[hidden]{display:none}
-.hud .hud-speech-photo{position:absolute;inset:0;transform:scale(2.03);transform-origin:var(--speech-origin,50% 50%)}
-.hud .hud-speech-focus[data-side=right][data-fighter=joziel] .hud-speech-photo{transform:scale(-2.03,2.03)}
-.hud .hud-speech-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-@media(max-height:375px) and (orientation:landscape){.hud .hud-speech-focus{width:clamp(76px,23vmin,112px)}}

@@ -1,3 +1,17 @@
+// A fresh exhibition needn't open with the same special. Subsequent starts
+// advance the initial slot; only confirmed powers advance the in-match turn.
+const featuredChoices=Object.freeze(['ladder','spiral','overload'])
+export function createJozielExhibitionRotation(random=Math.random){
+  let turn=Math.min(featuredChoices.length-1,Math.max(0,Math.floor(random()*featuredChoices.length)))
+  return ()=>{
+    const start=turn
+    turn=(turn+1)%featuredChoices.length
+    return [start,start]
+  }
+}
+export function requestedJozielShowcase(value){
+  return featuredChoices.includes(value)||value==='inferno'?value:null
+}
 const hold=Object.freeze({move:0})
 const opening=[
   {at:.22,jump:true},

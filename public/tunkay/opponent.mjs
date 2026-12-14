@@ -61,6 +61,7 @@ export function createOpponent(random = Math.random) {
   let seekGrab=0
   let missedGrabs=0
   let impulseNext=false
+  let portalPlan=false
 
   function attack(move) {
     lastAttack = move.id
@@ -187,17 +188,25 @@ export function createOpponent(random = Math.random) {
     if (fighter.state === 'jump-prep') return movement
 
     if (!grounded) {
+      // A real aerial portal uses the existing Charge + Fire input and pays
+      // a capsule. Reserve near-MAX for the charged three-portal combo.
+      if(character==='aria'&&!fighter.portal&&!airAttack&&fighter.energy>=20&&fighter.energy<86&&
+         target.y===FLOOR&&!target.downed&&distance>75&&distance<285&&fighter.vy>24&&
+         (portalPlan||specialCooldown<=0&&distance>140)){
+        portalPlan=false
+        airAttack=true
+        specialCooldown=2.65
+        return {move:0,charge:true,fire:true}
+      }
+      if(portalPlan&&!fighter.portal&&distance>66&&distance<330)
+        return {move:distance>120?direction*.45:0}
+      portalPlan=false
       if (!airAttack && Math.abs(heightGap) < 41) {
         const choices=moveCatalog(character,true).filter(action=>distance<openingReach(action,character,targetCharacter,direction))
         if(choices.length){
           airAttack=true
           return attack(choices[Math.floor(random()*choices.length)])
         }
-      }
-      if (character === 'aria' && !liveReady && !airAttack && distance > 190 && distance < 310 &&
-        hasFreeProjectile(fighter,shots,index) && specialCooldown <= 0 && fighter.vy > 0) {
-        specialCooldown = 2.25
-        return {move:0,charge:true,fire:true}
       }
       if (!fighter.doubleJump && fighter.frame > .24 && fighter.vy > 38 &&
         distance > 95 && distance < 230 && random() < .14) {
@@ -206,6 +215,26 @@ export function createOpponent(random = Math.random) {
         return {move:direction*.7,jump:true}
       }
       return {move:distance > 63 ? direction*.64 : 0}
+    }
+
+    portalPlan=false
+    // Watch every grounded frame for a genuinely legal power opener. The
+    // slow normal-attack lottery (assess) often missed the short grab window.
+    // Do not bypass hit/guard/projectile checks or command cooldown.
+    if(liveReady&&attackCooldown<=0&&targetOpen&&!target.swing&&target.y===FLOOR&&!target.downed&&!incoming){
+      const wantGrab=hasVariants&&(livePower.featured||preferredPower==='charged')&&missedGrabs<2
+      const grab=hasVariants&&livePower.charged
+      const waitForGrip=wantGrab&&!grab&&livePower.simple&&distance<95&&!urgent&&seekGrab<.64
+      const variant=waitForGrip?null:wantGrab&&grab?'charged':livePower.simple?'simple':grab?'charged':null
+      if(variant){
+        queuedPower=variant
+        observePower=1.35
+        seekGrab=0
+        attackCooldown=.48
+        specialCooldown=1.8
+        movement=WAIT
+        return {move:0,power:true,powerVariant:variant}
+      }
     }
 
     const beyondRival=direction>0 ? WORLD_WIDTH-WALK_EDGE-target.x : target.x-WALK_EDGE
@@ -266,25 +295,11 @@ export function createOpponent(random = Math.random) {
     if (attackCooldown <= 0 && distance < 81 && heightGap < -12 && heightGap > -78 && target.vy > 0) {
       return attack({id:'uppercut',strike:'heavy-punch',down:true})
     }
-    if(liveReady&&attackCooldown<=0&&targetOpen&&!target.swing&&target.y===FLOOR&&!target.downed&&!incoming){
-      const wantGrab=hasVariants&&(livePower.featured||preferredPower==='charged')&&missedGrabs<2
-      const grab=hasVariants&&livePower.charged
-      // Give the close grab one short opportunity, then prefer a legal
-      // simple opener rather than walking into the same counter forever.
-      if(wantGrab&&!grab&&livePower.simple&&distance<95&&!urgent&&seekGrab<.64){
-        seekGrab+=assess
-        return movement={move:direction*.73}
-      }
-      const variant=wantGrab&&grab?'charged':livePower.simple?'simple':grab?'charged':null
-      if(variant){
-        queuedPower=variant
-        observePower=1.35
-        seekGrab=0
-        attackCooldown=.48
-        specialCooldown=1.8
-        movement=WAIT
-        return {move:0,power:true,powerVariant:variant}
-      }
+    if(liveReady&&attackCooldown<=0&&targetOpen&&!target.swing&&target.y===FLOOR&&!target.downed&&!incoming&&
+        hasVariants&&(livePower.featured||preferredPower==='charged')&&missedGrabs<2&&
+        !livePower.charged&&livePower.simple&&distance<95&&!urgent&&seekGrab<.64){
+      seekGrab+=assess
+      return movement={move:direction*.73}
     }
     if(!livePower&&powerReady&&attackCooldown<=0&&targetOpen&&
        roll<(exhibition?1:urgent?.77:.45)){
@@ -324,6 +339,15 @@ export function createOpponent(random = Math.random) {
     if(exhibition&&powerKit&&fighter.energy>=POWER_COST&&!urgent&&distance>76&&target.y===FLOOR&&!target.downed){
       movement={move:direction*(distance>125?1:.68)}
       return movement
+    }
+    if(character==='aria'&&livePower&&!liveReady&&fighter.energy>=20&&fighter.energy<86&&
+      distance>125&&distance<270&&target.y===FLOOR&&!target.downed&&specialCooldown<=0&&jumpCooldown<=0&&
+      !incoming&&!threatened&&roll<.22){
+      portalPlan=true
+      specialCooldown=1.20
+      jumpCooldown=1.25
+      movement={move:distance>188?direction*.33:0}
+      return {...movement,jump:true}
     }
     if (specialCooldown <= 0 && Math.abs(heightGap) < 43) {
       if (character === 'aria' && distance > 107 && distance < 151 && roll < .45) {

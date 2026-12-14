@@ -29,11 +29,16 @@ Cada movimiento, combo, agarre, evasión o poder aprobado para combate debe qued
 
 ## Boca y voces de combate
 
-La boca de Aria y Joziel se mueve en los retratos del marcador, no en las
-hojas del cuerpo. Los fotogramas transparentes conservan el retrato de cada
-lado. La apertura sigue la intensidad del audio situado en su reloj real;
-no es una sincronización fonética. No se anima por un golpe sin voz ni se
-mantiene abierta en silencio, al terminar el audio o al interrumpir la risa.
-Si se reemplazan audios de V2/V3 o un retrato, regenera las pistas con
-`python scripts/prepare-tunkay-mouth-cues.py` o los fotogramas con
-`python scripts/prepare-tunkay-mouth.py` y prueba el diálogo en PC vs PC.
+En el saludo de Aria y Joziel la boca se dibuja encima del sprite original
+de la arena, con celdas independientes para ambos lados. No usar recuadros
+ni retratos superpuestos. La apertura sigue el reloj real del audio de
+entrada; el primer plano es la cámara de la arena y vuelve al encuadre de
+combate antes de pelear. Sin cámara animada al usar movimiento reducido.
+Mantén el cráneo, cabello, trenza, tatuajes, ropa, escala y apoyo del arte
+original. Esto no añade un sprite de voz a todo golpe, caída o victoria.
+
+Si se reemplazan audios de V2/V3, regenera las pistas con
+`python scripts/prepare-tunkay-mouth-cues.py`. Para otra pose de entrada,
+mide cada anclaje en el original (no espejar), actualiza
+`gesture-mouth.mjs` y `scripts/prepare-tunkay-gesture-mouth.py`, genera
+las capas y prueba el diálogo y el regreso al encuadre normal en PC vs PC.

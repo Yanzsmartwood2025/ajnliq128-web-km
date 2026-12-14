@@ -67,7 +67,7 @@ Antes de crear o actualizar **cada movimiento**, abre las referencias oficiales 
 - [x] 39. Gesto con teléfono plegable durante la inactividad (Phone Idle).
 - [x] 40. Acomodarse el cabello durante la inactividad (Hair Adjustment).
 - [x] 41. Preparar los puños y adoptar una posición de combate (Combat Ready).
-- [x] 42. Entrada elegante al combate (Intro).
+- [x] 42. Entrada elegante al combate (Intro). En el saludo hablado, las dos filas y ambos lados del sprite original tienen capas de labios registradas; no hay cuadro independiente.
 - [x] 43. Celebración de victoria (Victory). Baile y llamada se extienden con pasos y giros de entrada de las dos hojas aprobadas, poses frontales propias y balanceo alrededor del pie fijo. Se reutilizan celdas direccionales originales; no se espeja ni se vuelve a dibujar la trenza.
 - [x] 44. Recarga de energía con el cabello elevándose (Energy Charge).
 

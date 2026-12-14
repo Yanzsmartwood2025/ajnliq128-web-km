@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {access} from 'node:fs/promises'
-import {createHudSpeaking,mouthFrame} from '../public/tunkay/hud-speaking.mjs'
+import {mouthFrame} from '../public/tunkay/hud-speaking.mjs'
 import {mouthEnvelope} from '../public/tunkay/mouth-envelope.mjs'
 import {VOICE_V2_CATALOG} from '../public/tunkay/fighter-voice-catalog-v2.mjs'
 import {COMBO_V3_CATALOG} from '../public/tunkay/combo-voice-catalog-v3.mjs'
@@ -83,30 +83,6 @@ test('KO holds only the actual audible loser and releases on termination or boun
   voices.maintain(match)
   assert.equal(media[0].paused,true)
 })
-test('real lip overlay presents a face close-up through speech and clears on pause',()=>{
-  const old=globalThis.document
-  const node=(fighter)=>({
-    dataset:{fighter},style:{setProperty(){}},parts:[],hidden:false,insertBefore(){},
-    append(x){this.parts.push(x)},setAttribute(){}
-  })
-  globalThis.document={createElement:()=>node()}
-  try{
-    const hud=node(),stack=node('aria'),portrait=node()
-    stack.querySelector=()=>portrait
-    hud.querySelectorAll=()=>[stack]
-    const sync=createHudSpeaking(hud),focus=hud.parts[0]
-    const key='aria/es/ko.mp3',start=mouthEnvelope[key].indexOf('2',65)/25+.004
-    const v={speakingCue:()=> 'ko',playbackPosition:()=>({key,seconds:start})}
-    sync({},v,true)
-    assert.equal(focus.hidden,false);assert.equal(focus.dataset.mouth,'2')
-    assert.equal(focus.parts[0].parts[2].hidden,false)
-    sync({},v,true,false)
-    assert.equal(focus.hidden,false);assert.equal(focus.dataset.mouth,'0')
-    sync({},v,false)
-    assert.equal(focus.hidden,true)
-  }finally{globalThis.document=old}
-})
-
 test('pausing cannot replay the opening exchange or queue the second half of a stopped one',async()=>{
   let starts=0
   const voice=createFighterVoiceV2({create:()=>({paused:true,readyState:4,currentTime:0,

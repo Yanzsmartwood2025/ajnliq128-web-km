@@ -1,3 +1,5 @@
+import {drawGestureMouth,warmGestureMouth} from './gesture-mouth.mjs'
+import {frameOpeningDialogue} from './dialogue-framing.mjs'
 import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
 import {drawJozielOverloadFx} from './joziel-overload-fx.mjs'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
@@ -98,6 +100,7 @@ function fighterSprite(stem,side,fighter='joziel'){
 }
 export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
   warmGestureArt(fighters??[])
+  warmGestureMouth(fighters??[])
   warmRecoveryArt(fighters??[])
   warmApprovedAerial(fighters??[])
   if(practiceBlueHook)void warmJozielComboArt()
@@ -150,6 +153,7 @@ function drawReviewPair(ctx,art){
 export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effects, closing = 0, compact = false, reducedMotion = false, wear = null, depth = null) {
   if(ctx.canvas?.dataset){
     delete ctx.canvas.dataset.presentationFrames
+    delete ctx.canvas.dataset.spriteSpeaking
     delete ctx.canvas.dataset.aerialFrames
     delete ctx.canvas.dataset.naylaEntrySource
   }
@@ -160,7 +164,14 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const studio=match.arena==='studio'
   const backdrop=cloud ? (cloudBackdrop ??= picture('./aria-cloud.webp')) :
     studio ? (studioBackdrop ??= picture('./nayla-studio.webp')) : (bridgeBackdrop ??= picture('./arena.webp'))
-  const {scale,anchorY}=frameFightCamera(camera,match,width,height,dt,reducedMotion)
+  const combatView=frameFightCamera(camera,match,width,height,dt,reducedMotion)
+  const speech=match.players[match.entrySpeaker]
+  const dialogue=speech?{
+    x:speech.x,facing:speech.facing,
+    headToFloor:FLOOR-speech.y-(match.flatArena?0:deckOffset(speech.x))+
+      fighterStandingHeight(match.fighters[match.entrySpeaker])*.91
+  }:null
+  const {scale,anchorY,x:viewX}=frameOpeningDialogue(camera,{...combatView,x:camera.x},dialogue,width,height,dt,reducedMotion)
   const artFloor = cloud ? .66 : studio ? .73 : .615
   ctx.fillStyle=cloud?'#cedbeb':'#050b16'
   ctx.fillRect(0,0,width,height)
@@ -169,12 +180,12 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const floorCover = Math.max(anchorY / artFloor, (height - anchorY) / (1 - artFloor))
   const w = Math.max(width, floorCover * aspect, scale * 1500 * (studio ? .84 : cloud ? .76 : 1))
   const h = w / aspect
-  const cameraPan = (camera.x - WORLD_WIDTH / 2) * scale
+  const cameraPan = (viewX - WORLD_WIDTH / 2) * scale
   const backdropFollow = studio ? .46 : cloud ? .27 : 1
   const artX = Math.min(0, Math.max(width - w, (width - w) / 2 - cameraPan * backdropFollow))
   const artY = anchorY - h * artFloor
   const arena3d=match.arena??'bridge'
-  const stage=depth ? stageFrame(width,height,scale,camera.x,anchorY,elapsed,reducedMotion) : null
+  const stage=depth ? stageFrame(width,height,scale,viewX,anchorY,elapsed,reducedMotion) : null
   if(stage)stage.atmosphere=effects!=='off'
   const drawn3d=stage && depth.draw(ctx,arena3d,stage,'back')
   if (!drawn3d && hasBackdrop) {
@@ -187,13 +198,13 @@ export function renderFrame(ctx, width, height, camera, match, elapsed, dt, effe
   const frame={width,height,anchorY,cameraPan,elapsed,reducedMotion,effects,closing,
     backdrop,hasBackdrop,artX,artY,w,h,compact}
   if (!drawn3d) drawArenaLayers(ctx,layers.behind,frame)
-  drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion,{cameraX:camera.x,scale,floor:FLOOR,feetOffset:match.flatArena?null:deckOffset})
+  drawAriaStageLight(ctx,match,width,height,anchorY,reducedMotion,{cameraX:viewX,scale,floor:FLOOR,feetOffset:match.flatArena?null:deckOffset})
   ctx.save()
   const freshImpact=(match.hitBursts??[]).reduce((max,b)=>Math.max(max,b.age<.13?b.strength*(1-b.age/.13):0),0)
   const shake=reducedMotion?0:Math.min(3.5,height*.006)*freshImpact
   ctx.translate(width/2+Math.sin(elapsed*118)*shake,anchorY+Math.cos(elapsed*91)*shake*.55)
   ctx.scale(scale,scale)
-  ctx.translate(-camera.x,-FLOOR)
+  ctx.translate(-viewX,-FLOOR)
   if(wear)drawFightWear(ctx,wear,match,compact,reducedMotion)
   drawPowerCue(ctx,match,{compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset,effects})
   drawPowerVfx(ctx,match,{pass:'back',compact,reducedMotion,feetOffset:match.flatArena?null:deckOffset})
@@ -589,6 +600,7 @@ function drawFighter(ctx,p,fighter,flatArena,compact,costume=fighter==='black'?1
     ctx.save()
     ctx.filter=fighterToneFilter(costume)
     ctx.drawImage(image,sx,sy,sourceCell,sourceCell,left,top,size,size)
+    if(p.entryMouth)drawGestureMouth(ctx,fighter,presentation,p.entryMouth,left,top)
     ctx.restore()
     const marks=fighterWearOverlay(image,sx,sy,sourceCell,wear,fighter,p.facing,false)
     if(marks)ctx.drawImage(marks,left,top,size,size)

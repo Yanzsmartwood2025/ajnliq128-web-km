@@ -4,7 +4,7 @@ import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoice
 import {notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=fuego-voz-unica-1'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
-import {prepareDuelShowcase,showcaseOpeningCommands} from './duel-showcase.mjs?v=flama-20261212-r2'
+import {prepareDuelShowcase,showcaseOpeningCommands,createJozielExhibitionRotation,requestedJozielShowcase} from './duel-showcase.mjs?v=fuego-cpu-variedad-1'
 import {jumpCanvasRate} from './jump-motion.mjs?v=flama-20261212-r2'
 import {ROUND_GREETING_SECONDS,roundGreetingPose,roundGuardFrame} from './fighter-entry.mjs?v=flama-20261212-r2'
 import {clearSignatureVoices,emitCombatImpactSounds,emitSignatureFloor,emitSignatureVoice} from './signature-routing.mjs?v=fuego-sfx-timing-2'
@@ -20,13 +20,13 @@ import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=flama-20261212-r2'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT,victoryVariant} from './victory-motion.mjs?v=flama-20261212-r2'
 import {createHudWear} from './hud-wear.mjs'
-import {createHudSpeaking} from './hud-speaking.mjs?v=fuego-voz-visible-1'
+import {mouthFrame} from './hud-speaking.mjs?v=fuego-actor-labios-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-ronda-knee-1'
-import { createOpponent } from './opponent.mjs?v=fuego-fx-combate-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-ronda-knee-1'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-actor-labios-1'
+import { createOpponent } from './opponent.mjs?v=fuego-cpu-variedad-1'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-actor-labios-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
@@ -39,6 +39,9 @@ const previewComboAudio=urlOptions.get('combo-audio')!=='off'
 const previewProjectileVoice=createComboProjectileVoice()
 const showcasePreset=urlOptions.get('demostracion')==='joziel-aria'
 const demoPair=urlOptions.get('combate')==='joziel-aria'?['joziel','aria']:['lore','nayla']
+const nextJozielAutoOpening=createJozielExhibitionRotation()
+const demoJozielPower=demoPair[0]==='joziel'?requestedJozielShowcase(urlOptions.get('especial')):null
+const demoJozielNames={ladder:'Escalera de Flama',spiral:'Súper Espiral',overload:'Sobrecarga Azul',inferno:'Inferno Azul'}
 const directDuel=['lore-nayla','joziel-aria'].includes(urlOptions.get('combate'))
 const canvas=$('arena'), ctx=canvas.getContext('2d',{alpha:false}), camera=makeCamera({stablePortrait:true})
 const stageAudio=createFuegoStageAudio({
@@ -152,7 +155,6 @@ durationChoice.addEventListener('change',()=>{
 const controlHost=document.querySelector('main')
 const wearToggle=$('fight-wear')
 const hudWear=createHudWear(document.querySelector('.hud'))
-const syncHudSpeaking=createHudSpeaking(document.querySelector('.hud'))
 let showFightWear=true
 try{showFightWear=localStorage.getItem('tunkay-fight-wear')!=='off'}catch{}
 function updateWearLabel(){
@@ -791,7 +793,12 @@ function prepareFight(exhibition=false,tour=null,demo=false){
   bindFightAudio(fight)
   fight.fighters=[selectedFighter,selectedRival]
   fight.livePowers=true
-  fight.jozielPower=$('joziel-special-choice').value
+  fight.jozielPower=demo&&demoJozielPower||$('joziel-special-choice').value
+  if(exhibition&&fight.jozielPower==='auto'&&fight.fighters.includes('joziel'))
+    fight.jozielPowerTurn=nextJozielAutoOpening()
+  // Real input/CPU/round logic for the explicit 'see this technique' demo.
+  // Give Joziel MAX at the opening, but never force the combo or any contact.
+  if(demo&&demoJozielPower&&fight.fighters[0]==='joziel')fight.players[0].energy=POWER_COST
   fight.costumes=[selectedTone('left',selectedFighter),selectedTone('right',selectedRival)]
   return fight
 }
@@ -1357,7 +1364,7 @@ $('preview-duel').onclick=startShowcaseDuel
 if(directDuel){
   $('duel-ready').hidden=false
   $('duel-ready').querySelector('strong').textContent=demoPair.map(id=>fighterNames[id]).join(' vs. ')
-  $('preview-duel').textContent='Ver combate con sonido'
+  $('preview-duel').textContent=demoJozielPower?'Ver PC vs PC · '+demoJozielNames[demoJozielPower]:'Ver combate con sonido'
   const portraits=$('intro').querySelectorAll('.menu-art img')
   portraits[0].src=fighterPortrait(demoPair[0])
   portraits[1].src=fighterPortrait(demoPair[1])
@@ -1585,7 +1592,6 @@ selectedArena.addEventListener('change',()=>{
 })
 function loop(now){
   frameRequest=0
-  syncHudSpeaking(match,esVoices,shouldRun(),!reduceCameraMotion.matches)
   if(!shouldRun())return
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
@@ -1629,7 +1635,7 @@ function loop(now){
       const gesture=ROUND_GREETING_SECONDS-roundGreeting
       match.players.forEach((p,i)=>Object.assign(p,roundGreetingPose(match.fighters?.[i],match.round,i,gesture)))
     }else if(countdown>0&&esVoices.tail(match,'entry')>0){
-      // Let the first-round exchange finish; the round announcer never talks over it.
+      // Keep the sprite on its authored pose while it delivers the full line.
       counter.textContent=''
     }else if(countdown>0){
       if(counter.dataset.phase==='entrada'){
@@ -1877,6 +1883,17 @@ function loop(now){
     }
   }
   }
+  match.entrySpeaker=null
+  for(const [i,actor] of match.players.entries()){
+    actor.entryMouth=0
+    if(countdown<=0||counter.dataset.phase!=='entrada'||esVoices.speakingCue(match,i)!=='entry')continue
+    const playback=esVoices.playbackPosition(match,i)
+    if(!playback)continue
+    const gesture=Math.min(ROUND_GREETING_SECONDS*.77,Math.max(.04,playback.seconds))
+    Object.assign(actor,roundGreetingPose(match.fighters[i],match.round,i,gesture))
+    actor.entryMouth=mouthFrame(playback.key,playback.seconds)
+    match.entrySpeaker=i
+  }
   syncDrumstickAudio(dt)
   if(!preserveInput)pressed.clear()
   for(const [i,p] of match.players.entries()){
@@ -2013,7 +2030,8 @@ function syncActivity(){
   }else if(!running){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
-    syncHudSpeaking(match,esVoices,false)
+    match.entrySpeaker=null
+    for(const p of match.players)p.entryMouth=0
     stopRoundAnnouncements()
     clearSignatureVoices(match)
     esVoices.stop(match)
