@@ -1,3 +1,4 @@
+import {roundRiseNaylaArt} from './round-rise.mjs'
 import {gaitFrame} from './gait-visual.mjs?v=1'
 import {naylaThrowFrame,naylaThrownStickPoint} from './nayla-throw.mjs?v=flama-20261212-r2'
 import {gestureFrame} from './gesture-art.mjs?v=fuego-pisada-1'
@@ -59,7 +60,8 @@ export function naylaCanonicalOpening(player){
 export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,celebration=null,aerial=null){
   const presentation=naylaCanonicalOpening(p)
   const isKO=p.state==='ko'||p.state.startsWith('ko-')
-  let move=aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
+  const riseArt=roundRiseNaylaArt(p)
+  let move=riseArt?.move??aerial?.stem??(isKO ? (p.fall==='back'?'back-knockdown':'front-knockdown') : tracks[p.state]??'idle')
   let image=naylaSheet(move)
   let frame=gaitFrame(p,'nayla',4,p.state==='front-rise'?16:(loops[move]??11))
   frame=loops[move]?frame%4:Math.min(3,frame)
@@ -85,6 +87,7 @@ export function drawNayla(ctx,p,feetY,tone,filteredFrame,rotation=0,wear=null,ce
   if(p.state==='charge'&&p.frame>.6)frame=2+Math.floor(p.frame*8)%2
   if(p.state==='shoot')frame=naylaThrowFrame(p.frame)
   if(aerial)frame=aerial.frame
+  if(riseArt)frame=riseArt.cell
   if(presentation){
     move=presentation.stem
     image=naylaSheet(move)

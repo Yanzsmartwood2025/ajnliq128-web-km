@@ -107,3 +107,60 @@ test('retreat keeps the same on-screen scale on mobile and desktop until both fe
   assert(scales.every(s=>s===scales[0]),'no size drift during retreat')
  }
 })
+
+import {ROUND_RISE_DURATION,ROUND_RISE_READY,roundRiseFrame} from '../public/tunkay/round-rise.mjs'
+
+test('post-KO: all original directions kneel and plant without moving at the fall location',()=>{
+ for(const [i,id] of ids.entries())for(const fall of ['front','back'])for(const position of [80,1100]){
+   const match=createMatch(60,'bridge',true,3)
+   match.fighters=[id,ids[(i+1)%ids.length]]
+   match.result=1
+   const [loser,winner]=match.players
+   winner.wins=1
+   winner.x=600
+   Object.assign(loser,{x:position,hp:0,recovery:.74,fall,downed:true,state:fall+'-down',facing:Math.sign(600-position)})
+   match.canBeginRoundRise=()=>match.intermission>=.9
+   const phases=[]
+   let firstRise, firstReady, firstMovement, prevX=position
+   for(let f=0;f<450&&!match.roundReady;f++){
+     tick(match,WAIT,DT)
+     if(loser.downed&&match.intermission<.9-1e-7)assert.equal(loser.state, fall+'-down')
+     if(loser.state===fall+'-rise'){
+       firstRise??=match.intermission
+       phases.push(loser.frame)
+       assert.equal(loser.x,position)
+       assert.equal(loser.y,380)
+       assert.equal(loser.facing,Math.sign(600-position))
+     }
+     if(loser.state==='ready'){
+       firstReady??=match.intermission
+       assert.equal(loser.x,position)
+     }
+     if(Math.abs(loser.x-prevX)>1e-7){
+       firstMovement??=match.intermission
+       assert(poses.has(loser.state))
+     }
+     prevX=loser.x
+   }
+   assert(match.roundReady)
+   assert.equal(firstRise>=.9-1e-7,true)
+   assert(firstReady-firstRise>=ROUND_RISE_DURATION-DT)
+   assert(firstMovement-firstReady>=ROUND_RISE_READY)
+   assert.deepEqual([...new Set(phases)],[0,.15,.4,.63].map(t=>roundRiseFrame(id,fall,t)))
+   assert(phases.filter(x=>x===roundRiseFrame(id,fall,.4)).length>=13,'supporting knee pose remains readable')
+   assert.equal(nextRound(match).players[0].x,loser.x)
+ }
+})
+
+test('final KO never uses inter-round rise, even when audio is already over',()=>{
+ const match=createMatch(60,'studio',true,1)
+ match.fighters=['aria','joziel']
+ match.result=1
+ const [loser,winner]=match.players
+ winner.wins=1
+ Object.assign(loser,{hp:0,downed:true,state:'front-down',fall:'front'})
+ for(let f=0;f<145;f++)tick(match,WAIT,DT)
+ assert.equal(loser.state,'ko')
+ assert.equal(loser.roundRiseElapsed,undefined)
+ assert.equal(match.resetPositions,null)
+})

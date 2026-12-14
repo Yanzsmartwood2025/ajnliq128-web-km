@@ -1,7 +1,7 @@
 import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
 import {drawJozielOverloadFx} from './joziel-overload-fx.mjs'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
-import {drawJozielComboArt} from './joziel-combo-art.mjs'
+import {drawJozielComboArt,warmJozielComboArt} from './joziel-combo-art.mjs?v=fuego-knee-1'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
 import {drawApprovedAerial,warmApprovedAerial} from './aerial-approved.mjs?v=fuego-escala-fija-2'
 import {gaitFrame} from './gait-visual.mjs?v=1'
@@ -30,7 +30,7 @@ import {groundedFallArt} from './grounded-fall-art.mjs?v=flama-integral-r4'
 import {koBackFrame,koContactFrame} from './ko-motion.mjs?v=flama-20261212-r2'
 import {victoryMotion,drawVictoryAccent} from './victory-motion.mjs?v=flama-20261212-r2'
 import {gestureArt,warmGestureArt} from './gesture-art.mjs?v=fuego-escala-fija-2'
-import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=fuego-escala-fija-2'
+import {naylaSheet,warmNayla,drawNayla,drawNaylaShot} from './nayla-fighter.mjs?v=fuego-ronda-knee-1'
 import { FLOOR, WORLD_WIDTH, DOUBLE_JUMP_IMPULSE, ARIA_SHOT_WINDUP, ARIA_SHOT_REACH, ARIA_SHOT_HEIGHT, deckOffset, isFightFinished } from './combat.mjs?v=fuego-fx-combate-1'
 import { SPRITE_CELL, fighterSpriteScale, fighterStandingHeight } from './fighter-scale.mjs?v=flama-20261212-r2'
 import {frameFightCamera} from './fight-camera.mjs?v=fuego-escala-fija-2'
@@ -100,6 +100,7 @@ export function warmBattleArt(arena,fighters,{practiceBlueHook=false}={}){
   warmGestureArt(fighters??[])
   warmRecoveryArt(fighters??[])
   warmApprovedAerial(fighters??[])
+  if(practiceBlueHook)void warmJozielComboArt()
   for(const fighter of new Set(fighters??[]))lowSpinSheet(fighter)
   if(fighters?.includes('nayla'))warmNayla()
   if(fighters?.includes('lore')){

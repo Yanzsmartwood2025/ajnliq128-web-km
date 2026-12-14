@@ -1,3 +1,4 @@
+import {ROUND_RISE_DURATION,ROUND_RISE_READY,roundRiseFrame} from './round-rise.mjs'
 import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.mjs'
 import {JOZIEL_FLAME_LADDER,initLadder,advanceLadder,captureLadderTarget,updateLadderCapture} from './joziel-ladder.mjs'
 import {JOZIEL_SPIRAL_SUPER,startSpiralSuper,steerSpiralSuper} from './joziel-spiral-super.mjs'
@@ -287,8 +288,13 @@ function victoryFighter(fighter){
 
 function advanceRoundIntermission(match,dt){
   match.intermission+=dt
-  for(const p of match.players){
-    if(p.downed&&match.intermission>=.43)advanceFall(p,dt,true)
+  for(const [i,p] of match.players.entries()){
+    if(!p.downed||match.intermission<.43)continue
+    // Once grounded, the knockout voice can finish before the get-up starts.
+    // Do not delay landing or use audio state to alter the physical fall.
+    const hold=p.y===FLOOR&&p.vy>=0&&p.state.endsWith('-down')&&
+      p.roundRiseElapsed===undefined&&i!==match.result&&match.canBeginRoundRise?.(i)===false
+    if(!hold)advanceFall(p,dt,true,match.fighters?.[i])
   }
   const winner=match.players[match.result]
   if(winner&&victoryFighter(match.fighters?.[match.result])&&!match.resetPositions){
@@ -1700,7 +1706,7 @@ function advanceBreakerGravity(p,dt){
   if(p.y===FLOOR)p.vy=0
 }
 
-function advanceFall(p, dt, betweenRounds = false) {
+function advanceFall(p, dt, betweenRounds = false, fighterId) {
   if (p.y < FLOOR || p.vy < 0) {
     let slide=p.knockback*dt
     if(p.powerTumble){
@@ -1738,7 +1744,25 @@ function advanceFall(p, dt, betweenRounds = false) {
   else if (p.finalKO && !betweenRounds) setPose(p,'ko-down',dt)
   else if (p.fall === 'front' && p.recovery < .29) setPose(p, 'front-fall', dt)
   else if (p.hp === 0 && !betweenRounds || p.recovery < .24) setPose(p, p.fall + '-down', dt)
-  else if (betweenRounds ? p.state.endsWith('-down') || p.state.endsWith('-rise') && p.frame < .34 : p.recovery < .54) setPose(p, p.fall + '-rise', dt)
+  else if(betweenRounds && (p.state.endsWith('-down')||p.roundRiseElapsed!==undefined)){
+    const elapsed=p.roundRiseElapsed??0
+    p.roundRiseElapsed=elapsed+dt
+    p.knockback=0
+    if(elapsed<ROUND_RISE_DURATION){
+      setPose(p,p.fall+'-rise')
+      p.frame=roundRiseFrame(fighterId,p.fall,elapsed)
+      return
+    }
+    if(elapsed<ROUND_RISE_DURATION+ROUND_RISE_READY){
+      setPose(p,'ready',dt)
+      return
+    }
+    delete p.roundRiseElapsed
+    p.downed=false
+    p.hurt=0
+    // Preserve the final planted stance until round retreat begins.
+  }
+  else if (!betweenRounds && p.recovery < .54) setPose(p, p.fall + '-rise', dt)
   else {
     p.downed = false
     p.hurt = 0

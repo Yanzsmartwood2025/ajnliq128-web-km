@@ -1,6 +1,6 @@
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
 import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-audio-balance-1'
-import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-boca-1'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-voz-visible-1'
 import {roundEndingAudio,notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=joziel-laugh-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
@@ -20,13 +20,13 @@ import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=flama-20261212-r2'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT,victoryVariant} from './victory-motion.mjs?v=flama-20261212-r2'
 import {createHudWear} from './hud-wear.mjs'
-import {createHudSpeaking} from './hud-speaking.mjs?v=fuego-boca-1'
+import {createHudSpeaking} from './hud-speaking.mjs?v=fuego-voz-visible-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
-import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-escala-fija-2'
+import { FLOOR, WORLD_WIDTH, canAirRecover, createMatch, nextRound, isFightFinished, matchChampion, tick, hasFreeProjectile, DEFAULT_MATCH_ROUNDS, availableBreaker, availableGuardCross, POWER_COST, ENERGY_CAPSULES, ENERGY_PER_CAPSULE, canStartPower } from './combat.mjs?v=fuego-ronda-knee-1'
 import { createOpponent } from './opponent.mjs?v=fuego-fx-combate-1'
-import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-escala-fija-2'
+import { renderFrame, warmBattleArt, fighterToneFilter } from './scene.mjs?v=fuego-ronda-knee-1'
 import { fighterHeightCm } from './fighter-scale.mjs?v=flama-20261212-r2'
 import { makeCamera, cueCameraImpact } from './fight-camera.mjs?v=fuego-escala-fija-2'
 const $ = id => document.getElementById(id)
@@ -750,6 +750,7 @@ voiceOptions.addEventListener('change',()=>{
 function bindFightAudio(fight){
   fight.spanishCombatVoice=(index,cue,opts)=>esVoices.play(fight,index,cue,opts)
   fight.spanishVoiceTail=()=>esVoices.tail(fight)
+  fight.canBeginRoundRise=index=>!esVoices.knockoutPending(fight,index)
   fight.onFloorSound=(kind)=>{if(kind==='fall')canvas.dataset.bodyFalls=String(Number(canvas.dataset.bodyFalls??0)+1)}
   fight.onImpactSound=({kind,mode})=>{canvas.dataset.hitAudio=String(Number(canvas.dataset.hitAudio)+1);canvas.dataset.lastImpactSound=kind+':'+mode}
   fight.onFighterVocal=(who,index,sample,cue)=>{
@@ -1579,7 +1580,7 @@ selectedArena.addEventListener('change',()=>{
 })
 function loop(now){
   frameRequest=0
-  syncHudSpeaking(match,esVoices,shouldRun()&&!reduceCameraMotion.matches)
+  syncHudSpeaking(match,esVoices,shouldRun(),!reduceCameraMotion.matches)
   if(!shouldRun())return
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
@@ -1865,6 +1866,7 @@ function loop(now){
     if(match.roundReady&&!complete&&esVoices.tail(match,'ko')<=0){
       const previousWear=match.wear
       clearSignatureVoices(match)
+      esVoices.stop(match)
       match=nextRound(match)
       bindFightAudio(match)
       startRound(previousWear)

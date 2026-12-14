@@ -103,6 +103,13 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     stopFor(index)
     return true
   }
+  // The round may wait for its own defeated fighter, never an idle winner,
+  // a muted source or a request held indefinitely by the browser.
+  function knockoutPending(match,index){
+    const x=slots[index],now=clock()
+    return Boolean(x?.match===match&&x.cue==='ko'&&now<x.until&&now<x.koDeadline&&
+      x.audio&&!x.audio.ended&&!x.audio.muted&&x.audio.volume>.01)
+  }
   function playbackPosition(match,index){
     const voice=slots[index]
     if(!match||voice?.match!==match)return null
@@ -147,7 +154,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
       return true
     }
     const a=create(),span=slice?.[1]??(opts.durationMs??catalog[key]??1200)/1000
-    const x={match,audio:a,cue,key,rank,amp,begins:now,until:now+span+.28,release:null,slice}
+    const x={match,audio:a,cue,key,rank,amp,begins:now,until:now+span+.28,koDeadline:cue==='ko'?now+6.4:0,release:null,slice}
     slots[index]=x
     x.finished=new Promise(ok=>x.resolve=ok)
     a.preload='auto'
@@ -248,7 +255,8 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
         const k=chargeReleaseLevel(now-x.release)
         if(k===0)stopFor(i)
         else level(x.audio,x.amp*k)
-      }else if(x.cue!=='charge'&&now>x.until)stopFor(i)
+      }else if(x.cue==='ko'&&!knockoutPending(match,i))stopFor(i)
+      else if(x.cue!=='charge'&&now>x.until)stopFor(i)
       else if(x.cue==='charge'&&x.audio.paused&&now>x.until)stopFor(i)
     }
   }
@@ -261,5 +269,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(match){const e=entries.get(match);if(e)e.until=clock();entries.delete(match)}
     stopFor(0);stopFor(1)
   }
-  return {play,playCombo,entry,has,interruptLaugh,speakingCue,playbackPosition,maintain,release,ensureCharge,tail,stop,setLanguage}
+  return {play,playCombo,entry,has,interruptLaugh,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

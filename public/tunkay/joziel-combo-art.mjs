@@ -38,26 +38,30 @@ export function drawJozielComboArt(ctx,p,feet,flame,reduced,superFire=false){
    ctx.save();ctx.globalCompositeOperation='lighter'
    if(!reduced){
      const tail=(knee&&frame?68:hook?76:34)*(superFire?1.52:1)
-     for(let row=0;row<5;row++){
-       let last=null
-       for(let j=0;j<=32;j++){
-         const u=j/32,angle=p.frame*20-u*7+row*.51
+     // Stroke short tapered paths, not every sample with a new blurred
+     // offscreen surface. The old pass issued 160 blurred strokes per frame.
+     const rows=knee?3:4
+     for(let row=0;row<rows;row++){
+       const point=u=>{
+         const angle=p.frame*20-u*7+row*.63
          const dx=knee?-d*tail*u*.79+Math.sin(angle)*u*8:Math.sin(angle)*u*26
          const dy=knee?-tail*u*.93:tail*u*.86+Math.cos(angle)*u*7
-         const xx=x+dx,yy=y+dy
-         if(last){
-           const alpha=strength*(1-u)**.73
-           ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(xx,yy)
-           ctx.lineCap='round';ctx.lineWidth=(row===0?4:2)*(1-u)+.35
-           ctx.strokeStyle=row===0?`rgba(113,200,255,${alpha*.78})`:`rgba(33,111,255,${alpha*.54})`
-           ctx.shadowColor='#4a9fff';ctx.shadowBlur=ctx.lineWidth*2;ctx.stroke()
-         }
-         last=[xx,yy]
+         return [x+dx,y+dy]
+       }
+       for(let band=0;band<4;band++){
+         const lo=band/4,fade=(1-(band+.5)/4)**.73
+         ctx.beginPath();ctx.moveTo(...point(lo))
+         for(let k=1;k<=5;k++)ctx.lineTo(...point(lo+k/20))
+         ctx.lineCap='round';ctx.lineWidth=(row===0?4:2)*fade+.35
+         ctx.strokeStyle=row===0?`rgba(113,200,255,${strength*fade*.78})`:`rgba(33,111,255,${strength*fade*.54})`
+         // The wider low-alpha pass supplies the halo without a per-stroke shadow blur.
+         const opacity=ctx.globalAlpha, width=ctx.lineWidth
+         ctx.globalAlpha=opacity*.22;ctx.lineWidth=width*2.5;ctx.stroke()
+         ctx.globalAlpha=opacity;ctx.lineWidth=width;ctx.stroke()
        }
      }
-     ctx.shadowBlur=0
    }
-   const strands=reduced?3:7
+   const strands=reduced?3:knee?4:6
    for(let n=0;n<strands;n++){
      const angle=(n/(strands-1)-.5)*1.85
      const trail=n*(superFire?7.3:5.3), dx=knee?-d*trail:Math.sin(p.frame*19+n*.5)*trail*.68
