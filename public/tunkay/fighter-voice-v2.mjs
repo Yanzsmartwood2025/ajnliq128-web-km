@@ -1,6 +1,13 @@
 import {comboVoiceKey,comboVoiceDuration,COMBO_V3_BASE} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
 import {VOICE_V2_CATALOG as catalog} from './fighter-voice-catalog-v2.mjs'
 export const FIGHTER_VOICE_V2_BASE='https://pub-a13328795bd948f88f03c7671a60d6c7.r2.dev/fuego/audios/combate/v2/'
+const overloadVoiceBase=new URL('./audio/joziel-overload/',import.meta.url).href
+const overloadChargeKey='joziel/und/charge.mp3'
+const overloadCues=Object.freeze({'overload-energy-1':1,'overload-energy-2':2,'overload-energy-3':3,'overload-expel':4})
+export function overloadVoiceStage(e){
+  if(e?.character!=='joziel'||e.presentation!=='joziel-overload'||e.kind!=='power-beat'||e.blocked||e.contact?.kind!=='hit'||e.hit!==true)return 0
+  return Object.hasOwn(overloadCues,e.cue)?overloadCues[e.cue]:0
+}
 const fighters=new Set(['aria','joziel'])
 export const isVoiceV2Fighter=id=>fighters.has(id)
 const localized=new Set(['intro','air-recover','ko','trouble','victory','uppercut','ladder-finish','phase-cross','floor-portal','vortex'])
@@ -26,14 +33,15 @@ export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThi
     if(ctx===context&&bus===destination)return
     ctx=context;bus=destination;ready.clear()
     if(!ctx||!bus||!load)return
-    for(const [id,names] of Object.entries(trims))for(const name of Object.keys(names)){
-      const key=id+'/und/'+name+'.mp3'
-      void load(base+key).then(async r=>r.ok?context.decodeAudioData(await r.arrayBuffer()):null)
+    const items=Object.entries(trims).flatMap(([id,names])=>Object.keys(names).map(name=>id+'/und/'+name+'.mp3')).concat(overloadChargeKey)
+    for(const key of items){
+      const local=key===overloadChargeKey||key==='joziel/und/effort-light.mp3'||key==='joziel/und/effort-heavy.mp3'
+      void load((local&&base===FIGHTER_VOICE_V2_BASE?overloadVoiceBase:base)+key).then(async r=>r.ok?context.decodeAudioData(await r.arrayBuffer()):null)
         .then(buffer=>{if(ctx===context&&buffer)ready.set(key,buffer)}).catch(()=>{})
     }
   }
-  function play(key,amp,pan=0){
-    const buffer=ready.get(key),slice=voiceReactionSlice(key)
+  function play(key,amp,pan=0,{sustain=false}={}){
+    const buffer=ready.get(key),slice=sustain&&key===overloadChargeKey?[chargeLoop.joziel[0],chargeLoop.joziel[1]-chargeLoop.joziel[0]]:voiceReactionSlice(key)
     if(!buffer||!slice||ctx?.state!=='running'||!bus)return null
     const [start,max]=slice,len=Math.min(max,buffer.duration-start)
     if(len<=.05)return null
@@ -42,13 +50,20 @@ export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThi
     node.buffer=buffer
     gain.gain.setValueAtTime(0,now)
     gain.gain.linearRampToValueAtTime(amp,now+.009)
-    gain.gain.setValueAtTime(amp,now+len-.033)
-    gain.gain.linearRampToValueAtTime(0,now+len)
+    if(sustain){node.loop=true;node.loopStart=start;node.loopEnd=start+len}
+    else{gain.gain.setValueAtTime(amp,now+len-.033);gain.gain.linearRampToValueAtTime(0,now+len)}
     if(p){p.pan.value=pan;node.connect(gain).connect(p).connect(bus)}
     else node.connect(gain).connect(bus)
     node.onended=()=>{node.disconnect();gain.disconnect();p?.disconnect()}
-    node.start(now,start,len)
-    return {span:len,stop(){
+    if(sustain)node.start(now,start)
+    else node.start(now,start,len)
+    return {span:sustain?Infinity:len,loopSpan:sustain?len:0,release(){
+      if(!sustain)return
+      const t=ctx.currentTime;gain.gain.cancelScheduledValues(t)
+      gain.gain.setValueAtTime(amp,t+RELEASE_HOLD)
+      gain.gain.linearRampToValueAtTime(0,t+RELEASE_HOLD+RELEASE_FADE)
+      node.stop(t+RELEASE_HOLD+RELEASE_FADE+.012)
+    },stop(){
       try{
         const t=ctx.currentTime
         gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,.004)
@@ -58,7 +73,7 @@ export function createVoiceHitBuffers({base=FIGHTER_VOICE_V2_BASE,load=globalThi
   }
   return {connect,play}
 }
-const priority={combo:4,entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:6,danger:4,victory:7}
+const priority={'overload-effort':4,combo:4,entry:5,recovery:6,ko:10,charge:5,floor:2,hurt:3,attack:1,shot:2,cross:3,portal:3,ladder:6,laugh:6,danger:4,victory:7}
 const languageCode=value=>String(value??'').toLowerCase().trim().split(/[-_]/,1)[0]
 const supportedLanguage=value=>['es','en','ja'].includes(value)
 export function voiceV2Language(value){
@@ -115,7 +130,8 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(!match||voice?.match!==match)return null
     if(voice.hit){
       const now=clock()
-      return now<voice.until?{key:voice.key,seconds:voice.offset+now-voice.start}:null
+      const elapsed=Math.max(0,now-voice.start), sampleTime=voice.hit.loopSpan?elapsed%voice.hit.loopSpan:elapsed
+      return now<voice.until?{key:voice.key,seconds:voice.offset+sampleTime}:null
     }
     if(!voice.started||voice.audio.paused||voice.audio.ended||voice.audio.seeking||voice.audio.readyState<2||voice.audio.muted||voice.audio.volume<=.01)return null
     return {key:voice.key,seconds:voice.audio.currentTime}
@@ -143,10 +159,10 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(old?.match===match&&(old.cue==='ko'||old.rank>=rank)&&!interruptsCharge&&!(escalates&&old.cue==='hurt'))return false
     if(pain&&previousPain?.match===match&&now-previousPain.at<.49&&!escalates)return false
     if(cue==='fall'&&previousPain?.match===match&&now-previousPain.at<.6)return false
-    const prev=last[index], interval=cue==='attack'&&slice ? .32:.72
+    const prev=last[index], interval=cue==='overload-effort'?.24:cue==='attack'&&slice ? .32:.72
     if(prev?.match===match&&now-prev.at<interval&&rank<=prev.rank&&cue!=='charge'&&!pain)return false
     stopFor(index)
-    const amp=cue==='combo'?.72:cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91
+    const amp=opts.amp??(cue==='combo'?.72:cue==='charge'?.77:cue==='attack'?.54:cue==='hurt'?(pain===1?.66:.73):.91)
     function reported(at){
       samples[index].set(key,at)
       last[index]={match,at,rank}
@@ -154,9 +170,9 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
       if(pain||cue==='ko')match.onHurtVocal?.(id,index,key)
       match.onFighterVocal?.(id,index,key,cue)
     }
-    const hit=slice&&transient?.play(key,amp,opts.pan)
+    const hit=(slice||opts.sustain)&&transient?.play(key,amp,opts.pan,{sustain:opts.sustain})
     if(hit){
-      const x={match,hit,cue,key,start:now,offset:slice[0],rank,until:now+hit.span,release:null}
+      const x={match,hit,cue,key,start:now,offset:slice?.[0]??chargeLoop.joziel[0],rank,until:now+hit.span,release:null}
       slots[index]=x;x.finished=new Promise(ok=>x.resolve=ok)
       reported(now)
       return true
@@ -209,6 +225,16 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(!key||slots[i]?.cue==='laugh'||slots[i]?.cue==='victory')return false
     return run(match,i,'combo',key,{...opts,audioBase:COMBO_V3_BASE,durationMs:comboVoiceDuration(key,comboCatalog)})
   }
+  function playOverload(match,index,stage){
+    if(match.fighters?.[index]!=='joziel')return false
+    if(stage===4)return release(match,index)
+    if(stage===3)return run(match,index,'charge',overloadChargeKey,{sustain:true,amp:.92,audioBase:overloadVoiceBase})
+    if(stage===1||stage===2){
+      const key='joziel/und/effort-'+(stage===1?'light':'heavy')+'.mp3'
+      return run(match,index,'overload-effort',key,{amp:stage===1?.65:.84,audioBase:overloadVoiceBase})
+    }
+    return false
+  }
   function entry(match){
     if(entries.has(match)||match.round!==1||!active(match))return
     const ids=match.fighters, mark={until:clock()}
@@ -249,6 +275,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     const x=slots[index]
     if(x?.match!==match||x.cue!=='charge'||x.release!==null)return false
     x.release=clock()
+    if(x.hit){x.until=x.release+RELEASE_HOLD+RELEASE_FADE;x.hit.release?.()}
     // Keep looping during the short roll-off; don't cut at an asset boundary.
     return true
   }
@@ -283,5 +310,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     chargeCycles.fill(null)
     chargeAttempt.fill(null)
   }
-  return {play,playCombo,entry,has,interruptLaugh,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
+  return {play,playCombo,playOverload,entry,has,interruptLaugh,speakingCue,playbackPosition,knockoutPending,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

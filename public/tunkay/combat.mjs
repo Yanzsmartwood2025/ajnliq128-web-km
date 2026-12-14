@@ -1,6 +1,6 @@
 import {ARIA_TRIPLE_REBOTE,tripleReboteRoom,initTripleRebote,steerTripleRebote,tripleReboteStrikeReady} from './aria-triple-rebote.mjs'
 import {ROUND_RISE_DURATION,ROUND_RISE_READY,roundRiseFrame} from './round-rise.mjs'
-import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.mjs'
+import {JOZIEL_OVERLOAD,steerOverload,overloadProfile} from './joziel-overload.mjs?v=fuego-sobrecarga-fluida-1'
 import {JOZIEL_FLAME_LADDER,initLadder,advanceLadder,captureLadderTarget,updateLadderCapture} from './joziel-ladder.mjs'
 import {JOZIEL_SPIRAL_SUPER,startSpiralSuper,steerSpiralSuper} from './joziel-spiral-super.mjs'
 import {startKnee,kneeTravel} from './joziel-combo.mjs'
@@ -491,7 +491,7 @@ function confirmPower(match,attacker,target,recipe,direction,move,zone,calibrate
   const openingCue=recipe.openingCue??'confirm'
   const audioContact=opening>0?buildImpactContact({
     source:attacker,target,character:sequence.character,defender:match.fighters[victim],
-    direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:recipe===JOZIEL_FLAME_LADDER?.029:.075,
+    direction,move,zone,cue:openingCue,calibrated,snapshot,hitStop:recipe===JOZIEL_FLAME_LADDER?.029:recipe.overload?.03:.075,
     deck:match.flatArena?undefined:deckOffset,
   }):null
   const contact=dealt>0?audioContact:null

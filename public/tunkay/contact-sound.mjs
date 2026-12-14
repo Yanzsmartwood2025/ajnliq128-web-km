@@ -33,7 +33,7 @@ export function playBodyContact(context,bus,burst){
   source.buffer=render(context,kind);
   source.playbackRate.value=.95+Math.max(0,Math.min(1,burst.strength??.5))*.09;
   filter.type='lowpass';filter.frequency.value=p.filter;
-  gain.gain.value=burst.blocked?.24:.29+.18*(burst.strength??.5);
+  gain.gain.value=burst.blocked?.24:(.39+.24*(burst.strength??.5))*(burst.layer??1);
   source.connect(filter).connect(gain).connect(bus);
   source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect()};
   source.start(context.currentTime+(burst.delay??0));

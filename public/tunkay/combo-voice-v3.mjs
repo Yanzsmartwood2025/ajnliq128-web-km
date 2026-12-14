@@ -24,7 +24,6 @@ export function comboVoiceCue(e){
   if(!isHit)return null
   if(e.cue==='blue-pillar')return {line:'combo-final-cry',effort:.76}
   if(e.cue==='spiral-air-first')return {line:'combo-spiral-finish',effort:.76}
-  if(e.cue==='overload-energy-1')return {line:'combo-overload-expel',effort:.76}
   if(e.cue==='blue-inferno-rain'&&e.index===0)return {line:'combo-blue-inferno'}
   if(e.cue==='ladder-axe')return {effort:.73}
   if(e.cue==='ladder-hook'||e.cue==='uppercut')return {effort:.72,state:'melee-uppercut'}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {comboVoiceCue,comboVoiceKey,COMBO_V3_EVENTS,createComboProjectileVoice} from '../public/tunkay/combo-voice-v3.mjs'
-import {createFighterVoiceV2} from '../public/tunkay/fighter-voice-v2.mjs'
+import {createFighterVoiceV2,overloadVoiceStage} from '../public/tunkay/fighter-voice-v2.mjs'
 const hit=(character,cue,opts={})=>({character,cue,kind:'power-beat',hit:true,damage:8,...opts})
 test('only named contact beats; no duplicated ladder finale, laugh, misses or guards',()=>{
  assert.equal(comboVoiceCue(hit('joziel','ladder-shot-3')),null)
@@ -12,7 +12,7 @@ test('only named contact beats; no duplicated ladder finale, laugh, misses or gu
  assert.equal(comboVoiceCue(hit('aria','aria-portal-burst',{index:2})),null)
  assert.equal(comboVoiceCue(hit('aria','aria-braid-aerial',{index:2})),null)
  assert.equal(comboVoiceCue(hit('aria','aria-portal-burst',{index:1})).line,'combo-portal-finish')
- assert.equal(comboVoiceCue(hit('joziel','overload-energy-1')).line,'combo-overload-expel')
+ assert.equal(comboVoiceCue(hit('joziel','overload-energy-1')),null)
  assert.equal(comboVoiceCue(hit('joziel','ladder-hook')).state,'melee-uppercut')
 })
 test('a confirmed combo may vocalize the zero-damage gather, not every portal cast',()=>{
@@ -60,7 +60,7 @@ test('optional voices share the old slot: no extra request when absent, charge p
 })
 import {createMatch,tick,canStartPower} from '../public/tunkay/combat.mjs'
 test('actual Joziel combo events route each named finish once',()=>{
- for(const [mode,expected] of [['spiral','combo-spiral-finish'],['overload','combo-overload-expel']]){
+ for(const [mode,expected] of [['spiral',['combo-spiral-finish']],['overload',[1,2,3,4]]]){
   const match=createMatch(60,'studio',true,1)
   match.fighters=['joziel','aria'];match.livePowers=true;match.jozielPower=mode
   const [p,q]=match.players;p.x=540;q.x=590;p.energy=100
@@ -69,9 +69,9 @@ test('actual Joziel combo events route each named finish once',()=>{
   for(let i=0;i<750;i++){
    if(match.hitStop>0){match.hitStop=Math.max(0,match.hitStop-1/60);continue}
    tick(match,[{move:0,power:i===0},{move:0}],1/60)
-   for(const e of match.powerEvents??[]){const c=comboVoiceCue(e);if(c?.line)spoken.push(c.line)}
+   for(const e of match.powerEvents??[]){const c=comboVoiceCue(e);if(c?.line)spoken.push(c.line);const stage=overloadVoiceStage(e);if(stage)spoken.push(stage)}
   }
-  assert.deepEqual(spoken,[expected])
+  assert.deepEqual(spoken,expected)
  }
 })
 test('live Aria combo emits one charge line and one final portal; Joziel simple emits one final cry',()=>{
@@ -115,4 +115,28 @@ test('Inferno speaks at the first rain hit and leaves more hits after the phrase
  }
  assert.deepEqual(lines,['combo-blue-inferno'])
  assert(remaining>=2)
+})
+
+test('overload uses two increasingly strong Joziel efforts and holds the third until expulsion',()=>{
+ let now=0;const plays=[],release=[]
+ const slot=createFighterVoiceV2({clock:()=>now,transient:{play(key,amp,pan,{sustain}){plays.push({key,amp,sustain});return {span:sustain?Infinity:amp<.7?.26:.405,stop(){},release(){release.push(now)}}}}})
+ const match={fighters:['joziel','aria']}
+ assert.equal(slot.playOverload(match,1,1),false)
+ assert.equal(slot.playOverload(match,0,1),true)
+ now=.43;slot.maintain(match)
+ assert.equal(slot.playOverload(match,0,2),true)
+ now=.98;slot.maintain(match)
+ assert.equal(slot.playOverload(match,0,3),true)
+ now=2.7;slot.maintain(match)
+ assert.equal(slot.speakingCue(match,0),'charge')
+ assert.equal(slot.playOverload(match,0,4),true)
+ assert.equal(slot.playOverload(match,0,4),false)
+ now=2.85;slot.maintain(match)
+ assert.equal(slot.speakingCue(match,0),'charge')
+ now=3.3;slot.maintain(match)
+ assert.equal(slot.speakingCue(match,0),null)
+ assert.deepEqual(plays.map(x=>x.key.split('/').at(-1)),['effort-light.mp3','effort-heavy.mp3','charge.mp3'])
+ assert(plays[0].amp<plays[1].amp&&plays[1].amp<plays[2].amp)
+ assert.deepEqual(release,[2.7])
+ assert.equal(overloadVoiceStage(hit('joziel','overload-energy-1',{presentation:'joziel-overload',contact:{kind:'block'}})),0)
 })

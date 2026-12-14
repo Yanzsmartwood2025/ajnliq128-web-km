@@ -1,4 +1,4 @@
-import {playBodyContact} from './contact-sound.mjs?v=fuego-sfx-timing-2'
+import {playBodyContact} from './contact-sound.mjs?v=fuego-impacto-mezcla-1'
 
 // Approved Fuego pack v1. A private object store can sit behind this same-origin
 // playback route. No legacy effects, credentials, or external synthesis at runtime.
@@ -44,7 +44,7 @@ const GROUND_LEVEL=Object.freeze({
   'puente/aterrizaje.mp3':.40,'cielo/aterrizaje.mp3':.26,'estudio/aterrizaje.mp3':.36,
 })
 const IMPACT_LEVEL=Object.freeze({
-  [IMPACT.aria]:.45,[IMPACT.joziel]:.24,[IMPACT.nayla]:.58,[IMPACT.lore]:.42,
+  [IMPACT.aria]:.53,[IMPACT.joziel]:.31,[IMPACT.nayla]:.66,[IMPACT.lore]:.50,
 })
 // First useful onset in each approved one-shot. Keep the original objects;
 // only playback windows change with the timing of the actual event.
@@ -275,13 +275,15 @@ export function createFuegoStageAudio({base,makeMedia=()=>new Audio(),load=globa
       if(!blocked&&(event.hit===false||event.damage===0))continue
       contacts.add(event)
       const key=approvedImpactKey(event,fighters)
-      if(key&&emit(key,{group:'impact:'+key,gap:.11,level:IMPACT_LEVEL[key]*(event.knockout?1.22:1),span:.85,pan:2*(c.x??worldWidth/2)/worldWidth-1}))continue
+      const step=event.presentation==='joziel-overload'?Number(/^overload-energy-([123])$/.exec(event.cue??'')?.[1]):0
+      const scale=step?[.82,1,1.20][step-1]:event.cue==='overload-expel'?1.31:event.knockout?1.22:1
+      const hasColor=key&&emit(key,{group:'impact:'+key,gap:.11,level:IMPACT_LEVEL[key]*scale,span:.85,pan:2*(c.x??worldWidth/2)/worldWidth-1})
       const heavy=!blocked&&(event.knockout||event.powered||event.strength>=.66||/heavy|uppercut|throw/.test(event.move??c.move??''))
       const group='contact:'+String(event.target??'any'),now=ac.currentTime
       if(now-(gates.get(group)??-Infinity)<.042)continue
       gates.set(group,now)
       if(playBodyContact(ac,out,{zone:blocked?'block':heavy?'body':c.zone??event.zone,blocked,
-        strength:blocked?.34:heavy?.89:.39,onStart:track}))onCue?.(blocked?'cue/block':heavy?'cue/hit-heavy':'cue/hit-light')
+        strength:blocked?.34:heavy?.89:.39,layer:hasColor?.57:1,onStart:track}))onCue?.(blocked?'cue/block':heavy?'cue/hit-heavy':'cue/hit-light')
     }
   }
   function sweep(group,{from,to,volume,duration,type='sine'}){

@@ -53,10 +53,10 @@ for(const arena of ['bridge','studio'])test(arena+' normal real power draws thre
    if(match.powerEvents.some(e=>e.kind==='power-end'))break
   }
   assert.deepEqual([...count],[1,2,3])
-  assert.deepEqual(frozen,[.077,.098,.127])
+  assert.deepEqual(frozen,[.035,.049,.065])
   assert(seen.get(1)>25&&seen.get(2)>29&&seen.get(3)>87)
   assert(rendered[0].f.scale<rendered[1].f.scale&&rendered[1].f.scale<rendered[2].f.scale)
-  assert(expel?.hit&&expel.hitStop===.135)
+  assert(expel?.hit&&expel.hitStop===.084)
   assert(fired.some(dx=>dx<-70),'victim goes away from final shell along original expulsion')
  }
 })

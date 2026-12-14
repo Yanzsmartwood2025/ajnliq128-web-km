@@ -1,6 +1,7 @@
+import {correctFallMatte,hasJozielFallMatte} from './fall-matte.mjs'
 import {drawGestureMouth,warmGestureMouth} from './gesture-mouth.mjs?v=fuego-labios-sin-zoom-1'
 import {drawStockLadderKick,drawStockLadderReaction} from './joziel-ladder-stock.mjs'
-import {drawJozielOverloadFx} from './joziel-overload-fx.mjs?v=stock-three-orbs-1'
+import {drawJozielOverloadFx} from './joziel-overload-fx.mjs?v=fuego-sobrecarga-fluida-1'
 import {drawLadderCast,drawLadderFlight,drawLadderAftermath,drawLadderCapture,drawStockKickFire,drawSharedFlameVolume,drawSharedPalmFlame} from './joziel-ladder-art.mjs'
 import {drawJozielComboArt,warmJozielComboArt} from './joziel-combo-art.mjs?v=fuego-knee-1'
 import {selectDirectionalTrack} from './fighter-tracks.mjs?v=flama-cal-r1'
@@ -1150,6 +1151,7 @@ function gradedSpriteFrame(img,cell,sx,sy,tone,sourceCell=SPRITE_CELL,fighter){
   // Keep costume tint, source alpha and all animation geometry. Wear is drawn later.
   try{
     const pixels=brush.getImageData(0,0,sourceCell,sourceCell)
+    if(hasJozielFallMatte(fighter,img.src,cell))correctFallMatte(pixels.data,sourceCell,sourceCell)
     refineSpritePixels(pixels.data,sourceCell,sourceCell,fighter)
     brush.putImageData(pixels,0,0)
   }catch { /* If readback is blocked, the original tinted sprite still renders. */ }
@@ -1251,9 +1253,8 @@ function warmMobileChargeFrame() {
 }
 
 function drawFighterCharge(ctx,x,feet,time,strength,front,compact) {
-  if(compact){
+  if(compact&&mobileChargeFrames.length>=12){
     const count=mobileChargeFrames.length
-    if(!count)return
     const tile=mobileChargeFrames[Math.floor(time*12)%count][front?1:0]
     ctx.save()
     ctx.globalAlpha*=strength

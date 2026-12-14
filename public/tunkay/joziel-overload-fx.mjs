@@ -1,5 +1,5 @@
 import {drawOriginalChargeCore} from './joziel-original-charge.mjs'
-import {OVERLOAD_PACKETS} from './joziel-overload.mjs'
+import {OVERLOAD_PACKETS} from './joziel-overload.mjs?v=fuego-sobrecarga-fluida-1'
 import {drawPlasmaOrb,drawPlasmaImpact} from './blue-plasma.mjs?v=2'
 
 // Pure rendering from confirmed contacts and the current charge pose.
@@ -58,7 +58,7 @@ export function drawJozielOverloadFx(ctx,m,{pass='front',compact=false,reducedMo
    // Same center and scale for rear glow, the stock atlas and the front core.
    ctx.save();ctx.translate(f.x,f.feet-78);ctx.scale(f.scale,f.scale)
    drawOriginalChargeCore(ctx,0,78,f.time,s.direction,f.full,pass,compact,reducedMotion,f.strength)
-   drawCharge?.(ctx,0,78,f.time,f.strength,pass==='front',false)
+   drawCharge?.(ctx,0,78,f.time,f.strength,pass==='front',compact)
    ctx.restore()
    if(pass==='front'&&ctx.canvas?.dataset&&f.step){
     ctx.canvas.dataset.originalCharge=String(f.step)

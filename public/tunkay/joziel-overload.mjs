@@ -68,10 +68,10 @@ export function overloadProfile(beat){
     const kick=move.includes('kick')
     const face=move==='uppercut'||move==='heavy-kick'
     return {move,limb:kick?'foot':'fist',zone:face?'face':'body',band:face?.75:.58,
-      pause:beat.cue==='overload-inside'?.052:.025}
+      pause:beat.cue==='overload-inside'?.034:.017}
   }
-  if(beat.cue==='overload-expel')return {limb:'energy',zone:'body',band:.62,origin:[48,98],pause:.135}
-  if(beat.packet)return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:[.077,.098,.127][beat.packet-1]}
-  if(beat.cue==='overload-wall-wave')return {limb:'energy',zone:'body',band:.53,origin:[37,88],pause:.023}
-  return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:.032}
+  if(beat.cue==='overload-expel')return {limb:'energy',zone:'body',band:.62,origin:[48,98],pause:.084}
+  if(beat.packet)return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:[.035,.049,.065][beat.packet-1]}
+  if(beat.cue==='overload-wall-wave')return {limb:'energy',zone:'body',band:.53,origin:[37,88],pause:.016}
+  return {limb:'energy',zone:'body',band:.57,origin:[31,91],pause:.019}
 }
