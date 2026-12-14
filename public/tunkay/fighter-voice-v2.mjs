@@ -103,6 +103,16 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     stopFor(index)
     return true
   }
+  function playbackPosition(match,index){
+    const voice=slots[index]
+    if(!match||voice?.match!==match)return null
+    if(voice.hit){
+      const now=clock()
+      return now<voice.until?{key:voice.key,seconds:voice.offset+now-voice.start}:null
+    }
+    if(!voice.started||voice.audio.paused||voice.audio.ended||voice.audio.seeking||voice.audio.readyState<2||voice.audio.muted||voice.audio.volume<=.01)return null
+    return {key:voice.key,seconds:voice.audio.currentTime}
+  }
   function speakingCue(match,index){
     const voice=slots[index]
     return voice?.match===match&&(!voice.audio||!voice.audio.paused)?voice.cue:null
@@ -131,13 +141,13 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     }
     const hit=slice&&transient?.play(key,amp,opts.pan)
     if(hit){
-      const x={match,hit,cue,rank,until:now+hit.span,release:null}
+      const x={match,hit,cue,key,start:now,offset:slice[0],rank,until:now+hit.span,release:null}
       slots[index]=x;x.finished=new Promise(ok=>x.resolve=ok)
       reported(now)
       return true
     }
     const a=create(),span=slice?.[1]??(opts.durationMs??catalog[key]??1200)/1000
-    const x={match,audio:a,cue,rank,amp,begins:now,until:now+span+.28,release:null,slice}
+    const x={match,audio:a,cue,key,rank,amp,begins:now,until:now+span+.28,release:null,slice}
     slots[index]=x
     x.finished=new Promise(ok=>x.resolve=ok)
     a.preload='auto'
@@ -158,6 +168,7 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
       Promise.resolve(a.play()).then(()=>{
         if(slots[index]!==x)return
         if(!active(match)){end();return}
+        x.started=true
         x.begins=clock()
         x.until=x.begins+(slice?span:Number.isFinite(a.duration)?a.duration:span)+(slice ? .10:.25)
         reported(x.begins)
@@ -250,5 +261,5 @@ export function createFighterVoiceV2({language='es',level=(a,n)=>a.volume=n,forg
     if(match){const e=entries.get(match);if(e)e.until=clock();entries.delete(match)}
     stopFor(0);stopFor(1)
   }
-  return {play,playCombo,entry,has,interruptLaugh,speakingCue,maintain,release,ensureCharge,tail,stop,setLanguage}
+  return {play,playCombo,entry,has,interruptLaugh,speakingCue,playbackPosition,maintain,release,ensureCharge,tail,stop,setLanguage}
 }

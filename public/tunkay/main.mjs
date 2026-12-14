@@ -1,6 +1,6 @@
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-voices-v3-1'
 import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-audio-balance-1'
-import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=joziel-laugh-2-fuego-combo-voice-prep-1'
+import {createFighterVoiceV2,createVoiceHitBuffers,isVoiceV2Fighter,resolveVoiceV2Language} from './fighter-voice-v2.mjs?v=fuego-boca-1'
 import {roundEndingAudio,notePowerLaugh,takePowerLaugh,interruptPowerLaughOnHits} from './fight-ending-audio.mjs?v=joziel-laugh-2'
 import {FUEGO_PALETTES,createPaletteSlots,paletteChoice,volumenGuard,decorateFader} from './fuego-dials.mjs?v=2'
 import {FACE_OFF_CLOSE_MS,KNUCKLE_BEAT_MS,confrontationArt,createFaceOff,paintApproach,preparationArt,warmApproach} from './select-motion.mjs?v=fuego-iniciar-1'
@@ -20,6 +20,7 @@ import {fightCanvasResolution} from './fighter-clarity.mjs'
 import {createFightWear,updateFightWear} from './fight-wear.mjs?v=flama-20261212-r2'
 import {VICTORY_BANNER_AT,VICTORY_FREEZE_AT,victoryVariant} from './victory-motion.mjs?v=flama-20261212-r2'
 import {createHudWear} from './hud-wear.mjs'
+import {createHudSpeaking} from './hud-speaking.mjs?v=fuego-boca-1'
 import { createFightChords } from './fight-chords.mjs'
 import { readGamepad, rumble } from './gamepad.mjs'
 import { FIGHT_ANNOUNCEMENT, roundAnnouncement } from './round-announcer.mjs?v=cartesia-only-1'
@@ -151,6 +152,7 @@ durationChoice.addEventListener('change',()=>{
 const controlHost=document.querySelector('main')
 const wearToggle=$('fight-wear')
 const hudWear=createHudWear(document.querySelector('.hud'))
+const syncHudSpeaking=createHudSpeaking(document.querySelector('.hud'))
 let showFightWear=true
 try{showFightWear=localStorage.getItem('tunkay-fight-wear')!=='off'}catch{}
 function updateWearLabel(){
@@ -1577,6 +1579,7 @@ selectedArena.addEventListener('change',()=>{
 })
 function loop(now){
   frameRequest=0
+  syncHudSpeaking(match,esVoices,shouldRun()&&!reduceCameraMotion.matches)
   if(!shouldRun())return
   const dt=Math.min(.034,(now-(last||now))/1000);last=now
   pollGamepad()
@@ -2004,6 +2007,7 @@ function syncActivity(){
   }else if(!running){
     if(frameRequest)cancelAnimationFrame(frameRequest)
     frameRequest=0
+    syncHudSpeaking(match,esVoices,false)
     clearSignatureVoices(match)
     esVoices.stop(match)
     powerVoice.stop()

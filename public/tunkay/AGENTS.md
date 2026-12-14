@@ -26,3 +26,14 @@ Cada movimiento, combo, agarre, evasión o poder aprobado para combate debe qued
 
 - Registra cada actualización por luchador con su animación, requisitos, efecto y sonido cuando corresponda. Al agregar una técnica apta, inclúyela en la selección de la CPU y en la rotación que corresponda. La CPU debe respetar distancia, energía, oportunidades de contraataque y confirmación de impactos; no fuerces todas las técnicas en una sola ronda.
 - Antes de publicar, compara la lista aprobada con la lista que usa la CPU. Corre peleas reproducibles desde el modo PC vs PC y comprueba que la CPU ejecuta cada técnica nueva y que se activan correctamente sus sprites, efectos y audios. Si alguna no se puede verificar, identifícala por nombre como pendiente y no la anuncies como disponible.
+
+## Boca y voces de combate
+
+La boca de Aria y Joziel se mueve en los retratos del marcador, no en las
+hojas del cuerpo. Los fotogramas transparentes conservan el retrato de cada
+lado. La apertura sigue la intensidad del audio situado en su reloj real;
+no es una sincronización fonética. No se anima por un golpe sin voz ni se
+mantiene abierta en silencio, al terminar el audio o al interrumpir la risa.
+Si se reemplazan audios de V2/V3 o un retrato, regenera las pistas con
+`python scripts/prepare-tunkay-mouth-cues.py` o los fotogramas con
+`python scripts/prepare-tunkay-mouth.py` y prueba el diálogo en PC vs PC.

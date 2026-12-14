@@ -603,3 +603,9 @@ input[type=range].fuego-fader{
 
 .fight-special-menu{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;justify-content:center;color:#edf5ff;font-size:clamp(11px,2.8vmin,15px)}
 .fight-special-menu select{max-width:100%;border:1px solid #7690aa;border-radius:8px;padding:.45rem;background:#0b2036;color:#fff;font:inherit}
+
+/* Lip frames share the source portrait registration, crop, tint, and facing. */
+.hud .hud-speaking{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hud .hud-speaking img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center var(--hud-portrait-focus)}
+.hud .hud-speaking img[hidden]{display:none}
+.hud .rival .hud-portrait-stack[data-fighter=joziel] .hud-speaking{transform:scaleX(-1)}
