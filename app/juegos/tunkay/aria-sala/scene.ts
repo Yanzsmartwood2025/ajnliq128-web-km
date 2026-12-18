@@ -21,6 +21,7 @@ export function createRoom(canvas:HTMLCanvasElement, onState:(s:'ready'|'error')
   const camera=new T.PerspectiveCamera(38,1,.05,20)
   camera.position.set(.25,1.38,3.8)
   camera.lookAt(0,1.05,0)
+  let followX=0
   const hemi=new T.HemisphereLight(0xe7efff,0x564443,2.5)
   const key=new T.DirectionalLight(0xffead5,2.9)
   key.position.set(2,3,4)
@@ -158,6 +159,11 @@ export function createRoom(canvas:HTMLCanvasElement, onState:(s:'ready'|'error')
       applyMorph('mouthOpen',jaw)
       applyMorph('mouthRound',lips)
     }
+    // A portrait crop cannot fit the same lateral travel as a wide camera.
+    // Track most (not all) of her motion to keep her body within the room's framing.
+    followX=T.MathUtils.damp(followX,x*(camera.aspect<.8?.83:camera.aspect<1.15?.61:.26),14,dt)
+    camera.position.x=.25+followX
+    camera.lookAt(followX,1.05,0)
     renderer.render(scene,camera)
     raf=requestAnimationFrame(loop)
   }
