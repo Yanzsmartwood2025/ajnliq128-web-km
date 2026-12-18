@@ -47,6 +47,10 @@ export function FuegoHome() {
       setShowAuthModal(null)
       router.replace('/juegos/tunkay')
     }
+    if (!authLoading && user && searchParams.get('next') === '/juegos/tunkay/aria-sala') {
+      setShowAuthModal(null)
+      router.replace('/juegos/tunkay/aria-sala')
+    }
     const requestId = searchParams.get('requestId') || ''
     if (!authLoading && user && searchParams.get('next') === '/aria/session' && /^[A-Za-z0-9-]{16,80}$/.test(requestId)) {
       setShowAuthModal(null)
@@ -75,7 +79,7 @@ export function FuegoHome() {
 
   useEffect(() => {
     if (!user || typeof window === 'undefined') return
-    if (['/aria/aria', '/aria/session', '/joziel/lumenfall', '/juegos/tunkay'].includes(searchParams.get('next') || '')) return
+    if (['/aria/aria', '/aria/session', '/joziel/lumenfall', '/juegos/tunkay', '/juegos/tunkay/aria-sala'].includes(searchParams.get('next') || '')) return
 
     const pendingRedirect = localStorage.getItem('pendingEditorRedirect')
     if (!pendingRedirect) return
