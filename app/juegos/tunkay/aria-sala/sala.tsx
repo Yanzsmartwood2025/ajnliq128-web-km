@@ -208,7 +208,7 @@ export function SalaAria(){
   const busy=phase!=='idle'
   return <main className={s.main}>
     <header className={s.header}>
-      <a href="/juegos/tunkay" className={s.back}>← Volver a Fuego</a>
+      <a href="/juegos/fuego" className={s.back}>← Volver a Fuego</a>
       <span className={s.tag}>AJNLIQ128 · DEMO 3D</span>
       <h1>Sala de Aria</h1>
       <p>Dile en español que camine, salte o mire hacia un lado. También puedes conversar con ella.</p>
@@ -222,7 +222,7 @@ export function SalaAria(){
       </section>
       <section className={s.controls} aria-label="Controles y conversación">
         <h2>Habla con Aria</h2>
-        {connect==='ready'?<p className={s.status}>{provider} para la conversación · Deepgram para voz y micrófono.</p>:<p className={s.status}>{connect==='checking'?'Verificando acceso…':connect==='unavailable'?errors.not_configured:errors.not_allowed}{connect==='denied'&&!user&&<> <a href="/?login=true&skipIntro=1&next=%2Fjuegos%2Ftunkay%2Faria-sala">Iniciar sesión</a></>}</p>}
+        {connect==='ready'?<p className={s.status}>{provider} para la conversación · Deepgram para voz y micrófono.</p>:<p className={s.status}>{connect==='checking'?'Verificando acceso…':connect==='unavailable'?errors.not_configured:errors.not_allowed}{connect==='denied'&&!user&&<> <a href="/?login=true&skipIntro=1&next=%2Fjuegos%2Ffuego%2Faria-sala">Iniciar sesión</a></>}</p>}
         <button type="button" className={s.mic} disabled={connect!=='ready'||(busy&&phase!=='recording')} onClick={phase==='recording'?()=>capture.current?.node.port.postMessage('stop'):()=>void begin()} aria-pressed={phase==='recording'}>
           {phase==='recording'?'■ Terminar y enviar':phase==='permission'?'Abriendo el micrófono…':phase==='sending'?'Procesando…':'🎙 Grabar en español'}
         </button>

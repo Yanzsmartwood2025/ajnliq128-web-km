@@ -1,4 +1,4 @@
-export const metadata = { title: "Aria · Código explosivo | Tunkay" }
+export const metadata = { title: "Aria · Código explosivo | Fuego" }
 
 export default function AriaPowerPage() {
   return <iframe title="Aria: prueba de Código explosivo" src="/tunkay/aria-power-demo.html?v=11"

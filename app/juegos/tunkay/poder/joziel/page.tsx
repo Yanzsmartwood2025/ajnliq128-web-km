@@ -1,4 +1,4 @@
-export const metadata = { title: "Joziel · Fuego azul | Tunkay" }
+export const metadata = { title: "Joziel · Fuego azul | Fuego" }
 
 export default async function JozielPowerPage({ searchParams }: { searchParams: Promise<{ modo?: string | string[]; lado?: string | string[] }> }) {
   const query = await searchParams

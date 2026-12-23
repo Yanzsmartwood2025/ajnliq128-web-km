@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import vm from 'node:vm'
 import ts from 'typescript'
+import { resolveEditorUrl } from '../lib/editor-origin.mjs'
 
-async function mount(path, { user = null, loading = false, query = '' } = {}) {
+async function mount(path, { user = null, loading = false, query = '', hostname = 'ajnliq128.vercel.app', pendingEditor = false, configuredEditor = '' } = {}) {
   const effects = [], redirects = [], states = []
   const timers = [], listeners = new Map(), childWindow = {}
   let cursor = 0
@@ -17,6 +18,7 @@ async function mount(path, { user = null, loading = false, query = '' } = {}) {
     }, useCallback: callback => callback, useTransition: () => [false, callback => callback()] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     'next/navigation': { useRouter: () => router, useSearchParams: () => new URLSearchParams(query) },
+    '@/lib/editor-origin.mjs': { resolveEditorUrl },
     '@/lib/auth-context': { useAuth: () => ({ user, loading }) },
     '@/components/AriaLaunchScreen': { AriaLaunchScreen: 'LaunchScreen' },
     '@/lib/media-urls': { mediaUrl: path => path },
@@ -25,14 +27,14 @@ async function mount(path, { user = null, loading = false, query = '' } = {}) {
   const source = await readFile(new URL('../' + path, import.meta.url), 'utf8')
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const exports = {}
-  const win = { location: { origin: 'https://ajnliq128.vercel.app', search: '?' + query, href: 'https://ajnliq128.vercel.app/?' + query }, history: { replaceState() {} }, addEventListener: (type, callback) => listeners.set(type, callback), removeEventListener() {}, setTimeout: (callback, delay) => { timers.push({ callback, delay }); return timers.length }, clearTimeout() {} }
-  vm.runInNewContext(code, { exports, require: name => modules[name] || { default: () => null }, process: { env: {} }, window: win,
-    URL, URLSearchParams, AbortSignal, localStorage: { getItem: () => null, removeItem() {} }, fetch: async () => ({ ok: true }) })
+  const win = { location: { hostname, origin: 'https://' + hostname, search: '?' + query, href: 'https://' + hostname + '/?' + query }, history: { replaceState() {} }, addEventListener: (type, callback) => listeners.set(type, callback), removeEventListener() {}, setTimeout: (callback, delay) => { timers.push({ callback, delay }); return timers.length }, clearTimeout() {} }
+  vm.runInNewContext(code, { exports, require: name => modules[name] || { default: () => null }, process: { env: { NEXT_PUBLIC_EDITOR_URL: configuredEditor } }, window: win,
+    URL, URLSearchParams, AbortSignal, localStorage: { getItem: () => pendingEditor ? 'true' : null, removeItem() {} }, fetch: async () => ({ ok: true, json: async () => ({ customToken: 'fake-test-token' }) }) })
   const Component = exports.default || exports.FuegoHome
   Component()
   effects.forEach(callback => callback())
   await new Promise(resolve => setTimeout(resolve, 0))
-  return { redirects, states, timers, async ready(origin = 'https://aria-llm.vercel.app', source = childWindow) {
+  return { redirects, states, timers, location: win.location, async ready(origin = 'https://aria-llm.vercel.app', source = childWindow) {
     await listeners.get('message')?.({ origin, source, data: { type: 'AJN_ARIA_READY' } })
   } }
 }
@@ -103,7 +105,27 @@ test('central Home resumes Lumenfall after Google or email login', async () => {
   assert.equal(preview.redirects[0], '/joziel/lumenfall?preview=door-i')
 })
 
-test('central Home resumes the fixed Tunkay path after Google or email login', async () => {
-  const result = await mount('components/fuego-home.tsx', { user: {}, query: 'skipIntro=1&login=true&next=%2Fjuegos%2Ftunkay' })
-  assert.equal(result.redirects[0], '/juegos/tunkay')
+test('central Home resumes the canonical Fuego game and its Aria room after Google or email login', async () => {
+  for (const path of ['/juegos/fuego', '/juegos/tunkay', '/juegos/fuego/aria-sala', '/juegos/tunkay/aria-sala']) {
+    const result = await mount('components/fuego-home.tsx', { user: {}, query: 'skipIntro=1&login=true&next=' + encodeURIComponent(path) })
+    assert.equal(result.redirects[0], path.replace('/juegos/tunkay', '/juegos/fuego'))
+  }
+  const invalid = await mount('components/fuego-home.tsx', { user: {}, query: 'next=' + encodeURIComponent('/juegos/fuego/../evil') })
+  assert.deepEqual(invalid.redirects, [])
+})
+
+test('Nayla Home bridge uses the verified own domain in production and keeps preview endpoint', async () => {
+  for (const host of ['ajnliq128.com', 'www.ajnliq128.com', 'ajnliq128.vercel.app', 'ajn-aria.ajnliq128.com', 'ajn-joziel.ajnliq128.com']) {
+    const result = await mount('components/fuego-home.tsx', {
+      user: { getIdToken: async () => 'fake-test-id-token' }, hostname: host,
+      configuredEditor: 'https://editor-preview.example/', pendingEditor: true,
+    })
+    assert.equal(result.location.href, 'https://ajn-nayla.ajnliq128.com/#authToken=fake-test-token')
+  }
+  const preview = await mount('components/fuego-home.tsx', {
+    user: { getIdToken: async () => 'fake-test-id-token' }, hostname: 'ajnliq128-git-private.vercel.app',
+    configuredEditor: 'https://editor-preview.example/', pendingEditor: true,
+  })
+  assert.equal(preview.location.href, 'https://editor-preview.example/#authToken=fake-test-token')
+  assert.equal(resolveEditorUrl('ajnliq128.com.evil.example', 'https://editor-preview.example'), 'https://editor-preview.example')
 })

@@ -17,6 +17,13 @@ const nextConfig = {
   },
   turbopack: {},
   serverExternalPackages: ['firebase-admin'],
+  async redirects() {
+    return [{
+      source: '/juegos/tunkay/:path*',
+      destination: '/juegos/fuego/:path*',
+      permanent: false,
+    }]
+  },
 }
 
 export default withSerwist(nextConfig)

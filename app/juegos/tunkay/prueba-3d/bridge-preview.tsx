@@ -128,7 +128,7 @@ export default function BridgePreview() {
   return (
     <main className={styles.page}>
       <div className={styles.intro}>
-        <p className={styles.eyebrow}>TUNKAY / LABORATORIO DE ESCENARIOS</p>
+        <p className={styles.eyebrow}>FUEGO / LABORATORIO DE ESCENARIOS</p>
         <h1>Puente de Joziel <span>3D</span></h1>
         <p>El arte original viste el puente. Arrastra para ver el volumen o espera la tormenta con la cámara quieta. Esta prueba no cambia el juego.</p>
       </div>
@@ -149,7 +149,7 @@ export default function BridgePreview() {
         </div>
         <button type="button" className={styles.audioButton} aria-pressed={audio === "on"}
           onClick={() => void toggleAudio()}>{audio === "on" ? "Silenciar" : audio === "loading" ? "Cargando sonido… · Cancelar" : "Activar sonido"}</button>
-        <a href="/juegos/tunkay">Abrir juego 2D ↗</a>
+        <a href="/juegos/fuego">Abrir juego 2D ↗</a>
       </div>
       {audio === "error" && <p className={styles.help} role="status">No se inició el sonido. Puedes volver a tocar Activar sonido.</p>}
       <p id="bridge-camera-help" className={styles.help}>Arrastra o usa las flechas. La cámara gira dentro de un arco corto para comparar el volumen sin perder el puente.</p>

@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useState, useTransition } from 'react'
 import { useAuth } from '@/lib/auth-context'
+import { resolveEditorUrl } from '@/lib/editor-origin.mjs'
 import { LoginHeader } from './auth-form'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BackgroundSettings } from './BackgroundSettings'
@@ -43,13 +44,13 @@ export function FuegoHome() {
         : searchParams.get('preview') === 'door-i' ? '?preview=door-i' : ''
       router.replace('/joziel/lumenfall' + moduleQuery)
     }
-    if (!authLoading && user && searchParams.get('next') === '/juegos/tunkay') {
+    if (!authLoading && user && ['/juegos/fuego', '/juegos/tunkay'].includes(searchParams.get('next') || '')) {
       setShowAuthModal(null)
-      router.replace('/juegos/tunkay')
+      router.replace('/juegos/fuego')
     }
-    if (!authLoading && user && searchParams.get('next') === '/juegos/tunkay/aria-sala') {
+    if (!authLoading && user && ['/juegos/fuego/aria-sala', '/juegos/tunkay/aria-sala'].includes(searchParams.get('next') || '')) {
       setShowAuthModal(null)
-      router.replace('/juegos/tunkay/aria-sala')
+      router.replace('/juegos/fuego/aria-sala')
     }
     const requestId = searchParams.get('requestId') || ''
     if (!authLoading && user && searchParams.get('next') === '/aria/session' && /^[A-Za-z0-9-]{16,80}$/.test(requestId)) {
@@ -79,7 +80,7 @@ export function FuegoHome() {
 
   useEffect(() => {
     if (!user || typeof window === 'undefined') return
-    if (['/aria/aria', '/aria/session', '/joziel/lumenfall', '/juegos/tunkay', '/juegos/tunkay/aria-sala'].includes(searchParams.get('next') || '')) return
+    if (['/aria/aria', '/aria/session', '/joziel/lumenfall', '/juegos/fuego', '/juegos/fuego/aria-sala', '/juegos/tunkay', '/juegos/tunkay/aria-sala'].includes(searchParams.get('next') || '')) return
 
     const pendingRedirect = localStorage.getItem('pendingEditorRedirect')
     if (!pendingRedirect) return
@@ -97,7 +98,7 @@ export function FuegoHome() {
         const data = await res.json()
         if (!data.customToken) return
 
-        const editorUrl = process.env.NEXT_PUBLIC_EDITOR_URL || 'https://editor.vercel.app'
+        const editorUrl = resolveEditorUrl(window.location.hostname, process.env.NEXT_PUBLIC_EDITOR_URL)
         window.location.href = `${editorUrl}/#authToken=${data.customToken}`
       } catch (error) {
         console.error('Error in pending redirect:', error)
@@ -117,7 +118,7 @@ export function FuegoHome() {
     if (openingModule) return
     setOpeningModule(module)
     startNavigation(() => {
-      router.push(module === 'ARIA' ? '/aria' : module === 'JOZIEL' ? '/joziel' : module === 'NAYLA' ? '/nayla' : '/juegos/tunkay')
+      router.push(module === 'ARIA' ? '/aria' : module === 'JOZIEL' ? '/joziel' : module === 'NAYLA' ? '/nayla' : '/juegos/fuego')
     })
   }, [router, openingModule])
 
@@ -125,7 +126,7 @@ export function FuegoHome() {
     router.prefetch('/aria')
     router.prefetch('/joziel')
     router.prefetch('/nayla')
-    router.prefetch('/juegos/tunkay')
+    router.prefetch('/juegos/fuego')
   }, [router])
 
   const handleModuleSelect = useCallback((module: HomeModule) => {

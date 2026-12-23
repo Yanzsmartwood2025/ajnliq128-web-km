@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import ArenaStageHost from "./stage-host"
 
 export const metadata: Metadata = {
-  title: "Fondo 3D de Tunkay",
+  title: "Fondo 3D de Fuego",
   robots: { index: false, follow: false },
 }
 

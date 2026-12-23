@@ -142,6 +142,6 @@ export function TunkayTournamentFrame({src}:{src:string}) {
       notify(false,false)
     }
   },[user,loading])
-  return <iframe ref={frame} title="Tunkay · Torneo Fuego" src={src}
+  return <iframe ref={frame} title="Fuego · La Flama Blanca" src={src}
     className="fixed inset-0 h-[100dvh] w-full border-0 bg-black" allow="fullscreen; autoplay" />
 }

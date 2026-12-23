@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
+import { resolveEditorUrl } from '@/lib/editor-origin.mjs'
 
 export function EditorRedirectButton() {
   const { user } = useAuth()
@@ -34,7 +35,7 @@ export function EditorRedirectButton() {
 
       const data = await res.json()
       if (data.customToken) {
-        const editorUrl = process.env.NEXT_PUBLIC_EDITOR_URL || 'https://editor.vercel.app'
+        const editorUrl = resolveEditorUrl(window.location.hostname, process.env.NEXT_PUBLIC_EDITOR_URL)
         window.location.href = `${editorUrl}/#authToken=${data.customToken}`
       } else {
         throw new Error('Token generation failed')
