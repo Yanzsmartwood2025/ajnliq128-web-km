@@ -88,7 +88,7 @@ for (const file of [
 // Validate every draft revision while retaining the existing original-file checks.
 const characterManifest = JSON.parse(await fs.readFile(path.join(root, 'public/assets/characters/manifest.json'), 'utf8'))
 for (const character of Object.values(characterManifest.characters)) {
-  for (const entry of [...(character.cardRevisions ?? []), ...character.carousel.filter(item => item.revision === 'v2-draft')]) {
+  for (const entry of [...(character.cardRevisions ?? []), ...character.carousel.filter(item => item.revision === 'v2-draft' || item.revision === 'v3-background')]) {
     required.push(entry.file)
   }
   for (const entry of [...(character.logoRevisions ?? []), ...(character.galleries ?? [])]) {

@@ -12,7 +12,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const exports = {}
 vm.runInNewContext(compiled, { exports })
 
-const { CHARACTER_PROGRAMS, CHARACTER_CARD_IMAGES, CHARACTER_BACKGROUNDS, getCharacterFallbackPhoto } = exports
+const { CHARACTER_PROGRAMS, CHARACTER_CARD_IMAGES, CHARACTER_BACKGROUNDS, getCharacterFallbackPhoto, getCharacterBackgroundPosition } = exports
 const slug = program => program.toLowerCase().replace(/['’]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 const publicUrl = file => file.replace(/^public/, '')
 const verify = async (item, expectedWidth, expectedHeight) => {
@@ -45,13 +45,20 @@ for (const [character, originalCount, fallback] of [
       assert.equal(createHash('sha256').update(data).digest('hex'), original.sha256, original.file)
     }
   })
-  test(character + ' appends three deferred backgrounds without changing the original playback order', async () => {
+  test(character + ' rotates four distinct approved backgrounds while preserving archived originals', async () => {
     const entries = manifest.characters[character].carousel
     const urls = Array.from(CHARACTER_BACKGROUNDS[character])
-    assert.equal(entries.length, originalCount + 3)
-    assert.deepEqual(urls, entries.map(x => publicUrl(x.file)))
+    assert.equal(entries.length, originalCount + 3 + (character === 'aria' ? 1 : 4))
+    const active = manifest.characters[character].activeCarousel
+    assert.equal(active.length, 4)
+    assert.equal(new Set(urls).size, 4)
+    assert.deepEqual(urls, active.map(x => publicUrl(x.file)))
+    for (const item of active) {
+      assert.ok(entries.some(entry => entry.file === item.file), item.file)
+      assert.equal(getCharacterBackgroundPosition(publicUrl(item.file)), 'center ' + item.focusY)
+    }
     for (const item of entries) {
-      if (item.revision === 'v2-draft') await verify(item, 720, 1280)
+      if (item.revision === 'v2-draft' || item.revision === 'v3-background') await verify(item, 720, 1280)
       else {
         const data = await fs.readFile(new URL('../' + item.file, import.meta.url))
         assert.equal(createHash('sha256').update(data).digest('hex'), item.sha256, item.file)

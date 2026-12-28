@@ -4,7 +4,8 @@
     "Original PNG files retained without resizing or lossy recompression.",
     "The repeated Aria source 01-1000239391.png was identical to 10-1000239391.png and is included once.",
     "Card assets are catalogued for later card wiring; no UI code was changed.",
-    "Draft v2 includes 14 versioned WebP posters and 6 added carousel scenes generated in Google Flow (Nano Banana 2.1) in December 2026. Original card and carousel entries are preserved. Original wordmarks are used where a matching transparent source was available; otherwise the draft uses a mask reconstructed from the existing flattened card and remains pending visual approval."
+    "Draft v2 includes 14 versioned WebP posters and 6 added carousel scenes generated in Google Flow (Nano Banana 2.1) in December 2026. Original card and carousel entries are preserved. Original wordmarks are used where a matching transparent source was available; otherwise the draft uses a mask reconstructed from the existing flattened card and remains pending visual approval.",
+    "Background rotation v3: four selected active scenes per Aria and Joziel portal, with portrait focal positions; original and prior draft assets are preserved in the carousel archive. New optimized WebP copies are derived from the existing original portraits or user-approved Flow photos."
   ],
   "characters": {
     "aria": {
@@ -149,6 +150,14 @@
           "dimensions": "720x1280",
           "sha256": "f238ccc46bed3faf75971684df3846b8900c6a6c401ce1b18a6f98e966f01e47",
           "revision": "v2-draft"
+        },
+        {
+          "order": 13,
+          "file": "public/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp",
+          "source": "Flow, approved Tuesday Aria_05.jpg, lilac single braid",
+          "dimensions": "720x1280",
+          "sha256": "9564641d3ddf20dc8b2e8cb53582f183a429cdd03a9135c016c6f319eaca1622",
+          "revision": "v3-background"
         }
       ],
       "cardRevisions": [
@@ -263,6 +272,24 @@
             "status": "mask-review",
             "notes": "Good white lettering and compass; minor edge limitations."
           }
+        }
+      ],
+      "activeCarousel": [
+        {
+          "file": "public/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp",
+          "focusY": "42%"
+        },
+        {
+          "file": "public/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp",
+          "focusY": "22%"
+        },
+        {
+          "file": "public/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp",
+          "focusY": "28%"
+        },
+        {
+          "file": "public/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp",
+          "focusY": "33%"
         }
       ]
     },
@@ -422,6 +449,38 @@
           "dimensions": "720x1280",
           "sha256": "1e21a1690c04bb6e82db6d0fa3f049104442373ea94fd78180ebdfc864ec0d6d",
           "revision": "v2-draft"
+        },
+        {
+          "order": 16,
+          "file": "public/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp",
+          "source": "Original 01-tattooed-studio-portrait.jpg, tattoo variant",
+          "dimensions": "720x1280",
+          "sha256": "967a1cca6c86170f7b2ee4871f2f4308cd653d3971d09abe5fe94476bd3403be",
+          "revision": "v3-background"
+        },
+        {
+          "order": 17,
+          "file": "public/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp",
+          "source": "Original 10-snowy-studio-window.jpg, beanie variant",
+          "dimensions": "720x1280",
+          "sha256": "c36fed77deb48c1fa586813824ac6f55a24c3ab785949be71c1732cb4b12a3f7",
+          "revision": "v3-background"
+        },
+        {
+          "order": 18,
+          "file": "public/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp",
+          "source": "Flow, user-corrected Joziel_08_CORREGIDA.jpg, black skirt and boots",
+          "dimensions": "720x1280",
+          "sha256": "af1e827166159cb9daa46e2208c7e6d28e06a629902c5e614172c84f4da9b12a",
+          "revision": "v3-background"
+        },
+        {
+          "order": 19,
+          "file": "public/assets/characters/joziel/carousel/19-gallery-strong-v3.webp",
+          "source": "Flow, approved Tuesday Joziel_06.jpg, strong variant without tattoos",
+          "dimensions": "720x1280",
+          "sha256": "c5d4273b34e17ffddbf5cffaa39e786d3a42dc25400354b03d46af55b5c8a8c0",
+          "revision": "v3-background"
         }
       ],
       "cardRevisions": [
@@ -536,6 +595,24 @@
             "status": "mask-refined-review",
             "notes": "Removed visible candle, hand, and desk fragments from current gold leaf title. The cracked/leaf texture is intentional original logo artwork. Reconstructed alpha; not an official transparent master."
           }
+        }
+      ],
+      "activeCarousel": [
+        {
+          "file": "public/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp",
+          "focusY": "14%"
+        },
+        {
+          "file": "public/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp",
+          "focusY": "26%"
+        },
+        {
+          "file": "public/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp",
+          "focusY": "6%"
+        },
+        {
+          "file": "public/assets/characters/joziel/carousel/19-gallery-strong-v3.webp",
+          "focusY": "34%"
         }
       ]
     },

@@ -44,36 +44,33 @@ export const CHARACTER_CARD_IMAGES: Record<Character, Record<string, string>> = 
 
 export const CHARACTER_BACKGROUNDS: Record<Character, readonly string[]> = {
   aria: [
-    '/assets/characters/aria/carousel/01-noir-rain-portrait.jpg',
-    '/assets/characters/aria/carousel/02-noir-rain-standing.jpg',
-    '/assets/characters/aria/carousel/03-noir-window-closeup.jpg',
-    '/assets/characters/aria/carousel/04-purple-braid-train-window.jpg',
-    '/assets/characters/aria/carousel/05-lavender-braid-train.jpg',
-    '/assets/characters/aria/carousel/06-lavender-sunset-mountains.jpg',
-    '/assets/characters/aria/carousel/07-cyber-noir-led-city.jpg',
-    '/assets/characters/aria/carousel/08-silver-cyber-grid-seated.jpg',
-    '/assets/characters/aria/carousel/09-silver-cyber-grid-standing.jpg',
     '/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp',
     '/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp',
     '/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp',
+    '/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp',
   ],
   joziel: [
-    '/assets/characters/joziel/carousel/01-tattooed-studio-portrait.jpg',
-    '/assets/characters/joziel/carousel/02-rainy-forest-crouch.jpg',
-    '/assets/characters/joziel/carousel/03-moonlit-hooded-walk.jpg',
-    '/assets/characters/joziel/carousel/04-snowy-window-seat.jpg',
-    '/assets/characters/joziel/carousel/05-graveyard-witch-walk.jpg',
-    '/assets/characters/joziel/carousel/06-graveyard-witch-profile.jpg',
-    '/assets/characters/joziel/carousel/07-moonlit-hooded-portrait.jpg',
-    '/assets/characters/joziel/carousel/08-moonlit-hooded-closeup.jpg',
-    '/assets/characters/joziel/carousel/09-graveyard-witch-fullbody.jpg',
-    '/assets/characters/joziel/carousel/10-snowy-studio-window.jpg',
-    '/assets/characters/joziel/carousel/11-empty-theater-leather-jacket.jpg',
-    '/assets/characters/joziel/carousel/12-lumenfall-wordmark.jpg',
-    '/assets/characters/joziel/carousel/13-gallery-forest-v2.webp',
-    '/assets/characters/joziel/carousel/14-gallery-theatre-v2.webp',
-    '/assets/characters/joziel/carousel/15-gallery-music-v2.webp',
+    '/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp',
+    '/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp',
+    '/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp',
+    '/assets/characters/joziel/carousel/19-gallery-strong-v3.webp',
   ],
+}
+
+// Per-scene vertical composition protects the portrait face when cover crops a wide viewport.
+const CHARACTER_BACKGROUND_FOCUS: Readonly<Record<string, string>> = {
+  '/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp': '42%',
+  '/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp': '22%',
+  '/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp': '28%',
+  '/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp': '33%',
+  '/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp': '14%',
+  '/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp': '26%',
+  '/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp': '6%',
+  '/assets/characters/joziel/carousel/19-gallery-strong-v3.webp': '34%',
+}
+
+export function getCharacterBackgroundPosition(src: string) {
+  return `center ${CHARACTER_BACKGROUND_FOCUS[src] ?? '50%'}`
 }
 
 export const CHARACTER_SOCIAL_ICONS: Record<Character, readonly string[]> = {
