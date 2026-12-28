@@ -59,14 +59,14 @@ export const CHARACTER_BACKGROUNDS: Record<Character, readonly string[]> = {
 
 // Per-scene vertical composition protects the portrait face when cover crops a wide viewport.
 const CHARACTER_BACKGROUND_FOCUS: Readonly<Record<string, string>> = {
-  '/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp': '42%',
-  '/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp': '22%',
+  '/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp': '51%',
+  '/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp': '28%',
   '/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp': '28%',
-  '/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp': '33%',
-  '/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp': '14%',
-  '/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp': '26%',
-  '/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp': '6%',
-  '/assets/characters/joziel/carousel/19-gallery-strong-v3.webp': '34%',
+  '/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp': '38%',
+  '/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp': '16%',
+  '/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp': '27%',
+  '/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp': '13%',
+  '/assets/characters/joziel/carousel/19-gallery-strong-v3.webp': '40%',
 }
 
 export function getCharacterBackgroundPosition(src: string) {

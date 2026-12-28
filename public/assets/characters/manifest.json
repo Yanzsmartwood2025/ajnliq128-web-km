@@ -277,11 +277,11 @@
       "activeCarousel": [
         {
           "file": "public/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp",
-          "focusY": "42%"
+          "focusY": "51%"
         },
         {
           "file": "public/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp",
-          "focusY": "22%"
+          "focusY": "28%"
         },
         {
           "file": "public/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp",
@@ -289,7 +289,7 @@
         },
         {
           "file": "public/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp",
-          "focusY": "33%"
+          "focusY": "38%"
         }
       ]
     },
@@ -600,19 +600,19 @@
       "activeCarousel": [
         {
           "file": "public/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp",
-          "focusY": "14%"
+          "focusY": "16%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp",
-          "focusY": "26%"
+          "focusY": "27%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp",
-          "focusY": "6%"
+          "focusY": "13%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/19-gallery-strong-v3.webp",
-          "focusY": "34%"
+          "focusY": "40%"
         }
       ]
     },
