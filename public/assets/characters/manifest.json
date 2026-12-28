@@ -5,7 +5,8 @@
     "The repeated Aria source 01-1000239391.png was identical to 10-1000239391.png and is included once.",
     "Card assets are catalogued for later card wiring; no UI code was changed.",
     "Draft v2 includes 14 versioned WebP posters and 6 added carousel scenes generated in Google Flow (Nano Banana 2.1) in December 2026. Original card and carousel entries are preserved. Original wordmarks are used where a matching transparent source was available; otherwise the draft uses a mask reconstructed from the existing flattened card and remains pending visual approval.",
-    "Background rotation v3: four selected active scenes per Aria and Joziel portal, with portrait focal positions; original and prior draft assets are preserved in the carousel archive. New optimized WebP copies are derived from the existing original portraits or user-approved Flow photos."
+    "Background rotation v3: four selected active scenes per Aria and Joziel portal, with portrait focal positions; original and prior draft assets are preserved in the carousel archive. New optimized WebP copies are derived from the existing original portraits or user-approved Flow photos.",
+    "Responsive hub composition: landscape shows the sharp portrait beside the rail with a softly blurred scene fill; narrow portrait view uses individually calibrated eye focus without moving the cards."
   ],
   "characters": {
     "aria": {
@@ -277,19 +278,23 @@
       "activeCarousel": [
         {
           "file": "public/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp",
-          "focusY": "51%"
+          "focusY": "51%",
+          "mobileFocusY": "92%"
         },
         {
           "file": "public/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp",
-          "focusY": "28%"
+          "focusY": "28%",
+          "mobileFocusY": "55%"
         },
         {
           "file": "public/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp",
-          "focusY": "28%"
+          "focusY": "28%",
+          "mobileFocusY": "73%"
         },
         {
           "file": "public/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp",
-          "focusY": "38%"
+          "focusY": "38%",
+          "mobileFocusY": "67%"
         }
       ]
     },
@@ -600,19 +605,23 @@
       "activeCarousel": [
         {
           "file": "public/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp",
-          "focusY": "16%"
+          "focusY": "16%",
+          "mobileFocusY": "24%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp",
-          "focusY": "27%"
+          "focusY": "27%",
+          "mobileFocusY": "44%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp",
-          "focusY": "13%"
+          "focusY": "13%",
+          "mobileFocusY": "9%"
         },
         {
           "file": "public/assets/characters/joziel/carousel/19-gallery-strong-v3.webp",
-          "focusY": "40%"
+          "focusY": "40%",
+          "mobileFocusY": "73%"
         }
       ]
     },

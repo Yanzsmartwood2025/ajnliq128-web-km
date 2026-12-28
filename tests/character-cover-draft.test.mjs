@@ -12,7 +12,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const exports = {}
 vm.runInNewContext(compiled, { exports })
 
-const { CHARACTER_PROGRAMS, CHARACTER_CARD_IMAGES, CHARACTER_BACKGROUNDS, getCharacterFallbackPhoto, getCharacterBackgroundPosition } = exports
+const { CHARACTER_PROGRAMS, CHARACTER_CARD_IMAGES, CHARACTER_BACKGROUNDS, getCharacterFallbackPhoto, getCharacterBackgroundPosition, getCharacterBackgroundMobileFocus } = exports
 const slug = program => program.toLowerCase().replace(/['’]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 const publicUrl = file => file.replace(/^public/, '')
 const verify = async (item, expectedWidth, expectedHeight) => {
@@ -56,6 +56,7 @@ for (const [character, originalCount, fallback] of [
     for (const item of active) {
       assert.ok(entries.some(entry => entry.file === item.file), item.file)
       assert.equal(getCharacterBackgroundPosition(publicUrl(item.file)), 'center ' + item.focusY)
+      assert.equal(getCharacterBackgroundMobileFocus(publicUrl(item.file)), item.mobileFocusY)
     }
     for (const item of entries) {
       if (item.revision === 'v2-draft' || item.revision === 'v3-background') await verify(item, 720, 1280)

@@ -73,6 +73,22 @@ export function getCharacterBackgroundPosition(src: string) {
   return `center ${CHARACTER_BACKGROUND_FOCUS[src] ?? '50%'}`
 }
 
+// On narrow portrait screens, keep the eyes above the card rail.
+const CHARACTER_BACKGROUND_MOBILE_FOCUS: Readonly<Record<string, string>> = {
+  '/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp': '92%',
+  '/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp': '55%',
+  '/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp': '73%',
+  '/assets/characters/aria/carousel/13-gallery-train-braid-v3.webp': '67%',
+  '/assets/characters/joziel/carousel/16-gallery-tattoo-studio-v3.webp': '24%',
+  '/assets/characters/joziel/carousel/17-gallery-beanie-snow-v3.webp': '44%',
+  '/assets/characters/joziel/carousel/18-gallery-black-skirt-v3.webp': '9%',
+  '/assets/characters/joziel/carousel/19-gallery-strong-v3.webp': '73%',
+}
+
+export function getCharacterBackgroundMobileFocus(src: string) {
+  return CHARACTER_BACKGROUND_MOBILE_FOCUS[src] ?? '50%'
+}
+
 export const CHARACTER_SOCIAL_ICONS: Record<Character, readonly string[]> = {
   aria: [
     '/assets/characters/aria/social/facebook-neon.png',

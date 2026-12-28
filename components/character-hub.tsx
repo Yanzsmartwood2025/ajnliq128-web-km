@@ -12,6 +12,7 @@ import {
   CHARACTER_PROGRAMS,
   getCharacterCardSources,
   getCharacterBackgroundPosition,
+  getCharacterBackgroundMobileFocus,
   getCharacterFallbackPhoto,
   type Character,
 } from '@/lib/character-assets'
@@ -287,13 +288,13 @@ export function CharacterHub({
       <div
         className="hub-carousel-bg is-previous"
         aria-hidden="true"
-        style={{ backgroundImage: `url(${backgroundLayers.previous})`, backgroundPosition: getCharacterBackgroundPosition(backgroundLayers.previous) }}
+        style={{ backgroundImage: `url(${backgroundLayers.previous})`, backgroundPosition: getCharacterBackgroundPosition(backgroundLayers.previous), '--hub-background-mobile-y': getCharacterBackgroundMobileFocus(backgroundLayers.previous) } as CSSProperties}
       />
       <div
         key={`${backgroundLayers.version}:${backgroundLayers.current}`}
         className={`hub-carousel-bg is-current ${backgroundEffectClass}`}
         aria-hidden="true"
-        style={{ backgroundImage: `url(${backgroundLayers.current})`, backgroundPosition: getCharacterBackgroundPosition(backgroundLayers.current) }}
+        style={{ backgroundImage: `url(${backgroundLayers.current})`, backgroundPosition: getCharacterBackgroundPosition(backgroundLayers.current), '--hub-background-mobile-y': getCharacterBackgroundMobileFocus(backgroundLayers.current) } as CSSProperties}
       />
       <div className="hub-video-wash" aria-hidden="true" />
 

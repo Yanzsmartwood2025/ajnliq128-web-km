@@ -222,6 +222,44 @@
   will-change: opacity, transform, filter;
 }
 
+/* The portal rail occupies the centre/right on landscape screens. Show the
+   full portrait in its free left area, blended into a soft scene behind cards.
+   Keep the existing previous/current layers and transitions intact. */
+@media (min-width: 900px) and (min-aspect-ratio: 4/3) {
+  .hub-with-video:not(.hub-show-tour) .hub-carousel-bg::before,
+  .hub-with-video:not(.hub-show-tour) .hub-carousel-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: inherit;
+    background-repeat: no-repeat;
+  }
+
+  .hub-with-video:not(.hub-show-tour) .hub-carousel-bg::before {
+    background-size: cover;
+    background-position: inherit;
+    filter: blur(26px) brightness(.78);
+    transform: scale(1.03);
+  }
+
+  .hub-with-video:not(.hub-show-tour) .hub-carousel-bg::after {
+    width: min(41%, 65vh);
+    background-size: cover;
+    background-position: center 35%;
+    mask-image: linear-gradient(to right, #000 0%, #000 77%, transparent 100%);
+  }
+}
+
+/* On a narrow phone, the same portrait remains full-bleed. Its individually
+   calibrated focus keeps the eyes in the free area above the foreground rail. */
+@media (max-width: 700px) and (max-aspect-ratio: 3/4) {
+  .hub-with-video:not(.hub-show-tour) .hub-carousel-bg {
+    background-size: auto 140%;
+    background-position: center var(--hub-background-mobile-y, 50%) !important;
+  }
+}
+
 .hub-carousel-bg.is-previous { opacity: .72; }
 .hub-carousel-bg.is-current { opacity: .94; animation: none; }
 
