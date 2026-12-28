@@ -1,9 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "notes": [
     "Original PNG files retained without resizing or lossy recompression.",
     "The repeated Aria source 01-1000239391.png was identical to 10-1000239391.png and is included once.",
-    "Card assets are catalogued for later card wiring; no UI code was changed."
+    "Card assets are catalogued for later card wiring; no UI code was changed.",
+    "Draft v2 includes 14 versioned WebP posters and 6 added carousel scenes generated in Google Flow (Nano Banana 2.1) in December 2026. Original card and carousel entries are preserved. Original wordmarks are used where a matching transparent source was available; otherwise the draft uses a mask reconstructed from the existing flattened card and remains pending visual approval."
   ],
   "characters": {
     "aria": {
@@ -121,6 +122,147 @@
           "source": "07-1000239389.png",
           "dimensions": "864x1536",
           "sha256": "1baf0969b9fcb599279189d1fc43994f21fa683a89fab54679b7a36285f52f73"
+        },
+        {
+          "order": 10,
+          "file": "public/assets/characters/aria/carousel/10-gallery-conservatory-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "4f2d8f5604d103001f323afee84215260eef43f9ba8fe1d7d316d41b5c9971a6",
+          "dimensions": "720x1280",
+          "sha256": "77518ef2a8a27bfd265c1f70986c26780df2199dadee224d18be5708987352e4",
+          "revision": "v2-draft"
+        },
+        {
+          "order": 11,
+          "file": "public/assets/characters/aria/carousel/11-gallery-rooftop-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "2a9aa0513ee39c6465215486390c746c6167f761f6e62c14a54a5e7d2e36528e",
+          "dimensions": "720x1280",
+          "sha256": "8c82a65cee3fddefa03db770bdf38cbd264b1e9269e327691ca35f0fe7367b20",
+          "revision": "v2-draft"
+        },
+        {
+          "order": 12,
+          "file": "public/assets/characters/aria/carousel/12-gallery-digital-library-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "984497a296c3f4cbabe5f3e8b4a38eba2088229a7927523ca7317ed809a4e405",
+          "dimensions": "720x1280",
+          "sha256": "f238ccc46bed3faf75971684df3846b8900c6a6c401ce1b18a6f98e966f01e47",
+          "revision": "v2-draft"
+        }
+      ],
+      "cardRevisions": [
+        {
+          "program": "aria-main",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/aria-main-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "7a7119740866b48ea76464f5cec6128c721c95cc25e65f373ad8bf5f43135d56",
+          "dimensions": "864x1536",
+          "sha256": "f3724ce515a8360f8b6131d09d4fb3beffb0aad9e18d75e7f60f21fad5164b4d",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/aria-main.jpg",
+            "sourceSha256": "170888a3b26af1e8f545cc1ff53efe5ac1a40f575b6aacaa6fe28b25ff4df16f",
+            "maskSha256": "4a669ed12fb7370c79df4c98e7573a6e700ee81055b46bbfb35a64b84e0b2be7",
+            "status": "standalone-matching",
+            "notes": "Exact wordmark from the user’s Drive; matches existing brand and card."
+          }
+        },
+        {
+          "program": "arias-anthem",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/arias-anthem-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "bc47fc2317f87806cb196b695eebaf75e6064c0faf4af81deaf917eb89c3dc9a",
+          "dimensions": "864x1536",
+          "sha256": "65ff10b6a2c6d0d4d763a5f48581effbf75ca7d6cc7b524de9363b5e72f52799",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/arias-anthem.jpg",
+            "sourceSha256": "e19a443f7e59b84c277160214748cd91588a9802ea70868c8454144fe6987683",
+            "maskSha256": "26bc803bc12c5fb1fb9fef84130091d3f3638a3d2161cfc737da95afb616cd22",
+            "status": "mask-refined-review",
+            "notes": "Manually constrained original RGB extraction with both stars and ornamental swashes; greatly cleaner. Small original contour gaps remain, not an official alpha master."
+          }
+        },
+        {
+          "program": "synthetic-soul",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/synthetic-soul-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "0cc176f4bb18298565b8885dc9437795bd15dd74824b09dd9b23ae372be07948",
+          "dimensions": "864x1536",
+          "sha256": "cb3776ed5c50add41b4f1f66143b4540e44c76e29d344b1a9bd962b461bc06a0",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/synthetic-soul.jpg",
+            "sourceSha256": "f6317d92ca48b9a1721aecf92990543578b55aaed93956c7c481b1c09f834717",
+            "maskSha256": "672be0dbd76b4105828f801b573ef79a44f62d86c2839183611e0082ccbc0fc1",
+            "status": "standalone-matching",
+            "notes": "Exact existing typography from the user’s Drive, transparent PNG."
+          }
+        },
+        {
+          "program": "starlight-log",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/starlight-log-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "29c6453e4a053ad97ea3ee16e67de15a5d7d6349ed083df0917b21f7fe79578f",
+          "dimensions": "864x1536",
+          "sha256": "ff971cf9dcf6d85312d5d054177164a59192c473321e98e8968edde3cd73c623",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/starlight-log.jpg",
+            "sourceSha256": "b411edfd7026949f0de0809ff22a68ad6fd2977a4a56cd7c5e9ea86d3af43b54",
+            "maskSha256": "b9aecffa9f3b4307d36a931c063eedb900ca5fc06cf53324aea88e875dcbe4b2",
+            "status": "mask-review",
+            "notes": "Preserves stacked gold card title, not the different official horizontal program logo. Minor dark/glow limitations."
+          }
+        },
+        {
+          "program": "code-and-conscience",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/code-and-conscience-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "648b82ab0f11da4db19496b909bfa1839688ccfa938c085d96db523410065169",
+          "dimensions": "864x1536",
+          "sha256": "deb2f2090581b95087ef25c22606256eeda72f9de5d4fcf2c5f8620c9d73e531",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/code-and-conscience.jpg",
+            "sourceSha256": "09f0a0bed1c30d40ed7fa20a74ebdf1f02d98ed5ee4fd92b978fc705263dd98f",
+            "maskSha256": "652e50390d8f880260d070f4c5c591a5403cd655e974df0263790169735c3fd4",
+            "status": "mask-review",
+            "notes": "Existing gradient title extracted from card. Minor outline/old-background remnants; inspect sample."
+          }
+        },
+        {
+          "program": "lyrical-resonance",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/lyrical-resonance-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "732e4df6f32d4e3ef1a3deb733b39c66accd3bcec73da5b965b5a08b30cebf0c",
+          "dimensions": "864x1536",
+          "sha256": "7ebfc0bd442d0edf3775e73ea2e52fcda5a42e1f609218aae2c6830505d30b2f",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/lyrical-resonance.jpg",
+            "sourceSha256": "ceb8b0160330fe025f4a6cbfb667f13814ebc645747bc9173fcc55e1b7cde392",
+            "maskSha256": "02c12a2147a4b12aa7243ea0dfcc8080cd02c1557cd6ada72bb0a28300d149b9",
+            "status": "mask-review",
+            "notes": "Good visual extraction of existing gradient metallic letters and waveform."
+          }
+        },
+        {
+          "program": "real-world-quests",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/aria/cards/real-world-quests-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "67ad2fe225335c74fd6c1558f12326bee2e442c5926c518c4e3ddd3e5d4c274c",
+          "dimensions": "864x1536",
+          "sha256": "d4c2740e18298661fdcdbb40d1ac79cbb362fc8681a1c7ae0a14f7387b6c4e42",
+          "logo": {
+            "source": "public/assets/characters/aria/cards/real-world-quests.jpg",
+            "sourceSha256": "3f1d9266fa02fe26e8cb1a86b4042f4e99b90097f873eee587247a3266bd1a62",
+            "maskSha256": "1f92646d99ddf218830b0fcacf220418e1f344b84ec4cfa513a23527a472ac10",
+            "status": "mask-review",
+            "notes": "Good white lettering and compass; minor edge limitations."
+          }
         }
       ]
     },
@@ -253,8 +395,378 @@
           "source": "07-1000239344.png",
           "dimensions": "864x1536",
           "sha256": "a760ec4314477c876a6827e810263c0559373b321cd451a6fc1996c1ed08af6c"
+        },
+        {
+          "order": 13,
+          "file": "public/assets/characters/joziel/carousel/13-gallery-forest-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "e32e1336b65c92e1a19f13359cfd8d8c6ede2d45d7adf709d98561cfae1c935e",
+          "dimensions": "720x1280",
+          "sha256": "c709e81009720df2a244f287ff944ec43b060d31e8b21b5acea18d66d36b8a45",
+          "revision": "v2-draft"
+        },
+        {
+          "order": 14,
+          "file": "public/assets/characters/joziel/carousel/14-gallery-theatre-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "72943c2a1ad97eb8606d818447c7ef359e60adfde91f539b57a9c8475f5dedfb",
+          "dimensions": "720x1280",
+          "sha256": "63e7eb4fe6252ad7f88145657298b9625e187fdaa6d6d0abf32ac935a69cd442",
+          "revision": "v2-draft"
+        },
+        {
+          "order": 15,
+          "file": "public/assets/characters/joziel/carousel/15-gallery-music-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "a4631d8807cc6a28c9fd048604fe1c07d679c4026cafeef6f5468d01c3fe3f6c",
+          "dimensions": "720x1280",
+          "sha256": "1e21a1690c04bb6e82db6d0fa3f049104442373ea94fd78180ebdfc864ec0d6d",
+          "revision": "v2-draft"
+        }
+      ],
+      "cardRevisions": [
+        {
+          "program": "dark-siren",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/dark-siren-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "a6e3fc4b3253808a581ab88e273db033262e4835e51dbe47597b4215e565e6ef",
+          "dimensions": "864x1536",
+          "sha256": "e069c94fd293b15a7424045714ead788f337a9a8519d98cef997d88b2de46312",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/dark-siren.jpg",
+            "sourceSha256": "613cbb1eefa73fc40261af56654130af25b722552bffe86eb72ae46585750401",
+            "maskSha256": "4a26f21f53cdb61e9812b4f7f8914f152a3ba4f8f6631555340c76a017ff6b03",
+            "status": "mask-review",
+            "notes": "Existing silver title and ornaments. Minor isolated background flecks."
+          }
+        },
+        {
+          "program": "joziels-grimoire",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/joziels-grimoire-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "4c939f71cf20d977e93efac46b2560ba43be6f2ada9d595501b55ecbfd03d519",
+          "dimensions": "864x1536",
+          "sha256": "7293e810e88ea2dc1dbfbf9b1033098e34002a969ad0edc45e87753c1189e913",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/joziels-grimoire.jpg",
+            "sourceSha256": "a0ac6186e49fe4acf72a1321127563b16672242ce9df80526444b64d0fc3ca34",
+            "maskSha256": "322443ead0b4cf6317945416149546558224b3d0025e27a6b76afb9c01bfdbbf",
+            "status": "mask-review",
+            "notes": "Good current silver title and moon. Minor isolated edge flecks."
+          }
+        },
+        {
+          "program": "lumenfall",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/lumenfall-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "411f17d79cc1d2eb1ccbb287b2b7da1c8271cbfbb538913413570b9e8e23cd6a",
+          "dimensions": "864x1536",
+          "sha256": "a452155486ba670fdd240286310d1a7383a9addae46d889a57ac1628e069cf7f",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/lumenfall.jpg",
+            "sourceSha256": "3c4f544b8c259a10800d31fbf9b47f9a0de7225ea4cd82103ae07b10ccb6fc4f",
+            "maskSha256": "fbedde5f6f11fb23a7e0ec8b80e3f405a796b9ab89882647e6628ae48811241a",
+            "status": "mask-refined-review",
+            "notes": "Removed all visible old cloud/arm islands surrounding actual title while preserving the original silver glyphs, ornaments and subtitle. Reconstructed alpha; not an official transparent master."
+          }
+        },
+        {
+          "program": "midnight-mantras",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/midnight-mantras-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "f7b26cdbb100cc81a68856f9b756dece4a167344ea576d2ecf9f171a68fad1ef",
+          "dimensions": "864x1536",
+          "sha256": "80392f1eb37a852d00b08ed87dc6a8d8035abae0fc69753a3d2e0d3b473d4195",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/midnight-mantras.jpg",
+            "sourceSha256": "9a89baf058975f6b85e0a374bebf61f2a05530c2842c013dbe59698098a168e9",
+            "maskSha256": "71daf6b3a9caf4d03ab0125d7a419b976d08c1a66d9803d639950bfcd4e3ae89",
+            "status": "mask-review",
+            "notes": "Good current silver lettering and crescent ornaments."
+          }
+        },
+        {
+          "program": "shadow-files",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/shadow-files-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "2ef2b695b5fca6745ffdfb3e6b75204a0a16683739a3ac6a2b5240b8f2796a21",
+          "dimensions": "864x1536",
+          "sha256": "d31567e19ef5e64447e33f09b4680b096b53d4f083659d2e6f17930452809eb7",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/shadow-files.jpg",
+            "sourceSha256": "ad2f1fdca2aaa942f6848ebc8e24ab1f0854deb235ac333ef1f94c3870f1f699",
+            "maskSha256": "da2c05c72f19ddaaa398d140349cc114474d61abcf4e174ad1ce523c8c6ed77a",
+            "status": "mask-review",
+            "notes": "Current silver title; residual small background flecks."
+          }
+        },
+        {
+          "program": "sonic-autopsy",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/sonic-autopsy-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "f156bbe56f8b43c24de122405c071642cfd3f5d95102884c5f1a5806777f7b4f",
+          "dimensions": "864x1536",
+          "sha256": "40225a0f5c49ad3a7b110e0565c7f75f30d6b7b6ba07ada6b0ddc67da8284284",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/sonic-autopsy.jpg",
+            "sourceSha256": "6bb215f10b49cf9df2e2f179d0ecbc026febb0ef75b3432745d80c34cadc56e9",
+            "maskSha256": "127176eddd534d164b68e58ee37d20e3a83a8b8dab60412c3dbe433f048df71b",
+            "status": "mask-review",
+            "notes": "Good current condensed metallic title and blue waveform."
+          }
+        },
+        {
+          "program": "night-strategy",
+          "revision": "v2-draft",
+          "file": "public/assets/characters/joziel/cards/night-strategy-cover-v2.webp",
+          "source": "Google Flow / Nano Banana 2.1",
+          "sceneSha256": "1df0df4d8ec72c43a7aae4a392e187755edc83a1d8707e5b0055f6a275a52eac",
+          "dimensions": "864x1536",
+          "sha256": "db7415022fa18e0dcf3969c381b2cad9fa9437fdb91ff60b846a16f2809f9bdd",
+          "logo": {
+            "source": "assets-source/characters/joziel/night-strategy.png",
+            "sourceSha256": "6066905a10080947364c23b2afa49d647e5a8df2d1caa298bce66f6e5be7c3e3",
+            "maskSha256": "19b74ac7b935946254d72b0c4b517a531db631d5c27e4e37ff6bba91d7ac26b6",
+            "status": "mask-refined-review",
+            "notes": "Removed visible candle, hand, and desk fragments from current gold leaf title. The cracked/leaf texture is intentional original logo artwork. Reconstructed alpha; not an official transparent master."
+          }
         }
       ]
+    },
+    "nayla": {
+      "cards": [
+        {
+          "program": "naylas-echo",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/naylas-echo.webp",
+          "sha256": "c118ebf363e196e1439c8da671aa60383456a678db5c6f81ced875ea1040e5a5",
+          "dimensions": "720x1280"
+        },
+        {
+          "program": "behind-the-melody",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/behind-the-melody.webp",
+          "sha256": "e2ea7f709efa1d41bfe0cbe474b9b12a3c6146eede603a502c4d7d06d613944e",
+          "dimensions": "720x1280"
+        },
+        {
+          "program": "silver-notes",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/silver-notes.webp",
+          "sha256": "a831e46bf6c779e61c8bd86d15cd07181975b4809ace55d13ea48c09731af37a",
+          "dimensions": "720x1280"
+        },
+        {
+          "program": "white-iris-diary",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/white-iris-diary.webp",
+          "sha256": "ce6a5fe08419c5a9f9f2b5a60573d681021cc7c1d0fa4836cba3671f3e4ceac8",
+          "dimensions": "720x1280"
+        },
+        {
+          "program": "behind-the-beat",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/behind-the-beat.webp",
+          "sha256": "a7efb49b19d3231829060f1b493e0f8ee827e2f0b43d6a2032242634054dd9d8",
+          "dimensions": "720x1280"
+        },
+        {
+          "program": "beyond-the-silence",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/cards/beyond-the-silence.webp",
+          "sha256": "922df1c937fb76da4dc1adc50de6a5aee97afea93befe75aee6f7a6a593ac7e2",
+          "dimensions": "720x1280"
+        }
+      ],
+      "cardRevisions": [
+        {
+          "program": "naylas-echo",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/naylas-echo-cover-v3.webp",
+          "sha256": "644d619850e8c1359bb22d3e19fe01d5ed947b4ce454b4b2d00b5233f135e2b7",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "e7d39b1518a3e221e6bf4cd83ff2c2a2fa4719188c74ddbc39bcffcc32ec99e4",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/naylas-echo-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        },
+        {
+          "program": "behind-the-melody",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/behind-the-melody-cover-v3.webp",
+          "sha256": "a72f7422be8768179a7429ec02694a920586457b4502277e232ef4d71c8470b0",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "a15bb348c0ae48c5e5000dcb2c1495bc6cbabfe15600335059f2eaa5e32636e8",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/behind-the-melody-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        },
+        {
+          "program": "silver-notes",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/silver-notes-cover-v3.webp",
+          "sha256": "4b19e16effe51596188125e4f2213701fecffc5a33ce02a528eb5d827259eb17",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "0501a073b7f1a90682b00ee8db4c5a032dede3c7831dda2a8e02b3e7a2a65de9",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/silver-notes-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        },
+        {
+          "program": "white-iris-diary",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/white-iris-diary-cover-v3.webp",
+          "sha256": "88afecd0fb57a1250cf95786492b9d47a4672d2cafa2fb9f858901305957991e",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "b53e57df171be99dd556d534aad4099452e41f52e5ebfc623c481a3b23ff280b",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/white-iris-diary-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        },
+        {
+          "program": "behind-the-beat",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/behind-the-beat-cover-v3.webp",
+          "sha256": "268c2d35072407022b5f2339838171eba6fc4e41e9beb8a81c6e77c5f0641e4e",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "09fcb94e9931db7c6118b5b615330e7264356cc13b393af64148db103ffda232",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/behind-the-beat-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        },
+        {
+          "program": "beyond-the-silence",
+          "revision": "v3-draft",
+          "file": "public/assets/characters/nayla/cards/beyond-the-silence-cover-v3.webp",
+          "sha256": "d524427b59b515bf256a681d7a10b3f1b632644b276d1967499cc5ef59ecd386",
+          "source": "Google Flow / Nano Banana 2.1; recovered exact original generation",
+          "sceneSha256": "3120ade19d0e01c65b854b9ee564bdf33b763eae71796e40f5df5803e8759908",
+          "dimensions": "720x1280",
+          "logo": {
+            "source": "public/assets/characters/nayla/logos/beyond-the-silence-logo-v1.png",
+            "status": "new-design-draft",
+            "notes": "New vector program identity; existing Nayla home wordmark preserved separately."
+          }
+        }
+      ],
+      "logoRevisions": [
+        {
+          "program": "naylas-echo",
+          "title": "Nayla's Echo",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/naylas-echo-logo-v1.png",
+          "sha256": "22137afbfc8adc48d0f1b200d1cfaebe469ac5c7c621874f342a5e331bd648e5",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/naylas-echo-logo-v1.svg",
+          "svgSha256": "462fd93368f8477f9913c00deed330a16e9c219277673c99720f808f728d391f"
+        },
+        {
+          "program": "behind-the-melody",
+          "title": "Behind the Melody",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/behind-the-melody-logo-v1.png",
+          "sha256": "7fdc5b9bacfbf89e44d8b1c36853874e43945edffcb058f74892b7eba4c1a327",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/behind-the-melody-logo-v1.svg",
+          "svgSha256": "68cefff2b7ca0b117bb876ed427c0f130197aef59724fd8bf6329dd2617c4c5a"
+        },
+        {
+          "program": "silver-notes",
+          "title": "Silver Notes",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/silver-notes-logo-v1.png",
+          "sha256": "cce4d51aee6ac3682b0dae3669608cbf14acf712a4d9b994f62b14b9bf81e9bc",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/silver-notes-logo-v1.svg",
+          "svgSha256": "31b309b675b49374859e722bc1d083fea0fc7c5d55077397375b9df8b82b0971"
+        },
+        {
+          "program": "white-iris-diary",
+          "title": "White Iris Diary",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/white-iris-diary-logo-v1.png",
+          "sha256": "b8e9cc6619cd63d91720042b1bf7f0ee72abdb05ed8738f8bf0a363713b0c188",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/white-iris-diary-logo-v1.svg",
+          "svgSha256": "47934792051e9639792bca77ee3a05e9e1e8ca9616c541a37e883f6aefe4a282"
+        },
+        {
+          "program": "behind-the-beat",
+          "title": "Behind the Beat",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/behind-the-beat-logo-v1.png",
+          "sha256": "b95b1644ac5339e1a7020ac5886a8a6beadfc909836aec634fc3d9b2906b78fa",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/behind-the-beat-logo-v1.svg",
+          "svgSha256": "ef7ba652a9d8f3d6407370b1f003daf39f44ee7676452b3b8d3b91e33c722c93"
+        },
+        {
+          "program": "beyond-the-silence",
+          "title": "Beyond the Silence",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/logos/beyond-the-silence-logo-v1.png",
+          "sha256": "fdabbf3ef5bf31bf8082bfedb2f2c180475e31b2de8ae9ddf2a2359090715293",
+          "dimensions": "1200x420",
+          "transparent": true,
+          "svgFile": "assets-source/characters/nayla/logos/beyond-the-silence-logo-v1.svg",
+          "svgSha256": "93931cd3f002520ef9bc03d2e0c7906f397b4b9cab64f7d7c8c8c4ab4d61e7d6"
+        }
+      ],
+      "carousel": [],
+      "galleries": [
+        {
+          "program": "behind-the-beat",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/gallery/behind-the-beat/stage-rehearsal.webp",
+          "sha256": "5141ccaa354810b2424d6dac127d388fd2568a83b5cad4e40d7182a33c6f6510",
+          "dimensions": "714x1280"
+        },
+        {
+          "program": "beyond-the-silence",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/gallery/beyond-the-silence/flowers-after-rain.webp",
+          "sha256": "df0bea7edf53540abfb38b918977ea65dc7f85c048789c366a1f84671d1a7653",
+          "dimensions": "714x1280"
+        },
+        {
+          "program": "white-iris-diary",
+          "revision": "v1-draft",
+          "file": "public/assets/characters/nayla/gallery/white-iris-diary/quiet-reading.webp",
+          "sha256": "733e37689f0e53ce28174e5c5ece868394086a43d045b06f377608d3e94c0e82",
+          "dimensions": "714x1280"
+        }
+      ],
+      "mainWordmark": {
+        "source": "nayla/imagenes/nayla-logo.png",
+        "sha256": "7cf76e33f650beba39e0d2a2cc29d48f537623c8b60c358b4c90b5a3d2c0fed5",
+        "status": "existing-home-bubble-wordmark"
+      }
     }
   }
 }

@@ -85,6 +85,18 @@ for (const file of [
   required.push(`public/assets/characters/joziel/social/${file}`)
 }
 
+// Validate every draft revision while retaining the existing original-file checks.
+const characterManifest = JSON.parse(await fs.readFile(path.join(root, 'public/assets/characters/manifest.json'), 'utf8'))
+for (const character of Object.values(characterManifest.characters)) {
+  for (const entry of [...(character.cardRevisions ?? []), ...character.carousel.filter(item => item.revision === 'v2-draft')]) {
+    required.push(entry.file)
+  }
+  for (const entry of [...(character.logoRevisions ?? []), ...(character.galleries ?? [])]) {
+    required.push(entry.file)
+    if (entry.svgFile) required.push(entry.svgFile)
+  }
+}
+
 const missing = []
 for (const relative of required) {
   try {
