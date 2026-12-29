@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useI18n } from './i18n-provider'
-import { moduleFlags, slugifyProgram, type Character } from '@/lib/module-flags'
+import { isProgramEnabled, slugifyProgram, type Character } from '@/lib/module-flags'
 
 export function ProgramLauncher({
   character,
@@ -29,7 +29,7 @@ export function ProgramLauncher({
   const [launching, setLaunching] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
   const slug = slugifyProgram(program)
-  const enabled = moduleFlags[character].enabled && moduleFlags[character].programs[slug] !== false
+  const enabled = isProgramEnabled(character, slug)
   const visiblePhoto = photoFailed ? fallbackPhoto : photoUrl
 
   useEffect(() => {

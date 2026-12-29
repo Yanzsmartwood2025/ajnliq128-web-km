@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { T } from '@/components/i18n-provider'
 import { notFound } from 'next/navigation'
-import { characterLabels, isProgramEnabled, programLabels, type Character } from '@/lib/module-flags'
+import { characterLabels, isKnownProgram, isProgramEnabled, programLabels } from '@/lib/module-flags'
 
 export default async function ProgramPage({ params }: { params: Promise<{ character: string; program: string }> }) {
   const { character, program } = await params
   if (character !== 'aria' && character !== 'joziel') notFound()
-  const module = character as Character
+  const module = character
+  if (!isKnownProgram(module, program)) notFound()
   const title = programLabels[program] ?? program.replace(/-/g, ' ')
   const enabled = isProgramEnabled(module, program)
 

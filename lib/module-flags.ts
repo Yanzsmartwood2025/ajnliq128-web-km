@@ -31,8 +31,12 @@ export function slugifyProgram(program: string) {
   return program.toLowerCase().replace(/['’]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
+export function isKnownProgram(character: Character, slug: string) {
+  return Object.prototype.hasOwnProperty.call(moduleFlags[character].programs, slug)
+}
+
 export function isProgramEnabled(character: Character, slug: string) {
-  return moduleFlags[character].enabled && moduleFlags[character].programs[slug] !== false
+  return moduleFlags[character].enabled && isKnownProgram(character, slug) && moduleFlags[character].programs[slug] === true
 }
 
 export const programLabels: Record<string, string> = {
