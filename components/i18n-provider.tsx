@@ -126,7 +126,6 @@ export function LanguageSelector({ className = '' }: { className?: string }) {
           if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(true) }
         }}>
         <span id={`${id}-value`} lang={locale === 'zh' ? 'zh-Hans' : locale}>{languages[selected]?.name}</span>
-        <span aria-hidden="true" className="ajn-language-chevron" />
       </button>
       {open && <div ref={list} id={id} className="ajn-language-options" role="listbox" aria-labelledby={`${id}-label`} onKeyDown={onListKey}>
         {languages.map(language => <button type="button" key={language.code} role="option" tabIndex={-1}

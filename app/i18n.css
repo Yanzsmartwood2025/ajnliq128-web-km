@@ -12,7 +12,6 @@
   padding: .35rem .5rem; background: rgba(255,255,255,.07);
   border: 1px solid rgba(255,255,255,.23); border-radius: .55rem; cursor: pointer;
 }
-.ajn-language-chevron { width: .42rem; height: .42rem; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); margin-bottom: .2rem; }
 .ajn-language-options {
   position: absolute; z-index: 5; top: calc(100% + .35rem); inset-inline-start: 0; min-width: 100%; width: max-content;
   max-width: min(13rem, 80vw); max-height: min(50dvh, 320px); overflow: auto; overscroll-behavior: contain;
