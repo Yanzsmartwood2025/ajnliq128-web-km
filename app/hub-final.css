@@ -54,9 +54,9 @@
   padding: 0 !important;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.16) !important;
+  border: 1px solid var(--ajn-glass-control-edge) !important;
   border-radius: 999px !important;
-  background: rgba(255,255,255,.055) !important;
+  background: var(--ajn-glass-control-fill) !important;
   color: rgba(255,255,255,.92);
   font-size: 1.45rem;
   line-height: 1;
@@ -64,9 +64,11 @@
 }
 
 .hub-auth-modal {
-  position: fixed;
+  /* The hub stage assigns relative positioning to all its direct children.
+     Access must remain fixed above that stage even when registration grows. */
+  position: fixed !important;
   inset: 0;
-  z-index: 90;
+  z-index: 90 !important;
   display: grid;
   place-items: center;
   padding: 1rem;

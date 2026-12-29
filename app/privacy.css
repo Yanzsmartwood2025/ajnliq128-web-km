@@ -14,14 +14,16 @@
   border: 1px solid rgba(255,255,255,.34); background: rgba(255,255,255,.09); color: white;
   cursor: pointer; font-size: .8rem; line-height: 1.25; overflow-wrap: anywhere;
 }
-.privacy-actions button:hover, .privacy-save:hover, .consented-video button:hover { background: rgba(255,255,255,.16); }
+.privacy-actions button, .privacy-save { background: var(--ajn-glass-control-fill); border-color: var(--ajn-glass-control-edge); border-radius: var(--ajn-glass-control-radius); }
+.privacy-actions button:hover, .privacy-save:hover { background: var(--ajn-glass-control-active); border-color: var(--ajn-glass-control-active-edge); }
+.consented-video button:hover { background: rgba(255,255,255,.16); }
 .privacy-text-button { display: block; width: fit-content; min-height: 30px; margin: .4rem auto 0; padding: .25rem .4rem; font-size: .78rem; color: white; text-decoration: underline; background: transparent; border: 0; cursor: pointer; }
 .privacy-panel {
-  color: white !important; background: linear-gradient(145deg, rgba(44,44,54,.88), rgba(9,10,18,.84)) !important;
-  backdrop-filter: blur(20px) saturate(130%); -webkit-backdrop-filter: blur(20px) saturate(130%);
-  border: 1px solid rgba(255,255,255,.38); max-width: min(440px, calc(100vw - 1.5rem)) !important;
+  color: white !important; background: var(--ajn-glass-fill) !important;
+  backdrop-filter: var(--ajn-glass-filter); -webkit-backdrop-filter: var(--ajn-glass-filter);
+  border: 1px solid var(--ajn-glass-edge); box-shadow: var(--ajn-glass-shadow); max-width: min(440px, calc(100vw - 1.5rem)) !important;
   max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;
-  padding: 1.15rem !important; z-index: 100 !important; border-radius: 1.1rem !important;
+  padding: 1.15rem !important; z-index: 100 !important; border-radius: var(--ajn-glass-radius) !important;
 }
 .privacy-panel [data-slot="dialog-title"] { padding-inline-end: 2.5rem; line-height: 1.25; }
 .privacy-panel [data-slot="dialog-description"] { color: #d5d7df; }
@@ -45,4 +47,8 @@
 @media (max-width: 380px) {
   .privacy-banner { padding: .5rem .6rem; font-size: .72rem; }
   .privacy-banner p { font-size: .75rem; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .privacy-panel { background: #191a23 !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

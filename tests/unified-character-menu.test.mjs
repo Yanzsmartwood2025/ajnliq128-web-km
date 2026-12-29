@@ -38,3 +38,19 @@ test('Nayla pearl-white assets correspond to three reviewed versions', () => {
     assert.ok(read('components/social-dock.tsx').includes(item.file.replace(/^public/,'')))
   }
 })
+
+test('public entry and options panels share the approved language glass tokens, without global dialog override',()=>{
+ const styles=read('app/i18n.css')
+ assert.match(styles,/--ajn-glass-fill: linear-gradient\(145deg,rgba\(44,44,54,\.82\),rgba\(9,10,18,\.78\)\)/)
+ assert.match(styles,/--ajn-glass-radius: \.9rem/)
+ assert.match(styles,/\.ajn-language-options, \.home-login \[data-account-menu\],\s*\.hub-menu-crystal, \.auth-panel, \.book-tools/)
+ assert.match(styles,/prefers-reduced-transparency: reduce/)
+ assert.doesNotMatch(styles,/\.ajn-glass-panel|\[data-slot=dialog-content\]/)
+ assert.match(read('app/privacy.css'),/\.privacy-panel \{\s*color: white !important; background: var\(--ajn-glass-fill\)/)
+ assert.match(read('app/globals.css'),/\.home-content \.auth-panel, \.hub-auth-panel \.auth-panel \{ max-height: calc\(100dvh/)
+ assert.match(read('app/globals.css'),/\.auth-panel \{[^}]+overflow-y: auto/)
+ assert.match(read('app/hub-final.css'),/\.hub-auth-modal \{[^}]+position: fixed !important/)
+ assert.doesNotMatch(read('components/auth-form.tsx'),/className="auth-panel"[^>]*background: 'transparent'/)
+ assert.match(read('components/auth-form.tsx'),/onSubmit=\{handleSubmit\}/)
+ assert.match(read('components/auth-form.tsx'),/onClick=\{handleGoogleAuth\}/)
+})

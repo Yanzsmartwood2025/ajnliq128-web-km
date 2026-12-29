@@ -18,21 +18,16 @@
   position: absolute; top: calc(100% + .55rem); right: 0; z-index: 60;
   width: min(250px, calc(100vw - 2rem)); max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom, 0px));
   display: grid; gap: .5rem; overflow-y: auto; overscroll-behavior: contain;
-  padding: .65rem; border-radius: 1rem; color: white;
-  border: 1px solid rgba(255,255,255,.34);
-  background: linear-gradient(145deg, rgba(40,41,51,.87), rgba(10,11,18,.74));
-  box-shadow: 0 22px 64px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.28);
-  backdrop-filter: blur(24px) saturate(130%);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  padding: .65rem;
 }
 .home-account-session { display: grid; gap: .2rem; padding: .5rem .6rem .65rem; border-bottom: 1px solid rgba(255,255,255,.12); text-align: start; }
 .home-account-session strong { font-size: .78rem; font-weight: 600; }
 .home-account-session span { font-size: .68rem; color: rgba(255,255,255,.75); overflow-wrap: anywhere; }
 .home-account-action {
-  width: 100%; min-height: 44px; padding: .65rem .7rem; border: 0; border-radius: .7rem;
-  background: transparent; color: white; text-align: start; cursor: pointer; font-size: .88rem;
+  width: 100%; min-height: 44px; padding: .65rem .7rem; border: 1px solid var(--ajn-glass-control-edge); border-radius: var(--ajn-glass-control-radius);
+  background: var(--ajn-glass-control-fill); color: white; text-align: start; cursor: pointer; font-size: .88rem;
 }
-.home-account-action:hover { background: rgba(255,255,255,.12); }
+.home-account-action:hover { background: var(--ajn-glass-control-active); border-color: var(--ajn-glass-control-active-edge); }
 .home-account-options button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .home-account-options [data-account-menu]:focus { outline: none; }
 
@@ -99,10 +94,14 @@
 .home-wordmark-anchor .ambient-entry-choice {
   position: absolute; z-index: 5; top: calc(100% + .35rem); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: min(84vw, 340px); gap: .3rem; padding: .28rem;
-  background: linear-gradient(145deg,rgba(44,44,54,.82),rgba(9,10,18,.78));
-  backdrop-filter: blur(20px) saturate(130%); -webkit-backdrop-filter: blur(20px) saturate(130%);
+  background: var(--ajn-glass-fill);
+  backdrop-filter: var(--ajn-glass-filter); -webkit-backdrop-filter: var(--ajn-glass-filter);
 }
 .home-wordmark-anchor .ambient-entry-choice button {
   justify-content: center; text-align: center; min-height: 40px; padding: .35rem .6rem;
   overflow-wrap: anywhere; min-width: 0;
 }
+
+/* The optional entry choice stays available when the account panel closes, but
+   should not bleed its labels through the open glass panel. */
+.home-content:has([data-account-menu]) .ambient-entry-choice { visibility: hidden; }

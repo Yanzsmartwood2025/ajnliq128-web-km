@@ -146,7 +146,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
   if (user) {
     return (
       <div className={onClose ? '' : 'auth-page'}>
-        <section className="auth-panel" aria-labelledby="auth-title" style={{ background: 'transparent', textAlign: 'center' }}>
+        <section className="auth-panel" aria-labelledby="auth-title" style={{ textAlign: 'center' }}>
           <h1 id="auth-title" style={{ marginBottom: '1rem' }}>{t('alreadyConnected')}</h1>
           <p className="auth-lede" style={{ marginBottom: '2rem' }}>{t('signedInAs', {email: user.email ?? ''})}</p>
           {onClose ? (
@@ -161,7 +161,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
 
   return (
     <div className={onClose ? '' : 'auth-page'}>
-      <section className="auth-panel" aria-labelledby="auth-title" style={{ background: 'transparent' }}>
+      <section className="auth-panel" aria-labelledby="auth-title">
         <div className="auth-panel-topline">
           <p className="auth-kicker">AJNLIQ128 / FUEGO</p>
           {onClose ? (
