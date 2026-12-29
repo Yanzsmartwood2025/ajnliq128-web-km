@@ -52,3 +52,8 @@
 @media (prefers-reduced-transparency: reduce) {
   .privacy-panel { background: #191a23 !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* Do not force an optional-data choice just to reach an account form.
+   The banner returns unchanged when the form closes; stored preferences
+   and the options panel remain untouched. */
+body:has(.auth-panel) .privacy-banner { display: none; }

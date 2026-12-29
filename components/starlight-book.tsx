@@ -5,7 +5,8 @@ import { PrivacyPreferencesButton } from './privacy-consent'
 import { ConsentedYouTube } from './consented-youtube'
 
 import HTMLFlipBook from 'react-pageflip'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { starlightBookDimensions } from '@/lib/starlight-layout'
 import { Dna } from 'lucide-react'
 import { ChatPage } from './chat-page'
 
@@ -76,22 +77,15 @@ export function StarlightBook() {
   // Runa Coffee uses a single-page book at every breakpoint. Keep the same
   // physical-book behavior here: one centered page, compact proportions,
   // quick corner turn and a strong fold shadow.
-  const width = Math.max(
-    280,
-    Math.min(isMobile ? viewport.width - 24 : viewport.width - 120, 500),
-  )
-  const height = Math.max(
-    400,
-    Math.min(isMobile ? viewport.height - 94 : viewport.height - 150, 700),
-  )
+  const { width, height } = starlightBookDimensions(viewport.width, viewport.height)
 
   return (
-    <main className="book-shell">
+    <main className="book-shell" style={{ '--starlight-page-width': `${width}px`, '--starlight-page-height': `${height}px` } as CSSProperties}>
       <video className="book-video-background" autoPlay loop muted playsInline aria-hidden="true"><source src="/starlight-background.mp4" type="video/mp4" /></video>
       <div className="book-video-overlay" />
 
       <header className="book-header">
-        <button className="book-menu-button" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
+        <button className="book-menu-button" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={t('openTools')} aria-expanded={menuOpen}>
           <span className="book-menu-icon"><i /><i /><i /></span>
           <span className="sr-only">{t('openTools')}</span>
         </button>
@@ -170,9 +164,9 @@ export function StarlightBook() {
           width={width}
           height={height}
           size="fixed"
-          minWidth={280}
+          minWidth={Math.min(280, width)}
           maxWidth={500}
-          minHeight={400}
+          minHeight={Math.min(400, height)}
           maxHeight={700}
           drawShadow
           showCover={false}

@@ -1,3 +1,4 @@
+import './starlight-responsive.css'
 import { StarlightBook } from '@/components/starlight-book'
 
 export const metadata = {
