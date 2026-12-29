@@ -15,3 +15,15 @@ export function ambientTrack(pathname: string): string | null {
 export function isCompetingMedia(media: Pick<HTMLMediaElement, 'paused' | 'ended' | 'muted' | 'volume' | 'loop' | 'tagName'>): boolean {
   return !media.paused && !media.ended && !(media.tagName === 'VIDEO' && media.loop && (media.muted || media.volume === 0))
 }
+
+/** Remember explicit silence only. A saved sound choice never causes autoplay on a new visit. */
+export const AMBIENT_SILENCE_KEY = 'ajnliq128_ambient_silence_v1'
+export function readAmbientSilence(storage: Pick<Storage, 'getItem'>): boolean {
+  try { return storage.getItem(AMBIENT_SILENCE_KEY) === 'silent' } catch { return false }
+}
+export function saveAmbientSilence(storage: Pick<Storage, 'setItem' | 'removeItem'>, silent: boolean): void {
+  try {
+    if (silent) storage.setItem(AMBIENT_SILENCE_KEY, 'silent')
+    else storage.removeItem(AMBIENT_SILENCE_KEY)
+  } catch { /* Sound remains a per-visit choice when storage is unavailable. */ }
+}

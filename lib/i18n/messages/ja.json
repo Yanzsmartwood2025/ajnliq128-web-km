@@ -203,5 +203,8 @@
   "ambientSoundOff": "環境音：オフ",
   "ambientSoundOn": "環境音：オン",
   "ambientSoundPaused": "環境音：一時停止中",
-  "ambientSoundRetry": "音声を再生できません。再試行"
+  "ambientSoundRetry": "音声を再生できません。再試行",
+  "ambientEntryChoice": "入場時の環境音",
+  "ambientEnterSound": "音声ありで入る",
+  "ambientEnterSilent": "無音で入る"
 }

@@ -203,5 +203,8 @@
   "ambientSoundOff": "Hintergrundklang: aus",
   "ambientSoundOn": "Hintergrundklang: an",
   "ambientSoundPaused": "Hintergrundklang: pausiert",
-  "ambientSoundRetry": "Ton nicht verfügbar. Erneut versuchen"
+  "ambientSoundRetry": "Ton nicht verfügbar. Erneut versuchen",
+  "ambientEntryChoice": "Startton",
+  "ambientEnterSound": "Mit Klang starten",
+  "ambientEnterSilent": "Stumm"
 }

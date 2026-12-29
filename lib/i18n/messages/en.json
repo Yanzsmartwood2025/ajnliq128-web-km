@@ -203,5 +203,8 @@
   "ambientSoundOff": "Ambient sound: off",
   "ambientSoundOn": "Ambient sound: on",
   "ambientSoundPaused": "Ambient sound: paused",
-  "ambientSoundRetry": "Sound unavailable. Retry"
+  "ambientSoundRetry": "Sound unavailable. Retry",
+  "ambientEntryChoice": "Entry sound",
+  "ambientEnterSound": "Enter with sound",
+  "ambientEnterSilent": "In silence"
 }

@@ -2,21 +2,31 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { ambientTrack, AMBIENT_VOLUME, isCompetingMedia } from '@/lib/ambient-audio'
+import { ambientTrack, AMBIENT_VOLUME, isCompetingMedia, readAmbientSilence, saveAmbientSilence } from '@/lib/ambient-audio'
 import { useI18n } from './i18n-provider'
 
 type AudioStatus = 'off' | 'playing' | 'paused' | 'unavailable'
-const AmbientContext = createContext<{ enabled: boolean; status: AudioStatus; toggle: () => void } | null>(null)
+const AmbientContext = createContext<{ enabled: boolean; status: AudioStatus; toggle: () => void; entryOffer: boolean; choose: (sound: boolean) => void; suspendNavigation: () => void } | null>(null)
+const noop = () => {}
+
+export function useAmbientNavigation() { return useContext(AmbientContext)?.suspendNavigation ?? noop }
 
 /** One audio element for the whole visit. Never assign a URL until an explicit user gesture. */
 export function AmbientSoundProvider({ children }: { children: ReactNode }) {
   const path = usePathname()
   const player = useRef<HTMLAudioElement>(null)
   const wanted = useRef(false)
+  const choiceMade = useRef(false)
+  const leaving = useRef(false)
   const pending = useRef<Promise<void> | null>(null)
   const attempt = useRef(0)
   const [enabled, setEnabled] = useState(false)
   const [status, setStatus] = useState<AudioStatus>('off')
+  const [entryOffer, setEntryOffer] = useState(false)
+  useEffect(() => {
+    if (choiceMade.current) return
+    try { setEntryOffer(!readAmbientSilence(window.localStorage)) } catch { setEntryOffer(true) }
+  }, [])
 
   const stop = useCallback((unload: boolean) => {
     const audio = player.current
@@ -35,7 +45,7 @@ export function AmbientSoundProvider({ children }: { children: ReactNode }) {
     const audio = player.current
     if (!audio) return
     const source = ambientTrack(window.location.pathname)
-    if (!wanted.current || !source) {
+    if (!wanted.current || !source || leaving.current) {
       stop(true)
       setStatus(wanted.current ? 'paused' : 'off')
       return
@@ -70,15 +80,25 @@ export function AmbientSoundProvider({ children }: { children: ReactNode }) {
     })
   }, [stop])
 
-  const toggle = useCallback(() => {
-    wanted.current = !wanted.current
-    setEnabled(wanted.current)
+  const choose = useCallback((sound: boolean) => {
+    choiceMade.current = true
+    leaving.current = false
+    wanted.current = sound
+    setEnabled(sound)
+    setEntryOffer(false)
+    try { saveAmbientSilence(window.localStorage, !sound) } catch { /* Browser storage may be blocked. */ }
     sync()
   }, [sync])
+  const toggle = useCallback(() => choose(!wanted.current), [choose])
+  const suspendNavigation = useCallback(() => {
+    leaving.current = true
+    stop(true)
+    if (wanted.current) setStatus('paused')
+  }, [stop])
 
   // Exact path updates silence all program/game/editor pages. On same-document navigation,
   // the user's earlier opt-in remains in effect; a new page load starts off.
-  useEffect(() => { if (wanted.current) sync() }, [path, sync])
+  useEffect(() => { leaving.current = false; if (wanted.current) sync() }, [path, sync])
   useEffect(() => {
     if (!enabled || !ambientTrack(path)) return
     let frame = 0
@@ -113,7 +133,7 @@ export function AmbientSoundProvider({ children }: { children: ReactNode }) {
   }, [enabled, path, stop, sync])
   useEffect(() => () => stop(true), [stop])
 
-  return <AmbientContext.Provider value={{ enabled, status, toggle }}>
+  return <AmbientContext.Provider value={{ enabled, status, toggle, entryOffer, choose, suspendNavigation }}>
     {children}
     <audio ref={player} preload="none" loop aria-hidden="true" data-ambient-player
       onPause={() => { if (wanted.current) setStatus('paused') }}
@@ -134,4 +154,15 @@ export function AmbientSoundButton({ className = '' }: { className?: string }) {
     title={audio.status === 'unavailable' ? t('ambientSoundRetry') : label} onClick={audio.toggle}>
     {audio.status === 'unavailable' ? t('ambientSoundRetry') : label}
   </button>
+}
+
+/** Optional central entry gesture; navigation remains available without making a choice. */
+export function AmbientEntryChoice() {
+  const { t } = useI18n()
+  const audio = useContext(AmbientContext)
+  if (!audio?.entryOffer) return null
+  return <div className="ambient-entry-choice ajn-language" role="group" aria-label={t('ambientEntryChoice')} data-ambient-entry>
+    <button type="button" className="ajn-language-trigger" onClick={() => audio.choose(true)}>{t('ambientEnterSound')}</button>
+    <button type="button" className="ajn-language-trigger" onClick={() => audio.choose(false)}>{t('ambientEnterSilent')}</button>
+  </div>
 }

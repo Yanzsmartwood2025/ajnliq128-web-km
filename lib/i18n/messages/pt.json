@@ -203,5 +203,8 @@
   "ambientSoundOff": "Som ambiente: desligado",
   "ambientSoundOn": "Som ambiente: ligado",
   "ambientSoundPaused": "Som ambiente: em pausa",
-  "ambientSoundRetry": "Som indisponível. Tentar novamente"
+  "ambientSoundRetry": "Som indisponível. Tentar novamente",
+  "ambientEntryChoice": "Som de entrada",
+  "ambientEnterSound": "Entrar com som",
+  "ambientEnterSilent": "Em silêncio"
 }

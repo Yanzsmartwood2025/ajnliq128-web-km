@@ -13,6 +13,7 @@ import { AuthForm } from './auth-form'
 import dynamic from 'next/dynamic'
 import { useI18n } from './i18n-provider'
 import { HomeAccountOptions } from './home-account-options'
+import { AmbientEntryChoice, useAmbientNavigation } from './ambient-sound'
 
 const PhysicsBubbles = dynamic(() => import('./PhysicsBubbles'), { ssr: false })
 
@@ -21,6 +22,7 @@ type HomeModule = 'ARIA' | 'JOZIEL' | 'NAYLA' | 'FLAME'
 export function FuegoHome() {
   const { t } = useI18n()
   const router = useRouter()
+  const suspendAmbient = useAmbientNavigation()
   const searchParams = useSearchParams()
   const [splash, setSplash] = useState(() => searchParams.get('skipIntro') !== '1')
   const [selectedModule, setSelectedModule] = useState<HomeModule | null>(null)
@@ -138,7 +140,11 @@ export function FuegoHome() {
     else setSelectedModule(module)
   }, [enterModule, openingModule, selectedModule])
 
-  const handleFlameSelect = useCallback(() => handleModuleSelect('FLAME'), [handleModuleSelect])
+  const handleFlameSelect = useCallback(() => {
+    if (openingModule) return
+    suspendAmbient()
+    enterModule('FLAME')
+  }, [enterModule, openingModule, suspendAmbient])
 
   const handleFocusedBubbleClick = useCallback((event: React.MouseEvent, module: HomeModule) => {
     event.stopPropagation()
@@ -181,6 +187,7 @@ export function FuegoHome() {
           </div>
         )}
 
+        <div className="home-wordmark-anchor">
         <img
           src="/assets/home/ajnliq128.png"
           alt="AJNLIQ128"
@@ -193,6 +200,8 @@ export function FuegoHome() {
             zIndex: 4,
           }}
         />
+          {!splash && !selectedModule && !showAuthModal && !openingModule && <AmbientEntryChoice />}
+        </div>
 
         <AnimatePresence>
           {showAuthModal && (

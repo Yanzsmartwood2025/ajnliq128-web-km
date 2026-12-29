@@ -203,5 +203,8 @@
   "ambientSoundOff": "环境音：关闭",
   "ambientSoundOn": "环境音：开启",
   "ambientSoundPaused": "环境音：暂停",
-  "ambientSoundRetry": "无法播放声音。重试"
+  "ambientSoundRetry": "无法播放声音。重试",
+  "ambientEntryChoice": "入场声音",
+  "ambientEnterSound": "开启声音进入",
+  "ambientEnterSilent": "静音进入"
 }

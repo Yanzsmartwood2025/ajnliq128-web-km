@@ -203,5 +203,8 @@
   "ambientSoundOff": "Suono ambientale: spento",
   "ambientSoundOn": "Suono ambientale: acceso",
   "ambientSoundPaused": "Suono ambientale: in pausa",
-  "ambientSoundRetry": "Audio non disponibile. Riprova"
+  "ambientSoundRetry": "Audio non disponibile. Riprova",
+  "ambientEntryChoice": "Audio di ingresso",
+  "ambientEnterSound": "Entra con audio",
+  "ambientEnterSilent": "In silenzio"
 }

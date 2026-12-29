@@ -203,5 +203,8 @@
   "ambientSoundOff": "Фоновый звук: выключен",
   "ambientSoundOn": "Фоновый звук: включен",
   "ambientSoundPaused": "Фоновый звук: на паузе",
-  "ambientSoundRetry": "Звук недоступен. Повторить"
+  "ambientSoundRetry": "Звук недоступен. Повторить",
+  "ambientEntryChoice": "Звук при входе",
+  "ambientEnterSound": "Войти со звуком",
+  "ambientEnterSilent": "Без звука"
 }
