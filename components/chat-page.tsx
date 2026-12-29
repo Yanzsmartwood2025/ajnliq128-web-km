@@ -6,7 +6,7 @@ import { DrawCanvas } from './draw-canvas'
 
 type Message = {
   id: string
-  role: 'user' | 'aria'
+  role: 'user' | 'aria' | 'system'
   content: string
   type: 'text' | 'image'
 }
@@ -63,67 +63,15 @@ export function ChatPage() {
     }, 50)
   }
 
-  const handleSendDrawing = async (base64Img: string) => {
+  const handleSendDrawing = (base64Img: string) => {
     setIsDrawing(false)
-    const newMsg: Message = { id: Date.now().toString(), role: 'user', content: base64Img, type: 'image' }
-    setMessages(prev => [...prev, newMsg])
-
-    try {
-      const res = await fetch('/api/vision', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64Img })
-      })
-      const data = await res.json()
-
-      const responseId = Date.now().toString() + 'r'
-      const fullResponse = data.reply || 'Veo que dibujaste algo interesante...'
-
-      setMessages(prev => [...prev, {
-        id: responseId,
-        role: 'aria',
-        content: fullResponse,
-        type: 'text'
-      }])
-
-      // Start typewriter effect
-      setTypingMessageId(responseId)
-      setDisplayedTypingText('')
-
-      let i = 0
-      const interval = setInterval(() => {
-        setDisplayedTypingText(fullResponse.slice(0, i + 1))
-        i++
-        if (i >= fullResponse.length) {
-          clearInterval(interval)
-          setTypingMessageId(null)
-        }
-      }, 50)
-    } catch (e) {
-      const responseId = Date.now().toString() + 'e'
-      const fullResponse = 'Veo que dibujaste algo, aunque me cuesta un poco distinguir los detalles ahora mismo.'
-
-      setMessages(prev => [...prev, {
-        id: responseId,
-        role: 'aria',
-        content: fullResponse,
-        type: 'text'
-      }])
-
-      // Start typewriter effect
-      setTypingMessageId(responseId)
-      setDisplayedTypingText('')
-
-      let i = 0
-      const interval = setInterval(() => {
-        setDisplayedTypingText(fullResponse.slice(0, i + 1))
-        i++
-        if (i >= fullResponse.length) {
-          clearInterval(interval)
-          setTypingMessageId(null)
-        }
-      }, 50)
-    }
+    const id = Date.now().toString()
+    // Drawing stays in the browser. No AI analysis or upload while vision is paused.
+    setMessages(prev => [
+      ...prev,
+      { id, role: 'user', content: base64Img, type: 'image' },
+      { id: id + 'local', role: 'system', content: 'Dibujo añadido aquí. El análisis por IA está temporalmente en preparación.', type: 'text' }
+    ])
   }
 
   // Prevent event propagation so scrolling inside chat doesn't flip the book page
@@ -150,7 +98,7 @@ export function ChatPage() {
               {msg.role === 'aria' && (
                 <div style={{ fontSize: '0.65rem', color: 'var(--muted)', marginBottom: '0.3rem', letterSpacing: '0.1em' }}>arIA</div>
               )}
-              <div className="chat-bubble">
+              <div className="chat-bubble" role={msg.role === 'system' ? 'status' : undefined}>
                 {msg.type === 'text' ? (
                   isTyping ? displayedTypingText : msg.content
                 ) : (
