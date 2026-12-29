@@ -178,7 +178,7 @@
   "closeTray": "关闭面板",
   "comingSoon": "即将推出",
   "privacyPreferences": "隐私偏好设置",
-  "privacyBannerText": "必要功能始终可用。您可选择是否允许使用统计和外部视频。",
+  "privacyBannerText": "统计和外部视频仅在您愿意时启用。必要功能始终可用。",
   "privacyReject": "拒绝可选功能",
   "privacyAccept": "接受可选功能",
   "privacyCustomize": "自定义",
@@ -195,5 +195,9 @@
   "privacyCookieInfo": "Cookie 和存储技术信息",
   "privacyVideoNotice": "只有点击加载视频后才会连接到 YouTube。",
   "privacyLoadVideo": "加载 YouTube 视频",
-  "privacyHideVideo": "隐藏视频"
+  "privacyHideVideo": "隐藏视频",
+  "privacyEssentialShort": "语言、设置以及登录后的会话始终可用。",
+  "privacyAnalyticsShort": "仅在您同意时统计公开页面访问，不包含会话数据或网址参数。",
+  "privacyMediaShort": "第三方视频仅在点击加载视频时才连接外部服务。",
+  "privacyRevocationShort": "您可以随时更改选择。关闭统计可能会重新加载页面。"
 }

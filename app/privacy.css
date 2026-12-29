@@ -3,7 +3,8 @@
   position: fixed; z-index: 45; inset-inline: 0; bottom: max(.7rem, env(safe-area-inset-bottom));
   width: min(480px, calc(100% - 1.5rem)); margin-inline: auto;
   padding: .65rem .8rem; border-radius: 1rem;
-  background: linear-gradient(145deg, rgba(34,35,43,.96), rgba(13,14,19,.94));
+  background: linear-gradient(145deg, rgba(44,44,54,.88), rgba(9,10,18,.84));
+  backdrop-filter: blur(20px) saturate(130%); -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid rgba(255,255,255,.30); box-shadow: 0 14px 45px #0007; color: white;
 }
 .privacy-banner p { margin: 0 0 .55rem; font-size: .8rem; line-height: 1.45; }
@@ -16,7 +17,8 @@
 .privacy-actions button:hover, .privacy-save:hover, .consented-video button:hover { background: rgba(255,255,255,.16); }
 .privacy-text-button { display: block; width: fit-content; min-height: 30px; margin: .4rem auto 0; padding: .25rem .4rem; font-size: .78rem; color: white; text-decoration: underline; background: transparent; border: 0; cursor: pointer; }
 .privacy-panel {
-  color: white !important; background: rgba(18,19,26,.98) !important;
+  color: white !important; background: linear-gradient(145deg, rgba(44,44,54,.88), rgba(9,10,18,.84)) !important;
+  backdrop-filter: blur(20px) saturate(130%); -webkit-backdrop-filter: blur(20px) saturate(130%);
   border: 1px solid rgba(255,255,255,.38); max-width: min(440px, calc(100vw - 1.5rem)) !important;
   max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain;
   padding: 1.15rem !important; z-index: 100 !important; border-radius: 1.1rem !important;

@@ -135,17 +135,17 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           </DialogHeader>
           <section className="privacy-essential">
             <strong>{t('privacyEssential')}</strong>
-            <p>{t('privacyEssentialText')}</p>
+            <p>{t('privacyEssentialShort')}</p>
           </section>
           <label className="privacy-choice">
-            <span><strong>{t('privacyAnalytics')}</strong><span>{t('privacyAnalyticsText')}</span></span>
+            <span><strong>{t('privacyAnalytics')}</strong><span>{t('privacyAnalyticsShort')}</span></span>
             <input type="checkbox" checked={draft.analytics} onChange={event => { const checked = event.currentTarget.checked; setDraft(value => ({ ...value, analytics: checked })) }} />
           </label>
           <label className="privacy-choice">
-            <span><strong>{t('privacyMedia')}</strong><span>{t('privacyMediaText')}</span></span>
+            <span><strong>{t('privacyMedia')}</strong><span>{t('privacyMediaShort')}</span></span>
             <input type="checkbox" checked={draft.externalMedia} onChange={event => { const checked = event.currentTarget.checked; setDraft(value => ({ ...value, externalMedia: checked })) }} />
           </label>
-          <p className="privacy-note">{t('privacyRevocation')}</p>
+          <p className="privacy-note">{t('privacyRevocationShort')}</p>
           {storageError && <p role="status" className="privacy-note">{t('privacyStorageError')}</p>}
           <div className="privacy-actions">
             <button type="button" onClick={() => save(OPTIONAL_OFF)}>{t('privacyReject')}</button>

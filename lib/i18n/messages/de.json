@@ -178,7 +178,7 @@
   "closeTray": "Leiste schließen",
   "comingSoon": "Demnächst",
   "privacyPreferences": "Datenschutzeinstellungen",
-  "privacyBannerText": "Notwendige Funktionen bleiben aktiv. Du entscheidest über Nutzungsstatistiken und externe Videos.",
+  "privacyBannerText": "Statistiken und externe Videos nur auf Wunsch. Notwendige Funktionen bleiben aktiv.",
   "privacyReject": "Optionale ablehnen",
   "privacyAccept": "Optionale akzeptieren",
   "privacyCustomize": "Anpassen",
@@ -195,5 +195,9 @@
   "privacyCookieInfo": "Technische Informationen zu Cookies und Speicher",
   "privacyVideoNotice": "Das Video verbindet sich erst beim Klick auf Video laden mit YouTube.",
   "privacyLoadVideo": "YouTube-Video laden",
-  "privacyHideVideo": "Video ausblenden"
+  "privacyHideVideo": "Video ausblenden",
+  "privacyEssentialShort": "Sprache, Einstellungen und Sitzung bei Anmeldung. Immer verfügbar.",
+  "privacyAnalyticsShort": "Wir messen Besuche öffentlicher Seiten ohne Sitzungsdaten oder URL-Parameter, nur mit deiner Zustimmung.",
+  "privacyMediaShort": "Videos von Drittanbietern verbinden sich erst, wenn du das Video lädst.",
+  "privacyRevocationShort": "Ändere deine Auswahl jederzeit. Das Abschalten der Statistik kann die Seite neu laden."
 }

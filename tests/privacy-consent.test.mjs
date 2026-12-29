@@ -61,3 +61,16 @@ test('root analytics not unconditional; preference and media are independently g
  assert.doesNotMatch(read('components/starlight-book.tsx'),/<iframe\b/)
  for(const file of ['components/home-account-options.tsx','components/character-menu.tsx','components/starlight-book.tsx'])assert.match(read(file),/<PrivacyPreferencesButton/)
 })
+
+test('compact choices keep provider details accessible in the technical document',()=>{
+ const panel=read('components/privacy-consent.tsx'),technical=read('app/cookies/page.tsx')
+ for(const k of ['privacyEssential','privacyAnalytics','privacyMedia']){
+  assert.match(panel,new RegExp(`${k}Short`));assert.match(technical,new RegExp(`${k}Text`))
+ }
+ assert.match(panel,/href="\/cookies"/)
+ for(const locale of ['es','en','pt','fr','it','de','ru','ja','ko','zh']) {
+  const dict=JSON.parse(read(`lib/i18n/messages/${locale}.json`))
+  for(const key of ['privacyBannerText','privacyEssentialShort','privacyAnalyticsShort','privacyMediaShort','privacyRevocationShort'])assert.doesNotMatch(dict[key],/Vercel|Firebase|YouTube/i)
+  assert.match(dict.privacyEssentialText,/Firebase/i);assert.match(dict.privacyAnalyticsText,/Vercel/i);assert.match(dict.privacyMediaText,/YouTube/i)
+ }
+})

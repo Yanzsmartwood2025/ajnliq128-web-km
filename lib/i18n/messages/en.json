@@ -178,7 +178,7 @@
   "closeTray": "Close tray",
   "comingSoon": "Coming soon",
   "privacyPreferences": "Privacy preferences",
-  "privacyBannerText": "Essential features always work. You choose whether to allow usage statistics and external videos.",
+  "privacyBannerText": "Statistics and external videos, only if you choose. Essentials stay active.",
   "privacyReject": "Reject optional",
   "privacyAccept": "Accept optional",
   "privacyCustomize": "Customize",
@@ -195,5 +195,9 @@
   "privacyCookieInfo": "Technical information about cookies and storage",
   "privacyVideoNotice": "Viewing this video will connect to YouTube, only when you select Load video.",
   "privacyLoadVideo": "Load YouTube video",
-  "privacyHideVideo": "Hide video"
+  "privacyHideVideo": "Hide video",
+  "privacyEssentialShort": "Language, settings and your session if you sign in. Always available.",
+  "privacyAnalyticsShort": "We measure visits to public pages without session data or URL parameters, only with permission.",
+  "privacyMediaShort": "Third-party videos connect only when you press Load video.",
+  "privacyRevocationShort": "Change your choice anytime. Turning off statistics may reload the page."
 }
