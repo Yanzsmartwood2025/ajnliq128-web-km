@@ -28,17 +28,19 @@ for (const [character, originalCount, fallback] of [
   ['aria', 9, '/assets/characters/aria/cards/aria-main.jpg'],
   ['joziel', 12, '/assets/characters/joziel/cards/lumenfall.jpg'],
 ]) {
-  test(character + ' uses all seven versioned cards without changing labels or routes', async () => {
+  test(character + ' uses approved active cards without changing labels or routes', async () => {
     const { cards, cardRevisions } = manifest.characters[character]
-    assert.equal(cardRevisions.length, 7)
+    assert.equal(cardRevisions.length, character === 'joziel' ? 11 : 7)
     assert.equal(CHARACTER_PROGRAMS[character].length, 7)
     for (const program of CHARACTER_PROGRAMS[character]) {
       const key = slug(program)
-      const asset = cardRevisions.find(x => x.program === (key === 'aria' ? 'aria-main' : key))
+      const corrected = character === 'joziel' && ['midnight-mantras', 'shadow-files', 'joziels-grimoire', 'lumenfall'].includes(key)
+      const asset = cardRevisions.find(x => x.program === (key === 'aria' ? 'aria-main' : key) && x.revision === (corrected ? 'v3-approved' : 'v2-draft'))
       assert.ok(asset, program)
-      assert.equal(CHARACTER_CARD_IMAGES[character][key], publicUrl(asset.file))
+      assert.equal(CHARACTER_CARD_IMAGES[character][key], key === 'aria' ? fallback : publicUrl(asset.file))
       await verify(asset, 864, 1536)
     }
+    for (const revision of cardRevisions) await verify(revision, 864, 1536)
     assert.equal(getCharacterFallbackPhoto(character), fallback)
     for (const original of cards) {
       const data = await fs.readFile(new URL('../' + original.file, import.meta.url))

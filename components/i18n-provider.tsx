@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useId, type ReactNode, type KeyboardEvent } from 'react'
 import { defaultLocale, defaultMessages, formatMessage, isLocale, languages, loadMessages, matchLocale, storageKey, type Locale, type MessageKey, type Messages, type Values } from '@/lib/i18n'
 
 type I18nContextValue = {
@@ -70,15 +70,72 @@ export function T({ id, values }: { id: MessageKey; values?: Values }) {
   return <>{useI18n().t(id, values)}</>
 }
 
-// Native select: no menu library, popover portal or network service needed.
+// Accessible in-page listbox: the browser never opens a native select dialog.
 export function LanguageSelector({ className = '' }: { className?: string }) {
   const { locale, setLocale, t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const selected = languages.findIndex(language => language.code === locale)
+  const focusOption = (index: number) => {
+    const options = list.current?.querySelectorAll<HTMLButtonElement>('[role="option"]')
+    options?.[index]?.focus()
+  }
+  const close = (restore = false) => {
+    setOpen(false)
+    if (restore) trigger.current?.focus()
+  }
+  useEffect(() => {
+    if (!open) return
+    focusOption(selected)
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open, selected])
+
+  function onListKey(event: KeyboardEvent<HTMLDivElement>) {
+    const options = Array.from(list.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])
+    const index = options.indexOf(document.activeElement as HTMLButtonElement)
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation(); close(true)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 :
+        (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
+      focusOption(next)
+    } else if (event.key === 'Tab') {
+      // Return to the normal tab sequence, without trapping focus in a widget.
+      close(true)
+    }
+  }
   return (
-    <label className={`ajn-language ${className}`}>
-      <span>{t('language')}</span>
-      <select value={locale} onChange={event => { if (isLocale(event.currentTarget.value)) setLocale(event.currentTarget.value) }}>
-        {languages.map(language => <option key={language.code} value={language.code} lang={language.code === 'zh' ? 'zh-Hans' : language.code}>{language.name}</option>)}
-      </select>
-    </label>
+    <div ref={root} className={`ajn-language ${className}`} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false)
+    }}>
+      <span id={`${id}-label`}>{t('language')}</span>
+      <button ref={trigger} className="ajn-language-trigger" type="button"
+        aria-labelledby={`${id}-label ${id}-value`} aria-expanded={open}
+        aria-haspopup="listbox" aria-controls={open ? id : undefined}
+        onClick={() => setOpen(value => !value)}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true) }
+          if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close(true) }
+        }}>
+        <span id={`${id}-value`} lang={locale === 'zh' ? 'zh-Hans' : locale}>{languages[selected]?.name}</span>
+        <span aria-hidden="true" className="ajn-language-chevron" />
+      </button>
+      {open && <div ref={list} id={id} className="ajn-language-options" role="listbox" aria-labelledby={`${id}-label`} onKeyDown={onListKey}>
+        {languages.map(language => <button type="button" key={language.code} role="option" tabIndex={-1}
+          aria-selected={language.code === locale} lang={language.code === 'zh' ? 'zh-Hans' : language.code}
+          onClick={() => { setLocale(language.code); close(true) }}>
+          {language.name}
+          {language.code === locale && <span aria-hidden="true">✓</span>}
+        </button>)}
+      </div>}
+    </div>
   )
 }

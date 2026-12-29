@@ -17,9 +17,6 @@
 
 .header {
   padding: clamp(1.25rem, 5vw, 2.5rem) clamp(1.25rem, 5vw, 5rem);
-  font-size: .7rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
   color: #e9e9ed;
 }
 
@@ -31,16 +28,19 @@
   outline-offset: 4px;
 }
 
+/* A full-width visual stage first; the existing editor remains an independent
+   destination below the fold rather than competing with the public programs. */
 .content {
-  max-width: 1120px;
-  margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 3rem);
+  min-width: 0;
   padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
 }
 
-.intro {
-  text-align: center;
-  padding: clamp(1.5rem, 4vw, 3.5rem) 0 clamp(1.8rem, 5vw, 3.4rem);
+.programs {
+  min-height: calc(100svh - 3rem - 2 * clamp(1.25rem, 5vw, 2.5rem));
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding-bottom: clamp(.5rem, 2vh, 1.25rem);
 }
 
 .kicker {
@@ -105,19 +105,20 @@
 /* A horizontal 9:16 deck, like Aria and Joziel. Keep native links and scrolling
    so the deck works with a mouse, touch, keyboard and without JavaScript. */
 .catalog {
-  --card-width: clamp(230px, 68vw, 300px);
+  --card-width: min(clamp(230px, 68vw, 300px), 36vh);
+  --rail-inset: max(1rem, calc((100% - var(--card-width)) / 2));
   display: flex;
   align-items: flex-start;
   gap: clamp(1rem, 3vw, 1.6rem);
   margin: 0;
-  padding: 1rem .5rem 1.8rem;
+  padding: 1rem var(--rail-inset) .7rem;
   list-style: none;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: .5rem;
-  scrollbar-color: #778290 #15191e;
+  scroll-padding-inline: var(--rail-inset);
+  scrollbar-width: none;
   border-radius: .5rem;
 }
 
@@ -126,7 +127,7 @@
   position: relative;
   flex: 0 0 var(--card-width);
   min-width: 0;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
 }
 
 .posterLink {
@@ -205,12 +206,10 @@
 .editor {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  border-top: 1px solid #626976;
-  padding-top: 1.7rem;
-  margin-top: 2rem;
+  justify-content: center;
+  padding: 1rem 1rem 2rem;
+  margin: 0 auto;
+  max-width: 1120px;
 }
 
 .editor p:not(.kicker) {
@@ -308,14 +307,7 @@
   border-radius: .75rem;
 }
 
-@media (max-width: 540px) {
-  .catalog {
-    --card-width: min(79vw, 17rem);
-    scroll-padding-inline: max(.5rem, calc((100% - var(--card-width)) / 2));
-    padding-inline: max(.5rem, calc((100% - var(--card-width)) / 2));
-  }
-  .card { scroll-snap-align: center; }
-}
+.catalog::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .rays { display: none; }

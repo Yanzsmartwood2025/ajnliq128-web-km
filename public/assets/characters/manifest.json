@@ -600,6 +600,70 @@
             "status": "mask-refined-review",
             "notes": "Removed visible candle, hand, and desk fragments from current gold leaf title. The cracked/leaf texture is intentional original logo artwork. Reconstructed alpha; not an official transparent master."
           }
+        },
+        {
+          "program": "midnight-mantras",
+          "revision": "v3-approved",
+          "file": "public/assets/characters/joziel/cards/midnight-mantras-cover-v3.webp",
+          "source": "Google Flow / owner-reviewed v3 composition",
+          "sceneSha256": "bb43e8a2aae5b7df2fe7bcb5a2c0078b4250ba0a766cb72a50b0eecd93900ec2",
+          "dimensions": "864x1536",
+          "sha256": "1b254443ccb9a64acb5d493b0585b7986d7bfa6d7b1c899514cb30d5e1eb880d",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/midnight-mantras.jpg",
+            "sourceSha256": "9a89baf058975f6b85e0a374bebf61f2a05530c2842c013dbe59698098a168e9",
+            "maskSha256": "601c599c64c4f6f5e1c2e9c79a053c4176061069c9ecc5c43f0027e71573e3d0",
+            "status": "approved-visual-review",
+            "notes": "Original program logo extraction composited over new, owner-reviewed artwork."
+          }
+        },
+        {
+          "program": "shadow-files",
+          "revision": "v3-approved",
+          "file": "public/assets/characters/joziel/cards/shadow-files-cover-v3.webp",
+          "source": "Google Flow / owner-reviewed v3 composition",
+          "sceneSha256": "cc083a35c13bff5151a6f9ae49034695d7a151b7ffcdd50ce2ff4a55b73b8894",
+          "dimensions": "864x1536",
+          "sha256": "a49b9cbbd33813c514eeee605e21c565e13c0b8daf670008f0d7ce39ec395c70",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/shadow-files.jpg",
+            "sourceSha256": "ad2f1fdca2aaa942f6848ebc8e24ab1f0854deb235ac333ef1f94c3870f1f699",
+            "maskSha256": "dcfe7672f34b6dadd7b86ecea4788d51329d79fd7815dc0219241e156b9dbdfe",
+            "status": "approved-visual-review",
+            "notes": "Original program logo extraction composited over new, owner-reviewed artwork."
+          }
+        },
+        {
+          "program": "joziels-grimoire",
+          "revision": "v3-approved",
+          "file": "public/assets/characters/joziel/cards/joziels-grimoire-cover-v3.webp",
+          "source": "Google Flow / owner-reviewed v3 composition",
+          "sceneSha256": "d9470fbc03728e340606c701f895f8976bf1386b8ac0427cd1dfb63c3ea2767a",
+          "dimensions": "864x1536",
+          "sha256": "60828abff70a0673b897f33a4ce116de78959db7f3c4f78094258509673d0033",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/joziels-grimoire.jpg",
+            "sourceSha256": "a0ac6186e49fe4acf72a1321127563b16672242ce9df80526444b64d0fc3ca34",
+            "maskSha256": "6af82ae0c32cd4e3bdf1105f83735ab7b0b1e337b83478980b6f7c77f3f284bc",
+            "status": "approved-visual-review",
+            "notes": "Original program logo extraction composited over new, owner-reviewed artwork."
+          }
+        },
+        {
+          "program": "lumenfall",
+          "revision": "v3-approved",
+          "file": "public/assets/characters/joziel/cards/lumenfall-cover-v3.webp",
+          "source": "Google Flow / owner-reviewed v3 composition",
+          "sceneSha256": "85bb3a6011dbfc4491177954dc27f21cd90e8dfaaa0f8d639cdaaca8866e84af",
+          "dimensions": "864x1536",
+          "sha256": "55eaa34e4a1be919637c8d2fd91f3db5e3c4b717af9fa2ac92af6fd2aed2f8ee",
+          "logo": {
+            "source": "public/assets/characters/joziel/cards/lumenfall.jpg",
+            "sourceSha256": "3c4f544b8c259a10800d31fbf9b47f9a0de7225ea4cd82103ae07b10ccb6fc4f",
+            "maskSha256": "db9f9fa3f1f25d59f33ebc44617e6f526239093652823a2a10a6d05d310169b2",
+            "status": "approved-visual-review",
+            "notes": "Original program logo extraction composited over new, owner-reviewed artwork."
+          }
         }
       ],
       "activeCarousel": [
@@ -852,7 +916,33 @@
         "source": "nayla/imagenes/nayla-logo.png",
         "sha256": "7cf76e33f650beba39e0d2a2cc29d48f537623c8b60c358b4c90b5a3d2c0fed5",
         "status": "existing-home-bubble-wordmark"
-      }
+      },
+      "socialIcons": [
+        {
+          "platform": "tiktok",
+          "file": "public/assets/characters/nayla/social/tiktok-white-pearl-v1.webp",
+          "dimensions": "512x512",
+          "revision": "v1-approved",
+          "source": "Nayla white pearl social master, owner-reviewed",
+          "sha256": "5d7441bc86b225309233811f4320dba1ca3f5eeab0712d7fdeb27b5dd1cac425"
+        },
+        {
+          "platform": "facebook",
+          "file": "public/assets/characters/nayla/social/facebook-white-pearl-v1.webp",
+          "dimensions": "512x512",
+          "revision": "v1-approved",
+          "source": "Nayla white pearl social master, owner-reviewed",
+          "sha256": "3d45a6793b2c25c77681bb0805f1970bd436d13b7ef8a8a764e2b6e4655a0f1b"
+        },
+        {
+          "platform": "youtube",
+          "file": "public/assets/characters/nayla/social/youtube-white-pearl-v1.webp",
+          "dimensions": "512x512",
+          "revision": "v1-approved",
+          "source": "Nayla white pearl social master, owner-reviewed",
+          "sha256": "66a01868070b345015d7c2f552f8fc377aef1acd8319a7ca0689b111c7d39f2c"
+        }
+      ]
     }
   }
 }

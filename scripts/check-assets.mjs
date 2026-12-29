@@ -6,6 +6,9 @@ const root = process.cwd()
 const required = [
   'public/assets/home/ajnliq128.png',
   'public/assets/home/fuego.png',
+  'public/assets/characters/nayla/social/tiktok-white-pearl-v1.webp',
+  'public/assets/characters/nayla/social/facebook-white-pearl-v1.webp',
+  'public/assets/characters/nayla/social/youtube-white-pearl-v1.webp',
   'public/manifest.json',
   'public/icon-32x32.png',
   'public/icon-192x192.png',

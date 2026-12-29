@@ -1,10 +1,12 @@
 'use client'
 
-import { LanguageSelector, useI18n } from '@/components/i18n-provider'
+import { useI18n } from '@/components/i18n-provider'
 import { naylaProgramLabels } from '@/lib/i18n/nayla'
 import SideRays from '@/components/SideRays'
-import { FlameMark, Wordmark } from '@/components/galaxy-background'
+import { Wordmark } from '@/components/galaxy-background'
 import Link from 'next/link'
+import { CharacterMenu } from '@/components/character-menu'
+import { SocialDock } from '@/components/social-dock'
 import { EditorRedirectButton } from '@/components/EditorRedirectButton'
 import { NAYLA_PROGRAMS } from '@/lib/nayla-programs'
 import styles from './nayla.module.css'
@@ -29,27 +31,26 @@ export default function NaylaPage() {
         />
       </div>
 
-      <header className={`${styles.header} ajn-nayla-header`}>
-        <Link href="/" className="back-link"><FlameMark /> <span>FUEGO</span></Link>
-        <LanguageSelector />
-      </header>
+      <div className={`${styles.header} ajn-nayla-header`}>
+        <CharacterMenu character="nayla" />
+      </div>
 
       <div className={styles.content}>
-        <section className={styles.intro} aria-labelledby="nayla-title">
+        <section className="sr-only" aria-labelledby="nayla-title">
           <p className={styles.kicker}>AJNLIQ128 · {t('singerDrummer')}</p>
           <h1 id="nayla-title" className={styles.title}><Wordmark name="NAYLA" /></h1>
           <p className={styles.tagline}>{t('musicImagesWords')}</p>
         </section>
 
         <section aria-labelledby="nayla-programs-title" className={styles.programs}>
-          <div className={styles.sectionIntro}>
+          <div className="sr-only">
             <div>
               <p className={styles.kicker}>{t('programming')}</p>
               <h2 id="nayla-programs-title">{t('programsOf', {name: 'Nayla'})}</h2>
             </div>
             <p className={styles.status}>{t('inPreparation')}</p>
           </div>
-          <p id="nayla-catalog-note" className={styles.note}>{t('catalogNote')}</p>
+          <p id="nayla-catalog-note" className="sr-only">{t('catalogNote')}</p>
           <ul className={styles.catalog} tabIndex={0} role="list" aria-label={t('programCatalog')} aria-describedby="nayla-catalog-note">
             {NAYLA_PROGRAMS.map((program, index) => (
               <li key={program.slug} className={styles.card}>
@@ -78,10 +79,11 @@ export default function NaylaPage() {
               </li>
             ))}
           </ul>
+          <SocialDock character="nayla" />
         </section>
 
         <section className={styles.editor} aria-labelledby="nayla-editor-title">
-          <div>
+          <div className="sr-only">
             <p className={styles.kicker}>{t('independentTool')}</p>
             <h2 id="nayla-editor-title">Nayla Editor</h2>
             <p>{t('editorAccess')}</p>

@@ -29,16 +29,16 @@ export const CHARACTER_CARD_IMAGES: Record<Character, Record<string, string>> = 
     'code-and-conscience': '/assets/characters/aria/cards/code-and-conscience-cover-v2.webp',
     'real-world-quests': '/assets/characters/aria/cards/real-world-quests-cover-v2.webp',
     'lyrical-resonance': '/assets/characters/aria/cards/lyrical-resonance-cover-v2.webp',
-    aria: '/assets/characters/aria/cards/aria-main-cover-v2.webp',
+    aria: '/assets/characters/aria/cards/aria-main.jpg',
   },
   joziel: {
-    'midnight-mantras': '/assets/characters/joziel/cards/midnight-mantras-cover-v2.webp',
+    'midnight-mantras': '/assets/characters/joziel/cards/midnight-mantras-cover-v3.webp',
     'dark-siren': '/assets/characters/joziel/cards/dark-siren-cover-v2.webp',
     'night-strategy': '/assets/characters/joziel/cards/night-strategy-cover-v2.webp',
     'sonic-autopsy': '/assets/characters/joziel/cards/sonic-autopsy-cover-v2.webp',
-    'shadow-files': '/assets/characters/joziel/cards/shadow-files-cover-v2.webp',
-    'joziels-grimoire': '/assets/characters/joziel/cards/joziels-grimoire-cover-v2.webp',
-    lumenfall: '/assets/characters/joziel/cards/lumenfall-cover-v2.webp',
+    'shadow-files': '/assets/characters/joziel/cards/shadow-files-cover-v3.webp',
+    'joziels-grimoire': '/assets/characters/joziel/cards/joziels-grimoire-cover-v3.webp',
+    lumenfall: '/assets/characters/joziel/cards/lumenfall-cover-v3.webp',
   },
 }
 

@@ -128,6 +128,7 @@ export function CharacterSceneSettingsDialog({ character, open, onOpenChange, se
             </div>
           </section>
 
+
           <section className="grid gap-4 rounded-2xl border border-white/20 bg-white/8 p-4">
             <div>
               <h3 className="text-sm font-semibold">{t('social')}</h3>

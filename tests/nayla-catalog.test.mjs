@@ -41,6 +41,8 @@ const i18nStubs = { useI18n: () => ({t: translate}), T: ({id, values}) => transl
 const labelsStubs = await evaluateTs('lib/i18n/nayla.ts')
 const hubStubs = data => ({
   '@/components/i18n-provider': i18nStubs,
+  '@/components/character-menu': { CharacterMenu: ({character}) => jsx('button', { 'data-channel': character }) },
+  '@/components/social-dock': { SocialDock: () => null },
   '@/lib/i18n/nayla': labelsStubs,
   '@/lib/nayla-programs': data,
   '@/components/SideRays': { default: () => null },
@@ -71,7 +73,8 @@ test('The six canonical Nayla programs have distinct IDs and real links', async 
     assert.ok(html.includes(`src="${program.cover.src}"`), program.slug)
     assert.ok(html.includes(`href="/nayla/${program.slug}"`), program.slug)
   }
-  assert.deepEqual(links(html), ['/', ...Array.from(NAYLA_PROGRAMS, program => '/nayla/' + program.slug)])
+  assert.match(html, /data-channel="nayla"/);
+  assert.deepEqual(links(html), [...Array.from(NAYLA_PROGRAMS, program => '/nayla/' + program.slug)])
   assert.match(html, /episodios todavía no están disponibles/)
   assert.doesNotMatch(html, /Portada en preparación/)
   assert.equal((html.match(/aria-label="Abrir /g) || []).length, 6)

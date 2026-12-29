@@ -1,41 +1,68 @@
-/* A small, native, accessible language selector. No additional effect layers. */
+/* Shared glass language selector; never a native browser popup. */
 .ajn-language {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .3rem .45rem;
-  padding: .35rem .5rem;
-  border: 1px solid rgba(255,255,255,.34);
-  border-radius: .8rem;
-  background: rgba(12,14,20,.78);
-  color: #fff;
-  font-size: .72rem;
-  line-height: 1.3;
-  max-width: 100%;
-  min-width: 0;
+  position: relative; display: inline-flex; align-items: center; gap: .45rem;
+  padding: .35rem .5rem; border: 1px solid rgba(255,255,255,.34);
+  border-radius: .8rem; background: rgba(25,25,33,.35);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #fff; font-size: .72rem; line-height: 1.3; max-width: 100%; min-width: 0;
 }
-.ajn-language select {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 32px;
-  font: inherit;
-  color: #fff;
-  background: #20242a;
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: .4rem;
-  padding: .2rem .35rem;
-  cursor: pointer;
+.ajn-language .ajn-language-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between;
+  gap: .35rem; min-height: 36px; font: inherit; color: #fff; width: auto;
+  padding: .35rem .5rem; background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.23); border-radius: .55rem; cursor: pointer;
 }
-.ajn-language select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.ajn-language-chevron { width: .42rem; height: .42rem; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); margin-bottom: .2rem; }
+.ajn-language-options {
+  position: absolute; z-index: 5; top: calc(100% + .35rem); inset-inline-start: 0; min-width: 100%; width: max-content;
+  max-width: min(13rem, 80vw); max-height: min(50dvh, 320px); overflow: auto; overscroll-behavior: contain;
+  padding: .35rem; border-radius: .9rem; border: 1px solid rgba(255,255,255,.30);
+  background: linear-gradient(145deg,rgba(44,44,54,.82),rgba(9,10,18,.78));
+  backdrop-filter: blur(20px) saturate(130%); -webkit-backdrop-filter: blur(20px) saturate(130%);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35); color: white;
+}
+.ajn-language-options [role=option] {
+  display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+  width: 100%; min-height: 42px; padding: .5rem .65rem; border-radius: .5rem; border: 1px solid transparent;
+  background: transparent; text-align: start; color: white; font: inherit; cursor: pointer;
+}
+.ajn-language-options [aria-selected=true], .ajn-language-options [role=option]:hover {
+  background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.16);
+}
+.ajn-language button:focus-visible, .social-dock a:focus-visible, .hub-menu-crystal button:focus-visible, .hub-menu-crystal a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .home-login .ajn-language { margin-inline-end: .5rem; }
-.hub-menu .ajn-language { display: flex; justify-content: space-between; width: 100%; }
-.ajn-nayla-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.hub-menu .ajn-language { display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap; }
+.hub-menu .ajn-language-options { position: relative; top: auto; flex-basis: 100%; width: 100%; max-width: 100%; max-height: min(34dvh, 265px); }
+.hub-menu-crystal { max-height: calc(100dvh - 6rem - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+/* Social identities belong below program cards, not in the crystal menu. The
+   reserved space follows the existing adjustable social-lift setting. */
+.social-dock .social-dock-item { pointer-events: auto; }
+.social-dock-pending { opacity: .82; cursor: default; }
+.social-dock-nayla .social-dock-pending { opacity: 1; }
+.hub-with-video:not(.hub-show-tour) {
+  --hub-rail-top: clamp(3rem, 11dvh, 7rem);
+  --hub-card-width: min(clamp(230px, 68vw, 300px), max(116px, calc((100dvh - clamp(1.25rem, 5vw, 5rem) - 3rem - var(--hub-rail-top) - 1.25rem - 84px - var(--hub-social-lift, 18px) - env(safe-area-inset-bottom)) * .5625)));
+}
+.hub-with-video:not(.hub-show-tour) .program-grid {
+  margin-top: var(--hub-rail-top) !important;
+  padding-bottom: 0 !important;
+  padding-inline: max(8vw, calc((100vw - var(--hub-card-width)) / 2));
+  scroll-padding-inline: max(8vw, calc((100vw - var(--hub-card-width)) / 2));
+}
+.hub-with-video:not(.hub-show-tour) .program-card { flex-basis: var(--hub-card-width); }
+.hub-with-video:not(.hub-show-tour) > .social-dock { position: fixed !important; z-index: 8 !important; bottom: calc(var(--hub-social-lift, 18px) + env(safe-area-inset-bottom, 0px)) !important; }
+.social-dock.social-dock-nayla {
+  position: static; transform: none; margin-inline: auto; align-self: center;
+  width: min(100%, 350px);
+}
+.hub-menu-crystal[data-channel=aria] { border-color: rgba(242,188,255,.42); }
+.hub-menu-crystal[data-channel=joziel] { border-color: rgba(121,180,255,.42); }
+.hub-menu-crystal[data-channel=nayla] { border-color: rgba(255,255,255,.42); }
+.ajn-nayla-header { display: flex; align-items: center; }
 @media (max-width: 480px) {
   .home-login .ajn-language { font-size: .65rem; padding: .24rem .35rem; gap: .25rem; }
-  .home-login .ajn-language select { max-width: 105px; }
-  .ajn-language select { min-height: 32px; }
+  .home-login .ajn-language-trigger { max-width: 110px; }
 }
-
 /* Longer translated guest messages wrap rather than clipping. Account email
    still uses the existing overflow protection. */
 .hub-session-copy > .ajn-guest-description {

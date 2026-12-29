@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import type { Character } from '@/lib/character-assets'
 import type { CharacterSceneSettings } from '@/lib/character-scene-settings'
@@ -14,12 +14,16 @@ export function CharacterMenu({
   sceneSettings,
   onSceneSettingsChange,
 }: {
-  character: Character
-  sceneSettings: CharacterSceneSettings
-  onSceneSettingsChange: (settings: CharacterSceneSettings) => void
+  character: Character | 'nayla'
+  sceneSettings?: CharacterSceneSettings
+  onSceneSettingsChange?: (settings: CharacterSceneSettings) => void
 }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const closeMenu = () => { setOpen(false); trigger.current?.focus() }
+  useEffect(() => { if (open) closeButton.current?.focus() }, [open])
   const [sceneOpen, setSceneOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null)
   const { user, loading, signOut } = useAuth()
@@ -42,17 +46,18 @@ export function CharacterMenu({
 
   return (
     <>
-      <CharacterSceneSettingsDialog
+      {character !== 'nayla' && sceneSettings && onSceneSettingsChange && <CharacterSceneSettingsDialog
         character={character}
         open={sceneOpen}
         onOpenChange={setSceneOpen}
         settings={sceneSettings}
         onChange={onSceneSettingsChange}
-      />
+      />}
 
       <header className="hub-header hub-header-clean">
         <button
           type="button"
+          ref={trigger}
           className="fuego-menu-button"
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
@@ -66,20 +71,30 @@ export function CharacterMenu({
         <>
           <button
             className="hub-menu-scrim"
+            tabIndex={-1}
             type="button"
             aria-label={t('closeOptions')}
-            onClick={() => setOpen(false)}
+            onClick={closeMenu}
           />
-          <aside className="hub-menu hub-menu-crystal" aria-label={t('channelOptions')}>
+          <aside className="hub-menu hub-menu-crystal" data-channel={character} role="dialog" aria-modal="true" aria-label={t('channelOptions')} onKeyDown={event => {
+            if (event.key === 'Escape') { event.preventDefault(); closeMenu() }
+            if (event.key === 'Tab' && !event.defaultPrevented) {
+              const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not([tabindex="-1"]):not([disabled]), a[href]')]
+              const first = controls[0], last = controls[controls.length - 1]
+              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
+            }
+          }}>
             <div className="hub-menu-topline">
               <div className="hub-menu-brand" aria-hidden="true">
                 <img src="/assets/home/fuego.png" alt="" />
               </div>
               <button
                 type="button"
+                ref={closeButton}
                 className="hub-menu-close"
                 aria-label={t('closeMenu')}
-                onClick={() => setOpen(false)}
+                onClick={closeMenu}
               >
                 ×
               </button>
@@ -112,7 +127,7 @@ export function CharacterMenu({
             </div>
 
             <LanguageSelector />
-            <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>
+            {sceneSettings && onSceneSettingsChange && <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>}
             <Link href="/?skipIntro=1" onClick={() => setOpen(false)}>{t('home')}</Link>
 
             {!loading && !user && (
