@@ -7,17 +7,34 @@
   -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
 }
 
-.home-login [role='menu'][data-account-menu] {
-  border: 1px solid rgba(255,255,255,.46) !important;
-  background: linear-gradient(145deg, rgba(255,255,255,.30), rgba(255,255,255,.12) 55%, rgba(255,255,255,.08)) !important;
-  box-shadow: 0 22px 64px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.48) !important;
-  backdrop-filter: blur(30px) saturate(142%) !important;
-  -webkit-backdrop-filter: blur(30px) saturate(142%) !important;
+.home-account-options { position: relative; }
+.home-login .home-account-avatar {
+  display: grid; place-items: center; width: 2.65rem; height: 2.65rem; padding: .2rem;
+  border-radius: 50%; cursor: pointer; color: white;
 }
-
-.home-login [role='menu'][data-account-menu] [role='menuitem']:hover {
-  background: rgba(255,255,255,.14) !important;
+.home-account-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.home-account-avatar svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.home-login [data-account-menu] {
+  position: absolute; top: calc(100% + .55rem); right: 0; z-index: 60;
+  width: min(250px, calc(100vw - 2rem)); max-height: calc(100dvh - 5rem - env(safe-area-inset-bottom, 0px));
+  display: grid; gap: .5rem; overflow-y: auto; overscroll-behavior: contain;
+  padding: .65rem; border-radius: 1rem; color: white;
+  border: 1px solid rgba(255,255,255,.34);
+  background: linear-gradient(145deg, rgba(40,41,51,.87), rgba(10,11,18,.74));
+  box-shadow: 0 22px 64px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter: blur(24px) saturate(130%);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
 }
+.home-account-session { display: grid; gap: .2rem; padding: .5rem .6rem .65rem; border-bottom: 1px solid rgba(255,255,255,.12); text-align: start; }
+.home-account-session strong { font-size: .78rem; font-weight: 600; }
+.home-account-session span { font-size: .68rem; color: rgba(255,255,255,.75); overflow-wrap: anywhere; }
+.home-account-action {
+  width: 100%; min-height: 44px; padding: .65rem .7rem; border: 0; border-radius: .7rem;
+  background: transparent; color: white; text-align: start; cursor: pointer; font-size: .88rem;
+}
+.home-account-action:hover { background: rgba(255,255,255,.12); }
+.home-account-options button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.home-account-options [data-account-menu]:focus { outline: none; }
 
 /* Login/register header uses the same official PNG identity as Home. */
 .auth-panel-topline {

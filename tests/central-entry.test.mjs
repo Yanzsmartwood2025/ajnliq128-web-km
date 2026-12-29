@@ -130,3 +130,10 @@ test('Nayla Home bridge uses the verified own domain in production and keeps pre
   assert.equal(preview.location.href, 'https://editor-preview.example/#authToken=fake-test-token')
   assert.equal(resolveEditorUrl('ajnliq128.com.evil.example', 'https://editor-preview.example'), 'https://editor-preview.example')
 })
+
+test('central direct login/register query bypasses account options and opens the existing auth modal', async () => {
+  const login = await mount('components/fuego-home.tsx', { query: 'skipIntro=1&login=true' })
+  const register = await mount('components/fuego-home.tsx', { query: 'skipIntro=1&login=true&register=1' })
+  assert.equal(login.states[2], 'login')
+  assert.equal(register.states[2], 'register')
+})

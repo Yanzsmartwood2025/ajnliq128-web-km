@@ -30,9 +30,8 @@
   background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.16);
 }
 .ajn-language button:focus-visible, .social-dock a:focus-visible, .hub-menu-crystal button:focus-visible, .hub-menu-crystal a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.home-login .ajn-language { margin-inline-end: .5rem; }
-.hub-menu .ajn-language { display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap; }
-.hub-menu .ajn-language-options { position: relative; top: auto; flex-basis: 100%; width: 100%; max-width: 100%; max-height: min(34dvh, 265px); }
+.hub-menu .ajn-language, .home-account-options .ajn-language { display: flex; justify-content: space-between; width: 100%; flex-wrap: wrap; }
+.hub-menu .ajn-language-options, .home-account-options .ajn-language-options { position: relative; top: auto; flex-basis: 100%; width: 100%; max-width: 100%; max-height: min(34dvh, 265px); }
 .hub-menu-crystal { max-height: calc(100dvh - 6rem - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
 /* Social identities belong below program cards, not in the crystal menu. The
    reserved space follows the existing adjustable social-lift setting. */
@@ -59,10 +58,6 @@
 .hub-menu-crystal[data-channel=joziel] { border-color: rgba(121,180,255,.42); }
 .hub-menu-crystal[data-channel=nayla] { border-color: rgba(255,255,255,.42); }
 .ajn-nayla-header { display: flex; align-items: center; }
-@media (max-width: 480px) {
-  .home-login .ajn-language { font-size: .65rem; padding: .24rem .35rem; gap: .25rem; }
-  .home-login .ajn-language-trigger { max-width: 110px; }
-}
 /* Longer translated guest messages wrap rather than clipping. Account email
    still uses the existing overflow protection. */
 .hub-session-copy > .ajn-guest-description {
