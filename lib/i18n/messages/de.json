@@ -199,5 +199,9 @@
   "privacyEssentialShort": "Sprache, Einstellungen und Sitzung bei Anmeldung. Immer verfügbar.",
   "privacyAnalyticsShort": "Wir messen Besuche öffentlicher Seiten ohne Sitzungsdaten oder URL-Parameter, nur mit deiner Zustimmung.",
   "privacyMediaShort": "Videos von Drittanbietern verbinden sich erst, wenn du das Video lädst.",
-  "privacyRevocationShort": "Ändere deine Auswahl jederzeit. Das Abschalten der Statistik kann die Seite neu laden."
+  "privacyRevocationShort": "Ändere deine Auswahl jederzeit. Das Abschalten der Statistik kann die Seite neu laden.",
+  "ambientSoundOff": "Hintergrundklang: aus",
+  "ambientSoundOn": "Hintergrundklang: an",
+  "ambientSoundPaused": "Hintergrundklang: pausiert",
+  "ambientSoundRetry": "Ton nicht verfügbar. Erneut versuchen"
 }

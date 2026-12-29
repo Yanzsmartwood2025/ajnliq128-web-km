@@ -6,6 +6,7 @@ import './hub-scene-controls.css'
 import './home-account-glass.css'
 import './i18n.css'
 import './privacy.css'
+import { AmbientSoundProvider } from '@/components/ambient-sound'
 import { PrivacyProvider } from '@/components/privacy-consent'
 import { I18nProvider } from '@/components/i18n-provider'
 import { BackgroundProvider } from '@/components/BackgroundManager'
@@ -56,10 +57,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <I18nProvider>
         <AuthProvider>
           <PrivacyProvider>
+          <AmbientSoundProvider>
           <BackgroundProvider renderBackground={false}>
             <Toaster>{children}</Toaster>
             <PwaUpdater />
           </BackgroundProvider>
+          </AmbientSoundProvider>
           </PrivacyProvider>
         </AuthProvider>
         </I18nProvider>

@@ -199,5 +199,9 @@
   "privacyEssentialShort": "Langue, réglages et session si vous vous connectez. Toujours disponibles.",
   "privacyAnalyticsShort": "Nous mesurons les visites de pages publiques, sans données de session ni paramètres d’URL, uniquement avec votre accord.",
   "privacyMediaShort": "Les vidéos tierces se connectent uniquement lorsque vous choisissez de les charger.",
-  "privacyRevocationShort": "Modifiez votre choix à tout moment. Désactiver les statistiques peut recharger la page."
+  "privacyRevocationShort": "Modifiez votre choix à tout moment. Désactiver les statistiques peut recharger la page.",
+  "ambientSoundOff": "Son d’ambiance : désactivé",
+  "ambientSoundOn": "Son d’ambiance : activé",
+  "ambientSoundPaused": "Son d’ambiance : en pause",
+  "ambientSoundRetry": "Son indisponible. Réessayer"
 }

@@ -55,7 +55,7 @@ export function findUntranslated(source, file = 'test.tsx') {
 
 const strict = new Set([
   'app/page.tsx','app/nayla/page.tsx','app/nayla/[program]/page.tsx','app/[character]/[program]/page.tsx',
-  'components/fuego-home.tsx','components/home-account-options.tsx','components/privacy-consent.tsx','components/consented-youtube.tsx','app/cookies/page.tsx','components/character-menu.tsx','components/character-scene-settings.tsx',
+  'components/fuego-home.tsx','components/ambient-sound.tsx','components/home-account-options.tsx','components/privacy-consent.tsx','components/consented-youtube.tsx','app/cookies/page.tsx','components/character-menu.tsx','components/character-scene-settings.tsx',
   'components/BackgroundSettings.tsx','components/auth-form.tsx','components/program-launcher.tsx',
   'components/route-error-state.tsx','components/EditorRedirectButton.tsx','components/ui/dialog.tsx',
   'components/social-dock.tsx','components/PhysicsBubbles.tsx','components/BubbleWrapper.tsx','components/i18n-provider.tsx',

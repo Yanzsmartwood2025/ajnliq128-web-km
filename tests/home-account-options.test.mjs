@@ -15,6 +15,7 @@ function render(open,user=null,loading=false) {
   vm.runInNewContext(compiled,{exports,require:name=>{
     if(name==='react')return {useState:()=>[open,value=>states.push(value)],useRef:()=>({current:{focus:()=>actions.push('focus')}}),useEffect:()=>{},useId:()=>'account-test'}
     if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'}
+    if(name==='./ambient-sound')return {AmbientSoundButton:'ambient-sound-button'}
     if(name==='./privacy-consent')return {PrivacyPreferencesButton:'privacy-preferences-button'}
     if(name==='./i18n-provider')return {LanguageSelector:'language-selector',useI18n:()=>({t:key=>key})}
     throw new Error(name)
@@ -31,8 +32,10 @@ test('central home renders one avatar; language selector is inside options only'
  assert.doesNotMatch(home,/<LanguageSelector\b|<LoginHeader\b/)
  const closed=render(false);assert.equal(closed.nodes.filter(n=>n.type==='button').length,1)
  assert.equal(closed.nodes.filter(n=>n.type==='language-selector').length,0)
+ assert.equal(closed.nodes.filter(n=>n.type==='ambient-sound-button').length,0)
  const opened=render(true)
  assert.equal(opened.nodes.filter(n=>n.type==='language-selector').length,1)
+ assert.equal(opened.nodes.filter(n=>n.type==='ambient-sound-button').length,1)
  assert.equal(opened.nodes.find(n=>n.props['data-account-trigger']!==undefined).props['aria-expanded'],true)
  assert.ok(opened.nodes.some(n=>n.props.role==='dialog'))
  const login=opened.nodes.find(n=>n.props.children==='signIn');login.props.onClick()

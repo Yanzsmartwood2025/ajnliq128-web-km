@@ -199,5 +199,9 @@
   "privacyEssentialShort": "言語、設定、ログイン時のセッションはいつでも利用できます。",
   "privacyAnalyticsShort": "許可した場合のみ、セッション情報やURLパラメータを含めず公開ページの閲覧数を計測します。",
   "privacyMediaShort": "外部動画は読み込みボタンを押したときだけ外部サービスに接続します。",
-  "privacyRevocationShort": "設定はいつでも変更できます。統計を無効にするとページが再読み込みされる場合があります。"
+  "privacyRevocationShort": "設定はいつでも変更できます。統計を無効にするとページが再読み込みされる場合があります。",
+  "ambientSoundOff": "環境音：オフ",
+  "ambientSoundOn": "環境音：オン",
+  "ambientSoundPaused": "環境音：一時停止中",
+  "ambientSoundRetry": "音声を再生できません。再試行"
 }

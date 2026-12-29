@@ -199,5 +199,9 @@
   "privacyEssentialShort": "语言、设置以及登录后的会话始终可用。",
   "privacyAnalyticsShort": "仅在您同意时统计公开页面访问，不包含会话数据或网址参数。",
   "privacyMediaShort": "第三方视频仅在点击加载视频时才连接外部服务。",
-  "privacyRevocationShort": "您可以随时更改选择。关闭统计可能会重新加载页面。"
+  "privacyRevocationShort": "您可以随时更改选择。关闭统计可能会重新加载页面。",
+  "ambientSoundOff": "环境音：关闭",
+  "ambientSoundOn": "环境音：开启",
+  "ambientSoundPaused": "环境音：暂停",
+  "ambientSoundRetry": "无法播放声音。重试"
 }

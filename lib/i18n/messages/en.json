@@ -199,5 +199,9 @@
   "privacyEssentialShort": "Language, settings and your session if you sign in. Always available.",
   "privacyAnalyticsShort": "We measure visits to public pages without session data or URL parameters, only with permission.",
   "privacyMediaShort": "Third-party videos connect only when you press Load video.",
-  "privacyRevocationShort": "Change your choice anytime. Turning off statistics may reload the page."
+  "privacyRevocationShort": "Change your choice anytime. Turning off statistics may reload the page.",
+  "ambientSoundOff": "Ambient sound: off",
+  "ambientSoundOn": "Ambient sound: on",
+  "ambientSoundPaused": "Ambient sound: paused",
+  "ambientSoundRetry": "Sound unavailable. Retry"
 }

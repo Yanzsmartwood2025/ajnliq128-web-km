@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
+import { AmbientSoundButton } from './ambient-sound'
 import { PrivacyPreferencesButton } from './privacy-consent'
 
 type AccountSummary = { photoURL?: string | null; email?: string | null }
@@ -68,6 +69,7 @@ export function HomeAccountOptions({ user, loading, onSignIn, onSceneOptions, on
             {user?.email && <span>{user.email}</span>}
           </div>
           <LanguageSelector />
+          <AmbientSoundButton className="home-account-action" />
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>
