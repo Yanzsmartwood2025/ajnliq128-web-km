@@ -206,5 +206,8 @@
   "ambientSoundRetry": "Ton nicht verfügbar. Erneut versuchen",
   "ambientEntryChoice": "Startton",
   "ambientEnterSound": "Mit Klang starten",
-  "ambientEnterSilent": "Stumm"
+  "ambientEnterSilent": "Stumm",
+  "homeWelcomeTitle": "Willkommen",
+  "homeWelcomeSubtitle": "Eigene Musik · Sendungen · Geschichten · Videospiele",
+  "homeWelcomeEnter": "Weiter"
 }

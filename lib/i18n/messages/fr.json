@@ -206,5 +206,8 @@
   "ambientSoundRetry": "Son indisponible. Réessayer",
   "ambientEntryChoice": "Son d’accueil",
   "ambientEnterSound": "Entrer avec le son",
-  "ambientEnterSilent": "En silence"
+  "ambientEnterSilent": "En silence",
+  "homeWelcomeTitle": "Bienvenue",
+  "homeWelcomeSubtitle": "Musique originale · Émissions · Histoires · Jeux vidéo",
+  "homeWelcomeEnter": "Continuer"
 }

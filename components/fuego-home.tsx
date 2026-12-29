@@ -13,7 +13,9 @@ import { AuthForm } from './auth-form'
 import dynamic from 'next/dynamic'
 import { useI18n } from './i18n-provider'
 import { HomeAccountOptions } from './home-account-options'
-import { AmbientEntryChoice, useAmbientNavigation } from './ambient-sound'
+import { useAmbientNavigation, useAmbientWelcome } from './ambient-sound'
+import { HomeWelcome } from './home-welcome'
+import { hasSeenWelcome, markWelcomeSeen, shouldSkipWelcome } from '@/lib/home-welcome'
 
 const PhysicsBubbles = dynamic(() => import('./PhysicsBubbles'), { ssr: false })
 
@@ -23,8 +25,9 @@ export function FuegoHome() {
   const { t } = useI18n()
   const router = useRouter()
   const suspendAmbient = useAmbientNavigation()
+  const beginWelcomeAudio = useAmbientWelcome()
   const searchParams = useSearchParams()
-  const [splash, setSplash] = useState(() => searchParams.get('skipIntro') !== '1')
+  const [splash, setSplash] = useState(() => !shouldSkipWelcome(searchParams))
   const [selectedModule, setSelectedModule] = useState<HomeModule | null>(null)
   const [showAuthModal, setShowAuthModal] = useState<'login' | 'register' | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -32,6 +35,9 @@ export function FuegoHome() {
   useEffect(() => { if (showAuthModal) authDialog.current?.focus?.() }, [showAuthModal])
   const [openingModule, setOpeningModule] = useState<HomeModule | null>(null)
   const [navigationPending, startNavigation] = useTransition()
+  const [welcomeResolved, setWelcomeResolved] = useState(!splash)
+  const focusEntrance = useRef(false)
+  const wordmark = useRef<HTMLDivElement>(null)
   const { user, signOut, loading: authLoading } = useAuth()
 
   useEffect(() => {
@@ -114,10 +120,27 @@ export function FuegoHome() {
   }, [user, searchParams])
 
   useEffect(() => {
-    if (!splash) return
-    const timer = window.setTimeout(() => setSplash(false), 6000)
-    return () => window.clearTimeout(timer)
+    try { if (hasSeenWelcome(window.sessionStorage)) setSplash(false) } catch { /* storage may be blocked */ }
+    setWelcomeResolved(true)
+  }, [])
+
+  useEffect(() => {
+    if (!splash && focusEntrance.current) {
+      focusEntrance.current = false
+      wordmark.current?.focus()
+    }
   }, [splash])
+
+  const dismissWelcome = useCallback(() => {
+    try { markWelcomeSeen(window.sessionStorage) } catch { /* storage may be blocked */ }
+    setSplash(false)
+  }, [])
+  const enterWelcome = useCallback(() => {
+    // The gesture starts the configured quiet ambience unless the visitor opted out.
+    beginWelcomeAudio()
+    focusEntrance.current = true
+    dismissWelcome()
+  }, [beginWelcomeAudio, dismissWelcome])
 
   const enterModule = useCallback((module: HomeModule) => {
     if (openingModule) return
@@ -128,11 +151,12 @@ export function FuegoHome() {
   }, [router, openingModule])
 
   useEffect(() => {
+    if (splash) return
     router.prefetch('/aria')
     router.prefetch('/joziel')
     router.prefetch('/nayla')
     router.prefetch('/juegos/fuego')
-  }, [router])
+  }, [router, splash])
 
   const handleModuleSelect = useCallback((module: HomeModule) => {
     if (openingModule) return
@@ -161,33 +185,27 @@ export function FuegoHome() {
     await signOut()
   }, [signOut])
 
+  const accountControl = (
+    <div className="home-login" style={{ display: 'flex', alignItems: 'center' }}>
+      <BackgroundSettings open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
+      <HomeAccountOptions user={user} loading={authLoading} entryMode={splash}
+        onSignIn={() => { if (splash) dismissWelcome(); setShowAuthModal('login') }}
+        onSceneOptions={() => { if (splash) dismissWelcome(); setSettingsOpen(true) }}
+        onSignOut={handleSignOut} />
+    </div>
+  )
+
   return (
-    <main className={`home ${splash ? 'is-splashing' : 'is-ready'} ${selectedModule ? 'is-transitioning' : ''}`}>
-      {splash && (
-        <section className="splash" aria-label="Fuego" style={{ backgroundColor: 'black', padding: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <video
-            src={mediaUrl('fuego/videos/fuego-intro.mp4')}
-            autoPlay
-            muted
-            playsInline
-            onEnded={() => setSplash(false)}
-            style={{ width: '100%', maxWidth: '400px', height: 'auto', objectFit: 'contain' }}
-          />
-        </section>
-      )}
-
+    <main className={`home ${splash ? 'is-splashing is-welcoming' : 'is-ready'} ${selectedModule ? 'is-transitioning' : ''}`}>
+      {splash && welcomeResolved && <>
+        {accountControl}
+        <HomeWelcome onEnter={enterWelcome} />
+      </>}
+      {!splash && (
       <section className="home-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
-        {!splash && (
-          <div className="home-login" style={{ display: 'flex', alignItems: 'center' }}>
-            <BackgroundSettings open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
-            <HomeAccountOptions user={user} loading={authLoading}
-              onSignIn={() => setShowAuthModal('login')}
-              onSceneOptions={() => setSettingsOpen(true)}
-              onSignOut={handleSignOut} />
-          </div>
-        )}
+        {accountControl}
 
-        <div className="home-wordmark-anchor">
+        <div ref={wordmark} tabIndex={-1} className="home-wordmark-anchor">
         <img
           src="/assets/home/ajnliq128.png"
           alt="AJNLIQ128"
@@ -200,7 +218,6 @@ export function FuegoHome() {
             zIndex: 4,
           }}
         />
-          {!splash && !selectedModule && !showAuthModal && !openingModule && <AmbientEntryChoice />}
         </div>
 
         <AnimatePresence>
@@ -324,6 +341,7 @@ export function FuegoHome() {
           {!selectedModule && <PhysicsBubbles onSelectModule={handleModuleSelect} onSelectFlame={handleFlameSelect} />}
         </div>
       </section>
+      )}
     </main>
   )
 }

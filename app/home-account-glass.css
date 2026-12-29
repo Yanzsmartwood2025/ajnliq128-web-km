@@ -88,20 +88,6 @@
   }
 }
 
-/* First-visit optional sound choice, anchored under the existing wordmark without
-   reserving layout space, covering a bubble, or becoming a modal. */
+/* The existing Home wordmark retains its layout on entry. */
 .home-wordmark-anchor { position: relative; z-index: 4; }
-.home-wordmark-anchor .ambient-entry-choice {
-  position: absolute; z-index: 5; top: calc(100% + .35rem); left: 50%; transform: translateX(-50%);
-  width: max-content; max-width: min(84vw, 340px); gap: .3rem; padding: .28rem;
-  background: var(--ajn-glass-fill);
-  backdrop-filter: var(--ajn-glass-filter); -webkit-backdrop-filter: var(--ajn-glass-filter);
-}
-.home-wordmark-anchor .ambient-entry-choice button {
-  justify-content: center; text-align: center; min-height: 40px; padding: .35rem .6rem;
-  overflow-wrap: anywhere; min-width: 0;
-}
-
-/* The optional entry choice stays available when the account panel closes, but
-   should not bleed its labels through the open glass panel. */
-.home-content:has([data-account-menu]) .ambient-entry-choice { visibility: hidden; }
+.home-wordmark-anchor:focus { outline: none; }

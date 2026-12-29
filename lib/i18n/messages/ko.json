@@ -206,5 +206,8 @@
   "ambientSoundRetry": "소리를 재생할 수 없습니다. 다시 시도",
   "ambientEntryChoice": "입장 배경음",
   "ambientEnterSound": "소리와 함께 입장",
-  "ambientEnterSilent": "소리 없이"
+  "ambientEnterSilent": "소리 없이",
+  "homeWelcomeTitle": "환영합니다",
+  "homeWelcomeSubtitle": "오리지널 음악 · 프로그램 · 이야기 · 비디오 게임",
+  "homeWelcomeEnter": "계속하기"
 }

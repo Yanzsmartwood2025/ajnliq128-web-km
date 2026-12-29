@@ -206,5 +206,8 @@
   "ambientSoundRetry": "无法播放声音。重试",
   "ambientEntryChoice": "入场声音",
   "ambientEnterSound": "开启声音进入",
-  "ambientEnterSilent": "静音进入"
+  "ambientEnterSilent": "静音进入",
+  "homeWelcomeTitle": "欢迎",
+  "homeWelcomeSubtitle": "原创音乐 · 节目 · 故事 · 电子游戏",
+  "homeWelcomeEnter": "继续"
 }

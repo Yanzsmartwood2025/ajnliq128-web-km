@@ -206,5 +206,8 @@
   "ambientSoundRetry": "Звук недоступен. Повторить",
   "ambientEntryChoice": "Звук при входе",
   "ambientEnterSound": "Войти со звуком",
-  "ambientEnterSilent": "Без звука"
+  "ambientEnterSilent": "Без звука",
+  "homeWelcomeTitle": "Добро пожаловать",
+  "homeWelcomeSubtitle": "Авторская музыка · Программы · Истории · Видеоигры",
+  "homeWelcomeEnter": "Продолжить"
 }

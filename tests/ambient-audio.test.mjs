@@ -44,10 +44,45 @@ test('explicit silence survives reload and is cleared only by a sound choice; no
  assert.equal(readAmbientSilence(storage),false);saveAmbientSilence(storage,true);assert.equal(readAmbientSilence(storage),true)
  assert.deepEqual([...data.keys()],[AMBIENT_SILENCE_KEY]);saveAmbientSilence(storage,false);assert.equal(readAmbientSilence(storage),false)
  assert.equal(readAmbientSilence({getItem:()=>{throw Error('blocked')}}),false)
- const source=read('components/ambient-sound.tsx');assert.match(source,/setEntryOffer\(!readAmbientSilence/);assert.match(source,/audio.choose\(true\)/);assert.match(source,/audio.choose\(false\)/)
- assert.match(read('components/fuego-home.tsx'),/!splash && !selectedModule && !showAuthModal && !openingModule && <AmbientEntryChoice/);
+ const source=read('components/ambient-sound.tsx');assert.match(source,/entryPreference.current = !readAmbientSilence/);assert.match(source,/enter = useCallback\(\(\) => choose\(entryPreference.current\)/);assert.match(source,/onClick=\{\(\) => audio.setEntrySound\(!audio.entrySound\)\}/)
+ assert.doesNotMatch(read('components/fuego-home.tsx'),/<AmbientEntryChoice/);
+ assert.match(read('components/fuego-home.tsx'),/<HomeWelcome onEnter=\{enterWelcome\}/);
+ assert.match(read('components/fuego-home.tsx'),/beginWelcomeAudio\(\)\s*focusEntrance.current = true\s*dismissWelcome\(\)/);
 })
 test('Flama opens the canonical game on first activation, suspending ambient only',()=>{
  const home=read('components/fuego-home.tsx');assert.match(home,/const handleFlameSelect = useCallback\(\(\) => \{\s*if \(openingModule\) return\s*suspendAmbient\(\)\s*enterModule\('FLAME'\)/)
  assert.match(home,/onSelectFlame=\{handleFlameSelect\}/);assert.equal(ambientTrack('/juegos/fuego'),null)
+})
+
+test('welcome displayed once per tab, bypassing existing login and bridge query paths',()=>{
+ const exports={};vm.runInNewContext(ts.transpileModule(read('lib/home-welcome.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports})
+ const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+ assert.equal(exports.hasSeenWelcome(storage),false);exports.markWelcomeSeen(storage);assert.equal(exports.hasSeenWelcome(storage),true)
+ assert.equal(exports.hasSeenWelcome({getItem:()=>{throw Error('blocked')}}),false)
+ for(const query of ['skipIntro=1','login=true','next=%2Faria%2Fsession'])assert.equal(exports.shouldSkipWelcome(new URLSearchParams(query)),true)
+ assert.equal(exports.shouldSkipWelcome(new URLSearchParams('')),false)
+ const home=read('components/fuego-home.tsx');assert.match(home,/if \(hasSeenWelcome\(window.sessionStorage\)\) setSplash\(false\)/)
+ assert.match(home,/markWelcomeSeen\(window.sessionStorage\)/);assert.match(home,/!splash && \(\s*<section className="home-content"/)
+})
+test('one translated welcome button, exact official white flame and no visible sound choices',()=>{
+ const src=read('components/home-welcome.tsx')
+ assert.equal((src.match(/<button\b/g)||[]).length,1)
+ assert.match(src,/data-welcome-enter onClick=\{onEnter\}/);assert.match(src,/<HomeWelcomeFlame\s*\/>/);assert.match(src,/\/assets\/home\/ajnliq128.png/)
+ assert.doesNotMatch(src,/ambientEnterSound|ambientEnterSilent|<audio|<video|https?:\/\//)
+ assert.match(read('components/home-account-options.tsx'),/<AmbientSoundButton className="home-account-action" entryMode=\{entryMode\}/)
+})
+
+test('welcome reuses exact silent six-second flame, preserves static logo and clears black with alpha',()=>{
+ const src=read('components/home-welcome-flame.tsx')
+ assert.match(src,/\/tunkay\/flame-mark.mp4/)
+ assert.match(src,/\/assets\/home\/fuego.png/)
+ assert.match(src,/<video ref=\{videoRef\} loop muted playsInline preload="none"/)
+ assert.match(src,/prefers-reduced-motion: reduce/)
+ assert.match(src,/document.hidden/)
+ assert.match(src,/requestVideoFrameCallback/)
+ assert.match(src,/getImageData/)
+ assert.match(src,/data\[i \+ 3\] = Math.max/)
+ assert.match(src,/video.removeEventListener\('error', fail\)/)
+ assert.match(read('app/home-welcome.css'),/data-flame-playing/)
+ assert.ok(fs.statSync(new URL('../public/tunkay/flame-mark.mp4',import.meta.url)).size===59724)
 })

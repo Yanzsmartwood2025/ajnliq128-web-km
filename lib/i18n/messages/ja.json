@@ -206,5 +206,8 @@
   "ambientSoundRetry": "音声を再生できません。再試行",
   "ambientEntryChoice": "入場時の環境音",
   "ambientEnterSound": "音声ありで入る",
-  "ambientEnterSilent": "無音で入る"
+  "ambientEnterSilent": "無音で入る",
+  "homeWelcomeTitle": "ようこそ",
+  "homeWelcomeSubtitle": "オリジナル音楽 · 番組 · 物語 · ゲーム",
+  "homeWelcomeEnter": "続ける"
 }

@@ -206,5 +206,8 @@
   "ambientSoundRetry": "Sound unavailable. Retry",
   "ambientEntryChoice": "Entry sound",
   "ambientEnterSound": "Enter with sound",
-  "ambientEnterSilent": "In silence"
+  "ambientEnterSilent": "In silence",
+  "homeWelcomeTitle": "Welcome",
+  "homeWelcomeSubtitle": "Original music · Shows · Stories · Video games",
+  "homeWelcomeEnter": "Continue"
 }

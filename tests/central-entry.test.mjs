@@ -17,7 +17,8 @@ async function mount(path, { user = null, loading = false, query = '', hostname 
       return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value }]
     }, useCallback: callback => callback, useTransition: () => [false, callback => callback()] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
-    './ambient-sound': { AmbientEntryChoice: 'ambient-entry-choice', useAmbientNavigation: () => () => {} },
+    './ambient-sound': { useAmbientWelcome: () => () => {}, useAmbientNavigation: () => () => {} },
+    '@/lib/home-welcome': { shouldSkipWelcome: query => query.get('skipIntro') === '1' || query.get('login') === 'true' || !!query.get('next'), hasSeenWelcome: () => false, markWelcomeSeen() {} },
     './i18n-provider': { useI18n: () => ({t: key => key}), LanguageSelector: 'select' },
     'next/navigation': { useRouter: () => router, useSearchParams: () => new URLSearchParams(query) },
     '@/lib/editor-origin.mjs': { resolveEditorUrl },

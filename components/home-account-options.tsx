@@ -9,13 +9,14 @@ type AccountSummary = { photoURL?: string | null; email?: string | null }
 type Props = {
   user: AccountSummary | null
   loading: boolean
+  entryMode?: boolean
   onSignIn: () => void
   onSceneOptions: () => void
   onSignOut: () => Promise<void>
 }
 
 /** One discreet avatar for guest and authenticated account options. */
-export function HomeAccountOptions({ user, loading, onSignIn, onSceneOptions, onSignOut }: Props) {
+export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn, onSceneOptions, onSignOut }: Props) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -68,8 +69,8 @@ export function HomeAccountOptions({ user, loading, onSignIn, onSceneOptions, on
             <strong>{loading ? t('sessionChecking') : user ? t('sessionActive') : t('sessionInactive')}</strong>
             {user?.email && <span>{user.email}</span>}
           </div>
-          <LanguageSelector />
-          <AmbientSoundButton className="home-account-action" />
+          {!entryMode && <LanguageSelector />}
+          <AmbientSoundButton className="home-account-action" entryMode={entryMode} />
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>

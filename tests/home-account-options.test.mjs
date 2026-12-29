@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(new URL('../'+file,import.meta.url),'utf8')
 const source=read('components/home-account-options.tsx')
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
 
-function render(open,user=null,loading=false) {
+function render(open,user=null,loading=false,entryMode=false) {
   const actions=[], states=[]
   const jsx=(type,props)=>({type,props})
   const exports={}
@@ -20,7 +20,7 @@ function render(open,user=null,loading=false) {
     if(name==='./i18n-provider')return {LanguageSelector:'language-selector',useI18n:()=>({t:key=>key})}
     throw new Error(name)
   }})
-  const tree=exports.HomeAccountOptions({user,loading,onSignIn:()=>actions.push('login'),onSceneOptions:()=>actions.push('scene'),onSignOut:async()=>actions.push('logout')})
+  const tree=exports.HomeAccountOptions({user,loading,entryMode,onSignIn:()=>actions.push('login'),onSceneOptions:()=>actions.push('scene'),onSignOut:async()=>actions.push('logout')})
   const nodes=[]
   function walk(node){if(Array.isArray(node))node.forEach(walk);else if(node&&typeof node==='object'&&node.props){nodes.push(node);walk(node.props.children)}}
   walk(tree)
@@ -60,4 +60,11 @@ test('Escape closes options and restores avatar, outside pointer handling retain
  assert.ok(r.states.includes(false))
  assert.match(source,/document.addEventListener\('pointerdown', outside\)/)
  assert.match(source,/onBlur=/)
+})
+
+test('during the welcome, the avatar keeps sound preference but language appears only in the welcome panel',()=>{
+ const opened=render(true,null,false,true)
+ assert.equal(opened.nodes.filter(n=>n.type==='language-selector').length,0)
+ assert.equal(opened.nodes.find(n=>n.type==='ambient-sound-button').props.entryMode,true)
+ assert.match(read('components/home-welcome.tsx'), /<LanguageSelector className="home-welcome-language"/)
 })
