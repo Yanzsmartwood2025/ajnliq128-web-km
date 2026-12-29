@@ -1,11 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useI18n } from './i18n-provider'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { resolveEditorUrl } from '@/lib/editor-origin.mjs'
 
 export function EditorRedirectButton() {
+  const { t } = useI18n()
   const { user } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -79,7 +81,7 @@ export function EditorRedirectButton() {
         }
       }}
     >
-      {loading ? 'Redirigiendo...' : 'NAYLA EDITOR'}
+      {loading ? t('redirecting') : 'NAYLA EDITOR'}
     </button>
   )
 }

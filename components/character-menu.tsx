@@ -7,6 +7,7 @@ import type { Character } from '@/lib/character-assets'
 import type { CharacterSceneSettings } from '@/lib/character-scene-settings'
 import { AuthForm } from './auth-form'
 import { CharacterSceneSettingsDialog } from './character-scene-settings'
+import { LanguageSelector, useI18n } from './i18n-provider'
 
 export function CharacterMenu({
   character,
@@ -17,6 +18,7 @@ export function CharacterMenu({
   sceneSettings: CharacterSceneSettings
   onSceneSettingsChange: (settings: CharacterSceneSettings) => void
 }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [sceneOpen, setSceneOpen] = useState(false)
   const [authMode, setAuthMode] = useState<'login' | 'register' | null>(null)
@@ -54,7 +56,7 @@ export function CharacterMenu({
           className="fuego-menu-button"
           onClick={() => setOpen((current) => !current)}
           aria-expanded={open}
-          aria-label="Abrir opciones"
+          aria-label={t('openOptions')}
         >
           <img src="/assets/home/fuego.png" alt="" aria-hidden="true" />
         </button>
@@ -65,10 +67,10 @@ export function CharacterMenu({
           <button
             className="hub-menu-scrim"
             type="button"
-            aria-label="Cerrar opciones"
+            aria-label={t('closeOptions')}
             onClick={() => setOpen(false)}
           />
-          <aside className="hub-menu hub-menu-crystal" aria-label="Opciones del canal">
+          <aside className="hub-menu hub-menu-crystal" aria-label={t('channelOptions')}>
             <div className="hub-menu-topline">
               <div className="hub-menu-brand" aria-hidden="true">
                 <img src="/assets/home/fuego.png" alt="" />
@@ -76,7 +78,7 @@ export function CharacterMenu({
               <button
                 type="button"
                 className="hub-menu-close"
-                aria-label="Cerrar menú"
+                aria-label={t('closeMenu')}
                 onClick={() => setOpen(false)}
               >
                 ×
@@ -103,32 +105,33 @@ export function CharacterMenu({
               </span>
 
               <span className="hub-session-copy">
-                <strong>{loading ? 'Comprobando sesión…' : user ? 'Sesión activa' : 'Sin sesión activa'}</strong>
+                <strong>{loading ? t('sessionChecking') : user ? t('sessionActive') : t('sessionInactive')}</strong>
                 {!loading && user?.email && <span>{user.email}</span>}
-                {!loading && !user && <span>Accede para sincronizar tu cuenta.</span>}
+                {!loading && !user && <span className="ajn-guest-description">{t('syncAccount')}</span>}
               </span>
             </div>
 
-            <button type="button" onClick={openSceneSettings}>Ajustes del canal</button>
-            <Link href="/?skipIntro=1" onClick={() => setOpen(false)}>Inicio</Link>
+            <LanguageSelector />
+            <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>
+            <Link href="/?skipIntro=1" onClick={() => setOpen(false)}>{t('home')}</Link>
 
             {!loading && !user && (
-              <button type="button" onClick={openLogin}>Iniciar sesión</button>
+              <button type="button" onClick={openLogin}>{t('signIn')}</button>
             )}
 
             {!loading && user && (
-              <button type="button" onClick={handleSignOut}>Cerrar sesión</button>
+              <button type="button" onClick={handleSignOut}>{t('signOut')}</button>
             )}
           </aside>
         </>
       )}
 
       {authMode && (
-        <div className="hub-auth-modal" role="dialog" aria-modal="true" aria-label="Acceso">
+        <div className="hub-auth-modal" role="dialog" aria-modal="true" aria-label={t('access')}>
           <button
             type="button"
             className="hub-auth-scrim"
-            aria-label="Cerrar acceso"
+            aria-label={t('closeAccess')}
             onClick={() => setAuthMode(null)}
           />
           <div className="hub-auth-panel">

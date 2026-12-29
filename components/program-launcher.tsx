@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useI18n } from './i18n-provider'
 import { moduleFlags, slugifyProgram, type Character } from '@/lib/module-flags'
 
 export function ProgramLauncher({
@@ -23,6 +24,7 @@ export function ProgramLauncher({
   photoUrl?: string
   fallbackPhoto?: string
 }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [launching, setLaunching] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
@@ -45,10 +47,11 @@ export function ProgramLauncher({
     <button
       type="button"
       data-index={index}
+      data-program-slug={slug}
       className={`program-card program-card-button${launching ? ' is-launching' : ''}${showMode ? ' is-show-card' : ''}`}
       onClick={openProgram}
       disabled={!enabled || launching || showMode}
-      aria-label={showMode ? program : `Abrir ${program}`}
+      aria-label={showMode ? program : t('openProgram', {name: program})}
     >
       <span className="program-card-photo" aria-hidden="true">
         {visiblePhoto ? (

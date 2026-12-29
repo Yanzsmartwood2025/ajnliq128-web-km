@@ -5,6 +5,8 @@ import './hub-clean.css'
 import './hub-final.css'
 import './hub-scene-controls.css'
 import './home-account-glass.css'
+import './i18n.css'
+import { I18nProvider } from '@/components/i18n-provider'
 import { BackgroundProvider } from '@/components/BackgroundManager'
 import { PwaUpdater } from '@/components/PwaUpdater'
 import { Toaster } from '@/components/ui/toast'
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es">
       <body className="antialiased bg-transparent">
+        <I18nProvider>
         <AuthProvider>
           <BackgroundProvider renderBackground={false}>
             <Toaster>{children}</Toaster>
@@ -57,6 +60,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {process.env.NODE_ENV === 'production' && <Analytics />}
           </BackgroundProvider>
         </AuthProvider>
+        </I18nProvider>
       </body>
     </html>
   )

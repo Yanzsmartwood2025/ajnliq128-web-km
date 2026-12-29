@@ -1,5 +1,7 @@
 'use client'
 
+import { LanguageSelector, useI18n } from './i18n-provider'
+
 import HTMLFlipBook from 'react-pageflip'
 import { useEffect, useMemo, useState } from 'react'
 import { Dna } from 'lucide-react'
@@ -43,6 +45,7 @@ function BackCover() { return <div className="book-face book-back-cover"><span c
 function EntryPage({ entry, page }: { entry: StarlightEntry; page: number }) { return <div className="book-face book-entry"><div className="book-page-number">{String(page).padStart(2, '0')} / 20</div><div className="book-video"><iframe src={entry.videoUrl} title={`YouTube: ${entry.title}`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div><div className="book-copy"><p className="book-kicker">ST★RLIGHT LOG / PAGE {String(page).padStart(2, '0')}</p><h2>{entry.title}</h2><p className="poem">{entry.poem}</p></div></div> }
 
 export function StarlightBook() {
+  const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(true)
   const [viewport, setViewport] = useState({ width: 360, height: 640 })
@@ -88,20 +91,20 @@ export function StarlightBook() {
       <header className="book-header">
         <button className="book-menu-button" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen}>
           <span className="book-menu-icon"><i /><i /><i /></span>
-          <span className="sr-only">Abrir herramientas</span>
+          <span className="sr-only">{t('openTools')}</span>
         </button>
 
         <div className="book-header-title">STARLIGHT LOG · ARIA</div>
-        <a href="/aria" className="book-close" aria-label="Cerrar libro">×</a>
+        <a href="/aria" className="book-close" aria-label={t('closeBook')}>×</a>
         <div className="book-audio-dock" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <div>
-            <span className="book-audio-label">AUDIOBOOK / MY MUSIC</span>
+            <span className="book-audio-label">{t('audiobookMusic')}</span>
             <audio controls preload="none" />
           </div>
           <button
             onClick={() => setShowGifts(!showGifts)}
             className="header-gifts-button"
-            aria-label="Regalos"
+            aria-label={t('gifts')}
           >
             <Dna size={18} />
           </button>
@@ -150,10 +153,11 @@ export function StarlightBook() {
 
       {menuOpen && (
         <aside className="book-tools">
-          <span className="book-kicker">YOUR CONSTELLATION</span>
-          <a href="/login">Iniciar sesión</a>
-          <a href="/registro">Crear cuenta</a>
-          <button type="button" onClick={() => setMenuOpen(false)}>Cerrar bandeja</button>
+          <LanguageSelector />
+          <span className="book-kicker">{t('yourConstellation')}</span>
+          <a href="/login">{t('signIn')}</a>
+          <a href="/registro">{t('createAccount')}</a>
+          <button type="button" onClick={() => setMenuOpen(false)}>{t('closeTray')}</button>
         </aside>
       )}
 

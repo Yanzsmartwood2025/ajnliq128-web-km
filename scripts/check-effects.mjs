@@ -39,9 +39,9 @@ for (const id of bubbleEffects) {
   if (!rendered) fail(`bubble effect preview path missing: ${id}`)
 }
 
-const previewCount = panel.split('Vista previa en vivo').length - 1
+const previewCount = panel.split("t('livePreview')").length - 1
 if (previewCount < 2) fail('both Fondo and Botones must have live previews')
 if (!panel.includes("'basic' | 'advanced'")) fail('basic/advanced controls are missing')
-if (!panel.includes('Restablecer')) fail('per-effect reset is missing')
+if (!panel.includes("t('reset')") || !panel.includes('onClick={resetCurrent}')) fail('per-effect reset is missing')
 
 if (!process.exitCode) console.log(`[effects] Verified ${backgrounds.length} backgrounds, ${bubbleEffects.length} bubble effects, live previews and controls.`)

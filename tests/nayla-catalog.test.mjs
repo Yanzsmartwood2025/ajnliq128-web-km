@@ -35,7 +35,13 @@ const assetManifest = JSON.parse(await readFile(new URL('../public/assets/charac
 const links = html => [...html.matchAll(/<a\b[^>]* href="([^"]+)"/g)].map(match => match[1])
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const Link = ({ href, children, prefetch, ...props }) => jsx('a', { href, ...props, children })
+const spanish = JSON.parse(await readFile(new URL('../lib/i18n/messages/es.json', import.meta.url), 'utf8'))
+const translate = (key, values = {}) => spanish[key].replace(/\{([a-zA-Z0-9_]+)\}/g, (token, name) => values[name] ?? token)
+const i18nStubs = { useI18n: () => ({t: translate}), T: ({id, values}) => translate(id, values), LanguageSelector: () => null }
+const labelsStubs = await evaluateTs('lib/i18n/nayla.ts')
 const hubStubs = data => ({
+  '@/components/i18n-provider': i18nStubs,
+  '@/lib/i18n/nayla': labelsStubs,
   '@/lib/nayla-programs': data,
   '@/components/SideRays': { default: () => null },
   '@/components/galaxy-background': { FlameMark: () => null, Wordmark: ({ name }) => jsx('span', { children: name }) },
@@ -43,6 +49,8 @@ const hubStubs = data => ({
   '@/components/EditorRedirectButton': { EditorRedirectButton: () => jsx('button', { children: 'NAYLA EDITOR' }) },
 })
 const detailStubs = data => ({
+  '@/components/i18n-provider': i18nStubs,
+  '@/lib/i18n/nayla': labelsStubs,
   '@/lib/nayla-programs': data,
   'next/link': { default: Link },
   'next/navigation': { notFound() { throw new Error('NOT_FOUND') } },

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { T } from '@/components/i18n-provider'
 import { notFound } from 'next/navigation'
 import { characterLabels, isProgramEnabled, programLabels, type Character } from '@/lib/module-flags'
 
@@ -10,11 +11,11 @@ export default async function ProgramPage({ params }: { params: Promise<{ charac
   const enabled = isProgramEnabled(module, program)
 
   return <main className="program-page">
-    <Link href={`/${module}`} className="program-page-back">← Back to {characterLabels[module]}</Link>
+    <Link href={`/${module}`} className="program-page-back">← <T id="backTo" values={{name: characterLabels[module]}} /></Link>
     <section className="program-placeholder" aria-live="polite">
-      <p className="program-placeholder-kicker">{characterLabels[module]} / MODULE</p>
+      <p className="program-placeholder-kicker">{characterLabels[module]} / <T id="module" /></p>
       <h1>{title}</h1>
-      {enabled ? <><p>This is the {title} module.</p><span className="program-placeholder-note">Content is being prepared for this frequency.</span></> : <><p className="program-unavailable">Not available temporarily</p><span className="program-placeholder-note">This module has been paused independently.</span></>}
+      {enabled ? <><p><T id="thisModule" values={{name: title}} /></p><span className="program-placeholder-note"><T id="frequencyPreparing" /></span></> : <><p className="program-unavailable"><T id="temporarilyUnavailable" /></p><span className="program-placeholder-note"><T id="modulePaused" /></span></>}
     </section>
   </main>
 }

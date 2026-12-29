@@ -17,6 +17,7 @@ async function mount(path, { user = null, loading = false, query = '', hostname 
       return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value }]
     }, useCallback: callback => callback, useTransition: () => [false, callback => callback()] },
     'react/jsx-runtime': { jsx, jsxs: jsx },
+    './i18n-provider': { useI18n: () => ({t: key => key}), LanguageSelector: 'select' },
     'next/navigation': { useRouter: () => router, useSearchParams: () => new URLSearchParams(query) },
     '@/lib/editor-origin.mjs': { resolveEditorUrl },
     '@/lib/auth-context': { useAuth: () => ({ user, loading }) },

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import Matter from 'matter-js'
+import { useI18n } from './i18n-provider'
 import { BubbleWrapper } from './BubbleWrapper'
 import { mediaUrl } from '@/lib/media-urls'
 import { WhiteFlameVideo } from './WhiteFlameVideo'
@@ -19,6 +20,7 @@ interface PhysicsBubblesProps {
 }
 
 export default function PhysicsBubbles({ onSelectModule, onSelectFlame, focusModule = null, interactive = true }: PhysicsBubblesProps) {
+  const { t } = useI18n()
   const sceneRef = useRef<HTMLDivElement>(null)
   const focusModuleRef = useRef<PhysicsModule | null>(focusModule)
   const [positions, setPositions] = useState<Record<PhysicsModule, BubblePosition>>({
@@ -266,6 +268,15 @@ export default function PhysicsBubbles({ onSelectModule, onSelectFlame, focusMod
         return (
           <div
             key={module}
+            role={interactive ? 'button' : undefined}
+            tabIndex={interactive ? 0 : undefined}
+            aria-label={interactive ? t('openProgram', {name: module === 'FLAME' ? 'FUEGO' : module}) : undefined}
+            onKeyDown={event => {
+              if (!interactive || (event.key !== 'Enter' && event.key !== ' ')) return
+              event.preventDefault()
+              if (module === 'FLAME') onSelectFlame?.()
+              else onSelectModule(module)
+            }}
             style={{
               position: 'absolute',
               left: pos.x - bubbleRadius,
@@ -300,7 +311,7 @@ export default function PhysicsBubbles({ onSelectModule, onSelectFlame, focusMod
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%' }}>
                 {module === 'FLAME' ? <WhiteFlameVideo /> : <img
                   src={getLogoSrc(module)}
-                  alt={`${module} logo`}
+                  alt={module}
                   style={{
                     width: '100%',
                     height: '100%',

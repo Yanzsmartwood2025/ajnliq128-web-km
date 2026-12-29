@@ -22,6 +22,7 @@ interface BubbleWrapperProps {
   onClick?: (e: React.MouseEvent<any>) => void
   simple?: boolean
   loading?: boolean
+  label?: string
   effectOverride?: BubbleEffectType
   controlsOverride?: BubbleControlSettings
 }
@@ -35,7 +36,7 @@ const rgba = (hex: string, alpha: number) => {
   return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${clamp(alpha, 0, 1)})`
 }
 
-export function BubbleWrapper({ children, className = '', style, onClick, simple = false, loading = false, effectOverride, controlsOverride }: BubbleWrapperProps) {
+export function BubbleWrapper({ children, className = '', style, onClick, simple = false, loading = false, label, effectOverride, controlsOverride }: BubbleWrapperProps) {
   const { settings } = useBackground()
   const effect = simple ? 'none' : effectOverride ?? settings.bubbleEffect
   const controls = controlsOverride ?? settings.bubbleControls?.[effect] ?? defaultBubbleControls[effect] ?? defaultBubbleControls.none
@@ -82,7 +83,7 @@ export function BubbleWrapper({ children, className = '', style, onClick, simple
   }
 
   return (
-    <div className={`relative ${className}`} aria-busy={loading} onClick={onClick} style={{ width: '100%', height: '100%', ...style }}>
+    <div className={`relative ${className}`} aria-busy={loading} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} aria-label={label} onKeyDown={event => { if (onClick && (event.key === 'Enter' || event.key === ' ')) {event.preventDefault(); event.currentTarget.click()} }} onClick={onClick} style={{ width: '100%', height: '100%', ...style }}>
       {renderEffect()}
       {loading && (
         <svg className="home-bubble-loading-ring" viewBox="0 0 100 100" aria-hidden="true">

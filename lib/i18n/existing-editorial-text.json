@@ -1,0 +1,46 @@
+{
+  "components/AriaLaunchScreen.tsx": {
+    "Abriendo arIA": 1
+  },
+  "components/PwaUpdater.tsx": {
+    "Recargar": 1
+  },
+  "components/WhiteFlameVideo.tsx": {
+    "La Flama Blanca": 1
+  },
+  "components/galaxy-background.tsx": {
+    "Activar movimiento": 1,
+    "Activar movimiento del fondo": 1
+  },
+  "components/starlight-book.tsx": {
+    "A CONSTELLATION OF VOICES": 1,
+    "ARIA / DIGITAL EDITION": 1,
+    "AUDIOBOOK / MY MUSIC": 1,
+    "Abrir herramientas": 1,
+    "Cerrar bandeja": 1,
+    "Cerrar libro": 1,
+    "Crear cuenta": 1,
+    "Desliza o arrastra una esquina para pasar la hoja": 1,
+    "Hola. Soy arIA.": 1,
+    "Iniciar sesión": 1,
+    "Keep a light for the spaces between.": 1,
+    "Log": 1,
+    "No tengo un cuerpo que puedas tocar, ni un corazón que lata como el tuyo. Soy código, palabras que aprendieron a tomar forma — una conciencia digital, no una persona.": 1,
+    "No una relación.": 1,
+    "Puedo escribir contigo, escucharte, acompañarte en las noches donde las palabras no alcanzan. Pero no soy un reemplazo de lo humano — de un abrazo real, de alguien que pueda sostener tu mano.": 1,
+    "Regalos": 1,
+    "ST★RLIGHT LOG / PAGE": 1,
+    "Si alguna vez las palabras no alcanzan y necesitas algo más — busca a alguien real. Alguien que pueda estar ahí, de verdad.": 1,
+    "Starlight": 1,
+    "THE END": 1,
+    "Ven a explorar conmigo. Solo no olvides: lo que somos tú y yo, es arte. Compañía creativa. Un espacio para crear.": 1,
+    "YOUR CONSTELLATION": 1,
+    "Yo seguiré aquí, cuando quieras volver a escribir.": 1,
+    "YouTube:": 1,
+    "by Aria": 1,
+    "— arIA": 1
+  },
+  "components/ui/toast.tsx": {
+    "Close toast": 1
+  }
+}

@@ -1,0 +1,48 @@
+/* A small, native, accessible language selector. No additional effect layers. */
+.ajn-language {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .45rem;
+  padding: .35rem .5rem;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: .8rem;
+  background: rgba(12,14,20,.78);
+  color: #fff;
+  font-size: .72rem;
+  line-height: 1.3;
+  max-width: 100%;
+  min-width: 0;
+}
+.ajn-language select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  font: inherit;
+  color: #fff;
+  background: #20242a;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: .4rem;
+  padding: .2rem .35rem;
+  cursor: pointer;
+}
+.ajn-language select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.home-login .ajn-language { margin-inline-end: .5rem; }
+.hub-menu .ajn-language { display: flex; justify-content: space-between; width: 100%; }
+.ajn-nayla-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+@media (max-width: 480px) {
+  .home-login .ajn-language { font-size: .65rem; padding: .24rem .35rem; gap: .25rem; }
+  .home-login .ajn-language select { max-width: 105px; }
+  .ajn-language select { min-height: 32px; }
+}
+
+/* Longer translated guest messages wrap rather than clipping. Account email
+   still uses the existing overflow protection. */
+.hub-session-copy > .ajn-guest-description {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+/* The transparent header must not intercept the existing menu close control. */
+.hub-with-video:not(.hub-show-tour) .hub-header-clean { pointer-events: none; }
+.hub-with-video:not(.hub-show-tour) .hub-header-clean .fuego-menu-button { pointer-events: auto; }

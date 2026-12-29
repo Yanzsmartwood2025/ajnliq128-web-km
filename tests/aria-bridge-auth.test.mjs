@@ -18,7 +18,12 @@ test('AJN bridges the current Firebase account to arIA without tokens in URLs', 
 
 test('AJN login fields use placeholders, never real passwords as default values', async () => {
   const form = await source('components/auth-form.tsx')
-  assert.match(form, /placeholder="tu\.correo@ejemplo\.com"/)
+  assert.match(form, /placeholder=\{t\('emailPlaceholder'\)\}/)
+  // Every localized placeholder must use the reserved example.com domain.
+  for (const locale of ['es','en','pt','fr','it','de','ru','ja','ko','zh']) {
+    const dictionary = JSON.parse(await source(`lib/i18n/messages/${locale}.json`))
+    assert.match(dictionary.emailPlaceholder, /^[^@]+@example\.com$/)
+  }
   assert.match(form, /placeholder="••••••••"/)
   assert.doesNotMatch(form, /defaultValue=\{.*password/i)
 })

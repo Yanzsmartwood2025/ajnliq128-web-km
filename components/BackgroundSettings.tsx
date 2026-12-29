@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useI18n } from './i18n-provider'
+import type { MessageKey } from '@/lib/i18n'
 import { RotateCcw, Settings2 } from 'lucide-react'
 import { HexColorPicker } from 'react-colorful'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -18,33 +20,33 @@ import {
   type BubbleControlSettings,
 } from './effects/effect-settings'
 
-const bgOptions: { id: BackgroundType; label: string }[] = [
-  { id: 'floatingLines', label: 'Líneas Flotantes' },
-  { id: 'ghostFibers', label: 'Ghost Fibers' },
-  { id: 'rippleDistortion', label: 'Ripple Distortion' },
-  { id: 'webThreads', label: 'Web Threads' },
-  { id: 'magicRings', label: 'Magic Rings' },
-  { id: 'auroraWaves', label: 'Aurora Waves' },
-  { id: 'nebulaFlow', label: 'Nebula Flow' },
-  { id: 'liquidLight', label: 'Liquid Light' },
-  { id: 'prismTunnel', label: 'Prism Tunnel' },
-  { id: 'particleVeil', label: 'Particle Veil' },
-  { id: 'starPulse', label: 'Star Pulse' },
+const bgOptions: { id: BackgroundType; label: MessageKey }[] = [
+  { id: 'floatingLines', label: 'floatingLines' },
+  { id: 'ghostFibers', label: 'ghostFibers' },
+  { id: 'rippleDistortion', label: 'rippleDistortion' },
+  { id: 'webThreads', label: 'webThreads' },
+  { id: 'magicRings', label: 'magicRings' },
+  { id: 'auroraWaves', label: 'auroraWaves' },
+  { id: 'nebulaFlow', label: 'nebulaFlow' },
+  { id: 'liquidLight', label: 'liquidLight' },
+  { id: 'prismTunnel', label: 'prismTunnel' },
+  { id: 'particleVeil', label: 'particleVeil' },
+  { id: 'starPulse', label: 'starPulse' },
 ]
 
-const bubbleOptions: { id: BubbleEffectType; label: string }[] = [
-  { id: 'none', label: 'Ninguno' },
-  { id: 'tiltedCard', label: 'Tilted Card' },
-  { id: 'glareHover', label: 'Glare Hover' },
-  { id: 'borderGlow', label: 'Border Glow' },
-  { id: 'splashCursor', label: 'Splash Cursor' },
-  { id: 'rippleDistortion', label: 'Ripple Distortion' },
-  { id: 'softPulse', label: 'Soft Pulse' },
-  { id: 'orbitGlow', label: 'Orbit Glow' },
-  { id: 'magneticTilt', label: 'Magnetic Tilt' },
-  { id: 'neonRipple', label: 'Neon Ripple' },
-  { id: 'glassShine', label: 'Glass Shine' },
-  { id: 'haloRing', label: 'Halo Ring' },
+const bubbleOptions: { id: BubbleEffectType; label: MessageKey }[] = [
+  { id: 'none', label: 'none' },
+  { id: 'tiltedCard', label: 'tiltedCard' },
+  { id: 'glareHover', label: 'glareHover' },
+  { id: 'borderGlow', label: 'borderGlow' },
+  { id: 'splashCursor', label: 'splashCursor' },
+  { id: 'rippleDistortion', label: 'rippleDistortion' },
+  { id: 'softPulse', label: 'softPulse' },
+  { id: 'orbitGlow', label: 'orbitGlow' },
+  { id: 'magneticTilt', label: 'magneticTilt' },
+  { id: 'neonRipple', label: 'neonRipple' },
+  { id: 'glassShine', label: 'glassShine' },
+  { id: 'haloRing', label: 'haloRing' },
 ]
 
 type Props = {
@@ -60,7 +62,7 @@ type SliderConfig = {
   min: number
   max: number
   step: number
-  label: string
+  label: MessageKey
   format?: (value: number) => string
 }
 
@@ -68,34 +70,35 @@ const percent = (value: number) => `${Math.round(value * 100)}%`
 const multiple = (value: number) => `${value.toFixed(2)}×`
 
 function backgroundSliderConfig(type: BackgroundType, key: BackgroundControlKey): SliderConfig {
-  if (key === 'speed') return { min: .2, max: 3, step: .05, label: 'Velocidad', format: multiple }
-  if (key === 'intensity') return { min: .2, max: 2, step: .05, label: 'Intensidad', format: multiple }
-  if (key === 'opacity') return { min: .05, max: 1, step: .01, label: 'Opacidad', format: percent }
-  if (key === 'scale') return { min: .5, max: 2, step: .05, label: type === 'floatingLines' ? 'Longitud' : type === 'rippleDistortion' ? 'Extensión' : 'Escala', format: multiple }
+  if (key === 'speed') return { min: .2, max: 3, step: .05, label: 'speed', format: multiple }
+  if (key === 'intensity') return { min: .2, max: 2, step: .05, label: 'intensity', format: multiple }
+  if (key === 'opacity') return { min: .05, max: 1, step: .01, label: 'opacity', format: percent }
+  if (key === 'scale') return { min: .5, max: 2, step: .05, label: type === 'floatingLines' ? 'length' : type === 'rippleDistortion' ? 'extent' : 'scale', format: multiple }
   if (key === 'density') {
-    const label = type === 'magicRings' || type === 'rippleDistortion' || type === 'prismTunnel' ? 'Anillos / densidad' : type === 'webThreads' ? 'Cantidad de hilos' : type === 'ghostFibers' || type === 'liquidLight' ? 'Capas / densidad' : 'Densidad'
+    const label = type === 'magicRings' || type === 'rippleDistortion' || type === 'prismTunnel' ? 'ringsDensity' : type === 'webThreads' ? 'threadCount' : type === 'ghostFibers' || type === 'liquidLight' ? 'layersDensity' : 'density'
     return { min: .4, max: 2, step: .05, label, format: multiple }
   }
-  if (key === 'glow') return { min: 0, max: 2, step: .05, label: 'Brillo / Glow', format: multiple }
-  if (key === 'thickness') return { min: .4, max: 2, step: .05, label: 'Grosor', format: multiple }
-  if (key === 'rotation') return { min: -1, max: 1, step: .02, label: 'Rotación', format: (v) => `${Math.round(v * 180)}°` }
-  if (key === 'noise') return { min: 0, max: 1, step: .01, label: 'Ruido / Grano', format: percent }
-  return { min: 0, max: 1, step: .01, label: 'Interacción', format: percent }
+  if (key === 'glow') return { min: 0, max: 2, step: .05, label: 'glow', format: multiple }
+  if (key === 'thickness') return { min: .4, max: 2, step: .05, label: 'thickness', format: multiple }
+  if (key === 'rotation') return { min: -1, max: 1, step: .02, label: 'rotation', format: (v) => `${Math.round(v * 180)}°` }
+  if (key === 'noise') return { min: 0, max: 1, step: .01, label: 'grain', format: percent }
+  return { min: 0, max: 1, step: .01, label: 'interaction', format: percent }
 }
 
 function bubbleSliderConfig(key: BubbleControlKey): SliderConfig {
-  if (key === 'speed') return { min: .2, max: 3, step: .05, label: 'Velocidad', format: multiple }
-  if (key === 'intensity') return { min: .2, max: 2, step: .05, label: 'Intensidad', format: multiple }
-  if (key === 'glow') return { min: 0, max: 2, step: .05, label: 'Brillo / Glow', format: multiple }
-  if (key === 'tilt') return { min: .25, max: 2, step: .05, label: 'Inclinación', format: multiple }
-  return { min: .05, max: 1, step: .01, label: 'Opacidad', format: percent }
+  if (key === 'speed') return { min: .2, max: 3, step: .05, label: 'speed', format: multiple }
+  if (key === 'intensity') return { min: .2, max: 2, step: .05, label: 'intensity', format: multiple }
+  if (key === 'glow') return { min: 0, max: 2, step: .05, label: 'glow', format: multiple }
+  if (key === 'tilt') return { min: .25, max: 2, step: .05, label: 'tilt', format: multiple }
+  return { min: .05, max: 1, step: .01, label: 'opacity', format: percent }
 }
 
 function SliderRow({ config, value, onChange }: { config: SliderConfig; value: number; onChange: (value: number) => void }) {
+  const { t } = useI18n()
   return (
     <label className="block rounded-2xl border border-white/12 bg-black/10 px-3 py-2.5">
       <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-        <span className="text-white/82">{config.label}</span>
+        <span className="text-white/82">{t(config.label)}</span>
         <span className="rounded-full border border-white/14 bg-white/8 px-2 py-0.5 font-mono text-[10px] text-white/70">{config.format ? config.format(value) : value.toFixed(2)}</span>
       </div>
       <input
@@ -112,6 +115,7 @@ function SliderRow({ config, value, onChange }: { config: SliderConfig; value: n
 }
 
 export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTrigger = false }: Props = {}) {
+  const { t } = useI18n()
   const { settings, updateSettings } = useBackground()
   const [internalOpen, setInternalOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'fondo' | 'botones'>('fondo')
@@ -203,7 +207,7 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
                 className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${selectedColorKey === key ? 'border-white/55 bg-white/20 text-white' : 'border-white/12 bg-white/6 text-white/65 hover:bg-white/12'}`}
               >
                 <span className="h-3 w-3 rounded-full border border-white/35" style={{ background: value }} />
-                Color {index + 1}
+                {t('colorNumber', {number: index + 1})}
               </button>
             )
           })}
@@ -226,7 +230,7 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {!hideTrigger && (
-        <DialogTrigger className="login-button" aria-label="Opciones" title="Opciones" style={{ marginLeft: '10px' }}>
+        <DialogTrigger className="login-button" aria-label={t('options')} title={t('options')} style={{ marginLeft: '10px' }}>
           <Settings2 size={16} />
         </DialogTrigger>
       )}
@@ -244,11 +248,11 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
           padding: '1.5rem',
         }}
       >
-        <DialogHeader><DialogTitle>Opciones</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('options')}</DialogTitle></DialogHeader>
 
         <div className="mb-4 flex gap-4 border-b border-white/20 pb-2">
-          <button className={`pb-2 text-sm font-medium ${activeTab === 'fondo' ? 'border-b-2 border-white text-white' : 'text-white/60'}`} onClick={() => { setActiveTab('fondo'); setDetailMode('basic'); setActiveColor('color1') }}>Fondo</button>
-          <button className={`pb-2 text-sm font-medium ${activeTab === 'botones' ? 'border-b-2 border-white text-white' : 'text-white/60'}`} onClick={() => { setActiveTab('botones'); setDetailMode('basic'); setActiveColor('color1') }}>Botones</button>
+          <button className={`pb-2 text-sm font-medium ${activeTab === 'fondo' ? 'border-b-2 border-white text-white' : 'text-white/60'}`} onClick={() => { setActiveTab('fondo'); setDetailMode('basic'); setActiveColor('color1') }}>{t('background')}</button>
+          <button className={`pb-2 text-sm font-medium ${activeTab === 'botones' ? 'border-b-2 border-white text-white' : 'text-white/60'}`} onClick={() => { setActiveTab('botones'); setDetailMode('basic'); setActiveColor('color1') }}>{t('buttons')}</button>
         </div>
 
         {activeTab === 'fondo' ? (
@@ -256,25 +260,25 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
             <div className="relative h-40 w-full overflow-hidden rounded-2xl border border-white/20 bg-black/35">
               <BackgroundEffectRenderer type={localSettings.type} controls={bgControls} />
               <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">
-                <span className="rounded-full border border-white/12 bg-black/30 px-3 py-1 text-[10px] text-white/85 backdrop-blur-md">Vista previa en vivo</span>
+                <span className="rounded-full border border-white/12 bg-black/30 px-3 py-1 text-[10px] text-white/85 backdrop-blur-md">{t('livePreview')}</span>
               </div>
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-white/85">Efecto</h4>
+              <h4 className="mb-3 text-sm font-medium text-white/85">{t('effect')}</h4>
               <div className="grid grid-cols-2 gap-2">
                 {bgOptions.map((opt) => (
-                  <button key={opt.id} onClick={() => selectBackground(opt.id)} className={`rounded-xl border p-2.5 text-left text-xs transition-all ${localSettings.type === opt.id ? 'border-white/60 bg-white/25' : 'border-white/15 bg-white/7 hover:bg-white/13'}`}>{opt.label}</button>
+                  <button key={opt.id} onClick={() => selectBackground(opt.id)} className={`rounded-xl border p-2.5 text-left text-xs transition-all ${localSettings.type === opt.id ? 'border-white/60 bg-white/25' : 'border-white/15 bg-white/7 hover:bg-white/13'}`}>{t(opt.label)}</button>
                 ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex rounded-full border border-white/12 bg-black/10 p-1">
-                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'basic' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('basic')}>Básico</button>
-                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'advanced' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('advanced')}>Avanzado</button>
+                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'basic' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('basic')}>{t('basic')}</button>
+                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'advanced' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('advanced')}>{t('advanced')}</button>
               </div>
-              <button onClick={resetCurrent} className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/7 px-3 py-1.5 text-xs text-white/72 hover:bg-white/13"><RotateCcw size={12} /> Restablecer</button>
+              <button onClick={resetCurrent} className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/7 px-3 py-1.5 text-xs text-white/72 hover:bg-white/13"><RotateCcw size={12} /> {t('reset')}</button>
             </div>
 
             {detailMode === 'basic' ? (
@@ -286,7 +290,7 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                {bgAdvanced.length ? bgAdvanced.map((key) => <SliderRow key={key} config={backgroundSliderConfig(localSettings.type, key)} value={bgControls[key] as number} onChange={(value) => updateBackgroundControl({ [key]: value })} />) : <p className="text-sm text-white/60">Este efecto no necesita controles avanzados adicionales.</p>}
+                {bgAdvanced.length ? bgAdvanced.map((key) => <SliderRow key={key} config={backgroundSliderConfig(localSettings.type, key)} value={bgControls[key] as number} onChange={(value) => updateBackgroundControl({ [key]: value })} />) : <p className="text-sm text-white/60">{t('noAdvanced')}</p>}
               </div>
             )}
           </div>
@@ -298,28 +302,28 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
                   <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `linear-gradient(145deg, ${bubbleControls.color1}44, ${bubbleControls.color2}33 52%, rgba(0,0,0,.52))`, border: '1px solid rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', color: 'white', fontSize: 11, fontWeight: 700, letterSpacing: '.14em' }}>AJ</div>
                 </BubbleWrapper>
               </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center"><span className="rounded-full border border-white/12 bg-black/30 px-3 py-1 text-[10px] text-white/85 backdrop-blur-md">Vista previa en vivo</span></div>
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center"><span className="rounded-full border border-white/12 bg-black/30 px-3 py-1 text-[10px] text-white/85 backdrop-blur-md">{t('livePreview')}</span></div>
             </div>
 
             <div>
-              <h4 className="mb-3 text-sm font-medium text-white/85">Efecto del círculo</h4>
+              <h4 className="mb-3 text-sm font-medium text-white/85">{t('circleEffect')}</h4>
               <div className="grid grid-cols-2 gap-2">
                 {bubbleOptions.map((opt) => (
-                  <button key={opt.id} onClick={() => selectBubble(opt.id)} className={`rounded-xl border p-2.5 text-left text-xs transition-all ${localSettings.bubbleEffect === opt.id ? 'border-white/60 bg-white/25' : 'border-white/15 bg-white/7 hover:bg-white/13'}`}>{opt.label}</button>
+                  <button key={opt.id} onClick={() => selectBubble(opt.id)} className={`rounded-xl border p-2.5 text-left text-xs transition-all ${localSettings.bubbleEffect === opt.id ? 'border-white/60 bg-white/25' : 'border-white/15 bg-white/7 hover:bg-white/13'}`}>{t(opt.label)}</button>
                 ))}
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex rounded-full border border-white/12 bg-black/10 p-1">
-                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'basic' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('basic')}>Básico</button>
-                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'advanced' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('advanced')}>Avanzado</button>
+                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'basic' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('basic')}>{t('basic')}</button>
+                <button className={`rounded-full px-3 py-1.5 text-xs ${detailMode === 'advanced' ? 'bg-white/22 text-white' : 'text-white/55'}`} onClick={() => setDetailMode('advanced')}>{t('advanced')}</button>
               </div>
-              <button onClick={resetCurrent} disabled={localSettings.bubbleEffect === 'none'} className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/7 px-3 py-1.5 text-xs text-white/72 hover:bg-white/13 disabled:opacity-35"><RotateCcw size={12} /> Restablecer</button>
+              <button onClick={resetCurrent} disabled={localSettings.bubbleEffect === 'none'} className="flex items-center gap-1.5 rounded-full border border-white/12 bg-white/7 px-3 py-1.5 text-xs text-white/72 hover:bg-white/13 disabled:opacity-35"><RotateCcw size={12} /> {t('reset')}</button>
             </div>
 
             {localSettings.bubbleEffect === 'none' ? (
-              <p className="rounded-2xl border border-white/10 bg-white/5 p-3 text-sm text-white/62">Sin efecto adicional. El círculo conserva únicamente su diseño base.</p>
+              <p className="rounded-2xl border border-white/10 bg-white/5 p-3 text-sm text-white/62">{t('noBubbleEffect')}</p>
             ) : detailMode === 'basic' ? (
               <div className="space-y-4">
                 {renderColors()}
@@ -329,15 +333,15 @@ export function BackgroundSettings({ open: controlledOpen, onOpenChange, hideTri
               </div>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
-                {bubbleAdvanced.length ? bubbleAdvanced.map((key) => <SliderRow key={key} config={bubbleSliderConfig(key)} value={bubbleControls[key] as number} onChange={(value) => updateBubbleControl({ [key]: value })} />) : <p className="text-sm text-white/60">Este efecto no necesita controles avanzados adicionales.</p>}
+                {bubbleAdvanced.length ? bubbleAdvanced.map((key) => <SliderRow key={key} config={bubbleSliderConfig(key)} value={bubbleControls[key] as number} onChange={(value) => updateBubbleControl({ [key]: value })} />) : <p className="text-sm text-white/60">{t('noAdvanced')}</p>}
               </div>
             )}
           </div>
         )}
 
         <div className="mt-6 flex justify-end gap-2 border-t border-white/20 pt-4">
-          <button className="rounded-xl px-4 py-2 text-sm text-white/80 hover:bg-white/10" onClick={() => handleOpenChange(false)}>Descartar</button>
-          <button className="rounded-xl border border-white/40 bg-white/22 px-4 py-2 text-sm hover:bg-white/32" onClick={saveAndClose}>Guardar cambios</button>
+          <button className="rounded-xl px-4 py-2 text-sm text-white/80 hover:bg-white/10" onClick={() => handleOpenChange(false)}>{t('discard')}</button>
+          <button className="rounded-xl border border-white/40 bg-white/22 px-4 py-2 text-sm hover:bg-white/32" onClick={saveAndClose}>{t('saveChanges')}</button>
         </div>
       </DialogContent>
     </Dialog>

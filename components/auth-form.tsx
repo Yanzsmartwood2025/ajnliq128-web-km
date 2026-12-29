@@ -15,8 +15,10 @@ import { useAuth } from '@/lib/auth-context'
 import { useToastManager } from '@/components/ui/toast'
 import { FirebaseError } from 'firebase/app'
 import { useRouter } from 'next/navigation'
+import { useI18n } from './i18n-provider'
 
 export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'register', onClose?: () => void, onSwitchMode?: (mode: 'login' | 'register') => void }) {
+  const { t } = useI18n()
   const isRegister = mode === 'register'
   const [error, setError] = useState('')
   const [emailValue, setEmailValue] = useState('')
@@ -30,17 +32,17 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
-        return 'Email o contraseña incorrectos.'
+        return t('invalidCredentials')
       case 'auth/email-already-in-use':
-        return 'El email ya está registrado.'
+        return t('emailUsed')
       case 'auth/weak-password':
-        return 'La contraseña es muy débil (mínimo 6 caracteres).'
+        return t('weakPassword')
       case 'auth/popup-closed-by-user':
-        return 'Se cerró la ventana de Google antes de terminar.'
+        return t('googleClosed')
       case 'auth/too-many-requests':
-        return 'Demasiados intentos fallidos. Intenta más tarde.'
+        return t('tooManyAttempts')
       default:
-        return 'Ocurrió un error. Intenta de nuevo.'
+        return t('errorRetry')
     }
   }
 
@@ -51,22 +53,22 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
     try {
       await signInWithPopup(getClientAuth(), provider)
       toast.add({
-        title: '¡Bienvenido!',
-        description: 'Has iniciado sesión con éxito.',
+        title: t('welcome'),
+        description: t('signInSuccess'),
         type: 'success'
       })
     } catch (err: unknown) {
       console.error(err)
       if (err instanceof FirebaseError) {
         toast.add({
-          title: 'Error de autenticación',
+          title: t('authError'),
           description: getErrorMessage(err.code),
           type: 'error'
         })
       } else {
         toast.add({
-          title: 'Error',
-          description: 'No se pudo conectar con Google.',
+          title: t('error'),
+          description: t('googleError'),
           type: 'error'
         })
       }
@@ -77,15 +79,15 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
 
   async function handlePasswordReset() {
     const email = emailValue.trim()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError('Escribe tu correo para recuperar la contraseña.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError(t('resetEmailRequired')); return }
     setLoading(true); setError('')
     try {
       await sendPasswordResetEmail(getClientAuth(), email)
-      toast.add({ title: 'Recuperar contraseña', description: 'Si la cuenta existe, recibirás un correo con las instrucciones.', type: 'success' })
+      toast.add({ title: t('recoverPassword'), description: t('resetSent'), type: 'success' })
     } catch (err) {
       if (err instanceof FirebaseError && err.code === 'auth/user-not-found') {
-        toast.add({ title: 'Recuperar contraseña', description: 'Si la cuenta existe, recibirás un correo con las instrucciones.', type: 'success' })
-      } else { setError('No se pudo solicitar la recuperación. Intenta nuevamente.') }
+        toast.add({ title: t('recoverPassword'), description: t('resetSent'), type: 'success' })
+      } else { setError(t('resetFailed')) }
     } finally { setLoading(false) }
   }
 
@@ -98,9 +100,9 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
 
     setError('')
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Ingresá un email válido.')
-    if (isRegister && password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.')
-    if (isRegister && password !== confirmation) return setError('Las contraseñas no coinciden.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError(t('validEmail'))
+    if (isRegister && password.length < 8) return setError(t('passwordEight'))
+    if (isRegister && password !== confirmation) return setError(t('passwordMismatch'))
 
     setLoading(true)
 
@@ -108,15 +110,15 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
       if (isRegister) {
         await createUserWithEmailAndPassword(getClientAuth(), email, password)
         toast.add({
-          title: 'Cuenta creada',
-          description: 'Tu cuenta ha sido creada exitosamente.',
+          title: t('accountCreated'),
+          description: t('accountCreatedDesc'),
           type: 'success'
         })
       } else {
         await signInWithEmailAndPassword(getClientAuth(), email, password)
         toast.add({
-          title: '¡Hola de nuevo!',
-          description: 'Has iniciado sesión con éxito.',
+          title: t('welcomeBack'),
+          description: t('signInSuccess'),
           type: 'success'
         })
       }
@@ -124,14 +126,14 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
       console.error(err)
       if (err instanceof FirebaseError) {
         toast.add({
-          title: isRegister ? 'Error al registrarse' : 'Error al iniciar sesión',
+          title: isRegister ? t('registerError') : t('signInError'),
           description: getErrorMessage(err.code),
           type: 'error'
         })
       } else {
         toast.add({
-          title: 'Error',
-          description: 'Ha ocurrido un error inesperado.',
+          title: t('error'),
+          description: t('unexpectedError'),
           type: 'error'
         })
       }
@@ -145,12 +147,12 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
     return (
       <div className={onClose ? '' : 'auth-page'}>
         <section className="auth-panel" aria-labelledby="auth-title" style={{ background: 'transparent', textAlign: 'center' }}>
-          <h1 id="auth-title" style={{ marginBottom: '1rem' }}>Ya estás conectado</h1>
-          <p className="auth-lede" style={{ marginBottom: '2rem' }}>Has iniciado sesión como {user.email}</p>
+          <h1 id="auth-title" style={{ marginBottom: '1rem' }}>{t('alreadyConnected')}</h1>
+          <p className="auth-lede" style={{ marginBottom: '2rem' }}>{t('signedInAs', {email: user.email ?? ''})}</p>
           {onClose ? (
-            <button type="button" onClick={onClose} className="auth-submit" style={{ display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>Cerrar</button>
+            <button type="button" onClick={onClose} className="auth-submit" style={{ display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>{t('close')}</button>
           ) : (
-            <Link href="/" className="auth-submit" style={{ display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>Ir al inicio</Link>
+            <Link href="/" className="auth-submit" style={{ display: 'inline-block', textDecoration: 'none', textAlign: 'center' }}>{t('goHome')}</Link>
           )}
         </section>
       </div>
@@ -163,42 +165,42 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
         <div className="auth-panel-topline">
           <p className="auth-kicker">AJNLIQ128 / FUEGO</p>
           {onClose ? (
-            <button type="button" onClick={onClose} className="auth-back" aria-label="Volver a FUEGO" style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}>← Volver</button>
+            <button type="button" onClick={onClose} className="auth-back" aria-label={t('backTo', {name: 'FUEGO'})} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}>← {t('back')}</button>
           ) : (
-            <Link href="/" className="auth-back" aria-label="Volver a FUEGO">← Volver</Link>
+            <Link href="/" className="auth-back" aria-label={t('backTo', {name: 'FUEGO'})}>← {t('back')}</Link>
           )}
         </div>
-        <h1 id="auth-title">{isRegister ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
-        <p className="auth-lede">{isRegister ? 'Entrá a la constelación.' : 'Volvé a tu frecuencia.'}</p>
+        <h1 id="auth-title">{isRegister ? t('createAccount') : t('signIn')}</h1>
+        <p className="auth-lede">{isRegister ? t('enterConstellation') : t('returnFrequency')}</p>
         <button className="google-auth-button" type="button" onClick={handleGoogleAuth} disabled={loading}>
           <svg className="google-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.18 2.91-7.21Z"/><path fill="#34A853" d="M12 21.6c2.63 0 4.84-.87 6.45-2.36l-3.14-2.44c-.87.58-1.98.92-3.31.92-2.54 0-4.69-1.72-5.46-4.03H3.3v2.52A9.74 9.74 0 0 0 12 21.6Z"/><path fill="#FBBC05" d="M6.54 13.69a5.86 5.86 0 0 1 0-3.38V7.79H3.3a9.76 9.76 0 0 0 0 8.42l3.24-2.52Z"/><path fill="#EA4335" d="M12 6.28c1.43 0 2.71.49 3.72 1.46l2.79-2.79C16.84 3.27 14.63 2.4 12 2.4a9.74 9.74 0 0 0-8.7 5.39l3.24 2.52c.77-2.31 2.92-4.03 5.46-4.03Z"/></svg>
-          Continuar con Google
+          {t('continueGoogle')}
         </button>
-        <div className="auth-divider" aria-hidden="true"><span>o</span></div>
+        <div className="auth-divider" aria-hidden="true"><span>{t('or')}</span></div>
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
-          {isRegister && <label>Nombre<input name="name" type="text" autoComplete="name" placeholder="Tu nombre" required disabled={loading} /></label>}
-          <label>Email<input name="email" type="email" value={emailValue} onChange={event => setEmailValue(event.target.value)} autoComplete="email" placeholder="tu.correo@ejemplo.com" required disabled={loading} /></label>
-          <label>Contraseña<input name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder="••••••••" required disabled={loading} /></label>
-          {isRegister && <label>Confirmar contraseña<input name="confirmation" type="password" autoComplete="new-password" placeholder="••••••••" required disabled={loading} /></label>}
+          {isRegister && <label>{t('name')}<input name="name" type="text" autoComplete="name" placeholder={t('yourName')} required disabled={loading} /></label>}
+          <label>{t('email')}<input name="email" type="email" value={emailValue} onChange={event => setEmailValue(event.target.value)} autoComplete="email" placeholder={t('emailPlaceholder')} required disabled={loading} /></label>
+          <label>{t('password')}<input name="password" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder="••••••••" required disabled={loading} /></label>
+          {isRegister && <label>{t('confirmPassword')}<input name="confirmation" type="password" autoComplete="new-password" placeholder="••••••••" required disabled={loading} /></label>}
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Cargando...' : (isRegister ? 'Crear cuenta' : 'Entrar')}</button>
+          <button className="auth-submit" type="submit" disabled={loading}>{loading ? t('loading') : (isRegister ? t('createAccount') : t('enter'))}</button>
         </form>
         {!isRegister ? (
           <div className="auth-links">
-            <button type="button" disabled={loading} onClick={() => void handlePasswordReset()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>¿Olvidaste tu contraseña?</button>
+            <button type="button" disabled={loading} onClick={() => void handlePasswordReset()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>{t('forgotPassword')}</button>
             {onSwitchMode ? (
-              <button type="button" onClick={() => onSwitchMode('register')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>Crear cuenta</button>
+              <button type="button" onClick={() => onSwitchMode('register')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>{t('createAccount')}</button>
             ) : (
-              <Link href="/?login=true&register=1&skipIntro=1">Crear cuenta</Link>
+              <Link href="/?login=true&register=1&skipIntro=1">{t('createAccount')}</Link>
             )}
           </div>
         ) : (
           <p className="auth-switch">
-            ¿Ya tenés una cuenta?{' '}
+            {t('haveAccount')}{' '}
             {onSwitchMode ? (
-              <button type="button" onClick={() => onSwitchMode('login')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>Iniciar sesión</button>
+              <button type="button" onClick={() => onSwitchMode('login')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', textDecoration: 'underline' }}>{t('signIn')}</button>
             ) : (
-              <Link href="/?login=true&skipIntro=1">Iniciar sesión</Link>
+              <Link href="/?login=true&skipIntro=1">{t('signIn')}</Link>
             )}
           </p>
         )}
@@ -208,6 +210,7 @@ export function AuthForm({ mode, onClose, onSwitchMode }: { mode: 'login' | 'reg
 }
 
 export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
+  const { t } = useI18n()
   const { user, signOut, loading } = useAuth()
   const router = useRouter()
   const [isExpanded, setIsExpanded] = useState(true)
@@ -240,7 +243,7 @@ export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
           }}
         >
           {user.photoURL ? (
-            <img src={user.photoURL} alt="Perfil" style={{ width: '1.75rem', height: '1.75rem', borderRadius: '50%', objectFit: 'cover' }} />
+            <img src={user.photoURL} alt={t('profile')} style={{ width: '1.75rem', height: '1.75rem', borderRadius: '50%', objectFit: 'cover' }} />
           ) : (
             <div style={{ width: '1.75rem', height: '1.75rem', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg viewBox="0 0 24 24" style={{ width: '1rem', height: '1rem', fill: 'none', stroke: 'currentColor', strokeWidth: '1.5' }}>
@@ -274,8 +277,8 @@ export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
                 router.push('/')
               }}
               className="login-button"
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
+              aria-label={t('signOut')}
+              title={t('signOut')}
               style={{ height: '2.35rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <svg className="login-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -292,7 +295,7 @@ export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
 
   if (onLoginClick) {
     return (
-      <button onClick={onLoginClick} className="login-button" aria-label="Iniciar sesión" title="Iniciar sesión" style={{ background: 'transparent', border: '1px solid rgba(255,255,255,.25)' }}>
+      <button onClick={onLoginClick} className="login-button" aria-label={t('signIn')} title={t('signIn')} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,.25)' }}>
         <svg className="login-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="8" r="3.25" />
           <path d="M5.5 20c.65-3.15 2.85-5 6.5-5s5.85 1.85 6.5 5" />
@@ -302,7 +305,7 @@ export function LoginHeader({ onLoginClick }: { onLoginClick?: () => void }) {
   }
 
   return (
-    <Link href="/?login=true&skipIntro=1" className="login-button" aria-label="Iniciar sesión" title="Iniciar sesión">
+    <Link href="/?login=true&skipIntro=1" className="login-button" aria-label={t('signIn')} title={t('signIn')}>
       <svg className="login-button-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <circle cx="12" cy="8" r="3.25" />
         <path d="M5.5 20c.65-3.15 2.85-5 6.5-5s5.85 1.85 6.5 5" />

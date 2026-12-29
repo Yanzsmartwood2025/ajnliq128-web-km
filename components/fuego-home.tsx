@@ -12,12 +12,14 @@ import { BubbleWrapper } from './BubbleWrapper'
 import { WhiteFlameVideo } from './WhiteFlameVideo'
 import { AuthForm } from './auth-form'
 import dynamic from 'next/dynamic'
+import { LanguageSelector, useI18n } from './i18n-provider'
 
 const PhysicsBubbles = dynamic(() => import('./PhysicsBubbles'), { ssr: false })
 
 type HomeModule = 'ARIA' | 'JOZIEL' | 'NAYLA' | 'FLAME'
 
 export function FuegoHome() {
+  const { t } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
   const [splash, setSplash] = useState(() => searchParams.get('skipIntro') !== '1')
@@ -171,15 +173,16 @@ export function FuegoHome() {
       <section className="home-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
         {!splash && (
           <div className="home-login" style={{ display: 'flex', alignItems: 'center' }}>
+            <LanguageSelector />
             <BackgroundSettings open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
             {user ? (
               <div style={{ position: 'relative' }}>
                 <button
                   type="button"
                   onClick={() => setHomeMenuOpen((current) => !current)}
-                  aria-label="Abrir cuenta y opciones"
+                  data-account-trigger aria-label={t('openAccountOptions')}
                   aria-expanded={homeMenuOpen}
-                  title="Cuenta y opciones"
+                  title={t('accountOptions')}
                   style={{
                     width: '3rem',
                     height: '3rem',
@@ -196,7 +199,7 @@ export function FuegoHome() {
                   }}
                 >
                   {user.photoURL ? (
-                    <img src={user.photoURL} alt="Perfil" referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                    <img src={user.photoURL} alt={t('profile')} referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
                   ) : (
                     <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: '1.35rem', height: '1.35rem', fill: 'none', stroke: 'white', strokeWidth: '1.5' }}>
                       <circle cx="12" cy="8" r="3.25" />
@@ -208,7 +211,7 @@ export function FuegoHome() {
                 {homeMenuOpen && (
                   <div
                     role="menu"
-                    aria-label="Cuenta y opciones"
+                    data-account-menu aria-label={t('accountOptions')}
                     style={{
                       position: 'absolute',
                       top: 'calc(100% + .55rem)',
@@ -225,7 +228,7 @@ export function FuegoHome() {
                     }}
                   >
                     <div style={{ padding: '.55rem .65rem .65rem', borderBottom: '1px solid rgba(255,255,255,.10)', marginBottom: '.35rem', textAlign: 'left' }}>
-                      <div style={{ fontSize: '.72rem', fontWeight: 600, color: 'rgba(255,255,255,.92)' }}>Sesión activa</div>
+                      <div style={{ fontSize: '.72rem', fontWeight: 600, color: 'rgba(255,255,255,.92)' }}>{t('sessionActive')}</div>
                       {user.email && <div style={{ marginTop: '.18rem', fontSize: '.68rem', color: 'rgba(255,255,255,.62)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.email}</div>}
                     </div>
 
@@ -238,7 +241,7 @@ export function FuegoHome() {
                       }}
                       style={{ width: '100%', padding: '.68rem .7rem', border: 0, borderRadius: '.75rem', background: 'transparent', color: 'white', textAlign: 'left', cursor: 'pointer' }}
                     >
-                      Opciones
+                      {t('options')}
                     </button>
                     <button
                       type="button"
@@ -246,7 +249,7 @@ export function FuegoHome() {
                       onClick={() => void handleSignOut()}
                       style={{ width: '100%', padding: '.68rem .7rem', border: 0, borderRadius: '.75rem', background: 'transparent', color: 'rgba(255,255,255,.88)', textAlign: 'left', cursor: 'pointer' }}
                     >
-                      Cerrar sesión
+                      {t('signOut')}
                     </button>
                   </div>
                 )}
@@ -320,12 +323,12 @@ export function FuegoHome() {
                 exit={{ opacity: 0, scale: 0.8 }}
                 style={{ position: 'absolute' }}
               >
-                <BubbleWrapper className="floating-bubble" loading={openingModule === 'ARIA' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'ARIA')}>
+                <BubbleWrapper className="floating-bubble" label={t('openProgram', {name: 'ARIA'})} loading={openingModule === 'ARIA' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'ARIA')}>
                   <div className="bubble-video-container" style={{ opacity: 0.82, transition: 'opacity 0.5s ease' }}>
                     <video src={mediaUrl('fuego/botones/aria-preview.mp4')} autoPlay loop muted playsInline className="bubble-video" />
                   </div>
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%', zIndex: 20 }}>
-                    <img src={mediaUrl('aria/imagenes/aria-logo.png')} alt="Aria logo" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+                    <img src={mediaUrl('aria/imagenes/aria-logo.png')} alt="ARIA" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
                   </div>
                 </BubbleWrapper>
               </motion.div>
@@ -340,12 +343,12 @@ export function FuegoHome() {
                 exit={{ opacity: 0, scale: 0.8 }}
                 style={{ position: 'absolute' }}
               >
-                <BubbleWrapper className="floating-bubble" loading={openingModule === 'JOZIEL' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'JOZIEL')}>
+                <BubbleWrapper className="floating-bubble" label={t('openProgram', {name: 'JOZIEL'})} loading={openingModule === 'JOZIEL' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'JOZIEL')}>
                   <div className="bubble-video-container" style={{ opacity: 0.82, transition: 'opacity 0.5s ease' }}>
                     <video src={mediaUrl('fuego/botones/joziel-preview.mp4')} autoPlay loop muted playsInline className="bubble-video" />
                   </div>
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%', paddingBottom: '28%', zIndex: 20 }}>
-                    <img src={mediaUrl('joziel/imagenes/joziel-logo.png')} alt="Joziel logo" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+                    <img src={mediaUrl('joziel/imagenes/joziel-logo.png')} alt="JOZIEL" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
                   </div>
                 </BubbleWrapper>
               </motion.div>
@@ -360,12 +363,12 @@ export function FuegoHome() {
                 exit={{ opacity: 0, scale: 0.8 }}
                 style={{ position: 'absolute' }}
               >
-                <BubbleWrapper className="floating-bubble" loading={openingModule === 'NAYLA' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'NAYLA')}>
+                <BubbleWrapper className="floating-bubble" label={t('openProgram', {name: 'NAYLA'})} loading={openingModule === 'NAYLA' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'NAYLA')}>
                   <div className="bubble-video-container" style={{ opacity: 0.82, transition: 'opacity 0.5s ease' }}>
                     <video src={mediaUrl('fuego/botones/nayla-preview.mp4')} autoPlay loop muted playsInline className="bubble-video" />
                   </div>
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%', zIndex: 20 }}>
-                    <img src={mediaUrl('nayla/imagenes/nayla-logo.png')} alt="Nayla logo" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
+                    <img src={mediaUrl('nayla/imagenes/nayla-logo.png')} alt="NAYLA" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
                   </div>
                 </BubbleWrapper>
               </motion.div>
@@ -379,7 +382,7 @@ export function FuegoHome() {
                 exit={{ opacity: 0, scale: 0.8 }}
                 style={{ position: 'absolute' }}
               >
-                <BubbleWrapper className="floating-bubble" loading={openingModule === 'FLAME' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'FLAME')}>
+                <BubbleWrapper className="floating-bubble" label={t('openProgram', {name: 'FUEGO'})} loading={openingModule === 'FLAME' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'FLAME')}>
                   <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '16%' }}><WhiteFlameVideo /></div>
                 </BubbleWrapper>
               </motion.div>
