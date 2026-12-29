@@ -8,6 +8,7 @@ import type { CharacterSceneSettings } from '@/lib/character-scene-settings'
 import { AuthForm } from './auth-form'
 import { CharacterSceneSettingsDialog } from './character-scene-settings'
 import { LanguageSelector, useI18n } from './i18n-provider'
+import { PrivacyPreferencesButton } from './privacy-consent'
 
 export function CharacterMenu({
   character,
@@ -127,6 +128,7 @@ export function CharacterMenu({
             </div>
 
             <LanguageSelector />
+            <PrivacyPreferencesButton onOpen={closeMenu} />
             {sceneSettings && onSceneSettingsChange && <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>}
             <Link href="/?skipIntro=1" onClick={() => setOpen(false)}>{t('home')}</Link>
 

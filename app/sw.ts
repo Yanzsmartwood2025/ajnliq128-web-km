@@ -1,6 +1,7 @@
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
-import { Serwist, NetworkFirst, CacheFirst, ExpirationPlugin } from "serwist";
+import { Serwist, NetworkFirst, CacheFirst, ExpirationPlugin, NetworkOnly } from "serwist";
+import { shouldAvoidRuntimeCache } from "@/lib/privacy-consent";
 
 // This declares the value of `injectionPoint` to TypeScript.
 // `injectionPoint` is the string that specifies where the precache manifest
@@ -19,6 +20,11 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    {
+      // Never let broad image/script/API cache rules retain telemetry or private responses.
+      matcher: ({ request, url }) => shouldAvoidRuntimeCache(url, request.headers.has("Authorization")),
+      handler: new NetworkOnly(),
+    },
     {
       // NetworkFirst for HTML navigation requests
       matcher: ({ request }) => request.mode === "navigate",

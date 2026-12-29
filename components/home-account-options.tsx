@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
+import { PrivacyPreferencesButton } from './privacy-consent'
 
 type AccountSummary = { photoURL?: string | null; email?: string | null }
 type Props = {
@@ -67,6 +68,7 @@ export function HomeAccountOptions({ user, loading, onSignIn, onSceneOptions, on
             {user?.email && <span>{user.email}</span>}
           </div>
           <LanguageSelector />
+          <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>
               <button type="button" className="home-account-action" onClick={() => { close(true); onSceneOptions() }}>

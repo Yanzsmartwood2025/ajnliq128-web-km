@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './hub-clean.css'
@@ -6,6 +5,8 @@ import './hub-final.css'
 import './hub-scene-controls.css'
 import './home-account-glass.css'
 import './i18n.css'
+import './privacy.css'
+import { PrivacyProvider } from '@/components/privacy-consent'
 import { I18nProvider } from '@/components/i18n-provider'
 import { BackgroundProvider } from '@/components/BackgroundManager'
 import { PwaUpdater } from '@/components/PwaUpdater'
@@ -54,11 +55,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased bg-transparent">
         <I18nProvider>
         <AuthProvider>
+          <PrivacyProvider>
           <BackgroundProvider renderBackground={false}>
             <Toaster>{children}</Toaster>
             <PwaUpdater />
-            {process.env.NODE_ENV === 'production' && <Analytics />}
           </BackgroundProvider>
+          </PrivacyProvider>
         </AuthProvider>
         </I18nProvider>
       </body>

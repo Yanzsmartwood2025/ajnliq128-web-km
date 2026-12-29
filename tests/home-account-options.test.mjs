@@ -15,6 +15,7 @@ function render(open,user=null,loading=false) {
   vm.runInNewContext(compiled,{exports,require:name=>{
     if(name==='react')return {useState:()=>[open,value=>states.push(value)],useRef:()=>({current:{focus:()=>actions.push('focus')}}),useEffect:()=>{},useId:()=>'account-test'}
     if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'}
+    if(name==='./privacy-consent')return {PrivacyPreferencesButton:'privacy-preferences-button'}
     if(name==='./i18n-provider')return {LanguageSelector:'language-selector',useI18n:()=>({t:key=>key})}
     throw new Error(name)
   }})

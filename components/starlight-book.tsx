@@ -1,6 +1,8 @@
 'use client'
 
 import { LanguageSelector, useI18n } from './i18n-provider'
+import { PrivacyPreferencesButton } from './privacy-consent'
+import { ConsentedYouTube } from './consented-youtube'
 
 import HTMLFlipBook from 'react-pageflip'
 import { useEffect, useMemo, useState } from 'react'
@@ -42,7 +44,7 @@ function IntroPage2() {
   )
 }
 function BackCover() { return <div className="book-face book-back-cover"><span className="book-cover-mark">AJNLIQ128</span><div><strong>THE END</strong><p>Keep a light for the spaces between.</p></div><span className="book-kicker">ARIA / DIGITAL EDITION</span></div> }
-function EntryPage({ entry, page }: { entry: StarlightEntry; page: number }) { return <div className="book-face book-entry"><div className="book-page-number">{String(page).padStart(2, '0')} / 20</div><div className="book-video"><iframe src={entry.videoUrl} title={`YouTube: ${entry.title}`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div><div className="book-copy"><p className="book-kicker">ST★RLIGHT LOG / PAGE {String(page).padStart(2, '0')}</p><h2>{entry.title}</h2><p className="poem">{entry.poem}</p></div></div> }
+function EntryPage({ entry, page }: { entry: StarlightEntry; page: number }) { return <div className="book-face book-entry"><div className="book-page-number">{String(page).padStart(2, '0')} / 20</div><div className="book-video"><ConsentedYouTube videoUrl={entry.videoUrl} title={`YouTube: ${entry.title}`} /></div><div className="book-copy"><p className="book-kicker">ST★RLIGHT LOG / PAGE {String(page).padStart(2, '0')}</p><h2>{entry.title}</h2><p className="poem">{entry.poem}</p></div></div> }
 
 export function StarlightBook() {
   const { t } = useI18n()
@@ -154,6 +156,7 @@ export function StarlightBook() {
       {menuOpen && (
         <aside className="book-tools">
           <LanguageSelector />
+          <PrivacyPreferencesButton onOpen={() => setMenuOpen(false)} />
           <span className="book-kicker">{t('yourConstellation')}</span>
           <a href="/login">{t('signIn')}</a>
           <a href="/registro">{t('createAccount')}</a>
