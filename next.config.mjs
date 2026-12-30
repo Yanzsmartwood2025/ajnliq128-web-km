@@ -1,10 +1,12 @@
 import withSerwistInit from "@serwist/next"
+import { filterMusicPrecache } from "./lib/music/cache-policy.mjs"
 
 const withSerwist = withSerwistInit({
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
   disable: process.env.NODE_ENV !== "production",
   register: false,
+  manifestTransforms: [async entries => ({ manifest: filterMusicPrecache(entries) || [], warnings: [] })],
 });
 
 /** @type {import('next').NextConfig} */
@@ -17,6 +19,11 @@ const nextConfig = {
   },
   turbopack: {},
   serverExternalPackages: ['firebase-admin'],
+  async headers() {
+    return [
+      { source: "/api/music/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+    ]
+  },
   async redirects() {
     return [{
       source: '/juegos/tunkay/:path*',

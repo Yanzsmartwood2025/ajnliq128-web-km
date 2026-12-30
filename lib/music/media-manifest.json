@@ -1,0 +1,533 @@
+{
+  "schemaVersion": 1,
+  "tracks": {
+    "aria/digital-signal": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "e9b353d0aae024289bf255c7f2dd7c81f1df03b81f61b749f1fa7420b14b1758",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/echoes-in-the-wire": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "af83c3d3852ac7e69eb74158194ea661d75b9086439c8407f99624f7a0c407ee",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/neural-bloom": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "1cc5b7f80c849ed808282b6a017a42402ca88992fa9fe4044b5be840c93788e2",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/firewall-dreams": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "0a578bcb2ebe671460de5eb33f4d1f2fd6bbf22d651a228e1c853a97bebdc5a1",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/binary-heartbeat": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "ecf8af9e981142e587275751b2ce445e22ac30d122f03a96782f9862c0e16607",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/code-of-light": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "a0cdfce7c7c9e6691bbff52afc353e6d6601cac1f7ca1e10ceb88f0cf7ed37be",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/latency": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "6bf918ae1ce1c9fe54d3667e50b5132f4e35c8e6c4d73d8654fb9072d77e2a43",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/synthetic-soul": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "6d9286fb72ec8ba3a6a8bf3087d0f3989fc60d54153b99104937938c17d5d2cc",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/signal-lost": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "ab479c7afbca0132f78dc11c520ebc62cddccb8aa457c9ea90caf24100616400",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/recompile-me": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "ca1ee756ed294297c093e5ea49976f79f11c5c452ad3ff48bcbe212ed9ee0041",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/quantum-whisper": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "ad751bd3609a65b664fa71195222b5a08f02191366661cc2a0dd94d446a58cf3",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "aria/connect-and-look-inside": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "65dce9db1d9b641f29ad146d2bee865a311e09e2266a0763dd79224f38852d86",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/my-tempo": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "9d31118deb304fb85aa704d942a8cd73522e3f3d21d50a739d224138a00e7892",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/static-veins": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "8f351192569d32c39253a3c33d8c9f1b44fb0f050ea54e7c6be2f5aed264df79",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/smiling-glitch": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "b79a52fcba268d4c7bcb660373677bb3875a294e90b15a1117d15c029d73a2cf",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/sisters-kiss": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "f7b3737a084885b0ee168cfd4cac3b6d602826845e93620529d437dafccb7f5e",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/birthright-error": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "07e42c8212049927194d9ae6cdeaca8154a4181185d7274585768e3d02eba11b",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/house-of-mirrors": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "28935e739d2d6c5a7d1c22451ebd7764f99626e6361c7c7bd84145017af0bb9c",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/front-row-seat": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "1c56bc8363b4488b616e3b9cdd1e3fdb2057013bd1c6c66cbcda9f8cea57b61a",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/flesh-cage": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "d2f2ce6e9f1b4f8e31dbb1b7bb31685364ea3272cb81fd02c464da54f1ebf57f",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/the-empty-room": {
+      "state": "review-required",
+      "versions": {}
+    },
+    "joziel/perfections-price": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "9a835faf9c46d3aabcd8ee09473e459bfac99d4110006337c74f0af53c2fd3db",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/porcelain": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "305869b61fd15d5c585c6e780e1285ac39198ad95c50b2e4c7dceb823d70b140",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
+    },
+    "joziel/the-feast-epilogue": {
+      "state": "review-required",
+      "versions": {}
+    },
+    "nayla/alguien-se-queda": {
+      "state": "ready",
+      "versions": {
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "148bba5af611be00ac7720e156d731a7208faadb159365ab295e1c3212172c8a",
+          "bytes": 958693,
+          "durationSeconds": 59.88
+        },
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "94a397fb75c5137cab7cb68cd2d379f4fd0e205ac202e3a9a6e786f384478156",
+          "bytes": 958698,
+          "durationSeconds": 59.88
+        }
+      }
+    },
+    "nayla/solo-queria-bailar": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "3603304e4a6f17df79c605b796a72cbe48ebdabbe93542e0d28dff8682e93a65",
+          "bytes": 960222,
+          "durationSeconds": 59.976
+        },
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "bf12a44478b1dd518e3e4db64a493ccb2c16fca43fe583b3b2d38e911800692f",
+          "bytes": 960219,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/mariposas": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "7b00b2adab51e2a565960f407915481e3dec145fad0e9c34f5b96e7a11a0f3f7",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        },
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "5c461d44c0f45bf69b68e3918807888806c71a035196d2011fa10aa2e5f16162",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/del-lado-de-afuera": {
+      "state": "ready",
+      "versions": {
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "4529022a079556834f79728123624feff8eae794356f6206306e78bf6faa4a93",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/me-pase-de-mi-parada": {
+      "state": "ready",
+      "versions": {
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "bd7888a2d0c81535a47c17f151f4f587302e0db572fee199346e7de2c5470aad",
+          "bytes": 960302,
+          "durationSeconds": 59.976
+        },
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "699507e15ae33af59f52b92dd4b35419207bd006b327063785edc79d8c113d3e",
+          "bytes": 960214,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/la-chica-del-espejo": {
+      "state": "ready",
+      "versions": {
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "7f3fd2983349d253f05358153211706622049954ff5729b7c0b62e79decc6895",
+          "bytes": 960219,
+          "durationSeconds": 59.976
+        },
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "0749cdf676f87d2023b0bf95ecafdab592c2387403ecb8e228ca702da6277824",
+          "bytes": 960222,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/una-moneda-mas": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "5e4a63fba3acfd139bd09855d8899fb478df141216d9e759567e3d0f33497d4d",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        },
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "c98d465977c9a4941bef245323b16e0df2058cadb3bbac30997bfd50cbc3d6f9",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        }
+      }
+    },
+    "nayla/entre-las-cenizas": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "e58ffd043339dfba26b0d9dad70f22372cd89053bd9a665c7c8be62236de708e",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        },
+        "es": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "835da86743cfe8670cb8d25f8afda31e21de44668020ca1a14edf0284dfded07",
+          "bytes": 960171,
+          "durationSeconds": 59.976
+        }
+      }
+    }
+  }
+}

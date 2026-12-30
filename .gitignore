@@ -20,3 +20,8 @@ public/tunkay/api-signal-20261206.json
 
 # Sanitized, one-build verification of the composed narration.
 public/tunkay/api-duo-20261206.json
+
+# Offline verification samples, never commit or serve
+/music-approved-staging/
+# Owner-only lyric source documents for development, never public deploy artifacts.
+/docs/projects/lyrics/

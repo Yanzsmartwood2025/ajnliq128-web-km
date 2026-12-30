@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
 import { AmbientSoundButton } from './ambient-sound'
@@ -71,6 +72,7 @@ export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn,
           </div>
           {!entryMode && <LanguageSelector />}
           <AmbientSoundButton className="home-account-action" entryMode={entryMode} />
+          {!entryMode && <Link className="home-account-action" href="/musica" prefetch={false} onClick={() => close(false)}>{t('musicNavBrand')}</Link>}
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>

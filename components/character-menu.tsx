@@ -132,6 +132,7 @@ export function CharacterMenu({
             <AmbientSoundButton />
             <PrivacyPreferencesButton onOpen={closeMenu} />
             {sceneSettings && onSceneSettingsChange && <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>}
+            <Link href={'/musica/' + character} prefetch={false} onClick={() => setOpen(false)}>{t('musicNavBrand')}</Link>
             <Link href="/?skipIntro=1" onClick={() => setOpen(false)}>{t('home')}</Link>
 
             {!loading && !user && (
