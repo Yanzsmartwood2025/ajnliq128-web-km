@@ -55,14 +55,18 @@ test('distinct artist and album modules; lyrics exact authored source only',()=>
   assert.match(cards,/music-discovery-artists/)
   assert.match(cards,/music-discovery-releases/)
   assert.match(cards,/catalog\[id\]/)
-  assert.match(cards,/publicPlayback/)
+  assert.match(cards,/useMusic/)
+  assert.match(read('components/music/music-player.tsx'),/resolvePublicTrack/)
+  assert.doesNotMatch(cards,/workers\.dev|r2\.dev|owner\/play/)
   const lyrics=read('components/music/music-lyrics.tsx')
   assert.match(lyrics,/musicLyricsUnavailable/)
   assert.match(lyrics,/track\.lyrics\?\.\[language\]/)
-  assert.doesNotMatch(lyrics,/fetch\(|http:|https:/)
+  assert.match(lyrics,/owner\.snapshot\.active\?<OwnerLyrics/)
+  assert.match(lyrics,/fetch\('\/api\/music\/owner\/lyrics\/'\+key/)
+  assert.doesNotMatch(lyrics,/http:|https:|sunoId|dangerouslySetInnerHTML/)
 })
 
-test('private archive is never loaded unless local development expressly enables it',async()=>{
+test('private archive is never loaded into public page props; legacy local reader remains restricted',async()=>{
  const source=read('lib/music/private-archival-lyrics.ts')
  assert.match(source,/NODE_ENV !== 'development'/)
  assert.match(source,/EORLIQ_PRIVATE_LYRICS_PREVIEW !== '1'/)
@@ -75,7 +79,7 @@ test('private archive is never loaded unless local development expressly enables
   }
   assert.ok(!fs.existsSync(new URL('../public/docs/projects/lyrics/'+file,import.meta.url)))
  }
- assert.match(read('app/musica/[artist]/page.tsx'),/privateLyrics\[artist\]/)
+ assert.doesNotMatch(read('app/musica/[artist]/page.tsx'),/privateLyrics|readPrivateArchivalLyrics|archive=/)
 })
 
 test('central music entry is visible outside account menu and starts the approved clip only on its click',()=>{
@@ -102,7 +106,7 @@ test('central music entry is visible outside account menu and starts the approve
 })
 
 test('music entry and catalog components have valid TypeScript and JSX syntax',()=>{
- for(const file of ['app/page.tsx','components/fuego-home.tsx','components/home-account-options.tsx','components/music/home-music-entry.tsx','components/music/music-catalog.tsx','components/music/music-discovery.tsx','components/music/music-now-playing.tsx','components/music/music-player.tsx','lib/music/catalog.ts','lib/music/player-catalog.ts','lib/music/brand.ts']){
+ for(const file of ['app/page.tsx','components/fuego-home.tsx','components/home-account-options.tsx','components/music/home-music-entry.tsx','components/music/music-catalog.tsx','components/music/music-discovery.tsx','components/music/music-now-playing.tsx','components/music/music-player.tsx','lib/music/catalog.ts','lib/music/player-catalog.ts','lib/music/brand.ts','components/music/owner-music.tsx','components/music/music-lyrics.tsx','lib/music/owner-client.ts','lib/music/player-engine.ts','lib/auth-context.tsx','lib/security/owner-auth.ts','lib/security/owner-music-auth.ts','app/api/owner/status/route.ts','app/api/music/owner/session/route.ts','app/api/music/owner/availability/route.ts','app/api/music/owner/play/[artist]/[track]/[locale]/route.ts','app/api/music/owner/lyrics/[artist]/[track]/[locale]/route.ts']){
   const parsed=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
   assert.equal(parsed.parseDiagnostics.length,0,file+': '+parsed.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '))
  }

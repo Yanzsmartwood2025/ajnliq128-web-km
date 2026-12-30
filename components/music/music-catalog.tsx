@@ -5,23 +5,24 @@ import { Heart, ListPlus, Play, Pause } from 'lucide-react'
 import { favoriteKey } from '@/lib/music/player-engine'
 import { useI18n } from '@/components/i18n-provider'
 import { languages, type Locale } from '@/lib/i18n'
-import { artistIds, catalog, publicPlayback, defaultMusicLocale, displayTrackTitle, displayOriginalTrackTitle, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
+import { artistIds, catalog,  displayTrackTitle, displayOriginalTrackTitle, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
 import { useMusic } from './music-player'
+import { defaultPlaybackLocale } from '@/lib/music/player-catalog'
+import { useOwnerMusic } from './owner-music'
 import { MusicBrandIntro } from './music-brand-intro'
 import { MusicDiscoveryCards } from './music-discovery'
 import { MusicLyrics } from './music-lyrics'
-import type { ArchivalLyric, ArchivalArtistLyrics } from '@/lib/music/archival-lyrics'
 
-function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track: Track; number: number; archive?: ArchivalLyric[] }) {
+function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
-  const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || track.lyrics?.[l.code])
+  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, asset:resolveAsset } = useMusic()
+  const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || track.lyrics?.[l.code] || resolveAsset({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<{ uiLocale: Locale; audioLocale: Locale } | null>(null)
   const chosenLocale = choice?.uiLocale === locale ? choice.audioLocale : null
-  const language = chosenLocale ?? defaultMusicLocale(track, locale, versions.map(v => v.code))
+  const language = chosenLocale ?? defaultPlaybackLocale(artist,track,locale,versions.map(v=>v.code),ref=>resolveAsset({artist,track,locale:ref.locale}))
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const lyricId = useId()
-  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite } = useMusic()
-  const asset = publicPlayback(track,language)
+  const asset = resolveAsset({artist,track,locale:language})
   const selected = selection?.artist === artist && selection.track.id === track.id && selection.locale === language
   const title = displayTrackTitle(track, locale)
   const originalTitle = displayOriginalTrackTitle(track, locale)
@@ -34,7 +35,7 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
       {track.cover && <img className="music-track-cover" src={track.cover} alt="" width={48} height={48} loading="lazy" />}
       <div className="music-track-name"><button className="music-track-title" type="button" onClick={()=>select(current)} title={t('musicTrackDetails')}>{title}</button>
         {originalTitle && <span className="music-original-title">{t('musicOriginalTitle')}: <span lang="en">{originalTitle}</span></span>}
-        <span>{t(track.access === 'free' && asset?.kind === 'free' ? 'musicFree' : 'musicAlbumOnly')} · {t(asset ? (asset.kind === 'preview' ? 'musicPreview' : 'musicFree') : track.mediaState === 'source-found' || track.mediaState === 'review-required' ? 'musicRightsPending' : 'musicAwaitingAudio')}</span>
+        <span>{t(track.access === 'free' && asset?.kind === 'free' ? 'musicFree' : 'musicAlbumOnly')} · {t(asset ? (asset.kind === 'owner' ? 'musicOwnerFull' : asset.kind === 'preview' ? 'musicPreview' : 'musicFree') : track.mediaState === 'source-found' || track.mediaState === 'review-required' ? 'musicRightsPending' : 'musicAwaitingAudio')}</span>
       </div>
       {knownDuration !== undefined && <span className="music-duration">{timeLabel(knownDuration)}</span>}
       <div className="music-row-controls">
@@ -49,19 +50,20 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
       {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => setChoice({uiLocale: locale, audioLocale:v.code})}>{v.code.toUpperCase()}</button>)}
     </div>}
     <div id={lyricId} hidden={!lyricsOpen}>
-      {lyricsOpen && <MusicLyrics track={track} preferred={language} archive={archive}/>}
+      {lyricsOpen && <MusicLyrics artist={artist} track={track} preferred={language}/>}
     </div>
   </li>
 }
 
-export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?: ArchivalArtistLyrics }) {
+export function MusicCatalog({ artist }: { artist?: ArtistId }) {
   const { t, locale, setLocale } = useI18n()
-  const { favorites }=useMusic()
+  const { favorites,asset }=useMusic()
+  const owner=useOwnerMusic()
   const [favoritesOnly,setFavoritesOnly]=useState(false)
   const allFavorites=artistIds.flatMap(id=>catalog[id].tracks.filter(track=>favorites.includes(id+'/'+track.id)).map(track=>({artist:id,track})))
   if (!artist) return <main className="music-main">
     <div className="music-welcome-grid">
-      <div className="music-intro"><p>{t('musicHub')}</p><h1>{t('musicDiscovery')}</h1><p>{t('musicFeaturedNote')}</p><p className="music-catalog-status">{t('musicPreview')}</p></div>
+      <div className="music-intro"><p>{t('musicHub')}</p><h1>{t('musicDiscovery')}</h1><p>{t('musicFeaturedNote')}</p><p className="music-catalog-status">{t(owner.snapshot.active?'musicOwnerFull':'musicPreview')}</p></div>
       <MusicBrandIntro/>
     </div>
     <MusicDiscoveryCards/>
@@ -79,7 +81,7 @@ export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?:
       <img className="music-portrait" src={item.portrait} alt="" width={320} height={320} />
       <div><Link href={'/' + artist} className="music-return" prefetch={false}>{t('musicReturn')}</Link><h1>{item.name}</h1>
         <p>{t('musicFeatured')} · <strong>{featuredTitle}</strong></p>
-        <p className="music-badge">{t(Object.values(featured.audio??{}).some(a=>a?.kind==='free')?'musicFree':featured.mediaState==='ready'?'musicPreview':'musicRightsPending')}</p>
+        <p className="music-badge">{t(owner.snapshot.active&&languages.some(l=>asset({artist,track:featured,locale:l.code})?.kind==='owner')?'musicOwnerFull':Object.values(featured.audio??{}).some(a=>a?.kind==='free')?'musicFree':featured.mediaState==='ready'?'musicPreview':'musicRightsPending')}</p>
       </div>
     </section>
     <section className="music-album" id="music-album">
@@ -98,7 +100,7 @@ export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?:
             lang={language.code} onClick={() => setLocale(language.code)}>{language.name}</button>)}
         </div><button type="button" className="music-text-button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(!favoritesOnly)}><Heart size={17} fill={favoritesOnly?'currentColor':'none'}/> {t('musicFavorites')}</button></div>
       <ol className="music-track-list">
-        {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1} archive={archive?.[track.id]}/>:null)}
+        {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1}/>:null)}
       </ol>
       {favoritesOnly&&!item.tracks.some(track=>favorites.includes(artist+'/'+track.id))&&<p className="music-fine-print">{t('musicFavoritesEmpty')}</p>}
       <p className="music-fine-print">{t('musicFeaturedNote')}</p>

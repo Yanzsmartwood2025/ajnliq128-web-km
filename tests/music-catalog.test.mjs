@@ -113,7 +113,7 @@ test('default song version prefers playable audio, retaining explicit locale whe
   assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'fr',['es','en']),'es')
   const pending=catalog.joziel.tracks[8]
   assert.equal(defaultMusicLocale(pending,'es',['en','es']),'es')
-  assert.match(read('components/music/music-catalog.tsx'),/chosenLocale \?\? defaultMusicLocale/)
+  assert.match(read('components/music/music-catalog.tsx'),/chosenLocale \?\? defaultPlaybackLocale/)
 })
 
 test('localized catalog titles share one canonical function and never change album sequence',()=>{

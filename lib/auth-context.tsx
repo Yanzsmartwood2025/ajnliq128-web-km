@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { onAuthStateChanged, User, signOut as firebaseSignOut } from 'firebase/auth'
 import { auth, getClientAuth } from './firebase'
+import { clearOwnerMusicBeforeSignOut } from './music/owner-client'
 
 type AuthContextType = {
   user: User | null
@@ -37,6 +38,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     try {
+      await clearOwnerMusicBeforeSignOut()
       await firebaseSignOut(getClientAuth())
     } catch (error) {
       console.error('Error signing out:', error)

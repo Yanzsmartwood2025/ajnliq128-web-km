@@ -2,23 +2,22 @@
 import { useEffect, useRef } from 'react'
 import { Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, ListMusic, Volume2, VolumeX, Heart, ChevronDown, Maximize2, X, ArrowUp, ArrowDown, Music2, CircleStop } from 'lucide-react'
 import { useI18n } from '@/components/i18n-provider'
-import { timeLabel, publicPlayback } from '@/lib/music/catalog'
-import type { PlayerSnapshot, MusicTransport } from '@/lib/music/player-engine'
+import { timeLabel } from '@/lib/music/catalog'
+import type { PlayerSnapshot, MusicTransport, PlaybackAsset } from '@/lib/music/player-engine'
 import { canonicalSelection, trackDetails, type Selection } from '@/lib/music/player-catalog'
 import type { MessageKey } from '@/lib/i18n'
 import { MusicLyrics } from './music-lyrics'
 
 export type PlayerView = 'player'|'queue'|null
-type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void}
+type Props={snapshot:PlayerSnapshot; selection:Selection|null; asset:PlaybackAsset|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void}
 function IconButton({label,children,onClick,disabled=false,pressed,className=''}:{label:string;children:React.ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean;className?:string}){
   return <button type="button" className={'music-icon-button '+className} aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>{children}</button>
 }
-export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite}:Props){
+export function MusicNowPlaying({snapshot,selection,asset,view,setView,transport,favorite,onFavorite}:Props){
   const { t, locale }=useI18n()
   const dialog=useRef<HTMLDialogElement>(null)
   const opener=useRef<HTMLElement|null>(null)
   const meta=selection?trackDetails(selection,locale):null
-  const asset=selection?publicPlayback(selection.track,selection.locale):null
   const canPlay=!!asset&&!!transport,active=snapshot.playing||snapshot.pending
   const canPrevious=canPlay&&(snapshot.history.length>0||snapshot.position>0)
   const canNext=!!transport&&(snapshot.queue.length>0||(snapshot.repeat==='all'&&(snapshot.history.length>0||canPlay)))
@@ -84,7 +83,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
         <div className="music-expanded-cover">{meta?<img alt="" src={meta.cover} width={320} height={320}/>:<Music2 size={72}/>}</div>
         <div className="music-full-meta">
           <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>{meta?.originalTitle&&<p>{t('musicOriginalTitle')}: <span lang="en">{meta.originalTitle}</span></p>}
-            {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
+            {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(asset?.kind==='owner'?'musicOwnerFull':asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
           </div>
           <IconButton label={t(favorite?'musicRemoveFavorite':'musicFavorite')} disabled={!selection} pressed={favorite} onClick={onFavorite}><Heart size={25} fill={favorite?'currentColor':'none'}/></IconButton>
         </div>
@@ -103,7 +102,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
         </div>
         {snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
         {snapshot.error&&snapshot.error!=='unavailable'&&<p className="music-player-error" role="alert">{t('musicPlaybackError')}</p>}
-        {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id} track={selection.track} preferred={selection.locale}/></section>}
+        {selection && view==='player' && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id} artist={selection.artist} track={selection.track} preferred={selection.locale}/></section>}
         <p className="music-background-note">{t('musicBackgroundNote')}</p>
       </>}
     </dialog>

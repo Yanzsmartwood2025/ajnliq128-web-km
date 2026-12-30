@@ -241,3 +241,10 @@
   .music-catalog-language { width:100%; }
   .music-catalog-language > span { flex:1 0 100%; }
 }
+
+.music-owner-controls { display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.55rem;min-height:0;margin:.5rem auto 0;width:min(100% - 2rem,1180px); }
+.music-owner-panel { display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;padding:.5rem .65rem;border:1px solid #ffffff2e;border-radius:14px;background:linear-gradient(145deg,#ffffff0e,#ffffff05);backdrop-filter:blur(12px); }
+.music-owner-badge { display:inline-flex;align-items:center;gap:.35rem;color:#e0e8ec;font-size:.83rem; }
+.music-owner-enable { border-color:#b3f1ff75;color:#e8faff; }
+.music-owner-message { flex:1 0 100%;font-size:.8rem;margin:0;color:#ddd5d9;line-height:1.45; }
+@media (max-width:560px) { .music-owner-controls{width:calc(100% - 1rem);gap:.35rem;justify-content:flex-start}.music-owner-panel{flex:1 0 100%;justify-content:space-between}.music-owner-controls>.music-text-button,.music-owner-panel>.music-text-button{min-height:44px}.music-owner-message{overflow-wrap:anywhere} }

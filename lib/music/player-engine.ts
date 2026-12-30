@@ -1,5 +1,7 @@
 import type { Locale } from '@/lib/i18n'
 import type { ArtistId, AudioAsset } from './catalog'
+import type { OwnerPlaybackAsset } from './owner-client'
+export type PlaybackAsset=AudioAsset|OwnerPlaybackAsset
 
 export type TrackRef = { artist: ArtistId; trackId: string; locale: Locale }
 export type QueueItem = { id: number; ref: TrackRef }
@@ -20,7 +22,7 @@ const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,Number.i
 const MAX_QUEUE=200
 
 export type AudioPort = Pick<HTMLAudioElement,'src'|'currentSrc'|'currentTime'|'duration'|'paused'|'ended'|'volume'|'muted'|'playbackRate'|'getAttribute'|'removeAttribute'|'load'|'pause'|'play'>
-type Resolver=(ref:TrackRef)=>AudioAsset|null
+type Resolver=(ref:TrackRef)=>PlaybackAsset|null
 
 /** Owns transport/queue state, not a second audio element. All source assignments pass through the injected canonical publicPlayback resolver. */
 export class MusicTransport {
@@ -39,7 +41,8 @@ export class MusicTransport {
     if(!ref)return null
     try{const asset=this.resolve(ref)
       if(!asset?.verified||!Number.isFinite(asset.durationSeconds)||asset.durationSeconds<=0||
-        !['free','preview'].includes(asset.kind)|| (asset.kind==='preview'&&asset.durationSeconds>60))return null
+        !['free','preview','owner'].includes(asset.kind)|| (asset.kind==='preview'&&asset.durationSeconds>60)||
+        (asset.kind==='owner'&&(asset.durationSeconds<=60||asset.durationSeconds>1800||asset.url!==('/api/music/owner/play/'+trackKey(ref)))))return null
       return asset
     }catch{return null}
   }
@@ -72,15 +75,18 @@ export class MusicTransport {
     const d=this.audio.duration
     // The release gate measures the real file separately. Reject an unexpected longer response too.
     if(asset.kind==='preview'&&Number.isFinite(d)&&(d>60.05||d>asset.durationSeconds+.1)){this.rejectMedia();return false}
+    if(asset.kind==='owner'&&Number.isFinite(d)&&d>0&&Math.abs(d-asset.durationSeconds)>1){this.rejectMedia();return false}
     return true
   }
   select(ref:TrackRef){
+    if(!this.guardAccess())return
     if(this.state.current&&same(this.state.current.ref,ref))return
     if(this.state.playing||this.state.pending)return
     this.unload();const asset=this.asset(ref)
     this.change({current:this.entry(ref),position:0,duration:asset?.durationSeconds??0,loaded:false,playing:false,pending:false,error:asset?null:'unavailable'})
   }
   play(ref:TrackRef, context:TrackRef[]=[]){
+    if(!this.guardAccess())return false
     if(!this.asset(ref)){if(!this.state.playing&&!this.state.pending)this.select(ref);return false}
     if(this.state.current&&same(this.state.current.ref,ref)){
       if(!this.state.queue.length&&context.length>1&&this.state.history.length===0){
@@ -101,7 +107,7 @@ export class MusicTransport {
     this.change({current:rows[index],history:rows.slice(0,index),queue:this.state.shuffle?this.shuffled(future):future,playing:false,pending:false,loaded:false,position:0,duration:this.asset(ref)?.durationSeconds??0,error:null})
   }
   resume(){
-    if(this.destroyed)return false
+    if(this.destroyed||!this.guardAccess())return false
     const asset=this.currentAsset()
     if(!asset){this.change({error:'unavailable'});return false}
     if((this.state.pending||this.state.playing&&!this.audio.paused)&&this.source===asset.url)return true
@@ -126,6 +132,9 @@ export class MusicTransport {
   pause(){this.seq++;try{this.audio.pause()}catch{}this.change({pending:false,playing:false})}
   toggle(){return this.state.playing||this.state.pending?(this.pause(),true):this.resume()}
   stop(){this.unload();this.change({loaded:false,playing:false,pending:false,position:0,duration:this.currentAsset()?.durationSeconds??0,error:null})}
+  isOwnerSource(){return this.source.startsWith('/api/music/owner/play/')}
+  resetAccess(){this.unload();this.preShuffleOrder=[];this.change({current:null,queue:[],history:[],playing:false,pending:false,loaded:false,position:0,duration:0,error:null})}
+  private guardAccess(){if(this.isOwnerSource()&&this.currentAsset()?.kind!=='owner'){this.resetAccess();return false}return true}
   enqueue(ref:TrackRef){
     if(!this.asset(ref)||this.state.queue.length>=MAX_QUEUE)return false
     const item=this.entry(ref);this.preShuffleOrder.push(item.id)
@@ -140,6 +149,7 @@ export class MusicTransport {
   }
   clearQueue(){this.preShuffleOrder=[];this.change({queue:[]})}
   playQueued(id:number){
+    if(!this.guardAccess())return false
     const i=this.state.queue.findIndex(item=>item.id===id&&!!this.asset(item.ref));if(i<0)return false
     const current=this.state.current, chosen=this.state.queue[i]
     this.unload()
@@ -156,6 +166,7 @@ export class MusicTransport {
     this.change({shuffle:enabled,queue:enabled?this.shuffled(this.state.queue):[...this.state.queue].sort((a,b)=>rank(a.id)-rank(b.id))})
   }
   private nextEntry(manual:boolean){
+    if(!this.guardAccess())return false
     const q=this.state.queue.filter(item=>!!this.asset(item.ref))
     let next=q[0],future=q.slice(1),history=this.state.history
     const current=this.state.current
@@ -172,7 +183,7 @@ export class MusicTransport {
   }
   next(){return this.nextEntry(true)}
   previous(){
-    if(!this.state.current)return false
+    if(!this.guardAccess()||!this.state.current)return false
     if(this.state.position>3){this.seek(0);return true}
     const history=this.state.history.filter(item=>!!this.asset(item.ref))
     const previous=history[history.length-1]
@@ -183,7 +194,7 @@ export class MusicTransport {
     return this.resume()
   }
   seek(value:number){
-    if(!this.state.loaded||!this.currentAsset()||!this.matchingSource()||!Number.isFinite(value))return false
+    if(!this.guardAccess()||!this.state.loaded||!this.currentAsset()||!this.matchingSource()||!Number.isFinite(value))return false
     const duration=this.limit(),target=clamp(value,0,duration)
     try{this.audio.currentTime=target;this.change({position:target,duration});return true}catch{return false}
   }
@@ -206,6 +217,7 @@ export class MusicTransport {
   event(type:'play'|'playing'|'pause'|'ended'|'error'|'timeupdate'|'loadedmetadata'|'durationchange'|'volumechange'|'waiting'|'seeking'|'seeked'){
     if(this.destroyed)return
     if(type==='volumechange'){this.change({volume:this.audio.volume,muted:this.audio.muted});return}
+    if(!this.guardAccess())return
     if(type==='error'){
       if(this.matchingSource()){this.seq++;this.change({error:'failed',playing:false,pending:false})}
       return
