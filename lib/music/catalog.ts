@@ -64,7 +64,7 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
       },
       ...[
         ['echoes-in-the-wire', 'Echoes in the Wire'], ['neural-bloom', 'Neural Bloom'],
-        ['firewall-dreams', 'Firewall Dreams'], ['binary-heartbeat', 'Binary Heartbeat'],
+        ['firewall-dreams', 'Firewall Dream'], ['binary-heartbeat', 'Binary Heartbeat'],
         ['code-of-light', 'Code of Light'], ['latency', 'Latency'], ['synthetic-soul', 'Synthetic Soul'],
         ['signal-lost', 'Signal Lost'], ['recompile-me', 'Recompile Me'],
         ['quantum-whisper', 'Quantum Whisper'], ['connect-and-look-inside', 'Connect and Look Inside'],
@@ -79,9 +79,9 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
       ...[
         ['static-veins', 'Static Veins'], ['smiling-glitch', 'Smiling Glitch'],
         ['sisters-kiss', "Sister's Kiss"], ['birthright-error', 'Birthright Error'],
-        ['house-of-mirrors', 'House of Mirrors'], ['front-row-seat', 'Front Row Seat'],
-        ['flesh-cage', 'Flesh Cage'], ['the-empty-room', 'The Empty Room'],
-        ['perfections-price', "Perfection's Price"], ['porcelain', 'Porcelain'],
+        ['house-of-mirrors', 'House of Mirrors'], ['flesh-cage', 'Flesh Cage'],
+        ['the-empty-room', 'The Empty Room'], ['perfections-price', "Perfection's Price"],
+        ['porcelain', 'Porcelain'], ['front-row-seat', 'Front Row Seat'],
         ['joziels-diary', "Joziel's Diary"],
       ].map(([id,title]) => pending(id,title)),
     ],
@@ -105,7 +105,7 @@ export const catalog = Object.fromEntries(artistIds.map(artist => {
   const item = editorialCatalog[artist]
   return [artist, {
     ...item,
-    // Preserve editorial album order. Audio availability and locale never sort the track array.
+    // Preserve editorial album order. Track identity (including storage keys) is independent of its displayed position. Audio availability and locale never sort the track array.
     tracks: item.tracks.map(track => ({
       ...track,
       ...(artist === 'aria' ? { localizedTitles: { es: ariaSpanishTitles[track.id], en: track.title } } :

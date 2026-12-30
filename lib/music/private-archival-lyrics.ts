@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { catalog } from './catalog'
+import { legacyLyricTrackId } from './legacy-lyric-track-ids'
 import type { ArtistId } from './catalog'
 import type { ArchivalLyrics, ArchivalArtistLyrics, ArchivalLyric } from './archival-lyrics'
 export async function readPrivateArchivalLyrics(): Promise<ArchivalLyrics> {
@@ -16,10 +17,12 @@ export async function readPrivateArchivalLyrics(): Promise<ArchivalLyrics> {
       if (!Array.isArray(sources)) continue
       const records: ArchivalArtistLyrics={}
       for (const item of sources) {
-        if (!item || item.artist!==artist || !Number.isInteger(item.trackNumber) || item.trackNumber<1 || item.trackNumber>catalog[artist].tracks.length) continue
+        if (!item || item.artist!==artist) continue
+        const trackId=legacyLyricTrackId(artist,item.trackNumber)
+        if (!trackId) continue
         let status:ArchivalLyric['status']
         if(artist==='aria'){
-          if(item.trackNumber===1 || item.sourceState!=='archival lyric; recorded-version confirmation pending')continue
+          if(trackId==='digital-signal' || item.sourceState!=='archival lyric; recorded-version confirmation pending')continue
           status='archival'
         }else if(artist==='joziel'){
           if(item.sourceState!=='duration-matched owner master; verify sung wording before public release' || item.language!=='en')continue
@@ -28,7 +31,7 @@ export async function readPrivateArchivalLyrics(): Promise<ArchivalLyrics> {
           if(!['approved','candidate','approved-missing-local-audio'].includes(item.sourceState)||!['es','en'].includes(item.language))continue
           status=item.sourceState
         }
-        const track=catalog[artist].tracks[item.trackNumber-1]
+        const track=catalog[artist].tracks.find(candidate=>candidate.id===trackId)
         if (track && typeof item.sourceTitle==='string' && Array.isArray(item.lines) && item.lines.length && item.lines.every((line:unknown)=>typeof line==='string')) {
           (records[track.id]??=[]).push({sourceTitle:item.sourceTitle,lines:item.lines,status,language:artist==='aria'?undefined:item.language})
         }
