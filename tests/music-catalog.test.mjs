@@ -100,3 +100,16 @@ test('Nayla original intake provides 8 songs and only 15 main locale sources, se
  for(const track of tracks)for(const l of ['es','en']){const a=publicPlayback(track,l);if(a)assert.equal(a.kind,'preview')}
  assert.equal(tracks.reduce((n,x)=>n+Object.keys(x.audio||{}).length,0),15)
 })
+
+
+test('default song version prefers playable audio, retaining explicit locale when ready and text-only fallback',()=>{
+  const {defaultMusicLocale}=exports
+  assert.equal(defaultMusicLocale(catalog.aria.tracks[0],'es',['es','en','pt']),'en')
+  assert.equal(defaultMusicLocale(catalog.aria.tracks[0],'en',['es','en','pt']),'en')
+  assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'es',['es','en']),'es')
+  assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'en',['es','en']),'en')
+  assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'fr',['es','en']),'es')
+  const pending=catalog.joziel.tracks[8]
+  assert.equal(defaultMusicLocale(pending,'es',['en','es']),'es')
+  assert.match(read('components/music/music-catalog.tsx'),/choice \?\? defaultMusicLocale/)
+})

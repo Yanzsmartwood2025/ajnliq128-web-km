@@ -97,6 +97,12 @@ export function publicPlayback(track: Track, locale: Locale): AudioAsset | null 
   if (track.rights === 'verified-preview' && asset.kind === 'preview' && asset.durationSeconds <= 60) return asset
   return null
 }
+// Prefer a version the visitor can actually listen to. A manual lyric-language selection still wins in the UI.
+export function defaultMusicLocale(track: Track, preferred: Locale, available: readonly Locale[]): Locale {
+  if (publicPlayback(track, preferred)) return preferred
+  const playable = available.find(language => publicPlayback(track, language))
+  return playable ?? (available.includes(preferred) ? preferred : available[0] ?? preferred)
+}
 export function timeLabel(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2,'0')}`

@@ -5,7 +5,7 @@ import { Heart, ListPlus, Play, Pause } from 'lucide-react'
 import { favoriteKey } from '@/lib/music/player-engine'
 import { useI18n } from '@/components/i18n-provider'
 import { languages, type Locale } from '@/lib/i18n'
-import { artistIds, catalog, publicPlayback, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
+import { artistIds, catalog, publicPlayback, defaultMusicLocale, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
 import { useMusic } from './music-player'
 import { MusicBrandIntro } from './music-brand-intro'
 import { MusicDiscoveryCards } from './music-discovery'
@@ -16,7 +16,7 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
   const { t, locale } = useI18n()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || track.lyrics?.[l.code])
   const [choice, setChoice] = useState<Locale | null>(null)
-  const language = choice ?? (versions.some(l => l.code === locale) ? locale : versions[0]?.code ?? locale)
+  const language = choice ?? defaultMusicLocale(track, locale, versions.map(v => v.code))
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const lyricId = useId()
   const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite } = useMusic()
@@ -93,7 +93,7 @@ export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?:
         {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1} archive={archive?.[track.id]}/>:null)}
       </ol>
       {favoritesOnly&&!item.tracks.some(track=>favorites.includes(artist+'/'+track.id))&&<p className="music-fine-print">{t('musicFavoritesEmpty')}</p>}
-      <p className="music-fine-print">{t('musicPreview')} · {t('musicRightsPending')}</p>
+      <p className="music-fine-print">{t('musicFeaturedNote')}</p>
     </section>
   </main>
 }
