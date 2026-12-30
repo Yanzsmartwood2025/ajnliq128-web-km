@@ -83,7 +83,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
       {view==='queue'?queueList():<>
         <div className="music-expanded-cover">{meta?<img alt="" src={meta.cover} width={320} height={320}/>:<Music2 size={72}/>}</div>
         <div className="music-full-meta">
-          <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>{meta?.originalTitle&&<p>{t('musicOriginalTitle')}: <span lang="en">{meta.originalTitle}</span></p>
+          <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>{meta?.originalTitle&&<p>{t('musicOriginalTitle')}: <span lang="en">{meta.originalTitle}</span></p>}
             {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
           </div>
           <IconButton label={t(favorite?'musicRemoveFavorite':'musicFavorite')} disabled={!selection} pressed={favorite} onClick={onFavorite}><Heart size={25} fill={favorite?'currentColor':'none'}/></IconButton>

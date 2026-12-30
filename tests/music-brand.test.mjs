@@ -100,3 +100,10 @@ test('central music entry is visible outside account menu and starts the approve
  assert.equal(brand.hasSeenMusicIntro(store),true)
  assert.equal(brand.hasSeenMusicIntro({getItem(){throw Error('denied')}}),false)
 })
+
+test('music entry and catalog components have valid TypeScript and JSX syntax',()=>{
+ for(const file of ['app/page.tsx','components/fuego-home.tsx','components/home-account-options.tsx','components/music/home-music-entry.tsx','components/music/music-catalog.tsx','components/music/music-discovery.tsx','components/music/music-now-playing.tsx','components/music/music-player.tsx','lib/music/catalog.ts','lib/music/player-catalog.ts','lib/music/brand.ts']){
+  const parsed=ts.createSourceFile(file,read(file),ts.ScriptTarget.Latest,true,file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS)
+  assert.equal(parsed.parseDiagnostics.length,0,file+': '+parsed.parseDiagnostics.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '))
+ }
+})
