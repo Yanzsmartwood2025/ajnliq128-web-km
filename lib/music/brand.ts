@@ -13,3 +13,12 @@ export function introMuted({ muted, ambientSilent, competing, volume }: {
 }) {
   return muted || ambientSilent || competing || volume <= 0
 }
+
+/** The entrance plays once per visit; the catalog offers explicit replay anytime. */
+export const musicIntroSeenKey = 'eorliq128_intro_seen_v1'
+export function hasSeenMusicIntro(storage: Pick<Storage, 'getItem'>): boolean {
+  try { return storage.getItem(musicIntroSeenKey) === '1' } catch { return false }
+}
+export function markMusicIntroSeen(storage: Pick<Storage, 'setItem'>): void {
+  try { storage.setItem(musicIntroSeenKey, '1') } catch { /* storage unavailable */ }
+}

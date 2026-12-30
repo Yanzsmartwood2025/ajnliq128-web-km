@@ -131,6 +131,12 @@
     "bytes": 956204,
     "durationSeconds": 59.736
   },
+  "joziel/joziels-diary/en": {
+    "path": "/v1/joziel/12-joziels-diary-muestra.mp3",
+    "sha256": "fa14275f51329d4bfce9079a7367f6cc49dc4043c125bc04f85cfbe1193e8e38",
+    "bytes": 956204,
+    "durationSeconds": 59.736
+  },
   "nayla/alguien-se-queda/es": {
     "path": "/v1/nayla/01-alguien-se-queda-es-preview.mp3",
     "sha256": "148bba5af611be00ac7720e156d731a7208faadb159365ab295e1c3212172c8a",

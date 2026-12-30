@@ -223,7 +223,7 @@
   "musicPreview": "最长1分钟试听",
   "musicLyrics": "歌词",
   "musicLyricsUnavailable": "歌词暂未提供",
-  "musicVersions": "版本",
+  "musicVersions": "音频版本",
   "musicSelectVersion": "音乐版本",
   "musicPlayer": "播放器",
   "musicNoTrack": "选择曲目",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "原始创作文件 · 私人审核中；录音版本尚未确认。",
   "musicCandidateLyrics": "候选歌词 · 私人审核中；录音版本尚未确认。",
   "musicApprovedLyrics": "已批准歌曲的歌词 · 私人曲库，未同步。",
+  "musicOriginalTitle": "原名",
+  "musicCatalogLanguage": "目录语言",
   "musicNavBrand": "eORLiq128 · 音乐"
 }

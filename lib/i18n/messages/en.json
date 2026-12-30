@@ -223,7 +223,7 @@
   "musicPreview": "Up to 1-minute preview",
   "musicLyrics": "Lyrics",
   "musicLyricsUnavailable": "Lyrics not available yet",
-  "musicVersions": "Versions",
+  "musicVersions": "Audio versions",
   "musicSelectVersion": "Music version",
   "musicPlayer": "Player",
   "musicNoTrack": "Choose a track",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "Original working document · private review; recorded version not yet confirmed.",
   "musicCandidateLyrics": "Candidate lyrics · private review; recording take not confirmed.",
   "musicApprovedLyrics": "Approved song lyrics · private library, not synchronized.",
+  "musicOriginalTitle": "Original title",
+  "musicCatalogLanguage": "Catalog language",
   "musicNavBrand": "eORLiq128 · Music"
 }

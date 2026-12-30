@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
 import { AmbientSoundButton } from './ambient-sound'
 import { PrivacyPreferencesButton } from './privacy-consent'
@@ -11,13 +11,14 @@ type Props = {
   user: AccountSummary | null
   loading: boolean
   entryMode?: boolean
+  onMusicEnter?: (event: MouseEvent<HTMLAnchorElement>) => void
   onSignIn: () => void
   onSceneOptions: () => void
   onSignOut: () => Promise<void>
 }
 
 /** One discreet avatar for guest and authenticated account options. */
-export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn, onSceneOptions, onSignOut }: Props) {
+export function HomeAccountOptions({ user, loading, entryMode = false, onMusicEnter, onSignIn, onSceneOptions, onSignOut }: Props) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -72,7 +73,7 @@ export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn,
           </div>
           {!entryMode && <LanguageSelector />}
           <AmbientSoundButton className="home-account-action" entryMode={entryMode} />
-          {!entryMode && <Link className="home-account-action" href="/musica" prefetch={false} onClick={() => close(false)}>{t('musicNavBrand')}</Link>}
+          {!entryMode && <Link className="home-account-action" href="/musica" prefetch={false} onClick={event => { close(false); onMusicEnter?.(event) }}>{t('musicNavBrand')}</Link>}
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>

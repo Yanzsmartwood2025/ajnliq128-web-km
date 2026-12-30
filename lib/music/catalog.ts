@@ -10,6 +10,10 @@ export type Track = {
   id: string
   title: string
   englishTitle?: string
+  /** Exact editorial titles, not inferred from the language of audio files. */
+  localizedTitles?: Partial<Record<Locale, string>>
+  /** Informational UI translations; never identify a different recording or official song title. */
+  displayTranslations?: Partial<Record<Locale, string>>
   cover?: string
   access: 'free' | 'album'
   mediaState?: MediaState
@@ -26,10 +30,31 @@ export type ArtistCatalog = {
   tracks: Track[]
 }
 const pending = (id: string, title: string, access: Track['access'] = 'album', englishTitle?: string): Track => ({ id, title, access, rights: 'pending', englishTitle })
+// Canonical Code of Light translations from the owner's 00_TRACKLIST_CODE_OF_LIGHT_ARIA_v2_COMPLETO.
+const ariaSpanishTitles: Record<string, string> = {
+  'digital-signal': 'Señal Digital', 'echoes-in-the-wire': 'Ecos en el Cable',
+  'neural-bloom': 'Florecimiento Neuronal', 'firewall-dreams': 'Sueños de Cortafuegos',
+  'binary-heartbeat': 'Latido Binario', 'code-of-light': 'Código de Luz',
+  latency: 'Latencia', 'synthetic-soul': 'Alma Sintética', 'signal-lost': 'Señal Perdida',
+  'recompile-me': 'Recompílame', 'quantum-whisper': 'Susurro Cuántico',
+  'connect-and-look-inside': 'Conecta y Mira Dentro',
+}
+// Verified alternate names from the owner's Suno studio and explicit title confirmations.
+const jozielSpanishTitles: Partial<Record<string, string>> = {
+  'my-tempo': 'Mi Ritmo', 'smiling-glitch': 'El fallo que sonríe',
+}
+// Informational translations for the English-only HOSTS releases. Retain original title in the UI.
+const jozielSpanishTranslations: Partial<Record<string, string>> = {
+  'static-veins': 'Venas estáticas', 'sisters-kiss': 'El beso de la hermana',
+  'birthright-error': 'Error de nacimiento', 'house-of-mirrors': 'Casa de espejos',
+  'front-row-seat': 'Asiento en primera fila', 'flesh-cage': 'Jaula de carne',
+  'the-empty-room': 'La habitación vacía', 'perfections-price': 'El precio de la perfección',
+  porcelain: 'Porcelana', 'joziels-diary': 'El diario de Joziel',
+}
 const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
   aria: {
     id: 'aria', name: 'arIA', portrait: '/assets/characters/aria/carousel/08-silver-cyber-grid-seated.jpg',
-    album: { id: 'code-of-light', title: 'Code of Light', sku: 'album:aria/code-of-light', cover: '/assets/music/art/code-of-light-flama.webp' },
+    album: { id: 'code-of-light', title: 'Code of Light', localizedTitles: { es: 'Código de Luz', en: 'Code of Light' }, sku: 'album:aria/code-of-light', cover: '/assets/music/art/code-of-light-flama.webp' },
     tracks: [
       {
         ...pending('digital-signal', 'Digital Signal', 'free'),
@@ -57,7 +82,7 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
         ['house-of-mirrors', 'House of Mirrors'], ['front-row-seat', 'Front Row Seat'],
         ['flesh-cage', 'Flesh Cage'], ['the-empty-room', 'The Empty Room'],
         ['perfections-price', "Perfection's Price"], ['porcelain', 'Porcelain'],
-        ['the-feast-epilogue', 'The Feast (Epilogue)'],
+        ['joziels-diary', "Joziel's Diary"],
       ].map(([id,title]) => pending(id,title)),
     ],
   },
@@ -80,9 +105,25 @@ export const catalog = Object.fromEntries(artistIds.map(artist => {
   const item = editorialCatalog[artist]
   return [artist, {
     ...item,
-    tracks: item.tracks.map(track => ({ ...track, ...resolveMedia(artist, track.id, track.access) })),
+    // Preserve editorial album order. Audio availability and locale never sort the track array.
+    tracks: item.tracks.map(track => ({
+      ...track,
+      ...(artist === 'aria' ? { localizedTitles: { es: ariaSpanishTitles[track.id], en: track.title } } :
+        artist === 'joziel' && jozielSpanishTitles[track.id] ? { localizedTitles: { es: jozielSpanishTitles[track.id], en: track.title } } :
+        artist === 'joziel' && jozielSpanishTranslations[track.id] ? { displayTranslations: { es: jozielSpanishTranslations[track.id] } } : {}),
+      ...resolveMedia(artist, track.id, track.access),
+    })),
   }]
 })) as Record<ArtistId, ArtistCatalog>
+
+export function displayTrackTitle(track: Track, locale: Locale): string {
+  return track.localizedTitles?.[locale] ?? (locale === 'en' ? track.englishTitle : undefined) ?? track.displayTranslations?.[locale] ?? track.title
+}
+
+/** Only informational title translations must retain their original recording title. */
+export function displayOriginalTrackTitle(track: Track, locale: Locale): string | undefined {
+  return track.displayTranslations?.[locale] && !track.localizedTitles?.[locale] ? track.title : undefined
+}
 
 export function isArtistId(value: string): value is ArtistId {
   return artistIds.includes(value as ArtistId)

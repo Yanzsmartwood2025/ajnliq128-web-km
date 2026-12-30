@@ -42,8 +42,8 @@ test('three artist identities and exactly one free featured track each',()=>{
   assert.equal(catalog.joziel.album.title,'HOSTS')
   assert.equal(catalog.joziel.album.coverPendingApproval,true)
   assert.equal(catalog.joziel.tracks.length,12)
-  assert.equal(catalog.joziel.tracks.map(x=>x.title).join('|'),"My Tempo|Static Veins|Smiling Glitch|Sister's Kiss|Birthright Error|House of Mirrors|Front Row Seat|Flesh Cage|The Empty Room|Perfection's Price|Porcelain|The Feast (Epilogue)")
-  assert.equal(catalog.joziel.tracks[11].mediaState,'review-required')
+  assert.equal(catalog.joziel.tracks.map(x=>x.title).join('|'),"My Tempo|Static Veins|Smiling Glitch|Sister's Kiss|Birthright Error|House of Mirrors|Front Row Seat|Flesh Cage|The Empty Room|Perfection's Price|Porcelain|Joziel's Diary")
+  assert.equal(catalog.joziel.tracks[11].mediaState,'ready')
   assert.equal(catalog.joziel.tracks[8].id,'the-empty-room')
   assert.equal(catalog.joziel.tracks[8].mediaState,'review-required')
   assert.equal(catalog.joziel.tracks.slice(0,11).filter(t=>t.mediaState==='ready').length,10)
@@ -86,6 +86,8 @@ test('media manifest covers exact catalog; pending sources cannot expose any pub
   for(const [key,record] of Object.entries(media.mediaManifest.tracks)){
     if(record.state==='ready'){assert.ok(Object.keys(record.versions).length);for(const v of Object.values(record.versions)){assert.equal(v.kind,'preview');assert.ok(v.durationSeconds<=60)}}else assert.equal(Object.keys(record.versions).length,0,key)
   }
+  assert.equal(media.resolveMedia('joziel','joziels-diary','album').rights,'verified-preview')
+  assert.equal(media.resolveMedia('joziel','the-empty-room','album').rights,'pending')
   assert.equal(media.resolveMedia('joziel','the-feast-epilogue','album').rights,'pending')
   assert.equal(media.resolveMedia('aria','../secret','free').rights,'pending')
 })
@@ -111,5 +113,54 @@ test('default song version prefers playable audio, retaining explicit locale whe
   assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'fr',['es','en']),'es')
   const pending=catalog.joziel.tracks[8]
   assert.equal(defaultMusicLocale(pending,'es',['en','es']),'es')
-  assert.match(read('components/music/music-catalog.tsx'),/choice \?\? defaultMusicLocale/)
+  assert.match(read('components/music/music-catalog.tsx'),/chosenLocale \?\? defaultMusicLocale/)
+})
+
+test('localized catalog titles share one canonical function and never change album sequence',()=>{
+ const {displayTrackTitle,displayOriginalTrackTitle}=exports
+ assert.equal(catalog.aria.tracks.map(t=>t.id).join('|'),'digital-signal|echoes-in-the-wire|neural-bloom|firewall-dreams|binary-heartbeat|code-of-light|latency|synthetic-soul|signal-lost|recompile-me|quantum-whisper|connect-and-look-inside')
+ assert.equal(catalog.aria.tracks.map(t=>displayTrackTitle(t,'es')).join('|'),'Señal Digital|Ecos en el Cable|Florecimiento Neuronal|Sueños de Cortafuegos|Latido Binario|Código de Luz|Latencia|Alma Sintética|Señal Perdida|Recompílame|Susurro Cuántico|Conecta y Mira Dentro')
+ assert.equal(catalog.aria.tracks.map(t=>displayTrackTitle(t,'en')).join('|'),catalog.aria.tracks.map(t=>t.title).join('|'))
+ assert.equal(displayTrackTitle(catalog.joziel.tracks[0],'es'),'Mi Ritmo')
+ assert.equal(displayTrackTitle(catalog.joziel.tracks[2],'es'),'El fallo que sonríe')
+ assert.equal(displayTrackTitle(catalog.joziel.tracks[11],'es'),'El diario de Joziel')
+ assert.equal(catalog.joziel.tracks.map(t=>displayTrackTitle(t,'es')).join('|'),'Mi Ritmo|Venas estáticas|El fallo que sonríe|El beso de la hermana|Error de nacimiento|Casa de espejos|Asiento en primera fila|Jaula de carne|La habitación vacía|El precio de la perfección|Porcelana|El diario de Joziel')
+ assert.equal(displayOriginalTrackTitle(catalog.joziel.tracks[1],'es'),'Static Veins')
+ assert.equal(displayOriginalTrackTitle(catalog.joziel.tracks[0],'es'),undefined)
+ assert.equal(displayOriginalTrackTitle(catalog.joziel.tracks[11],'es'),"Joziel's Diary")
+ assert.ok(catalog.joziel.tracks.every(t=>displayOriginalTrackTitle(t,'en')===undefined))
+ assert.equal(catalog.nayla.tracks.map(t=>displayTrackTitle(t,'en')).join('|'),'Someone Stays With Me|I Just Wanted to Dance|Butterflies|On the Outside|Missed My Stop|The Girl in the Mirror|One More Coin|Among the Ashes')
+ assert.equal(catalog.nayla.tracks.map(t=>displayTrackTitle(t,'es')).join('|'),'Alguien se queda|Solo quería bailar|Mariposas|Del lado de afuera|Me pasé de mi parada|La chica del espejo|Una moneda más|Entre las cenizas')
+ for(const file of ['components/music/music-catalog.tsx','components/music/music-discovery.tsx','lib/music/player-catalog.ts']) assert.match(read(file),/displayTrackTitle/)
+ assert.match(read('components/music/music-catalog.tsx'),/aria-label=\{t\('musicCatalogLanguage'\)\}/)
+ assert.match(read('components/music/music-catalog.tsx'),/choice\?\.uiLocale === locale/)
+})
+test('album play context preserves track order while using a playable language fallback',()=>{
+ const languages=['es','en','pt','fr','it','de','ru','ja','ko','zh'].map(code=>({code}))
+ const pc=loadTs('lib/music/player-catalog.ts',id=>{
+   if(id==='./catalog')return exports
+   if(id==='@/lib/i18n')return {languages,isLocale:value=>languages.some(l=>l.code===value)}
+   throw Error(id)
+ })
+ const en=pc.artistContext({artist:'nayla',trackId:'alguien-se-queda',locale:'en'})
+ assert.equal(en.map(x=>x.trackId).join('|'),catalog.nayla.tracks.map(x=>x.id).join('|'))
+ assert.equal(en[3].locale,'es') // no verified English recording of track four yet
+ assert.equal(en[4].locale,'en')
+ assert.ok(en.every(x=>pc.resolvePublicTrack(x)?.kind==='preview'))
+})
+
+test("HOSTS #12 uses only the approved English listening sample; #9 remains unavailable",()=>{
+ const final=catalog.joziel.tracks[11]
+ assert.equal(final.id,'joziels-diary')
+ assert.equal(final.title,"Joziel's Diary")
+ assert.equal(publicPlayback(final,'es'),null)
+ const approved=publicPlayback(final,'en')
+ assert.equal(approved.kind,'preview')
+ assert.equal(approved.url,'/api/music/play/joziel/joziels-diary/en')
+ assert.equal(approved.durationSeconds,59.736)
+ const source=JSON.parse(read('lib/music/r2-sample-sources.json'))['joziel/joziels-diary/en']
+ assert.equal(source.path,'/v1/joziel/12-joziels-diary-muestra.mp3')
+ assert.equal(source.bytes,956204)
+ assert.equal(source.sha256,'fa14275f51329d4bfce9079a7367f6cc49dc4043c125bc04f85cfbe1193e8e38')
+ assert.equal(publicPlayback(catalog.joziel.tracks[8],'en'),null)
 })

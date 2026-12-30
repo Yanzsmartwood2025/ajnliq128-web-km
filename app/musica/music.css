@@ -231,3 +231,13 @@
   .music-release-arrow { width:30px;height:30px; }
   .music-release-copy small { font-size:.7rem; }
 }
+
+/* Catalog language is distinct from the audio version of an individual recording. */
+.music-track-filter { align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
+.music-catalog-language { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; }
+.music-catalog-language > span { font-size:.75rem; color:#d0c9d8; margin-inline-end:.35rem; }
+.music-catalog-language button { min-height:44px; }
+@media(max-width:480px) {
+  .music-catalog-language { width:100%; }
+  .music-catalog-language > span { flex:1 0 100%; }
+}

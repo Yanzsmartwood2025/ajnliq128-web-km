@@ -223,7 +223,7 @@
   "musicPreview": "Hörprobe bis zu 1 Minute",
   "musicLyrics": "Songtext",
   "musicLyricsUnavailable": "Songtext noch nicht verfügbar",
-  "musicVersions": "Versionen",
+  "musicVersions": "Audioversionen",
   "musicSelectVersion": "Musikversion",
   "musicPlayer": "Player",
   "musicNoTrack": "Wähle einen Titel",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "Originales Arbeitsdokument · private Prüfung; Aufnahmeversion noch nicht bestätigt.",
   "musicCandidateLyrics": "Vorläufiger Liedtext · private Prüfung; Aufnahme nicht bestätigt.",
   "musicApprovedLyrics": "Liedtext des freigegebenen Titels · private Bibliothek, nicht synchronisiert.",
+  "musicOriginalTitle": "Originaltitel",
+  "musicCatalogLanguage": "Katalogsprache",
   "musicNavBrand": "eORLiq128 · Musik"
 }

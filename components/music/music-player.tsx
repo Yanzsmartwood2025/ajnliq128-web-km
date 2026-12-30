@@ -61,7 +61,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if(!session.current)return
     const info=selection&&snapshot.loaded&&publicPlayback(selection.track,selection.locale)?trackDetails(selection,locale):null
     session.current.update({
-      track:info&&current?{key:String(current.id),title:info.title,artist:info.artist,album:info.album,artwork:info.cover.startsWith('/assets/')?new URL(info.cover,window.location.origin).href:undefined}:null,
+      track:info&&current?{key:String(current.id),title:info.originalTitle?info.title+' ('+info.originalTitle+')':info.title,artist:info.artist,album:info.album,artwork:info.cover.startsWith('/assets/')?new URL(info.cover,window.location.origin).href:undefined}:null,
       playing:snapshot.playing,duration:snapshot.duration,position:snapshot.position,playbackRate:audio.current?.playbackRate
     })
   },[selection,current,locale,snapshot.loaded,snapshot.playing,snapshot.duration,snapshot.position])

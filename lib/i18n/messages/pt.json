@@ -223,7 +223,7 @@
   "musicPreview": "Prévia de até 1 minuto",
   "musicLyrics": "Letra",
   "musicLyricsUnavailable": "Letra ainda indisponível",
-  "musicVersions": "Versões",
+  "musicVersions": "Versões de áudio",
   "musicSelectVersion": "Versão musical",
   "musicPlayer": "Reprodutor",
   "musicNoTrack": "Escolha uma faixa",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "Documento original de trabalho · revisão privada; versão gravada ainda não confirmada.",
   "musicCandidateLyrics": "Letra candidata · revisão privada; gravação ainda não confirmada.",
   "musicApprovedLyrics": "Letra da música aprovada · biblioteca privada, não sincronizada.",
+  "musicOriginalTitle": "Título original",
+  "musicCatalogLanguage": "Idioma do catálogo",
   "musicNavBrand": "eORLiq128 · Música"
 }

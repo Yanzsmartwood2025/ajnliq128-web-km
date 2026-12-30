@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { ArrowUpRight, Music2 } from 'lucide-react'
 import { useI18n } from '@/components/i18n-provider'
-import { artistIds, catalog, publicPlayback, type ArtistId } from '@/lib/music/catalog'
+import { artistIds, catalog, publicPlayback, displayTrackTitle, type ArtistId } from '@/lib/music/catalog'
 
 /** Distinct artist and release cards. Data remains canonical in the artist catalog. */
 export function MusicDiscoveryCards() {
@@ -17,7 +17,7 @@ export function MusicDiscoveryCards() {
           return <Link href={'/musica/'+id} key={id} prefetch={false} className="music-artist-card" data-artist={id}>
             <img src={artist.portrait} alt="" loading="lazy" width={360} height={360} />
             <div className="music-card-copy"><span>{t('musicFeatured')}</span><h3>{artist.name}</h3>
-              <p>{locale==='en' && track.englishTitle ? track.englishTitle : track.title}</p>
+              <p>{displayTrackTitle(track, locale)}</p>
               <span className="music-badge">{t(playable?.kind==='free'?'musicFree':playable?.kind==='preview'?'musicPreview':'musicRightsPending')}</span>
               <span className="music-card-arrow" aria-hidden="true"><ArrowUpRight size={20}/></span>
             </div>

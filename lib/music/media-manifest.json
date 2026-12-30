@@ -335,9 +335,20 @@
         }
       }
     },
-    "joziel/the-feast-epilogue": {
-      "state": "review-required",
-      "versions": {}
+    "joziel/joziels-diary": {
+      "state": "ready",
+      "versions": {
+        "en": {
+          "state": "ready",
+          "kind": "preview",
+          "sourceRightsVerified": true,
+          "publicationApproved": true,
+          "exactVersionVerified": true,
+          "sha256": "fa14275f51329d4bfce9079a7367f6cc49dc4043c125bc04f85cfbe1193e8e38",
+          "bytes": 956204,
+          "durationSeconds": 59.736
+        }
+      }
     },
     "nayla/alguien-se-queda": {
       "state": "ready",

@@ -46,7 +46,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
       const info=trackDetails(song,locale)
       return <li key={item.id} className="music-queue-row">
         <img src={info.cover} width={44} height={44} alt="" loading="lazy"/>
-        <div className="music-queue-meta"><strong>{info.title}</strong><small>{info.artist} · {item.ref.locale.toUpperCase()}</small></div>
+        <div className="music-queue-meta"><strong>{info.title}</strong><small>{info.artist} · {item.ref.locale.toUpperCase()}</small>{info.originalTitle&&<small>{t('musicOriginalTitle')}: <span lang="en">{info.originalTitle}</span></small>}</div>
         <IconButton label={t('musicPlay')} onClick={()=>transport?.playQueued(item.id)}><Play size={17}/></IconButton>
         <IconButton label={t('musicMoveUp')} disabled={i===0} onClick={()=>transport?.reorder(item.id,-1)}><ArrowUp size={16}/></IconButton>
         <IconButton label={t('musicMoveDown')} disabled={i===snapshot.queue.length-1} onClick={()=>transport?.reorder(item.id,1)}><ArrowDown size={16}/></IconButton>
@@ -58,7 +58,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
     <footer className="music-player music-player-v2" aria-label={t('musicPlayer')} data-artist={selection?.artist??''}>
       <button className="music-mini-meta" type="button" onClick={()=>setView('player')} aria-label={t('musicExpand')}>
         <span className="music-mini-cover">{meta?<img alt="" src={meta.cover} width={54} height={54}/>:<Music2 size={25}/>}</span>
-        <span className="music-player-copy"><strong>{meta?.title??t('musicNoTrack')}</strong><small>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</small>{selection&&!asset&&<small>{t('musicAwaitingAudio')}</small>}</span>
+        <span className="music-player-copy"><strong>{meta?.title??t('musicNoTrack')}</strong><small>{meta?meta.artist+' · '+(meta.originalTitle??meta.album):t('musicPlayer')}</small>{selection&&!asset&&<small>{t('musicAwaitingAudio')}</small>}</span>
       </button>
       <div className="music-mini-middle">
         <div className="music-mini-controls">
@@ -83,7 +83,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
       {view==='queue'?queueList():<>
         <div className="music-expanded-cover">{meta?<img alt="" src={meta.cover} width={320} height={320}/>:<Music2 size={72}/>}</div>
         <div className="music-full-meta">
-          <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>
+          <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>{meta?.originalTitle&&<p>{t('musicOriginalTitle')}: <span lang="en">{meta.originalTitle}</span></p>
             {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
           </div>
           <IconButton label={t(favorite?'musicRemoveFavorite':'musicFavorite')} disabled={!selection} pressed={favorite} onClick={onFavorite}><Heart size={25} fill={favorite?'currentColor':'none'}/></IconButton>

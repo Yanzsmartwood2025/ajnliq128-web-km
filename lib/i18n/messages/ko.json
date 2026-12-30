@@ -223,7 +223,7 @@
   "musicPreview": "최대 1분 미리 듣기",
   "musicLyrics": "가사",
   "musicLyricsUnavailable": "가사 준비 중",
-  "musicVersions": "버전",
+  "musicVersions": "오디오 버전",
   "musicSelectVersion": "음악 버전",
   "musicPlayer": "플레이어",
   "musicNoTrack": "곡을 선택하세요",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "원본 작업 문서 · 비공개 검토 중. 녹음 버전은 아직 확인되지 않았습니다.",
   "musicCandidateLyrics": "가사 후보 · 비공개 검토 중. 녹음 버전 미확인.",
   "musicApprovedLyrics": "승인된 곡의 가사 · 비공개 라이브러리, 미동기화.",
+  "musicOriginalTitle": "원제",
+  "musicCatalogLanguage": "카탈로그 언어",
   "musicNavBrand": "eORLiq128 · 음악"
 }

@@ -1,3 +1,4 @@
+import './home-music.css'
 import { BackgroundProvider } from '@/components/BackgroundManager'
 import { FuegoHome } from '@/components/fuego-home'
 import { Suspense } from 'react'

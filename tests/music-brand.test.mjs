@@ -77,3 +77,26 @@ test('private archive is never loaded unless local development expressly enables
  }
  assert.match(read('app/musica/[artist]/page.tsx'),/privateLyrics\[artist\]/)
 })
+
+test('central music entry is visible outside account menu and starts the approved clip only on its click',()=>{
+ const home=read('components/fuego-home.tsx'), entry=read('components/music/home-music-entry.tsx')
+ assert.match(home,/<HomeMusicEntry ref=/)
+ assert.match(home,/<PhysicsBubbles /)
+ assert.match(entry,/href="\/musica" prefetch=\{false\} className="home-music-entry"/)
+ assert.match(entry,/modal\.showModal\(\)/)
+ assert.match(entry,/el\.src = introSource\(window\.matchMedia/)
+ assert.match(entry,/el\.play\(\)/)
+ assert.match(entry,/preload="none"/)
+ assert.doesNotMatch(entry,/<video[^>]+\bsrc=|autoPlay=/)
+ assert.match(entry,/onEnded=\{finish\}/)
+ assert.match(entry,/introMuted/)
+ assert.match(entry,/suspendAmbient\(\)/)
+ assert.match(entry,/hasSeenMusicIntro/)
+ assert.match(entry,/markMusicIntroSeen/)
+ assert.match(entry,/router\.push\('\/musica'\)/)
+ const state=new Map(),store={getItem:k=>state.get(k),setItem:(k,v)=>state.set(k,v)}
+ assert.equal(brand.hasSeenMusicIntro(store),false)
+ brand.markMusicIntroSeen(store)
+ assert.equal(brand.hasSeenMusicIntro(store),true)
+ assert.equal(brand.hasSeenMusicIntro({getItem(){throw Error('denied')}}),false)
+})

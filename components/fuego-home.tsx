@@ -15,6 +15,7 @@ import { useI18n } from './i18n-provider'
 import { HomeAccountOptions } from './home-account-options'
 import { useAmbientNavigation, useAmbientWelcome } from './ambient-sound'
 import { HomeWelcome } from './home-welcome'
+import { HomeMusicEntry, type HomeMusicEntryHandle } from './music/home-music-entry'
 import { hasSeenWelcome, markWelcomeSeen, shouldSkipWelcome } from '@/lib/home-welcome'
 
 const PhysicsBubbles = dynamic(() => import('./PhysicsBubbles'), { ssr: false })
@@ -38,6 +39,7 @@ export function FuegoHome() {
   const [welcomeResolved, setWelcomeResolved] = useState(!splash)
   const focusEntrance = useRef(false)
   const wordmark = useRef<HTMLDivElement>(null)
+  const musicEntry = useRef<HomeMusicEntryHandle>(null)
   const { user, signOut, loading: authLoading } = useAuth()
 
   useEffect(() => {
@@ -189,6 +191,7 @@ export function FuegoHome() {
     <div className="home-login" style={{ display: 'flex', alignItems: 'center' }}>
       <BackgroundSettings open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
       <HomeAccountOptions user={user} loading={authLoading} entryMode={splash}
+        onMusicEnter={event => musicEntry.current?.enter(event)}
         onSignIn={() => { if (splash) dismissWelcome(); setShowAuthModal('login') }}
         onSceneOptions={() => { if (splash) dismissWelcome(); setSettingsOpen(true) }}
         onSignOut={handleSignOut} />
@@ -197,6 +200,9 @@ export function FuegoHome() {
 
   return (
     <main className={`home ${splash ? 'is-splashing is-welcoming' : 'is-ready'} ${selectedModule ? 'is-transitioning' : ''}`}>
+      {welcomeResolved && <HomeMusicEntry ref={musicEntry} onNavigate={() => {
+        try { markWelcomeSeen(window.sessionStorage) } catch {}
+      }} />}
       {splash && welcomeResolved && <>
         {accountControl}
         <HomeWelcome onEnter={enterWelcome} />

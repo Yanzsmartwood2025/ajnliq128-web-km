@@ -223,7 +223,7 @@
   "musicPreview": "Фрагмент до 1 минуты",
   "musicLyrics": "Текст песни",
   "musicLyricsUnavailable": "Текст пока недоступен",
-  "musicVersions": "Версии",
+  "musicVersions": "Аудиоверсии",
   "musicSelectVersion": "Музыкальная версия",
   "musicPlayer": "Плеер",
   "musicNoTrack": "Выберите композицию",
@@ -271,5 +271,7 @@
   "musicArchivalLyrics": "Исходный рабочий документ · частная проверка; записанная версия ещё не подтверждена.",
   "musicCandidateLyrics": "Предварительный текст · частная проверка; запись не подтверждена.",
   "musicApprovedLyrics": "Текст утверждённой песни · частная библиотека, без синхронизации.",
+  "musicOriginalTitle": "Оригинальное название",
+  "musicCatalogLanguage": "Язык каталога",
   "musicNavBrand": "eORLiq128 · Музыка"
 }
