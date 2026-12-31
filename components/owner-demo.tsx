@@ -8,6 +8,8 @@ import { useI18n } from './i18n-provider'
 import { useAmbientNavigation } from './ambient-sound'
 import styles from './owner-demo.module.css'
 import { isolateDemoDocument } from '@/lib/owner-demo/document.mjs'
+import { ARIA_CINEMATIC, CINEMATIC_HEADER } from '@/lib/owner-demo/cinematic-spec.mjs'
+import { createCinematicChannel, fetchCinematicPack, freshCinematicNonce } from '@/lib/owner-demo/client-cinematic.mjs'
 import { MODEL_HEADER, NAYLA_MODEL } from '@/lib/owner-demo/model-spec.mjs'
 import { OUTFIT_ID } from '@/lib/owner-demo/outfit-spec.mjs'
 import { createOutfitChannel,fetchNaylaOutfit,createModelChannel, createFrameLoadGuard, fetchNaylaModel, freshModelNonce, modelDeadline, abortableModelStep } from '@/lib/owner-demo/client-model.mjs'
@@ -52,7 +54,7 @@ export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HT
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;outfits?:boolean;status:'loading'|'ready'|'denied'|'error'}
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;outfits?:boolean;status:'loading'|'ready'|'denied'|'error'}
 function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string}) {
   const frame=useRef<HTMLIFrameElement>(null)
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
@@ -60,7 +62,7 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
   const outfitOnce=useRef({requested:0,delivered:0})
   const retryCallback=useRef(onRetry);retryCallback.current=onRetry
   const errorCallback=useRef(onError);errorCallback.current=onError
-  const [listenerReady,setListenerReady]=useState(!result.modelNonce)
+  const [listenerReady,setListenerReady]=useState(!result.modelNonce&&!result.cinematicNonce)
   const [progress,setProgress]=useState<{loaded:number;total:number;stage:string}>({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
   const guard=useRef(createFrameLoadGuard(()=>channel.current?.dispose()))
   useEffect(()=>{
@@ -81,6 +83,17 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     setListenerReady(true)
     return ()=>{window.removeEventListener('message',listener);connection.dispose();channel.current=null}
   },[result.user,result.modelNonce,result.outfits])
+  useEffect(()=>{
+    if(!result.cinematicNonce)return
+    const current=result.user,isCurrent=()=>auth?.currentUser===current
+    const connection=createCinematicChannel({nonce:result.cinematicNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,
+      load:(signal:AbortSignal)=>fetchCinematicPack({getToken:()=>current.getIdToken(),signal,isCurrent})})
+    const listener=(event:MessageEvent)=>{void connection.receive(event)}
+    window.addEventListener('message',listener)
+    connection.prefetch()
+    setListenerReady(true)
+    return ()=>{window.removeEventListener('message',listener);connection.dispose()}
+  },[result.user,result.cinematicNonce])
   const percent=Math.min(100,Math.floor(progress.loaded*100/progress.total))
   return <>{result.modelNonce&&!result.outfits&&<div className={styles.header} role="status" aria-live="polite">
     <span>{progress.stage==='waiting'?waitingLabel:progress.stage==='delivered'?transferLabel:loadingLabel+' · '+percent+'%'}</span>
@@ -117,8 +130,11 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         if(modelHeader!==null&&(artist!=='nayla'||![NAYLA_MODEL.id,OUTFIT_ID].includes(modelHeader)))throw Error('Unexpected model')
         const outfits=modelHeader===OUTFIT_ID
         const modelNonce=(outfits||modelHeader===NAYLA_MODEL.id)?freshModelNonce():undefined
-        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,outfits,status:'ready'})
+        const cinematicHeader=response.headers.get(CINEMATIC_HEADER)
+        if(cinematicHeader!==null&&(artist!=='aria'||cinematicHeader!==ARIA_CINEMATIC.id))throw Error('Unexpected cinematic')
+        const cinematicNonce=cinematicHeader===ARIA_CINEMATIC.id?freshCinematicNonce():undefined
+        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce)
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,outfits,status:'ready'})
       }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
     return ()=>{controller.abort();deadline.dispose()}
@@ -133,7 +149,7 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
     {loading||!!user&&(!current||current.status==='loading')?<p className={styles.status} role="status">{t('loading')}</p>:
     !user||current?.status==='denied'?<p className={styles.status} role="status">{t('demoSignIn')}</p>:
     current?.status==='ready'&&current.html?
-      <OwnerDemoFrame key={current.modelNonce??artist+'-'+retry} result={current} title={t('demoTitle')+' · '+(artist==='aria'?'Aria':'Nayla')}
+      <OwnerDemoFrame key={current.cinematicNonce??current.modelNonce??artist+'-'+retry} result={current} title={t('demoTitle')+' · '+(artist==='aria'?'Aria':'Nayla')}
         retryLabel={t('retry')} loadingLabel={t('loading')} waitingLabel={locale==='es'?'3D · esperando inicio':'3D · waiting to start'} transferLabel={locale==='es'?'Modelo enviado · si no aparece, reintenta':'Model sent · retry if it does not appear'} onRetry={current.outfits?manualRetry:()=>setRetry(value=>value+1)}
         onError={()=>setResult({user:current.user,artist,status:'error'})} />:
       <div className={styles.status} role="status"><p>{t('demoUnavailable')}</p><button className={styles.action} type="button" onClick={()=>setRetry(value=>value+1)}>{t('retry')}</button></div>}
