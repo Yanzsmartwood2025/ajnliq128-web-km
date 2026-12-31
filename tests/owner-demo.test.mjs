@@ -105,7 +105,7 @@ test('opaque isolated document CSP inserted before scripts; no external network 
   const component=fs.readFileSync('components/owner-demo.tsx','utf8')
   assert.match(component,/sandbox="allow-scripts" allow="fullscreen" allowFullScreen/)
   assert.doesNotMatch(component,/allow-same-origin|allow-top-navigation|allow-popups/)
-  assert.match(component,/credentials:'omit'/)
+  assert.match(component,/fetchOwnerDemo/);const ownerFetcher=fs.readFileSync(new URL('../lib/owner-demo/client-authorized-fetch.mjs',import.meta.url),'utf8');assert.match(ownerFetcher,/credentials:'omit'/)
   assert.match(component,/granted\?\.user===user/)
 })
 test('portal additions are isolated to authorized Aria/Nayla; show and public catalogue not extended',()=>{

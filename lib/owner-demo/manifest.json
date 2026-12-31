@@ -1,14 +1,14 @@
 {
   "aria": {
-    "version": "V25",
-    "path": "/v1/aria/v25.html",
-    "bytes": 3971998,
-    "sha256": "22b990531494c8582ff56a06f20785f036e13beeae1540be416b93c7fa578f87"
+    "version": "V28",
+    "path": "/v1/aria/v28.html",
+    "bytes": 3991631,
+    "sha256": "6be153286f5e33497cbf97554dc30604fb88badadfef02607974a19f01b5ec76"
   },
   "nayla": {
-    "version": "V18",
-    "path": "/v1/nayla/v18.html",
-    "bytes": 3382242,
-    "sha256": "6d3e0e2b0a65abbace29e229391a7111c571788bd204f3fcae9e0f081fe1356b"
+    "version": "V20",
+    "path": "/v1/nayla/v20.html",
+    "bytes": 3397198,
+    "sha256": "4d61797443c363c4635075270d1afe758d912b87010a5bede88cc816fe3ad486"
   }
 }
