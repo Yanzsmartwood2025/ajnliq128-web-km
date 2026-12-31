@@ -1,3 +1,4 @@
+import './owner-demo-parts-static.test.mjs'
 import './owner-demo-resilience.test.mjs'
 import './owner-demo-outfits.test.mjs'
 import test from 'node:test'

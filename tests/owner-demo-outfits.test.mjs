@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
+import {SHELL_PARTS,PAJAMA_PARTS} from '../lib/owner-demo/part-spec.mjs'
 import {OUTFIT_ID,OUTFIT_SHELL,OUTFIT_ASSETS,OUTFIT_MAX_TOTAL,OUTFIT_REQUEST,OUTFIT_RESPONSE,outfitEndpoint,getOutfitChunk,enabledOutfit} from '../lib/owner-demo/outfit-spec.mjs'
 import {modelRange,modelContentRange,NAYLA_MODEL} from '../lib/owner-demo/model-spec.mjs'
 import {makeOwnerDemoHandlers,OWNER_EMAIL} from '../lib/owner-demo/service.mjs'
@@ -27,7 +28,7 @@ test('V17 fixed two-phase, precise budget, Worker path, no dynamic assets',()=>{
 test('actual private GLB complete and fixed chunk hash matches (local only)',{skip:!exact},()=>{for(const [i,s] of OUTFIT_ASSETS.entries()){assert.equal(hash(bytes[i]),s.sha256);assert.equal(bytes[i].length,s.bytes);for(const c of s.chunks)assert.equal(hash(bytes[i].subarray(c.offset,c.offset+c.bytes)),c.sha256)}})
 test('exact V17 shell bytes and capability pin; no manifest or shell mismatch grant',{skip:!pinnedShell||!OUTFIT_SHELL.bytes},async()=>{
  assert.equal(pinnedShell.length,entry.bytes);assert.equal(hash(pinnedShell),entry.sha256);
- const f=async()=>new Response(pinnedShell,{headers:{'Content-Length':String(pinnedShell.length)}})
+ const f=async u=>{const p=SHELL_PARTS.parts.find(x=>x.path===u.pathname);if(!p)throw Error('No unpinned shell object');return new Response(pinnedShell.subarray(p.offset,p.offset+p.bytes),{headers:{'Content-Length':String(p.bytes),'Content-Type':'application/octet-stream','Cache-Control':'no-store'}})}
  const r=await make({fetcher:f}).artifact(request('/api/owner-demo/nayla'),'nayla');assert.equal(r.status,200);assert.equal(r.headers.get('X-AJN-Owner-Demo-Model'),OUTFIT_ID);
  const blocked=await make({entries:{nayla:{...entry,sha256:'0'.repeat(64)}},fetcher:f}).artifact(request('/api/owner-demo/nayla'),'nayla');assert.equal(blocked.status,502);assert.equal(blocked.headers.get('X-AJN-Owner-Demo-Model'),null)
 })
@@ -43,16 +44,18 @@ test('owner gate and path restrictions per phase; zero preauthorization reads',a
 })
 test('actual server+Worker+client both phases 6 owner checks, 2 final gates; tamper rejects',{skip:!exact||!OUTFIT_SHELL.bytes},async()=>{
  let gates=0,reads=0,tamper=false,wrongRange=false,wrongSize=false
- const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async(key,{range})=>{reads++;const i=OUTFIT_ASSETS.findIndex(s=>s.path.slice(1)===key);assert.ok(i>=0);let b=Buffer.from(bytes[i].subarray(range.offset,range.offset+range.length));if(tamper)b[0]^=1;return{body:new Response(b).body,size:bytes[i].length+(wrongSize?1:0),range:{...range,offset:range.offset+(wrongRange?1:0)}}}}}
+ const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async(key,opts)=>{reads++;const p=PAJAMA_PARTS.parts.find(x=>x.path.slice(1)===key);if(p){assert.equal(opts,undefined);const b=Buffer.from(bytes[0].subarray(p.offset,p.offset+p.bytes));if(tamper)b[0]^=1;return{body:new Response(wrongRange?b.subarray(0,b.length-1):b).body,size:p.bytes+(wrongSize?1:0)}}const range=opts?.range;assert.equal(key,NAYLA_MODEL.path.slice(1));let b=Buffer.from(bytes[1].subarray(range.offset,range.offset+range.length));if(tamper)b[0]^=1;return{body:new Response(b).body,size:bytes[1].length+(wrongSize?1:0),range:{...range,offset:range.offset+(wrongRange?1:0)}}}}}
  const handlers=make({verifyToken:async()=>{gates++;return identity},fetcher:async(url,opts)=>worker.fetch(new Request(url,opts),env)})
  const fetcher=async(url,opts)=>{assert.equal(opts.credentials,'omit');assert.equal(opts.redirect,'error');assert.equal(opts.cache,'no-store');assert.equal(opts.headers.Authorization,'Bearer '+token);const r=request(url,token);if(url==='/api/owner-demo')return handlers.access(r);let parts=url.split('/');return handlers.modelChunk(r,parts.at(-2),parts.at(-1))}
- for(const s of OUTFIT_ASSETS){const b=await fetchNaylaOutfit({phase:s.phase,getToken:async()=>token,signal:new AbortController().signal,fetcher});assert.equal(hash(Buffer.from(b)),s.sha256)}assert.equal(gates,8);assert.equal(reads,6);
+ for(const s of OUTFIT_ASSETS){const b=await fetchNaylaOutfit({phase:s.phase,getToken:async()=>token,signal:new AbortController().signal,fetcher});assert.equal(hash(Buffer.from(b)),s.sha256)}assert.equal(gates,8);assert.equal(reads,8);
  const s=OUTFIT_ASSETS[0],p=outfitEndpoint(s,'0');tamper=true;assert.equal((await handlers.modelChunk(request(p),s.version,'0')).status,502);tamper=false;wrongRange=true;assert.equal((await handlers.modelChunk(request(p),s.version,'0')).status,502);wrongRange=false;wrongSize=true;assert.equal((await handlers.modelChunk(request(p),s.version,'0')).status,502)
 })
 test('worker two paths exact range only, no arbitrary R2, no credentials no read',async()=>{
  let reads=0;const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async()=>{reads++;return null}}};
  const w=(path,range,auth=secret,method='GET')=>worker.fetch(request(path,auth,{Range:range},method),env)
- for(const s of OUTFIT_ASSETS){const range=modelRange(s.chunks[0]);assert.equal((await w(s.path,range,'')).status,401);assert.equal((await w(s.path,range,secret,'POST')).status,405);for(const bad of ['','bytes=0-1','bytes=0-1999999,bytes=2000000-3999999','bytes=00-1999999'])assert.equal((await w(s.path,bad)).status,416);assert.equal((await w(s.path+'?x=1',range)).status,404)}for(const bad of ['/v1/nayla/v17-street.glb','/v1/nayla/v17-Pajama.glb','/v1/nayla/v17-pajama%2eglb','/v1/aria/v17-pajama.glb'])assert.equal((await w(bad,'bytes=0-1999999')).status,404);assert.equal(reads,0)
+ const s=OUTFIT_ASSETS[1],range=modelRange(s.chunks[0]);assert.equal((await w(s.path,range,'')).status,401);assert.equal((await w(s.path,range,secret,'POST')).status,405);for(const bad of ['','bytes=0-1','bytes=0-1999999,bytes=2000000-3999999','bytes=00-1999999'])assert.equal((await w(s.path,bad)).status,416);assert.equal((await w(s.path+'?x=1',range)).status,404);
+ for(const part of [...SHELL_PARTS.parts,...PAJAMA_PARTS.parts]){assert.equal((await worker.fetch(request(part.path,''),env)).status,401);assert.equal((await w(part.path,'bytes=0-1')).status,416);assert.equal((await w(part.path+'?x=1','bytes=0-1')).status,404);assert.equal((await w(part.path,'bytes=0-1',secret,'POST')).status,405)}
+ for(const bad of ['/v1/nayla/v17-street.glb','/v1/nayla/v17-pajama.glb','/v1/nayla/v18.html','/v1/nayla/v18-parts/shell/99.bin','/v1/nayla/v17-Pajama.glb','/v1/nayla/v17-pajama%2eglb','/v1/aria/v17-pajama.glb'])assert.equal((await w(bad,'bytes=0-1999999')).status,404);assert.equal(reads,0)
 })
 test('outfit channel exact source opaque origin nonce type phase, no replay or concurrent phase',async()=>{
  let sent=[],loads=[],release;let win={postMessage:(value,target,list)=>{assert.equal(target,'*');assert.equal(list[0],value.buffer);sent.push({...value,buffer:undefined});structuredClone(value.buffer,{transfer:list})}};

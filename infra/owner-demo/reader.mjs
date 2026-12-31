@@ -1,5 +1,6 @@
 // Proposed dedicated Cloudflare Worker; NOT deployed. Bind private DEMO_BUCKET
 // and independent DEMO_READER_SECRET. Public R2 access must stay disabled.
+const partSizes=Object.freeze({"/v1/nayla/v18-parts/shell/0.bin":1000000,"/v1/nayla/v18-parts/shell/1.bin":1000000,"/v1/nayla/v18-parts/shell/2.bin":1000000,"/v1/nayla/v18-parts/shell/3.bin":382242,"/v1/nayla/v18-parts/pajama/0.bin":1000000,"/v1/nayla/v18-parts/pajama/1.bin":1000000,"/v1/nayla/v18-parts/pajama/2.bin":1000000,"/v1/nayla/v18-parts/pajama/3.bin":1000000,"/v1/nayla/v18-parts/pajama/4.bin":471240})
 const pathPattern=/^\/v1\/(aria|nayla)\/v[1-9][0-9]{0,3}\.html$/
 // Standalone module for existing Worker upload. Test pins these literal values to
 // lib/owner-demo/model-spec.mjs. No user-provided object key or arbitrary range.
@@ -29,6 +30,16 @@ export default {
     if(!equal(request.headers.get('Authorization')||'','Bearer '+secret))return reject(401)
     const url=new URL(request.url)
     if(url.search)return reject(404)
+    if(Object.hasOwn(partSizes,url.pathname)){
+      if(request.headers.has('Range'))return reject(416)
+      const expected=partSizes[url.pathname]
+      try{const value=await env.DEMO_BUCKET.get(url.pathname.slice(1));if(!value||!value.body||value.size!==expected){await value?.body?.cancel();return reject(404)}
+        return new Response(value.body,{status:200,headers:{...headers,'Cache-Control':headers['Cache-Control']+', no-transform','Content-Type':'application/octet-stream','Content-Length':String(expected),'Vary':'Authorization','Accept-Ranges':'none'}})
+      }catch{return reject(502)}
+    }
+    // Modular V18 does not request whole shell/pajama objects. Existing old
+    // Aria and Nayla/V13 routes retain their original allowlist and behavior.
+    if(url.pathname==='/v1/nayla/v18.html'||url.pathname===OUTFIT_MODEL_PATH)return reject(404)
     const size=modelSize(url.pathname)
     if(size!==null){
       const chunk=exactChunk(request.headers.get('Range'),size)

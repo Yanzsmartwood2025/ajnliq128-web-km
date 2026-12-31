@@ -1,12 +1,13 @@
 // Local QA only. No live network, credentials, storage changes or production.
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 (async()=>{
+ const {PAJAMA_PARTS}=await import('../lib/owner-demo/part-spec.mjs');
  const {OUTFIT_ASSETS,OUTFIT_REQUEST,OUTFIT_RESPONSE,OUTFIT_SHELL,OUTFIT_ID}=await import('../lib/owner-demo/outfit-spec.mjs');
  const {makeOwnerDemoHandlers,OWNER_EMAIL}=await import('../lib/owner-demo/service.mjs');const {default:worker}=await import('../infra/owner-demo/reader.mjs');
  const {isolateDemoDocument}=await import('../lib/owner-demo/document.mjs');
  const files=[process.env.AJN_NAYLA_PAJAMA_QA_GLB,process.env.AJN_NAYLA_QA_GLB];assert.ok(files.every(Boolean));const data=files.map(f=>fs.readFileSync(f));const secret='a'.repeat(64),token='abcdefgh.ijklmnop.qrstuvwx';
  const entry={version:OUTFIT_SHELL.version,bytes:OUTFIT_SHELL.bytes,sha256:OUTFIT_SHELL.sha256,path:'/v1/nayla/v18.html'};let auth=0,r2=0;
- const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async(key,{range})=>{r2++;const i=OUTFIT_ASSETS.findIndex(s=>s.path.slice(1)===key);assert.ok(i>=0);return {size:data[i].length,range,body:new Response(data[i].subarray(range.offset,range.offset+range.length)).body}}}}
+ const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async(key,opts)=>{r2++;const p=PAJAMA_PARTS.parts.find(x=>x.path.slice(1)===key);if(p)return {size:p.bytes,body:new Response(data[0].subarray(p.offset,p.offset+p.bytes)).body};const range=opts?.range;assert.equal(key,OUTFIT_ASSETS[1].path.slice(1));return {size:data[1].length,range,body:new Response(data[1].subarray(range.offset,range.offset+range.length)).body}}}}
  const owner={uid:'test',email:OWNER_EMAIL,emailVerified:true,disabled:false};
  const handlers=makeOwnerDemoHandlers({readerSecret:()=>secret,verifyToken:async t=>{assert.equal(t,token);auth++;return {uid:'test',email:OWNER_EMAIL,email_verified:true}},getUser:async()=>owner,entries:{nayla:entry},fetcher:(url,opts)=>worker.fetch(new Request(url,opts),env)})
  const nonce='c'.repeat(48),childScript=`
@@ -43,5 +44,5 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  });
  await page.goto('https://ajnliq128.com/');await page.waitForFunction(()=>window.qa?.opaque);const opaque=await page.evaluate(()=>qa.opaque);assert.equal(opaque.parentBlocked,true);assert.equal(opaque.storageBlocked,true);assert.equal(await page.locator('iframe').getAttribute('sandbox'),'allow-scripts');
  await page.frameLocator('iframe').getByRole('button',{name:'Start'}).click();await page.waitForFunction(()=>qa.done,{},{timeout:90000});await page.waitForTimeout(500);
- const proof=await page.evaluate(()=>qa);assert.deepEqual(proof.requests,[1,2]);assert.deepEqual(proof.state,{requested:2,delivered:2});assert.equal(proof.errors.length,0);for(const [i,s] of OUTFIT_ASSETS.entries())assert.deepEqual(proof.done.seen[i],{asset:s.asset,phase:s.phase,bytes:s.bytes,sha:s.sha256});assert.equal(auth,8);assert.equal(r2,6);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);await browser.close();console.log(JSON.stringify({status:'PASS actual opaque browser transfers; source/nonce/origin; no external network/storage',auth,r2,proof,outside,errors},null,2));
+ const proof=await page.evaluate(()=>qa);assert.deepEqual(proof.requests,[1,2]);assert.deepEqual(proof.state,{requested:2,delivered:2});assert.equal(proof.errors.length,0);for(const [i,s] of OUTFIT_ASSETS.entries())assert.deepEqual(proof.done.seen[i],{asset:s.asset,phase:s.phase,bytes:s.bytes,sha:s.sha256});assert.equal(auth,8);assert.equal(r2,8);assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);await browser.close();console.log(JSON.stringify({status:'PASS actual opaque browser transfers; source/nonce/origin; no external network/storage',auth,r2,proof,outside,errors},null,2));
 })().catch(e=>{console.error(e);process.exit(1)})
