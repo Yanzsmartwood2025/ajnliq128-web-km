@@ -125,7 +125,7 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
   useEffect(()=>{
     setResult(null)
     if(!user||loading)return
-    const current=user;const controller=new AbortController();const deadline=artist==='nayla'?modelDeadline(controller.signal,30_000):{signal:controller.signal,dispose:()=>{}}
+    const current=user;const controller=new AbortController();const deadline=artist==='nayla'?modelDeadline(controller.signal,60_000):{signal:controller.signal,dispose:()=>{}}
     setResult({user:current,artist,status:'loading'})
     void(async()=>{
       try{
@@ -135,7 +135,7 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
           return
         }
         if(!response.headers.get('content-type')?.startsWith('text/plain'))throw Error('Unexpected response')
-        const raw=await response.text()
+        const raw=await abortableModelStep(response.text(),deadline.signal)
         const modelHeader=response.headers.get(MODEL_HEADER)
         if(modelHeader!==null&&(artist!=='nayla'||![NAYLA_MODEL.id,OUTFIT_ID].includes(modelHeader)))throw Error('Unexpected model')
         const outfits=modelHeader===OUTFIT_ID

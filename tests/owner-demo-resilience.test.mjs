@@ -56,3 +56,11 @@ test('logout interrupts a stalled fetch without retry',async()=>{
  const p=fetchNaylaOutfit({phase:1,getToken:async()=> 'fake-token',signal:parent.signal,stallMs:50,fetcher:async()=>{count++;parent.abort();return new Promise(()=>{})}});
  await assert.rejects(p,e=>e.name==='AbortError');assert.equal(count,1);
 })
+test('only explicit transient status retries the same chunk; auth and unknown path stay final',async()=>{
+ for(const status of [502,503,504,401,403,404]){
+  const calls=[];
+  await assert.rejects(fetchNaylaOutfit({phase:1,getToken:async()=> 'fake-token',signal:new AbortController().signal,stallMs:50,fetcher:async url=>{calls.push(url);return new Response(null,{status})}}))
+  assert.equal(calls.length,status>=502?2:1)
+  assert.ok(calls.every(url=>url===outfitEndpoint(OUTFIT_ASSETS[0],'0')))
+ }
+})
