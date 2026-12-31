@@ -61,7 +61,7 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
   const retryCallback=useRef(onRetry);retryCallback.current=onRetry
   const errorCallback=useRef(onError);errorCallback.current=onError
   const [listenerReady,setListenerReady]=useState(!result.modelNonce)
-  const [progress,setProgress]=useState({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
+  const [progress,setProgress]=useState<{loaded:number;total:number;stage:string}>({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
   const guard=useRef(createFrameLoadGuard(()=>channel.current?.dispose()))
   useEffect(()=>{
     if(!result.modelNonce)return
