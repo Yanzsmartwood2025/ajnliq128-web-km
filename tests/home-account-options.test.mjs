@@ -13,6 +13,7 @@ function render(open,user=null,loading=false,entryMode=false) {
   const jsx=(type,props)=>({type,props})
   const exports={}
   vm.runInNewContext(compiled,{exports,require:name=>{
+    if(name==='@/lib/music/routes')return {musicPath:'/eorliq128'}
     if(name==='next/link')return {default:'link',__esModule:true}
     if(name==='react')return {useState:()=>[open,value=>states.push(value)],useRef:()=>({current:{focus:()=>actions.push('focus')}}),useEffect:()=>{},useId:()=>'account-test'}
     if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'}

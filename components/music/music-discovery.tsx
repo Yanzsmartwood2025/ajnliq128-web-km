@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import { musicArtistPath } from '@/lib/music/routes'
 import { ArrowUpRight, Music2 } from 'lucide-react'
 import { useI18n } from '@/components/i18n-provider'
 import { artistIds, catalog, publicPlayback, type ArtistId } from '@/lib/music/catalog'
@@ -14,7 +15,7 @@ export function MusicDiscoveryCards() {
         {artistIds.map(id => {
           const artist=catalog[id], track=artist.tracks[0]
           const playable=Object.keys(track.audio??{}).map(key=>publicPlayback(track,key as typeof locale)).find(Boolean)
-          return <Link href={'/musica/'+id} key={id} prefetch={false} className="music-artist-card" data-artist={id}>
+          return <Link href={musicArtistPath(id)} key={id} prefetch={false} className="music-artist-card" data-artist={id}>
             <img src={artist.portrait} alt="" loading="lazy" width={360} height={360} />
             <div className="music-card-copy"><span>{t('musicFeatured')}</span><h3>{artist.name}</h3>
               <p>{locale==='en' && track.englishTitle ? track.englishTitle : track.title}</p>
@@ -39,7 +40,7 @@ export function MusicReleaseCard({ artist }: { artist: ArtistId }) {
   const item=catalog[artist], album=item.album
   const title=album?.localizedTitles?.[locale]??album?.title??t('musicAlbumPending')
   const cover=album?.localizedCovers?.[locale]??album?.cover
-  return <Link href={'/musica/'+artist+'#music-album'} prefetch={false} className="music-release-card" data-artist={artist}>
+  return <Link href={musicArtistPath(artist)+'#music-album'} prefetch={false} className="music-release-card" data-artist={artist}>
     <div className="music-release-cover">
       {cover?<img src={cover} alt="" width={320} height={320} loading="lazy"/>:<Music2 size={40}/>}
       <span className="music-release-arrow" aria-hidden="true"><ArrowUpRight size={20}/></span>

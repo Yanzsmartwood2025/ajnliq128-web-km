@@ -25,6 +25,13 @@ const nextConfig = {
       { source: "/api/music/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
     ]
   },
+  async rewrites() {
+    // Alias the same route tree, layout, provider and catalog without a second player.
+    return [
+      { source: '/eorliq128', destination: '/musica' },
+      { source: '/eorliq128/:artist(aria|joziel|nayla)', destination: '/musica/:artist' },
+    ]
+  },
   async redirects() {
     return [{
       source: '/juegos/tunkay/:path*',

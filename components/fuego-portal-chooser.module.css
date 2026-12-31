@@ -1,0 +1,35 @@
+.portal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px, calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding: 0;
+  overflow: auto;
+  color: white;
+  border: 1px solid var(--ajn-glass-edge, rgba(255,255,255,.45));
+  border-radius: var(--ajn-glass-radius, .9rem);
+  background: var(--ajn-glass-fill, linear-gradient(145deg,rgba(44,44,54,.82),rgba(9,10,18,.78)));
+  box-shadow: 0 20px 68px rgba(0,0,0,.56), inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+.portal::backdrop { background: rgba(0,0,0,.34); backdrop-filter: blur(3px); }
+.content { padding: clamp(.75rem, 3vw, 1.25rem); }
+.header { position: relative; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: 0 44px; margin-bottom: .85rem; }
+.header img { width: 36px; height: 38px; object-fit: contain; }
+.header h2 { font-size: 1rem; font-weight: 600; letter-spacing: .2em; margin: 0; }
+.close { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ajn-glass-control-edge); border-radius: 50%; background: var(--ajn-glass-control-fill); color: #fff; cursor: pointer; }
+.cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(.5rem,2.6vw,.9rem); }
+.card { display: flex; min-height: clamp(148px,36vw,196px); flex-direction: column; align-items: center; justify-content: center; gap: .45rem; padding: .65rem .35rem; border: 1px solid var(--ajn-glass-control-edge); border-radius: var(--ajn-glass-control-radius); color: #fff; background: var(--ajn-glass-control-fill); text-align: center; text-decoration: none; touch-action: manipulation; }
+.card img { width: min(100px,70%); height: 112px; object-fit: contain; display: block; }
+.card svg { width: min(76px,65%); height: 112px; }
+.card span { font-size: clamp(.76rem,2.8vw,.95rem); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.card:hover,.close:hover { background: var(--ajn-glass-control-active); border-color: var(--ajn-glass-control-active-edge); }
+.card:focus-visible,.close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@media (max-height: 420px) {
+  .header { margin-bottom: .5rem; }
+  .card { min-height: 122px; }
+  .card img,.card svg { height: 76px; }
+}
+@media (prefers-reduced-transparency: reduce) { .portal { background: #171820; backdrop-filter: none; -webkit-backdrop-filter: none; } }

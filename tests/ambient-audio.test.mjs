@@ -49,9 +49,9 @@ test('explicit silence survives reload and is cleared only by a sound choice; no
  assert.match(read('components/fuego-home.tsx'),/<HomeWelcome onEnter=\{enterWelcome\}/);
  assert.match(read('components/fuego-home.tsx'),/beginWelcomeAudio\(\)\s*focusEntrance.current = true\s*dismissWelcome\(\)/);
 })
-test('Flama opens the canonical game on first activation, suspending ambient only',()=>{
- const home=read('components/fuego-home.tsx');assert.match(home,/const handleFlameSelect = useCallback\(\(\) => \{\s*if \(openingModule\) return\s*suspendAmbient\(\)\s*enterModule\('FLAME'\)/)
- assert.match(home,/onSelectFlame=\{handleFlameSelect\}/);assert.equal(ambientTrack('/juegos/fuego'),null)
+test('Flama opens its two-destination portal; ambient suspension stays on game entry only',()=>{
+ const home=read('components/fuego-home.tsx');assert.match(home,/const handleFlameSelect = useCallback\(\(\) => \{\s*if \(openingModule\) return\s*setSelectedModule\('FLAME'\)/)
+ assert.match(home,/const openFlameGames = useCallback\(\(\) => \{ suspendAmbient\(\) \}/);assert.match(home,/onSelectFlame=\{handleFlameSelect\}/);assert.equal(ambientTrack('/juegos/fuego'),null)
 })
 
 test('welcome displayed once per tab, bypassing existing login and bridge query paths',()=>{

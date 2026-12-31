@@ -8,11 +8,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BackgroundSettings } from './BackgroundSettings'
 import { mediaUrl } from '@/lib/media-urls'
 import { BubbleWrapper } from './BubbleWrapper'
-import { WhiteFlameVideo } from './WhiteFlameVideo'
 import { AuthForm } from './auth-form'
 import dynamic from 'next/dynamic'
 import { useI18n } from './i18n-provider'
 import { HomeAccountOptions } from './home-account-options'
+import { FuegoPortalChooser } from './fuego-portal-chooser'
 import { useAmbientNavigation, useAmbientWelcome } from './ambient-sound'
 import { HomeWelcome } from './home-welcome'
 import { hasSeenWelcome, markWelcomeSeen, shouldSkipWelcome } from '@/lib/home-welcome'
@@ -166,9 +166,16 @@ export function FuegoHome() {
 
   const handleFlameSelect = useCallback(() => {
     if (openingModule) return
-    suspendAmbient()
-    enterModule('FLAME')
-  }, [enterModule, openingModule, suspendAmbient])
+    setSelectedModule('FLAME')
+  }, [openingModule])
+
+  const closeFlamePortal = useCallback(() => {
+    setSelectedModule(null)
+    requestAnimationFrame(() => wordmark.current?.focus())
+  }, [])
+
+  // Opening the chooser is not gameplay; preserve the existing quiet game entry.
+  const openFlameGames = useCallback(() => { suspendAmbient() }, [suspendAmbient])
 
   const handleFocusedBubbleClick = useCallback((event: React.MouseEvent, module: HomeModule) => {
     event.stopPropagation()
@@ -254,7 +261,9 @@ export function FuegoHome() {
           )}
         </AnimatePresence>
 
-        {selectedModule && (
+        {selectedModule === 'FLAME' && <FuegoPortalChooser onClose={closeFlamePortal} onGames={openFlameGames} />}
+
+        {selectedModule && selectedModule !== 'FLAME' && (
           <div
             onClick={handleTouchOutside}
             style={{ position: 'fixed', inset: 0, zIndex: 5, background: 'rgba(0,0,0,0.27)', backdropFilter: 'blur(2px)' }}
@@ -319,20 +328,6 @@ export function FuegoHome() {
                   <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16%', zIndex: 20 }}>
                     <img src={mediaUrl('nayla/imagenes/nayla-logo.png')} alt="NAYLA" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none', userSelect: 'none' }} />
                   </div>
-                </BubbleWrapper>
-              </motion.div>
-            )}
-            {selectedModule === 'FLAME' && (
-              <motion.div
-                key="flame-focused"
-                className="floating-bubble-container"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ scale: 1.5, opacity: 1, x: 0, y: 0, zIndex: 10, marginLeft: 0, marginTop: 0 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                style={{ position: 'absolute' }}
-              >
-                <BubbleWrapper className="floating-bubble" label={t('openProgram', {name: 'FUEGO'})} loading={openingModule === 'FLAME' && navigationPending} onClick={(event) => handleFocusedBubbleClick(event, 'FLAME')}>
-                  <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '16%' }}><WhiteFlameVideo /></div>
                 </BubbleWrapper>
               </motion.div>
             )}

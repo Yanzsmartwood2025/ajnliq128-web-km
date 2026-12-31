@@ -72,7 +72,7 @@ test('audio policy fails closed: verified separate <=60s previews only',()=>{
 })
 test('navigation and audio remain isolated from existing experiences',()=>{
   assert.match(read('components/character-menu.tsx'),/musica\/.*character/)
-  assert.match(read('components/home-account-options.tsx'),/href="\/musica"/)
+  assert.match(read('components/home-account-options.tsx'),/href=\{musicPath\}/)
   assert.match(read('components/music/music-player.tsx'),/preload="none"/)
   assert.doesNotMatch(read('components/music/music-player.tsx'),/autoPlay/)
   assert.doesNotMatch(read('lib/ambient-audio.ts'),/musica/)
@@ -112,4 +112,38 @@ test('default song version prefers playable audio, retaining explicit locale whe
   const pending=catalog.joziel.tracks[8]
   assert.equal(defaultMusicLocale(pending,'es',['en','es']),'es')
   assert.match(read('components/music/music-catalog.tsx'),/choice \?\? defaultMusicLocale/)
+})
+
+test('FUEGO bubble opens the two official destinations; no loose Home music entry or fifth bubble', () => {
+ const home=read('components/fuego-home.tsx'), chooser=read('components/fuego-portal-chooser.tsx')
+ assert.match(home,/setSelectedModule\('FLAME'\)/)
+ assert.match(home,/selectedModule === 'FLAME' && <FuegoPortalChooser/)
+ assert.match(home,/!selectedModule && <PhysicsBubbles/)
+ assert.doesNotMatch(home,/HomeMusicEntry|href="\/eorliq128"/)
+ assert.match(chooser,/href=\{musicPath\}/)
+ assert.match(chooser,/href="\/juegos\/fuego"/)
+ assert.match(chooser,/src=\{musicBrandMark\}/)
+ assert.match(chooser,/element\.showModal\(\)/)
+ assert.match(chooser,/onCancel=.*onClose/)
+ assert.match(chooser,/prefetch=\{false\}/)
+ assert.doesNotMatch(chooser,/autoPlay|<audio|<video|https:\/\//)
+ for(const locale of ['es','en','pt','fr','it','de','ru','ja','ko','zh']) {
+   assert.ok(JSON.parse(read('lib/i18n/messages/'+locale+'.json')).fuegoPortalGames)
+ }
+})
+
+test('brand aliases share the existing route tree, layout, player and exact artist paths', () => {
+ const config=read('next.config.mjs'), paths=read('lib/music/routes.ts'), shell=read('components/music/music-shell.tsx')
+ assert.match(config,/source: '\/eorliq128', destination: '\/musica'/)
+ assert.match(config,/source: '\/eorliq128\/:artist\(aria\|joziel\|nayla\)', destination: '\/musica\/:artist'/)
+ assert.match(paths,/musicPath = '\/eorliq128'/)
+ assert.match(paths,/legacyMusicPath = '\/musica'/)
+ assert.match(shell,/canonicalMusicPath\(usePathname\(\)\)/)
+ assert.match(shell,/href=\{musicArtistPath\(id\)\}/)
+ assert.equal((shell.match(/<MusicPlayerProvider>/g)||[]).length,1)
+ assert.match(read('app/musica/layout.tsx'),/<MusicShell>/)
+ assert.match(read('app/musica/page.tsx'),/canonical: musicPath/)
+ assert.match(read('app/musica/[artist]/page.tsx'),/canonical:musicArtistPath\(artist\)/)
+ assert.match(read('components/home-account-options.tsx'),/href=\{musicPath\}/)
+ assert.match(read('components/music/music-discovery.tsx'),/href=\{musicArtistPath\(id\)\}/)
 })
