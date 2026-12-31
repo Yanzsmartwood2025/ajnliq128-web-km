@@ -24,3 +24,35 @@ test('actual GLB download works without modern AbortSignal utilities, bounded pr
  assert.equal(buffer.byteLength,NAYLA_MODEL.bytes);assert.equal(reads,3);assert.equal(gates,1);assert.equal(progress.at(-1).stage,'authorized');assert.equal(progress.at(-1).loaded,NAYLA_MODEL.bytes);assert.ok(progress.every((p,i)=>p.loaded<=p.total&&(i===0||p.loaded>=progress[i-1].loaded)))
  }finally{AbortSignal.any=origAny;AbortSignal.timeout=origTimeout}
 })
+
+import {fetchNaylaOutfit} from '../lib/owner-demo/client-model.mjs'
+import {OUTFIT_ASSETS,outfitEndpoint} from '../lib/owner-demo/outfit-spec.mjs'
+test('51% stalled stream is retried once, with real pinned bytes; no reset or security bypass',{skip:!process.env.AJN_NAYLA_PAJAMA_QA_GLB},async()=>{
+ const model=fs.readFileSync(process.env.AJN_NAYLA_PAJAMA_QA_GLB),spec=OUTFIT_ASSETS[0],progress=[],requests=[];
+ const headers=c=>({'Content-Length':String(c.bytes),'Content-Type':'application/octet-stream','Cache-Control':'no-store'});
+ let stalled=false;
+ const gate=await fetchNaylaOutfit({phase:1,signal:new AbortController().signal,getToken:async()=> 'fake-token',stallMs:100,onProgress:x=>progress.push(x),fetcher:async(url,opts)=>{
+  assert.equal(opts.headers.Authorization,'Bearer fake-token'); requests.push(url);
+  if(url==='/api/owner-demo')return Response.json({available:true});
+  const i=Number(url.at(-1)),c=spec.chunks[i],b=model.subarray(c.offset,c.offset+c.bytes);
+  if(i===1&&!stalled){stalled=true;return new Response(new ReadableStream({start(controller){controller.enqueue(b.subarray(0,280333))},cancel(){return new Promise(()=>{})}}),{headers:headers(c)})}
+  return new Response(b,{headers:headers(c)});
+ }});
+ assert.deepEqual(Buffer.from(gate),model);
+ assert.deepEqual(requests,[outfitEndpoint(spec,'0'),outfitEndpoint(spec,'1'),outfitEndpoint(spec,'1'),outfitEndpoint(spec,'2'),'/api/owner-demo']);
+ assert.ok(progress.some(p=>Math.round(p.loaded*100/p.total)===51));
+ assert.ok(progress.every((p,i)=>i===0||p.loaded>=progress[i-1].loaded));
+ assert.equal(progress.at(-1).stage,'authorized');
+})
+test('stalled fetch bounded after just one retry and auth errors never retried',async()=>{
+ for(const error of ['stalled','401']){
+  let count=0;
+  await assert.rejects(fetchNaylaOutfit({phase:1,getToken:async()=> 'fake-token',signal:new AbortController().signal,stallMs:20,fetcher:async()=>{count++;if(error==='401')return new Response(null,{status:401});return new Promise(()=>{})}}));
+  assert.equal(count,error==='401'?1:2)
+ }
+})
+test('logout interrupts a stalled fetch without retry',async()=>{
+ const parent=new AbortController();let count=0;
+ const p=fetchNaylaOutfit({phase:1,getToken:async()=> 'fake-token',signal:parent.signal,stallMs:50,fetcher:async()=>{count++;parent.abort();return new Promise(()=>{})}});
+ await assert.rejects(p,e=>e.name==='AbortError');assert.equal(count,1);
+})
