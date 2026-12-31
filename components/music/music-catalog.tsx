@@ -13,7 +13,7 @@ import { MusicLyrics,usePrivateLyricsAccess } from './music-lyrics'
 
 function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
-  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, prepareOwnerFull, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
+  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, prepareOwnerFull, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
   const canReadLyrics=!!usePrivateLyricsAccess()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
@@ -30,14 +30,14 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
   const favorite = favorites.includes(favoriteKey({artist,trackId:track.id,locale:language}))
   const fullId=trackKey({artist,trackId:track.id,locale:language})
   const fullActive=ownerFullActive===fullId,fullAvailable=canOwnerFull(current),fullLoading=ownerFullLoading===fullId
-  const canPlay=!!asset||fullActive
-  const knownDuration = fullActive?undefined:asset?.durationSeconds ?? track.versions?.[language]
+  const canPlay=(!!asset||fullAvailable||fullActive)&&!fullLoading&&ownerCatalogStatus!=='loading'&&ownerCatalogStatus!=='error'
+  const knownDuration = ownerDuration(current)??asset?.durationSeconds ?? track.versions?.[language]
   return <li className="music-track" data-selected={selected}>
     <div className="music-track-main">
       <span className="music-track-index">{String(number).padStart(2,'0')}</span>
       {track.cover && <img className="music-track-cover" src={track.cover} alt="" width={48} height={48} loading="lazy" />}
       <div className="music-track-name"><button className="music-track-title" type="button" onClick={()=>select(current)} title={t('musicTrackDetails')}>{title}</button>
-        <span>{fullActive?t('musicOwnerFull'):<>{t(track.access === 'free' && asset?.kind === 'free' ? 'musicFree' : 'musicAlbumOnly')} · {t(asset ? (asset.kind === 'preview' ? 'musicPreview' : 'musicFree') : track.mediaState === 'source-found' || track.mediaState === 'review-required' ? 'musicRightsPending' : 'musicAwaitingAudio')}</>}</span>
+        <span>{fullAvailable||fullActive?t('musicOwnerFull'):<>{t(track.access === 'free' && asset?.kind === 'free' ? 'musicFree' : 'musicAlbumOnly')} · {t(asset ? (asset.kind === 'preview' ? 'musicPreview' : 'musicFree') : track.mediaState === 'source-found' || track.mediaState === 'review-required' ? 'musicRightsPending' : 'musicAwaitingAudio')}</>}</span>
       </div>
       {knownDuration !== undefined && <span className="music-duration">{timeLabel(knownDuration)}</span>}
       <div className="music-row-controls">
@@ -61,7 +61,8 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
 
 export function MusicCatalog({ artist }: { artist?: ArtistId }) {
   const { t, locale } = useI18n()
-  const { favorites }=useMusic()
+  const { favorites,ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog }=useMusic()
+  const ownerStatus=ownerCatalogStatus==='loading'?<p role="status" className="music-fine-print">{t('musicBuffering')}</p>:ownerCatalogStatus==='error'?<p role="alert" className="music-fine-print">{t('musicOwnerFull')} · {ownerCatalogError==='origin'?<a href="https://ajnliq128.com/eorliq128">{new URL('https://ajnliq128.com').hostname}</a>:t(ownerCatalogError==='auth'?'authError':'temporarilyUnavailable')} <button type="button" className="music-text-button" onClick={retryOwnerCatalog}>{t('retry')}</button></p>:null
   const [favoritesOnly,setFavoritesOnly]=useState(false)
   const allFavorites=artistIds.flatMap(id=>catalog[id].tracks.filter(track=>favorites.includes(id+'/'+track.id)).map(track=>({artist:id,track})))
   if (!artist) return <main className="music-main">
@@ -69,7 +70,7 @@ export function MusicCatalog({ artist }: { artist?: ArtistId }) {
       <div className="music-intro"><p>{t('musicHub')}</p><h1>{t('musicDiscovery')}</h1><p>{t('musicFeaturedNote')}</p><p className="music-catalog-status">{t('musicPreview')}</p></div>
       <MusicBrandIntro/>
     </div>
-    <MusicDiscoveryCards/>
+    {ownerStatus}<MusicDiscoveryCards/>
     <section className="music-album music-favorites-section"><div className="music-album-header"><h2>{t('musicFavorites')}</h2></div>
       {!allFavorites.length?<p className="music-fine-print">{t('musicFavoritesEmpty')}</p>:<ol className="music-track-list">{allFavorites.map((item,index)=><TrackRow key={item.artist+'/'+item.track.id} artist={item.artist} track={item.track} number={index+1}/>)}</ol>}
     </section>
@@ -97,7 +98,7 @@ export function MusicCatalog({ artist }: { artist?: ArtistId }) {
         {item.album && <button disabled type="button" className="music-buy">{t('musicBuySoon')}</button>}
       </div>
       <div className="music-track-filter"><button type="button" className="music-text-button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(!favoritesOnly)}><Heart size={17} fill={favoritesOnly?'currentColor':'none'}/> {t('musicFavorites')}</button></div>
-      <ol className="music-track-list">
+      {ownerStatus}<ol className="music-track-list">
         {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1}/>:null)}
       </ol>
       {favoritesOnly&&!item.tracks.some(track=>favorites.includes(artist+'/'+track.id))&&<p className="music-fine-print">{t('musicFavoritesEmpty')}</p>}

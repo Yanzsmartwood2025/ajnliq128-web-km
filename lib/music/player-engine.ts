@@ -32,7 +32,7 @@ export class MusicTransport {
   private destroyed=false
   private finishing=false
   private preShuffleOrder:number[]=[]
-  constructor(private audio: AudioPort, private resolve:Resolver, private onChange:(state:PlayerSnapshot)=>void, private random=()=>Math.random()){}
+  constructor(private audio: AudioPort, private resolve:Resolver, private onChange:(state:PlayerSnapshot)=>void, private random=()=>Math.random(),private deferResume?:(ref:TrackRef)=>boolean){}
   getSnapshot=()=>this.state
   private change(patch:Partial<PlayerSnapshot>){if(this.destroyed)return; this.state={...this.state,...patch};this.onChange(this.state)}
   private entry(ref:TrackRef):QueueItem{return {id:++this.nextId,ref:{...ref}}}
@@ -107,8 +107,14 @@ export class MusicTransport {
     this.preShuffleOrder=future.map(x=>x.id)
     this.change({current:rows[index],history:rows.slice(0,index),queue:this.state.shuffle?this.shuffled(future):future,playing:false,pending:false,loaded:false,position:0,duration:this.asset(ref)?.durationSeconds??0,error:null})
   }
+  refreshOwnerCurrent(){
+    const asset=this.currentAsset()
+    if(asset?.kind!=='owner')return false
+    this.unload();this.change({loaded:false,playing:false,pending:false,position:0,duration:asset.durationSeconds,error:null});return true
+  }
   resume(){
     if(this.destroyed)return false
+    if(this.state.current&&this.deferResume?.(this.state.current.ref))return true
     const asset=this.currentAsset()
     if(!asset){this.change({error:'unavailable'});return false}
     if((this.state.pending||this.state.playing&&!this.audio.paused)&&this.source===asset.url)return true

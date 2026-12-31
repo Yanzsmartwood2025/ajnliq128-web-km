@@ -5,9 +5,10 @@ const OWNER_EMAIL='yanzsmartwood@gmail.com'
 const PART=2_000_000,MAX_BYTES=16_000_000
 const idPattern=/^(?:aria|joziel|nayla)\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:en|es)$/
 const shaPattern=/^[a-f0-9]{64}$/
-type OwnerUser={uid:string;email:string|null;emailVerified:boolean;getIdToken:()=>Promise<string>}
+type OwnerUser={uid:string;email:string|null;emailVerified:boolean;getIdToken:(forceRefresh?:boolean)=>Promise<string>}
 export type OwnerFullEntry={id:string;bytes:number;durationSeconds:number;sha256:string}
 export type OwnerAudioAsset={kind:'owner';url:string;durationSeconds:number;verified:true}
+export const isOwnerEmail=(user:OwnerUser|null|undefined)=>!!user?.uid&&user.email?.trim().toLowerCase()===OWNER_EMAIL
 export const isOwnerCandidate=(user:OwnerUser|null|undefined)=>!!user?.uid&&user.emailVerified===true&&user.email?.trim().toLowerCase()===OWNER_EMAIL
 export function parseOwnerCatalog(value:unknown):Map<string,OwnerFullEntry>|null{
   if(!value||typeof value!=='object')return null
@@ -30,28 +31,31 @@ export class OwnerFullClient {
   private media:{id:string;asset:OwnerAudioAsset}|null=null
   private attempt:AbortController|null=null
   private disposed=false
+  catalogFailure:'auth'|'unavailable'|null=null
   constructor(private user:OwnerUser,private currentUser:()=>OwnerUser|null|undefined,private origin:()=>string,
     private fetcher:typeof fetch=(input,init)=>fetch(input,init),private makeUrl:(blob:Blob)=>string=blob=>URL.createObjectURL(blob),private revoke:(url:string)=>void=url=>URL.revokeObjectURL(url)){}
   allowed(){const current=this.currentUser();return !this.disposed&&this.origin()===OWNER_APP_ORIGIN&&isOwnerCandidate(this.user)&&isOwnerCandidate(current)&&current?.uid===this.user.uid}
-  has(ref:TrackRef){return this.allowed()&&this.catalog.has(trackKey(ref))}
+  entry(ref:TrackRef){return this.allowed()?this.catalog.get(trackKey(ref))??null:null}
+  has(ref:TrackRef){return !!this.entry(ref)}
   resolve(ref:TrackRef){return this.allowed()&&this.media?.id===trackKey(ref)?this.media.asset:null}
   get activeId(){return this.media?.id??null}
   // Provenance only: never expose the reader URL/secret or return a hash for a stale owner session.
   get activeMasterSha256(){return this.allowed()&&this.media?this.catalog.get(this.media.id)?.sha256??null:null}
   async loadCatalog(){
-    if(!this.allowed())return false
+    this.catalogFailure=null
+    if(!this.allowed()){this.catalogFailure='auth';return false}
     this.cancel();const run=new AbortController();this.attempt=run
     try{
       const map=await this.request('/api/music/owner/catalog',run.signal,async r=>{
-        if(r.status!==200||!r.body){await r.body?.cancel();return null}
+        if(r.status!==200||!r.body){this.catalogFailure=r.status===401||r.status===403?'auth':'unavailable';await r.body?.cancel();return null}
         const reader=r.body.getReader();const buf=new Uint8Array(64_000);let used=0
         try{while(true){const {done,value}=await reader.read();if(done)break;if(!this.allowed()||run.signal.aborted||used+value.byteLength>buf.length){await reader.cancel();return null};buf.set(value,used);used+=value.byteLength}}
         finally{reader.releaseLock()}
         return parseOwnerCatalog(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,used))))
       })
-      if(!map||!this.allowed()||run.signal.aborted)return false
+      if(!map||!map.size||!this.allowed()||run.signal.aborted){this.catalogFailure??='unavailable';return false}
       this.catalog=map;return true
-    }catch{return false}finally{if(this.attempt===run)this.attempt=null}
+    }catch{this.catalogFailure??='unavailable';return false}finally{if(this.attempt===run)this.attempt=null}
   }
   async prepare(ref:TrackRef){
     const id=trackKey(ref),entry=this.catalog.get(id)

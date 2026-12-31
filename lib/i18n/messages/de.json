@@ -281,5 +281,7 @@
   "demoSignIn": "Melde dich mit dem berechtigten Konto an, um diese Demo zu öffnen.",
   "demoUnavailable": "Demo derzeit nicht verfügbar.",
   "musicLyricsLocked": "Songtext gesperrt",
-  "musicLyricsMemberPending": "Songtext für eine zukünftige Mitgliedschaft reserviert. Noch nicht verfügbar."
+  "musicLyricsMemberPending": "Songtext für eine zukünftige Mitgliedschaft reserviert. Noch nicht verfügbar.",
+  "officialDomainNotice": "Öffne AJN Liquid 128 auf der offiziellen Domain, um fortzufahren. Dein Spielstand wird nicht gelöscht.",
+  "officialDomainOpen": "AJN Liquid 128 öffnen"
 }

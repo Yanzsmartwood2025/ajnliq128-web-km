@@ -9,11 +9,11 @@ import type { MessageKey } from '@/lib/i18n'
 import { MusicLyrics } from './music-lyrics'
 
 export type PlayerView = 'player'|'queue'|null
-type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerFull?:boolean;ownerMasterSha256?:string|null}
+type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerPreparing?:boolean;onToggle:()=>void;ownerFull?:boolean;ownerMasterSha256?:string|null}
 function IconButton({label,children,onClick,disabled=false,pressed,className=''}:{label:string;children:React.ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean;className?:string}){
   return <button type="button" className={'music-icon-button '+className} aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>{children}</button>
 }
-export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false,ownerMasterSha256=null}:Props){
+export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false,ownerMasterSha256=null,ownerPreparing=false,onToggle}:Props){
   const { t, locale }=useI18n()
   const dialog=useRef<HTMLDialogElement>(null)
   const opener=useRef<HTMLElement|null>(null)
@@ -30,7 +30,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
     if(view&&!el.open){opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;try{el.showModal()}catch{}}
     if(!view&&el.open){el.close();opener.current?.focus()}
   },[view])
-  const playButton=(large=false)=><IconButton label={playLabel} disabled={!canPlay} onClick={()=>{transport?.toggle()}} className={'music-play-toggle '+(large?'music-play-large':'')}>{active?<Pause size={large?30:21} fill="currentColor"/>:<Play size={large?30:21} fill="currentColor"/>}</IconButton>
+  const playButton=(large=false)=><IconButton label={playLabel} disabled={!canPlay||ownerPreparing} onClick={onToggle} className={'music-play-toggle '+(large?'music-play-large':'')}>{active?<Pause size={large?30:21} fill="currentColor"/>:<Play size={large?30:21} fill="currentColor"/>}</IconButton>
   const timeline=(mini=false)=><div className={'music-timeline '+(mini?'music-timeline-mini':'')}>
     <span className="music-time">{timeLabel(snapshot.position)}</span>
     <input type="range" min={0} max={snapshot.duration>0?snapshot.duration:1} step=".1" value={Math.min(snapshot.position,snapshot.duration||0)}
@@ -102,7 +102,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
           <IconButton label={t('musicStop')} disabled={!snapshot.loaded} onClick={()=>transport?.stop()}><CircleStop size={23}/></IconButton>
         </div>
         {ownerFull&&!snapshot.loaded&&!snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicOwnerReady')}</p>}
-        {snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
+        {(snapshot.pending||ownerPreparing)&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
         {snapshot.error&&snapshot.error!=='unavailable'&&<p className="music-player-error" role="alert">{t('musicPlaybackError')}</p>}
         {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id+'/'+selection.locale} artist={selection.artist} track={selection.track} preferred={selection.locale} enabled={view==='player'} playback={{loaded:snapshot.loaded&&ownerFull,position:snapshot.position,masterSha256:ownerFull?ownerMasterSha256:null,locale:selection.locale}}/></section>}
         <p className="music-background-note">{t('musicBackgroundNote')}</p>

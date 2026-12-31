@@ -281,5 +281,7 @@
   "demoSignIn": "Accedi con l’account autorizzato per aprire questa demo.",
   "demoUnavailable": "Demo non disponibile al momento.",
   "musicLyricsLocked": "Testo bloccato",
-  "musicLyricsMemberPending": "Testo riservato a un futuro abbonamento. Non ancora disponibile."
+  "musicLyricsMemberPending": "Testo riservato a un futuro abbonamento. Non ancora disponibile.",
+  "officialDomainNotice": "Apri AJN Liquid 128 sul dominio ufficiale per continuare. I salvataggi non verranno cancellati.",
+  "officialDomainOpen": "Apri AJN Liquid 128"
 }

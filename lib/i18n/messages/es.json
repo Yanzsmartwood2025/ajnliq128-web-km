@@ -281,5 +281,7 @@
   "demoSignIn": "Inicia sesión con la cuenta autorizada para abrir esta demo.",
   "demoUnavailable": "Demo no disponible por ahora.",
   "musicLyricsLocked": "Letra bloqueada",
-  "musicLyricsMemberPending": "Letra reservada para futura membresía. Aún no disponible."
+  "musicLyricsMemberPending": "Letra reservada para futura membresía. Aún no disponible.",
+  "officialDomainNotice": "Abre AJN Liquid 128 en su dirección oficial para continuar. Tu partida guardada no se borra.",
+  "officialDomainOpen": "Abrir en AJN Liquid 128"
 }

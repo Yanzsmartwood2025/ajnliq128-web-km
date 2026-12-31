@@ -124,3 +124,21 @@ test('route/auth/client source scoped; no master path in public manifest and PWA
  assert.ok(avoidMusicMediaCache('/api/music/owner/catalog'));assert.ok(avoidMusicMediaCache('/api/music/owner/full/aria/test/en/0'))
  assert.match(read('components/music/music-player.tsx'),/client\.destroy\(\)/);assert.match(read('components/music/music-player.tsx'),/if\(wasActive\)transport.current\?\.stop\(\)/)
 })
+test('catalog diagnostic distinguishes authentication and unavailable metadata without returning private entries',async()=>{
+ for(const status of [401,403,503]){
+  const c=new OwnerFullClient(browserOwner,()=>browserOwner,()=>OWNER_ORIGIN,async()=>new Response(null,{status}))
+  assert.equal(await c.loadCatalog(),false);assert.equal(c.catalogFailure,status===503?'unavailable':'auth');assert.equal(c.entry(ref),null)
+ }
+ let fail=true
+ const c=new OwnerFullClient(browserOwner,()=>browserOwner,()=>OWNER_ORIGIN,async()=>fail?new Response(null,{status:503}):Response.json({entries:[{id,bytes:bytes.length,durationSeconds:240,sha256}],partBytes:FULL_PART_BYTES}))
+ assert.equal(await c.loadCatalog(),false);fail=false;assert.equal(await c.loadCatalog(),true);assert.equal(c.catalogFailure,null);assert.equal(c.entry(ref).durationSeconds,240)
+})
+test('owner default and queued next defer public source assignment until private verified blob exists',async()=>{
+ const audio={src:'',get currentSrc(){return this.src},currentTime:0,duration:240,paused:true,ended:false,volume:1,muted:false,playbackRate:1,getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){},pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()}}
+ const second={...ref,trackId:'second'}, requests=[],ready=new Set()
+ const p=new engine.MusicTransport(audio,r=>ready.has(r.trackId)?{kind:'owner',url:'blob:https://ajnliq128.com/'+r.trackId,durationSeconds:240,verified:true}:{kind:'preview',url:'/sample',durationSeconds:60,verified:true},()=>{},undefined,r=>{if(ready.has(r.trackId))return false;requests.push(r.trackId);return true})
+ assert.equal(p.play(ref,[ref,second]),true);assert.equal(audio.src,'');assert.deepEqual(requests,[ref.trackId]);assert.equal(p.getSnapshot().queue.length,1)
+ ready.add(ref.trackId);assert.equal(p.refreshOwnerCurrent(),true);p.resume();assert.match(audio.src,/^blob:/);assert.equal(p.getSnapshot().duration,240)
+ p.next();assert.equal(audio.src,'');assert.deepEqual(requests,[ref.trackId,second.trackId]);assert.equal(p.getSnapshot().history.length,1)
+ ready.add(second.trackId);p.refreshOwnerCurrent();p.resume();assert.match(audio.src,/second$/);assert.equal(p.getSnapshot().history.length,1);p.destroy()
+})

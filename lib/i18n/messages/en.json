@@ -281,5 +281,7 @@
   "demoSignIn": "Sign in with the authorized account to open this demo.",
   "demoUnavailable": "Demo unavailable right now.",
   "musicLyricsLocked": "Lyrics locked",
-  "musicLyricsMemberPending": "Lyrics reserved for future membership. Not available yet."
+  "musicLyricsMemberPending": "Lyrics reserved for future membership. Not available yet.",
+  "officialDomainNotice": "Open AJN Liquid 128 on its official domain to continue. Your saved game is not deleted.",
+  "officialDomainOpen": "Open AJN Liquid 128"
 }
