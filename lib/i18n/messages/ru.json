@@ -275,6 +275,8 @@
   "musicOwnerFull": "Полная версия · владелец",
   "musicOwnerPrepare": "Слушать полную версию",
   "musicOwnerReady": "Готово. Нажмите воспроизведение.",
+  "musicOwnerAuthDenied": "Сервер не смог подтвердить аккаунт владельца. Проверьте подтверждение почты и сеанс.",
+  "musicOwnerEmailUnconfirmed": "Сервер отклонил сеанс, а почта на этом устройстве всё ещё не подтверждена.",
   "musicNavBrand": "eORLiq128 · Музыка",
   "demoTitle": "Demo",
   "demoPrivate": "Закрытое тестирование",

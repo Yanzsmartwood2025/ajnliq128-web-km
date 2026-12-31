@@ -62,7 +62,7 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
 export function MusicCatalog({ artist }: { artist?: ArtistId }) {
   const { t, locale } = useI18n()
   const { favorites,ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog }=useMusic()
-  const ownerStatus=ownerCatalogStatus==='loading'?<p role="status" className="music-fine-print">{t('musicBuffering')}</p>:ownerCatalogStatus==='error'?<p role="alert" className="music-fine-print">{t('musicOwnerFull')} · {ownerCatalogError==='origin'?<a href="https://ajnliq128.com/eorliq128">{new URL('https://ajnliq128.com').hostname}</a>:t(ownerCatalogError==='auth'?'authError':'temporarilyUnavailable')} <button type="button" className="music-text-button" onClick={retryOwnerCatalog}>{t('retry')}</button></p>:null
+  const ownerStatus=ownerCatalogStatus==='loading'?<p role="status" className="music-fine-print">{t('musicBuffering')}</p>:ownerCatalogStatus==='error'?<p role="alert" className="music-fine-print">{t('musicOwnerFull')} · {ownerCatalogError==='origin'?<a href="https://ajnliq128.com/eorliq128">{new URL('https://ajnliq128.com').hostname}</a>:t(ownerCatalogError==='verification'?'musicOwnerEmailUnconfirmed':ownerCatalogError==='auth'?'musicOwnerAuthDenied':'temporarilyUnavailable')} <button type="button" className="music-text-button" onClick={retryOwnerCatalog}>{t('retry')}</button></p>:null
   const [favoritesOnly,setFavoritesOnly]=useState(false)
   const allFavorites=artistIds.flatMap(id=>catalog[id].tracks.filter(track=>favorites.includes(id+'/'+track.id)).map(track=>({artist:id,track})))
   if (!artist) return <main className="music-main">

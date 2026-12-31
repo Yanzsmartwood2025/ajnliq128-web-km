@@ -275,6 +275,8 @@
   "musicOwnerFull": "Completa · proprietário",
   "musicOwnerPrepare": "Ouvir completa",
   "musicOwnerReady": "Pronta. Prima reproduzir.",
+  "musicOwnerAuthDenied": "O servidor não conseguiu verificar a conta proprietária. Confira a verificação do e-mail e a sessão.",
+  "musicOwnerEmailUnconfirmed": "O servidor rejeitou a sessão e o e-mail ainda não está verificado neste dispositivo.",
   "musicNavBrand": "eORLiq128 · Música",
   "demoTitle": "Demo",
   "demoPrivate": "Teste privado",

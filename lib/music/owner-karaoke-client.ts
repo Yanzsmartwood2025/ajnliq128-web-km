@@ -1,4 +1,4 @@
-import {isOwnerCandidate,OWNER_APP_ORIGIN} from './owner-full-client'
+import {isOwnerEmail,OWNER_APP_ORIGIN} from './owner-full-client'
 import type {ArtistId} from './catalog'
 import type {Locale} from '@/lib/i18n'
 const clip=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u
@@ -6,7 +6,7 @@ const sha=/^[a-f0-9]{64}$/u
 const trackPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 const localeSet=new Set(['es','en','pt','de','fr','it','ja','ru','zh','ko'])
 const matches=new Set(['S','C','D','B','L','P','T','O','A','U','E','R','H'])
-type User={uid:string;email:string|null;emailVerified:boolean;getIdToken:()=>Promise<string>}
+type User={uid:string;email:string|null;emailVerified:boolean;getIdToken:(forceRefresh?:boolean)=>Promise<string>}
 export type LyricChoice={clipId:string;language:Locale;sourceTitle:string;sourceDuration:number;match:string}
 export type TimedWord={word:string;start:number;end:number}
 export type LyricRecord=LyricChoice&{artist:ArtistId;track:string;sourceText:string;masterSha256:string|null;words:TimedWord[]}
@@ -42,19 +42,30 @@ function parseRecord(v:any,selected:LyricChoice,artist:ArtistId,track:string):Ly
 export class OwnerKaraokeClient{
   private disposed=false
   private run:AbortController|null=null
+  failure:'auth'|'unavailable'|null=null
   constructor(private user:User,private currentUser:()=>User|null|undefined,private origin:()=>string,private fetcher:typeof fetch=(input,init)=>fetch(input,init)){}
-  allowed(){const current=this.currentUser();return !this.disposed&&this.origin()===OWNER_APP_ORIGIN&&isOwnerCandidate(this.user)&&isOwnerCandidate(current)&&current?.uid===this.user.uid}
+  allowed(){const current=this.currentUser();return !this.disposed&&this.origin()===OWNER_APP_ORIGIN&&isOwnerEmail(this.user)&&isOwnerEmail(current)&&current?.uid===this.user.uid}
   cancel(){this.run?.abort();this.run=null}
   destroy(){this.disposed=true;this.cancel()}
   private async request(path:string,maxBytes:number){
-    if(!this.allowed())return null
+    this.failure=null
+    if(!this.allowed()){this.failure='auth';return null}
     this.cancel();const ctrl=new AbortController();this.run=ctrl
     const timer=setTimeout(()=>ctrl.abort(),15_000)
     try{
-      const token=await this.user.getIdToken()
-      if(!this.allowed()||ctrl.signal.aborted)return null
       const requestFetch=this.fetcher
-      const response=await requestFetch(path,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctrl.signal,headers:{Authorization:'Bearer '+token}})
+      let response:Response|null=null
+      for(let attempt=0;attempt<2;attempt++){
+        if(!this.allowed()||ctrl.signal.aborted)return null
+        const token=await this.user.getIdToken(attempt===1)
+        if(!this.allowed()||ctrl.signal.aborted)return null
+        response=await requestFetch(path,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctrl.signal,headers:{Authorization:'Bearer '+token}})
+        if(!this.allowed()||ctrl.signal.aborted){await response.body?.cancel();return null}
+        if(attempt===0&&(response.status===401||response.status===403)){await response.body?.cancel();continue}
+        break
+      }
+      if(!response)return null
+      if(response.status!==200)this.failure=response.status===401||response.status===403?'auth':'unavailable'
       if(response.status!==200||!response.body||!this.allowed()||ctrl.signal.aborted||!/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||'')||!/\bno-store\b/i.test(response.headers.get('cache-control')||'')){await response.body?.cancel();return null}
       const reader=response.body.getReader(),buf=new Uint8Array(maxBytes)
       let used=0
@@ -63,7 +74,7 @@ export class OwnerKaraokeClient{
       }finally{reader.releaseLock()}
       if(!this.allowed()||ctrl.signal.aborted)return null
       return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,used)))
-    }catch{return null}finally{clearTimeout(timer);if(this.run===ctrl)this.run=null}
+    }catch{this.failure??='unavailable';return null}finally{clearTimeout(timer);if(this.run===ctrl)this.run=null}
   }
   async list(artist:ArtistId,track:string){
     if(!['aria','joziel','nayla'].includes(artist)||track.length>80||!trackPattern.test(track))return null

@@ -275,6 +275,8 @@
   "musicOwnerFull": "全曲 · 所有者",
   "musicOwnerPrepare": "全曲を聴く",
   "musicOwnerReady": "準備完了。再生を押してください。",
+  "musicOwnerAuthDenied": "サーバーで所有者アカウントを確認できませんでした。メールの確認とセッションを確認してください。",
+  "musicOwnerEmailUnconfirmed": "サーバーがセッションを拒否し、この端末ではメールが未確認です。",
   "musicNavBrand": "eORLiq128 · 音楽",
   "demoTitle": "Demo",
   "demoPrivate": "非公開テスト",

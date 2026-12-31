@@ -275,6 +275,8 @@
   "musicOwnerFull": "完整版 · 所有者",
   "musicOwnerPrepare": "收听完整版",
   "musicOwnerReady": "已就绪。请点击播放。",
+  "musicOwnerAuthDenied": "服务器无法验证所有者账户。请检查邮箱验证和登录会话。",
+  "musicOwnerEmailUnconfirmed": "服务器拒绝了会话，此设备上的邮箱仍未验证。",
   "musicNavBrand": "eORLiq128 · 音乐",
   "demoTitle": "Demo",
   "demoPrivate": "私密测试",

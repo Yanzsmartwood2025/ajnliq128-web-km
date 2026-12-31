@@ -142,3 +142,26 @@ test('owner default and queued next defer public source assignment until private
  p.next();assert.equal(audio.src,'');assert.deepEqual(requests,[ref.trackId,second.trackId]);assert.equal(p.getSnapshot().history.length,1)
  ready.add(second.trackId);p.refreshOwnerCurrent();p.resume();assert.match(audio.src,/second$/);assert.equal(p.getSnapshot().history.length,1);p.destroy()
 })
+test('cached unverified owner hint can request but server still decides; auth denial refreshes once only',async()=>{
+ for(const serverVerified of [true,false]){
+  const calls=[],refresh=[]
+  const stale={...browserOwner,emailVerified:false,getIdToken:async(force)=>{refresh.push(force);return token}}
+  const handler=rig({identity:{...owner,email_verified:serverVerified}})
+  const c=new OwnerFullClient(stale,()=>stale,()=>OWNER_ORIGIN,async(path,init)=>{calls.push(path);return handler.api.catalog(new Request(OWNER_ORIGIN+path,init))})
+  assert.equal(await c.loadCatalog(),serverVerified)
+  assert.equal(c.has(ref),serverVerified)
+  assert.equal(c.resolve(ref),null)
+  assert.deepEqual(refresh,serverVerified?[false]:[false,true])
+  assert.equal(calls.length,serverVerified?1:2)
+  assert.equal(handler.fetches,0)
+ }
+})
+test('401 retries with refreshed token and fails closed on account switch before retry',async()=>{
+ const refresh=[];let current
+ const user={...browserOwner,emailVerified:false,getIdToken:async(force)=>{refresh.push(force);return token}}
+ current=user
+ const c=new OwnerFullClient(user,()=>current,()=>OWNER_ORIGIN,async(_path,init)=>refresh.at(-1)?Response.json({entries:[{id,bytes:bytes.length,durationSeconds:240,sha256}],partBytes:FULL_PART_BYTES}):new Response(null,{status:401}))
+ assert.equal(await c.loadCatalog(),true);assert.deepEqual(refresh,[false,true])
+ const stopped=new OwnerFullClient(user,()=>current,()=>OWNER_ORIGIN,async()=>{current={...user,uid:'different'};return new Response(null,{status:401})})
+ refresh.length=0;assert.equal(await stopped.loadCatalog(),false);assert.deepEqual(refresh,[false]);assert.equal(stopped.entry(ref),null)
+})

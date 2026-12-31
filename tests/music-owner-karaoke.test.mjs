@@ -97,7 +97,7 @@ test('browser client rejects nonowner and stale user, never fetches with replace
  const {default:ts}=await import('typescript'),{default:vm}=await import('node:vm')
  const code=ts.transpileModule(await readFile(new URL('../lib/music/owner-karaoke-client.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText
  const exports={}
- vm.runInNewContext(code,{exports,require:()=>({isOwnerCandidate:u=>!!u?.uid&&u.emailVerified&&u.email===owner,OWNER_APP_ORIGIN:'https://ajnliq128.com'}),Response,TextDecoder,Uint8Array,AbortController,setTimeout,clearTimeout})
+ vm.runInNewContext(code,{exports,require:()=>({isOwnerEmail:u=>!!u?.uid&&u.email===owner,OWNER_APP_ORIGIN:'https://ajnliq128.com'}),Response,TextDecoder,Uint8Array,AbortController,setTimeout,clearTimeout})
  const user={uid:'owner',email:owner,emailVerified:true,getIdToken:async()=>token}
  const other={uid:'B',email:'other@example.invalid',emailVerified:true,getIdToken:async()=>token}
  let active=other,calls=0
@@ -148,7 +148,7 @@ test('owner lyric component ES/EN explicit source selection, no mixing, logout h
   'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},
   '@/components/i18n-provider':{useI18n:()=>({locale:'es'})},
   '@/lib/firebase':{auth}, '@/lib/i18n':{languages:[]},
-  '@/lib/music/owner-full-client':{isOwnerCandidate:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
+  '@/lib/music/owner-full-client':{isOwnerEmail:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
   '@/lib/music/owner-karaoke-client':{OwnerKaraokeClient:Client,activeKaraokeWord:()=>-1,canSyncKaraoke:()=>false},
  }
  const exports={};vm.runInNewContext(code,{exports,require:n=>mods[n],window:{location:{origin:'https://ajnliq128.com'}}})
@@ -190,7 +190,7 @@ test('all track lyric panels lock anonymous and nonowners; owner UI is selector 
   '@/components/i18n-provider':{useI18n:()=>({locale,t:()=>locale==='es'?'Letra reservada para futura membresía. Aún no disponible.':'Lyrics reserved for future membership. Not available yet.'})},
   '@/lib/auth-context':{useAuth:()=>({user:session})},
   '@/lib/firebase':{auth},
-  '@/lib/music/owner-full-client':{isOwnerCandidate:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
+  '@/lib/music/owner-full-client':{isOwnerEmail:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
   './owner-karaoke':{OwnerKaraoke:ownerSelector}
  }
  const exports={};vm.runInNewContext(code,{exports,require:n=>mods[n],window:{location:{origin:'https://ajnliq128.com'}}})
@@ -203,7 +203,7 @@ test('all track lyric panels lock anonymous and nonowners; owner UI is selector 
    locale='en';assert.match(exports.LyricsLocked().props.children,/future membership/);locale='es'
   }
   session=current={uid:'owner'};assert.equal(exports.MusicLyrics(p).type,ownerSelector)
-  current={uid:'other'};assert.equal(exports.MusicLyrics(p).type,exports.LyricsLocked)
+  current={uid:'other'};assert.equal(exports.MusicLyrics(p).type,'p')
  }
  const catalog=await readFile(new URL('../lib/music/catalog.ts',import.meta.url),'utf8')
  const page=await readFile(new URL('../app/musica/[artist]/page.tsx',import.meta.url),'utf8')
@@ -214,4 +214,18 @@ test('all track lyric panels lock anonymous and nonowners; owner UI is selector 
  assert.match(source,/musicLyricsMemberPending/)
  assert.doesNotMatch(row,/track\.lyrics|archive=/)
  assert.doesNotMatch(source,/track\.lyrics|selected\.lines/)
+})
+test('lyric client stale verification hint only attempts server request; denial retries once and no lyric text escapes',async()=>{
+ const {default:ts}=await import('typescript'),{default:vm}=await import('node:vm')
+ const code=ts.transpileModule(await readFile(new URL('../lib/music/owner-karaoke-client.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText
+ const exports={};vm.runInNewContext(code,{exports,require:()=>({isOwnerEmail:u=>!!u?.uid&&u.email===owner,OWNER_APP_ORIGIN:'https://ajnliq128.com'}),Response,TextDecoder,Uint8Array,AbortController,setTimeout,clearTimeout})
+ for(const verified of [true,false]){
+  const refresh=[],calls=[]
+  const user={uid:'owner',email:owner,emailVerified:false,getIdToken:async force=>{refresh.push(force);return token}}
+  const client=new exports.OwnerKaraokeClient(user,()=>user,()=> 'https://ajnliq128.com',async path=>{calls.push(path);return verified?Response.json({choices:[]},{headers:{'Cache-Control':'private, no-store'}}):new Response(null,{status:403})})
+  const result=await client.list('aria','synthetic-soul')
+  assert.equal(verified?result.length:result,verified?0:null)
+  assert.deepEqual(refresh,verified?[false]:[false,true]);assert.equal(calls.length,verified?1:2)
+  assert.equal(client.failure,verified?null:'auth')
+ }
 })

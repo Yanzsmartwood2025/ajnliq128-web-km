@@ -2,11 +2,11 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {useI18n} from '@/components/i18n-provider'
 import {auth} from '@/lib/firebase'
-import {isOwnerCandidate,OWNER_APP_ORIGIN} from '@/lib/music/owner-full-client'
+import {isOwnerEmail,OWNER_APP_ORIGIN} from '@/lib/music/owner-full-client'
 import {languages,type Locale} from '@/lib/i18n'
 import type {ArtistId} from '@/lib/music/catalog'
 import {OwnerKaraokeClient,activeKaraokeWord,canSyncKaraoke,type LyricChoice,type LyricRecord} from '@/lib/music/owner-karaoke-client'
-type User={uid:string;email:string|null;emailVerified:boolean;getIdToken:()=>Promise<string>}
+type User={uid:string;email:string|null;emailVerified:boolean;getIdToken:(forceRefresh?:boolean)=>Promise<string>}
 export type KaraokePlayback={loaded:boolean;position:number;masterSha256:string|null;locale:Locale}
 const labels={
  es:{title:'Lírica privada · fuente Suno',select:'Selecciona la toma original',source:'Texto de la fuente; no necesariamente la grabación publicada.',pending:'Sin vincular a la pista publicada. Karaoke pendiente de verificación.',synced:'Karaoke sincronizado con la pista verificada',linked:'Toma vinculada. Prepara y reproduce esa pista completa para sincronizar.',loading:'Comprobando letras privadas…',unavailable:'Lírica privada aún no disponible.',back:'Cambiar toma',partial:'Fuente parcial o editada: no completar con texto inventado.',review:'Candidata; revisar toma exacta.',approved:'Toma seleccionada o fuente documentada.'},
@@ -17,9 +17,11 @@ function provenance(match:string,l:typeof labels.es){
   return ['A','D','O','U','C'].includes(match)?l.approved:l.review
 }
 export function OwnerKaraoke({user,artist,track,preferred,playback,fallback}:{user:User;artist:ArtistId;track:string;preferred?:Locale;playback?:KaraokePlayback;fallback:ReactNode}){
-  const {locale}=useI18n(),l=locale==='es'?labels.es:labels.en
+  const {locale,t}=useI18n(),l=locale==='es'?labels.es:labels.en
   const clientRef=useRef<OwnerKaraokeClient|null>(null)
-  const identityCurrent=()=>isOwnerCandidate(user)&&isOwnerCandidate(auth?.currentUser)&&auth?.currentUser?.uid===user.uid&&typeof window!=='undefined'&&window.location.origin===OWNER_APP_ORIGIN
+  const identityCurrent=()=>isOwnerEmail(user)&&isOwnerEmail(auth?.currentUser)&&auth?.currentUser?.uid===user.uid&&typeof window!=='undefined'&&window.location.origin===OWNER_APP_ORIGIN
+  const [failure,setFailure]=useState<'auth'|'unavailable'|null>(null)
+  const [retry,setRetry]=useState(0)
   const [choices,setChoices]=useState<LyricChoice[]|null>(null)
   const [listFinished,setListFinished]=useState(false)
   const [selected,setSelected]=useState<LyricChoice|null>(null)
@@ -30,24 +32,27 @@ export function OwnerKaraoke({user,artist,track,preferred,playback,fallback}:{us
     let active=true
     const client=new OwnerKaraokeClient(user,()=>auth?.currentUser,()=>window.location.origin)
     clientRef.current=client
-    setChoices(null);setListFinished(false);setSelected(null);setRecord(null);setFetching(false)
-    void client.list(artist,track).then(value=>{if(active&&client.allowed()){setChoices(value);setListFinished(true)}})
+    setFailure(null);setChoices(null);setListFinished(false);setSelected(null);setRecord(null);setFetching(false)
+    void client.list(artist,track).then(value=>{if(active&&client.allowed()){setChoices(value);setFailure(client.failure??null);setListFinished(true)}})
     return ()=>{active=false;++generation.current;client.destroy();if(clientRef.current===client)clientRef.current=null}
-  },[user,artist,track])
+  },[user,artist,track,retry])
   const select=(next:LyricChoice)=>{
     const client=clientRef.current
     if(!client?.allowed())return
     const stamp=++generation.current
-    setSelected(next);setRecord(null);setFetching(true)
+    setFailure(null);setSelected(next);setRecord(null);setFetching(true)
     void client.record(artist,track,next).then(value=>{
       if(stamp!==generation.current||!client.allowed())return
-      setRecord(value);setFetching(false)
+      setRecord(value);setFailure(client.failure??null);setFetching(false)
+      if(client.failure==='auth'){setChoices(null);setSelected(null)}
     })
   }
   const reset=()=>{++generation.current;clientRef.current?.cancel();setSelected(null);setRecord(null);setFetching(false)}
   const ordered=useMemo(()=>[...(choices??[])].sort((a,b)=>Number(b.language===preferred)-Number(a.language===preferred)),[choices,preferred])
   if(!identityCurrent())return <>{fallback}</>
   if(!listFinished)return <p role="status" className="music-lyrics-unavailable">{l.loading}</p>
+  if(failure==='auth')return <p role="alert" className="music-lyrics-unavailable">{t(user.emailVerified?'musicOwnerAuthDenied':'musicOwnerEmailUnconfirmed')} <button type="button" className="music-text-button" onClick={()=>setRetry(v=>v+1)}>{t('retry')}</button></p>
+  if(failure==='unavailable')return <p role="alert" className="music-lyrics-unavailable">{t('temporarilyUnavailable')} <button type="button" className="music-text-button" onClick={()=>setRetry(v=>v+1)}>{t('retry')}</button></p>
   if(!choices?.length)return <>{fallback}<p className="music-lyrics-unavailable">{l.unavailable}</p></>
   const sync=canSyncKaraoke(record,playback?.loaded===true,playback?.masterSha256,playback?.locale)
   return <div className="music-lyrics-content" data-private-karaoke>

@@ -34,7 +34,8 @@ export class OwnerFullClient {
   catalogFailure:'auth'|'unavailable'|null=null
   constructor(private user:OwnerUser,private currentUser:()=>OwnerUser|null|undefined,private origin:()=>string,
     private fetcher:typeof fetch=(input,init)=>fetch(input,init),private makeUrl:(blob:Blob)=>string=blob=>URL.createObjectURL(blob),private revoke:(url:string)=>void=url=>URL.revokeObjectURL(url)){}
-  allowed(){const current=this.currentUser();return !this.disposed&&this.origin()===OWNER_APP_ORIGIN&&isOwnerCandidate(this.user)&&isOwnerCandidate(current)&&current?.uid===this.user.uid}
+  // Request eligibility only. The fresh server token and owner record decide access.
+  allowed(){const current=this.currentUser();return !this.disposed&&this.origin()===OWNER_APP_ORIGIN&&isOwnerEmail(this.user)&&isOwnerEmail(current)&&current?.uid===this.user.uid}
   entry(ref:TrackRef){return this.allowed()?this.catalog.get(trackKey(ref))??null:null}
   has(ref:TrackRef){return !!this.entry(ref)}
   resolve(ref:TrackRef){return this.allowed()&&this.media?.id===trackKey(ref)?this.media.asset:null}
@@ -86,18 +87,23 @@ export class OwnerFullClient {
   }
   private async request<T>(path:string,signal:AbortSignal,consume:(response:Response)=>Promise<T>){
     if(!this.allowed()||signal.aborted)throw Error('account changed')
-    const token=await this.user.getIdToken()
-    if(!this.allowed()||signal.aborted)throw Error('account changed')
     const ctrl=new AbortController(),abort=()=>ctrl.abort()
     signal.addEventListener('abort',abort,{once:true})
     const timer=setTimeout(abort,25_000)
     try{
       // Native Window.fetch throws Illegal invocation if used as an object method.
       const requestFetch=this.fetcher
-      const response=await requestFetch(path,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctrl.signal,headers:{Authorization:'Bearer '+token}})
-      if(!this.allowed()||signal.aborted){await response.body?.cancel();throw Error('account changed')}
-      // The caller consumes the bounded body before abort/timeout cleanup.
-      return await consume(response)
+      for(let attempt=0;attempt<2;attempt++){
+        if(!this.allowed()||signal.aborted||ctrl.signal.aborted)throw Error('account changed')
+        const token=await this.user.getIdToken(attempt===1)
+        if(!this.allowed()||signal.aborted||ctrl.signal.aborted)throw Error('account changed')
+        const response=await requestFetch(path,{method:'GET',credentials:'same-origin',redirect:'error',cache:'no-store',signal:ctrl.signal,headers:{Authorization:'Bearer '+token}})
+        if(!this.allowed()||signal.aborted||ctrl.signal.aborted){await response.body?.cancel();throw Error('account changed')}
+        // Retry only an explicit auth denial, once, with a fresh SDK token.
+        if(attempt===0&&(response.status===401||response.status===403)){await response.body?.cancel();continue}
+        return await consume(response)
+      }
+      throw Error('invalid owner response')
     }finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
   }
   cancel(){this.attempt?.abort();this.attempt=null}

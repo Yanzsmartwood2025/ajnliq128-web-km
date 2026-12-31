@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useI18n } from '@/components/i18n-provider'
 import { useAuth } from '@/lib/auth-context'
 import { auth } from '@/lib/firebase'
-import { OwnerFullClient,isOwnerCandidate,isOwnerEmail,OWNER_APP_ORIGIN } from '@/lib/music/owner-full-client'
+import { OwnerFullClient,isOwnerEmail,OWNER_APP_ORIGIN } from '@/lib/music/owner-full-client'
 import { publicPlayback } from '@/lib/music/catalog'
 import { artistContext, canonicalSelection, resolvePublicTrack, selectionRef, trackDetails, type Selection } from '@/lib/music/player-catalog'
 import { MusicTransport, initialPlayerSnapshot, favoriteKey, trackKey, loadMusicPreferences, saveMusicPreferences, type PlayerSnapshot,type TrackRef } from '@/lib/music/player-engine'
@@ -11,7 +11,7 @@ import { createMediaSessionBridge } from '@/lib/music/media-session'
 import { MusicNowPlaying,type PlayerView } from './music-now-playing'
 
 type OwnerCatalogStatus='inactive'|'loading'|'ready'|'error'
-type Context = {ownerCatalogError:'auth'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null }
+type Context = {ownerCatalogError:'auth'|'verification'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null }
 const noop=()=>{}
 const MusicContext = createContext<Context>({ownerCatalogError:null,ownerCatalogStatus:'inactive',retryOwnerCatalog:noop,ownerDuration:()=>null, selection:null,playing:false,favorites:[],select:noop,play:noop,toggle:noop,enqueue:noop,toggleFavorite:noop,showQueue:noop,canOwnerFull:()=>false,prepareOwnerFull:noop,ownerFullActive:null,ownerFullLoading:null,ownerFullError:null })
 export const useMusic = () => useContext(MusicContext)
@@ -28,10 +28,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const {user}=useAuth()
   const owner=useRef<OwnerFullClient|null>(null)
   const pendingOwner=useRef<string|null>(null)
-  const [ownerCatalogError,setOwnerCatalogError]=useState<'auth'|'unavailable'|'origin'|null>(null)
+  const [ownerCatalogError,setOwnerCatalogError]=useState<'auth'|'verification'|'unavailable'|'origin'|null>(null)
   const [ownerCatalogStatus,setOwnerCatalogStatus]=useState<OwnerCatalogStatus>('inactive')
   const catalogStatus=useRef<OwnerCatalogStatus>('inactive')
   const ownerExpected=useRef(false);ownerExpected.current=isOwnerEmail(user)
+  const userEmailUnconfirmed=useRef(false);userEmailUnconfirmed.current=!!user&&!user.emailVerified
   const deferResume=useRef<(ref:TrackRef)=>boolean>(()=>false)
   const updateCatalogStatus=useCallback((status:OwnerCatalogStatus)=>{catalogStatus.current=status;setOwnerCatalogStatus(status)},[])
   const [ownerFullActive,setOwnerFullActive]=useState<string|null>(null)
@@ -75,7 +76,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const client=owner.current
     if(!client?.allowed()){if(ownerExpected.current){setOwnerCatalogError(window.location.origin===OWNER_APP_ORIGIN?'auth':'origin');updateCatalogStatus('error')}return}
     setOwnerCatalogError(null);updateCatalogStatus('loading')
-    void client.loadCatalog().then(ok=>{if(owner.current===client&&client.allowed()){setOwnerCatalogError(ok?null:client.catalogFailure??'unavailable');updateCatalogStatus(ok?'ready':'error')}})
+    void client.loadCatalog().then(ok=>{if(owner.current===client&&client.allowed()){setOwnerCatalogError(ok?null:client.catalogFailure==='auth'&&userEmailUnconfirmed.current?'verification':client.catalogFailure??'unavailable');updateCatalogStatus(ok?'ready':'error')}})
   },[updateCatalogStatus])
   const select=useCallback((next:Selection)=>{const ref=selectionRef(next);if(!canonicalSelection(ref))return;cancelOwnerLoad();transport.current?.select(ref);setView('player')},[cancelOwnerLoad])
   const play=useCallback((next:Selection)=>{
@@ -124,7 +125,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setOwnerCatalogError(null);updateCatalogStatus('inactive');setOwnerFullLoading(null);setOwnerFullActive(null);setOwnerFullError(null)
     if(!user||!isOwnerEmail(user))return
     if(window.location.origin!==OWNER_APP_ORIGIN){setOwnerCatalogError('origin');updateCatalogStatus('error');return}
-    if(!isOwnerCandidate(user)){setOwnerCatalogError('auth');updateCatalogStatus('error');return}
     const client=new OwnerFullClient(user,()=>auth?.currentUser,()=>window.location.origin)
     owner.current=client
     retryOwnerCatalog()

@@ -275,6 +275,8 @@
   "musicOwnerFull": "Vollständiger Titel · Inhaber",
   "musicOwnerPrepare": "Vollständigen Titel hören",
   "musicOwnerReady": "Bereit. Wiedergabe drücken.",
+  "musicOwnerAuthDenied": "Der Server konnte das Eigentümerkonto nicht verifizieren. Prüfe E-Mail-Bestätigung und Sitzung.",
+  "musicOwnerEmailUnconfirmed": "Der Server hat die Sitzung abgelehnt; die E-Mail ist auf diesem Gerät noch unbestätigt.",
   "musicNavBrand": "eORLiq128 · Musik",
   "demoTitle": "Demo",
   "demoPrivate": "Privater Test",

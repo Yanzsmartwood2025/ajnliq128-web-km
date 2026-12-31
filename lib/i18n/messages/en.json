@@ -275,6 +275,8 @@
   "musicOwnerFull": "Full track · owner",
   "musicOwnerPrepare": "Listen to full track",
   "musicOwnerReady": "Ready. Press play.",
+  "musicOwnerAuthDenied": "The server could not verify the owner account. Check your email verification and session.",
+  "musicOwnerEmailUnconfirmed": "The server rejected the session, and the email is still unverified on this device.",
   "musicNavBrand": "eORLiq128 · Music",
   "demoTitle": "Demo",
   "demoPrivate": "Private test",

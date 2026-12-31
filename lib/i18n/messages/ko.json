@@ -275,6 +275,8 @@
   "musicOwnerFull": "전체 곡 · 소유자",
   "musicOwnerPrepare": "전체 곡 듣기",
   "musicOwnerReady": "준비 완료. 재생을 누르세요.",
+  "musicOwnerAuthDenied": "서버에서 소유자 계정을 확인하지 못했습니다. 이메일 인증과 세션을 확인하세요.",
+  "musicOwnerEmailUnconfirmed": "서버가 세션을 거부했으며 이 기기에서 이메일이 아직 확인되지 않았습니다.",
   "musicNavBrand": "eORLiq128 · 음악",
   "demoTitle": "Demo",
   "demoPrivate": "비공개 테스트",
