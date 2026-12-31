@@ -9,17 +9,17 @@ import type { MessageKey } from '@/lib/i18n'
 import { MusicLyrics } from './music-lyrics'
 
 export type PlayerView = 'player'|'queue'|null
-type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void}
+type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerFull?:boolean}
 function IconButton({label,children,onClick,disabled=false,pressed,className=''}:{label:string;children:React.ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean;className?:string}){
   return <button type="button" className={'music-icon-button '+className} aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>{children}</button>
 }
-export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite}:Props){
+export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false}:Props){
   const { t, locale }=useI18n()
   const dialog=useRef<HTMLDialogElement>(null)
   const opener=useRef<HTMLElement|null>(null)
   const meta=selection?trackDetails(selection,locale):null
   const asset=selection?publicPlayback(selection.track,selection.locale):null
-  const canPlay=!!asset&&!!transport,active=snapshot.playing||snapshot.pending
+  const canPlay=(!!asset||ownerFull)&&!!transport,active=snapshot.playing||snapshot.pending
   const canPrevious=canPlay&&(snapshot.history.length>0||snapshot.position>0)
   const canNext=!!transport&&(snapshot.queue.length>0||(snapshot.repeat==='all'&&(snapshot.history.length>0||canPlay)))
   const repeatLabel:MessageKey=snapshot.repeat==='off'?'musicRepeatOff':snapshot.repeat==='all'?'musicRepeatAll':'musicRepeatOne'
@@ -58,7 +58,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
     <footer className="music-player music-player-v2" aria-label={t('musicPlayer')} data-artist={selection?.artist??''}>
       <button className="music-mini-meta" type="button" onClick={()=>setView('player')} aria-label={t('musicExpand')}>
         <span className="music-mini-cover">{meta?<img alt="" src={meta.cover} width={54} height={54}/>:<Music2 size={25}/>}</span>
-        <span className="music-player-copy"><strong>{meta?.title??t('musicNoTrack')}</strong><small>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</small>{selection&&!asset&&<small>{t('musicAwaitingAudio')}</small>}</span>
+        <span className="music-player-copy"><strong>{meta?.title??t('musicNoTrack')}</strong><small>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</small>{selection&&!asset&&!ownerFull&&<small>{t('musicAwaitingAudio')}</small>}</span>
       </button>
       <div className="music-mini-middle">
         <div className="music-mini-controls">
@@ -84,7 +84,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
         <div className="music-expanded-cover">{meta?<img alt="" src={meta.cover} width={320} height={320}/>:<Music2 size={72}/>}</div>
         <div className="music-full-meta">
           <div><h3>{meta?.title??t('musicNoTrack')}</h3><p>{meta?meta.artist+' · '+meta.album:t('musicPlayer')}</p>
-            {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
+            {selection&&<span className="music-asset-status">{selection.locale.toUpperCase()} · {t(ownerFull?'musicOwnerFull':asset?.kind==='preview'?'musicPreview':asset?'musicFree':'musicAwaitingAudio')}</span>}
           </div>
           <IconButton label={t(favorite?'musicRemoveFavorite':'musicFavorite')} disabled={!selection} pressed={favorite} onClick={onFavorite}><Heart size={25} fill={favorite?'currentColor':'none'}/></IconButton>
         </div>
@@ -101,6 +101,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
           <input aria-label={t('musicVolume')} type="range" min={0} max={1} step=".01" value={snapshot.volume} onChange={e=>transport?.setVolume(Number(e.currentTarget.value))}/>
           <IconButton label={t('musicStop')} disabled={!snapshot.loaded} onClick={()=>transport?.stop()}><CircleStop size={23}/></IconButton>
         </div>
+        {ownerFull&&!snapshot.loaded&&!snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicOwnerReady')}</p>}
         {snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
         {snapshot.error&&snapshot.error!=='unavailable'&&<p className="music-player-error" role="alert">{t('musicPlaybackError')}</p>}
         {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id} track={selection.track} preferred={selection.locale}/></section>}

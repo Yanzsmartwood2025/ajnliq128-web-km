@@ -1,5 +1,6 @@
 import type { Locale } from '@/lib/i18n'
 import type { ArtistId, AudioAsset } from './catalog'
+import type { OwnerAudioAsset } from './owner-full-client'
 
 export type TrackRef = { artist: ArtistId; trackId: string; locale: Locale }
 export type QueueItem = { id: number; ref: TrackRef }
@@ -20,7 +21,7 @@ const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,Number.i
 const MAX_QUEUE=200
 
 export type AudioPort = Pick<HTMLAudioElement,'src'|'currentSrc'|'currentTime'|'duration'|'paused'|'ended'|'volume'|'muted'|'playbackRate'|'getAttribute'|'removeAttribute'|'load'|'pause'|'play'>
-type Resolver=(ref:TrackRef)=>AudioAsset|null
+type Resolver=(ref:TrackRef)=>AudioAsset|OwnerAudioAsset|null
 
 /** Owns transport/queue state, not a second audio element. All source assignments pass through the injected canonical publicPlayback resolver. */
 export class MusicTransport {
@@ -39,7 +40,7 @@ export class MusicTransport {
     if(!ref)return null
     try{const asset=this.resolve(ref)
       if(!asset?.verified||!Number.isFinite(asset.durationSeconds)||asset.durationSeconds<=0||
-        !['free','preview'].includes(asset.kind)|| (asset.kind==='preview'&&asset.durationSeconds>60))return null
+        !['free','preview','owner'].includes(asset.kind)|| (asset.kind==='owner'&&(!asset.url.startsWith('blob:')||asset.durationSeconds<=60||asset.durationSeconds>1800))|| (asset.kind==='preview'&&asset.durationSeconds>60))return null
       return asset
     }catch{return null}
   }
@@ -79,6 +80,12 @@ export class MusicTransport {
     if(this.state.playing||this.state.pending)return
     this.unload();const asset=this.asset(ref)
     this.change({current:this.entry(ref),position:0,duration:asset?.durationSeconds??0,loaded:false,playing:false,pending:false,error:asset?null:'unavailable'})
+  }
+  prepareOwner(ref:TrackRef,context:TrackRef[]=[]){
+    const asset=this.asset(ref)
+    if(!asset||asset.kind!=='owner')return false
+    this.unload();this.buildContext(ref,context)
+    return true
   }
   play(ref:TrackRef, context:TrackRef[]=[]){
     if(!this.asset(ref)){if(!this.state.playing&&!this.state.pending)this.select(ref);return false}
