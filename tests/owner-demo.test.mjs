@@ -126,7 +126,7 @@ import { MODEL_PATH, MODEL_BYTES, MODEL_CHUNK_BYTES } from '../infra/owner-demo/
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const tiny=Buffer.from('GLB synthetic fixture only')
 const tinyChunks=[tiny.subarray(0,10),tiny.subarray(10)]
-const tinySpec={...NAYLA_MODEL,shellBytes:body.length,shellSha256:sha(body),bytes:tiny.length,sha256:sha(tiny),chunks:tinyChunks.map((b,i)=>({offset:i*10,bytes:b.length,sha256:sha(b)}))}
+const tinySpec={...NAYLA_MODEL,shellVersion:'V13',shellBytes:body.length,shellSha256:sha(body),bytes:tiny.length,sha256:sha(tiny),chunks:tinyChunks.map((b,i)=>({offset:i*10,bytes:b.length,sha256:sha(b)}))}
 const shellEntries={...entries,nayla:{version:'V13',path:'/v1/nayla/v13.html',bytes:body.length,sha256:sha(body)}}
 const chunkReq=(i='0',auth='Bearer '+token,path,headers={})=>new Request('https://ajnliq128.com'+(path??'/api/owner-demo/nayla/model/v13/'+i),{headers:{...(auth?{Authorization:auth}:{}),...headers}})
 const ranged=(data,chunk=tinySpec.chunks[0],extra={})=>new Response(data,{status:206,headers:{'Content-Type':'application/octet-stream','Content-Length':String(chunk.bytes),'Content-Range':modelContentRange(tinySpec,chunk),...extra}})
@@ -271,4 +271,21 @@ test('opt-in exact private GLB byte and chunk SHA verification (never committed)
   const data=fs.readFileSync(process.env.AJN_NAYLA_QA_GLB);assert.equal(data.length,NAYLA_MODEL.bytes);assert.equal(sha(data),NAYLA_MODEL.sha256)
   for(const c of NAYLA_MODEL.chunks)assert.equal(sha(data.subarray(c.offset,c.offset+c.bytes)),c.sha256)
   if(process.env.AJN_NAYLA_QA_SHELL){const shell=fs.readFileSync(process.env.AJN_NAYLA_QA_SHELL);assert.equal(shell.length,NAYLA_MODEL.shellBytes);assert.equal(sha(shell),NAYLA_MODEL.shellSha256);assert.ok(isolateDemoDocument(shell.toString('utf8'),freshModelNonce()).includes('name="ajn-game-asset-nonce"'))}
+})
+
+test('V15 shell is explicitly bound to the existing immutable V13 GLB, not arbitrary versions',async()=>{
+  const s={...tinySpec,shellVersion:'V15'}
+  assert.equal(validModelSpec(s),true)
+  assert.equal(s.path,'/v1/nayla/v13.glb')
+  assert.equal(modelChunkEndpoint(s,'0'),'/api/owner-demo/nayla/model/v13/0')
+  for(const bad of [{...s,shellVersion:'V14'},{...s,shellVersion:'V16'},{...s,path:'/v1/nayla/v15.glb'},{...s,id:'nayla-v15'},{...s,shellVersion:'toString'}])assert.equal(validModelSpec(bad),false)
+  const e={...shellEntries,nayla:{version:'V15',path:'/v1/nayla/v15.html',bytes:body.length,sha256:sha(body)}}
+  let calls=0;const h=assetMake({entries:e,modelSpec:s,fetcher:async(url,o)=>{calls++;if(url.pathname.endsWith('.html'))return response();assert.equal(url.pathname,'/v1/nayla/v13.glb');return ranged(tinyChunks[0])}})
+  assert.equal((await h.artifact(request(),'nayla')).headers.get(MODEL_HEADER),'nayla-v13')
+  const denied=await h.modelChunk(chunkReq('0','Bearer '+token,'/api/owner-demo/nayla/model/v15/0'),'v15','0');assert.equal(denied.status,404)
+  assert.equal(calls,1)
+  const ok=await h.modelChunk(chunkReq(),'v13','0');assert.equal(ok.status,200)
+  assert.deepEqual(Buffer.from(await ok.arrayBuffer()),tinyChunks[0]);assert.equal(calls,2)
+  const stale=assetMake({entries:shellEntries,modelSpec:s,fetcher:async()=>{throw Error('should never fetch')}})
+  assert.equal((await stale.modelChunk(chunkReq(),'v13','0')).status,404)
 })
