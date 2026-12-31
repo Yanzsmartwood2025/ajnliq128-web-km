@@ -279,5 +279,7 @@
   "demoTitle": "Demo",
   "demoPrivate": "非公開テスト",
   "demoSignIn": "許可されたアカウントでログインして、このデモを開いてください。",
-  "demoUnavailable": "現在デモは利用できません。"
+  "demoUnavailable": "現在デモは利用できません。",
+  "musicLyricsLocked": "歌詞はロックされています",
+  "musicLyricsMemberPending": "歌詞は将来のメンバーシップ向けです。現在は利用できません。"
 }

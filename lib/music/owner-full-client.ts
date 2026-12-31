@@ -36,6 +36,8 @@ export class OwnerFullClient {
   has(ref:TrackRef){return this.allowed()&&this.catalog.has(trackKey(ref))}
   resolve(ref:TrackRef){return this.allowed()&&this.media?.id===trackKey(ref)?this.media.asset:null}
   get activeId(){return this.media?.id??null}
+  // Provenance only: never expose the reader URL/secret or return a hash for a stale owner session.
+  get activeMasterSha256(){return this.allowed()&&this.media?this.catalog.get(this.media.id)?.sha256??null:null}
   async loadCatalog(){
     if(!this.allowed())return false
     this.cancel();const run=new AbortController();this.attempt=run

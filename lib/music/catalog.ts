@@ -1,5 +1,4 @@
 import type { Locale } from '@/lib/i18n'
-import digitalSignalLyrics from './digital-signal-lyrics.json'
 import { resolveMedia, type AudioAsset, type MediaState } from './media-manifest'
 export type { AudioAsset } from './media-manifest'
 
@@ -17,7 +16,6 @@ export type Track = {
   rights: 'pending' | 'verified-free' | 'verified-preview'
   audio?: Partial<Record<Locale, AudioAsset>>
   versions?: Partial<Record<Locale, number>>
-  lyrics?: Partial<Record<Locale, string>>
 }
 export type ArtistCatalog = {
   id: ArtistId
@@ -36,7 +34,6 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
         ...pending('digital-signal', 'Digital Signal', 'free'),
         cover: '/assets/music/art/digital-signal-flama.webp',
         versions: { en: 241, es: 268, pt: 242, de: 231, ja: 242, fr: 225, it: 242, ru: 240, zh: 240 },
-        lyrics: digitalSignalLyrics,
       },
       ...[
         ['echoes-in-the-wire', 'Echoes in the Wire'], ['neural-bloom', 'Neural Bloom'],

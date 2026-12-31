@@ -9,11 +9,11 @@ import type { MessageKey } from '@/lib/i18n'
 import { MusicLyrics } from './music-lyrics'
 
 export type PlayerView = 'player'|'queue'|null
-type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerFull?:boolean}
+type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerFull?:boolean;ownerMasterSha256?:string|null}
 function IconButton({label,children,onClick,disabled=false,pressed,className=''}:{label:string;children:React.ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean;className?:string}){
   return <button type="button" className={'music-icon-button '+className} aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>{children}</button>
 }
-export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false}:Props){
+export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false,ownerMasterSha256=null}:Props){
   const { t, locale }=useI18n()
   const dialog=useRef<HTMLDialogElement>(null)
   const opener=useRef<HTMLElement|null>(null)
@@ -104,7 +104,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
         {ownerFull&&!snapshot.loaded&&!snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicOwnerReady')}</p>}
         {snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
         {snapshot.error&&snapshot.error!=='unavailable'&&<p className="music-player-error" role="alert">{t('musicPlaybackError')}</p>}
-        {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id} track={selection.track} preferred={selection.locale}/></section>}
+        {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id+'/'+selection.locale} artist={selection.artist} track={selection.track} preferred={selection.locale} enabled={view==='player'} playback={{loaded:snapshot.loaded&&ownerFull,position:snapshot.position,masterSha256:ownerFull?ownerMasterSha256:null,locale:selection.locale}}/></section>}
         <p className="music-background-note">{t('musicBackgroundNote')}</p>
       </>}
     </dialog>

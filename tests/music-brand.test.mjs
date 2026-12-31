@@ -57,9 +57,11 @@ test('distinct artist and album modules; lyrics exact authored source only',()=>
   assert.match(cards,/catalog\[id\]/)
   assert.match(cards,/publicPlayback/)
   const lyrics=read('components/music/music-lyrics.tsx')
-  assert.match(lyrics,/musicLyricsUnavailable/)
-  assert.match(lyrics,/track\.lyrics\?\.\[language\]/)
-  assert.doesNotMatch(lyrics,/fetch\(|http:|https:/)
+  assert.match(lyrics,/musicLyricsMemberPending/)
+  assert.match(lyrics,/usePrivateLyricsAccess/)
+  assert.match(lyrics,/OwnerKaraoke/)
+  assert.doesNotMatch(lyrics,/track\.lyrics|archive=/)
+  assert.match(read('lib/music/owner-karaoke-service.mjs'),/verifyToken/)
 })
 
 test('private archive is never loaded unless local development expressly enables it',async()=>{
@@ -75,5 +77,5 @@ test('private archive is never loaded unless local development expressly enables
   }
   assert.ok(!fs.existsSync(new URL('../public/docs/projects/lyrics/'+file,import.meta.url)))
  }
- assert.match(read('app/musica/[artist]/page.tsx'),/privateLyrics\[artist\]/)
+ assert.doesNotMatch(read('app/musica/[artist]/page.tsx'),/privateLyrics|readPrivateArchivalLyrics|archive=/)
 })

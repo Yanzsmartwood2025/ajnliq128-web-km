@@ -279,5 +279,7 @@
   "demoTitle": "Demo",
   "demoPrivate": "私密测试",
   "demoSignIn": "请使用授权账户登录以打开此演示。",
-  "demoUnavailable": "演示暂时不可用。"
+  "demoUnavailable": "演示暂时不可用。",
+  "musicLyricsLocked": "歌词已锁定",
+  "musicLyricsMemberPending": "歌词仅供未来会员使用，暂未开放。"
 }

@@ -279,5 +279,7 @@
   "demoTitle": "Demo",
   "demoPrivate": "비공개 테스트",
   "demoSignIn": "허가된 계정으로 로그인하여 이 데모를 열어 주세요.",
-  "demoUnavailable": "현재 데모를 이용할 수 없습니다."
+  "demoUnavailable": "현재 데모를 이용할 수 없습니다.",
+  "musicLyricsLocked": "가사 잠김",
+  "musicLyricsMemberPending": "가사는 향후 멤버십 전용입니다. 아직 이용할 수 없습니다."
 }

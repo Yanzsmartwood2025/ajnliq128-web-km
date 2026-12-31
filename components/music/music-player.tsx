@@ -125,6 +125,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       onWaiting={()=>transport.current?.event('waiting')} onSeeking={()=>transport.current?.event('seeking')} onSeeked={()=>transport.current?.event('seeked')}/>
     <MusicNowPlaying snapshot={snapshot} selection={selection} view={view} setView={setView} transport={transport.current}
       ownerFull={!!selection&&ownerFullActive===trackKey(selectionRef(selection))}
+      ownerMasterSha256={owner.current?.activeMasterSha256??null}
       favorite={!!selection&&favorites.includes(favoriteKey(selectionRef(selection)))} onFavorite={()=>{if(selection)toggleFavorite(selection)}}/>
   </MusicContext.Provider>
 }

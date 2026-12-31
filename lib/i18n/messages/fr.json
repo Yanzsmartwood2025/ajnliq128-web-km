@@ -279,5 +279,7 @@
   "demoTitle": "Demo",
   "demoPrivate": "Test privé",
   "demoSignIn": "Connectez-vous avec le compte autorisé pour ouvrir cette démo.",
-  "demoUnavailable": "Démo indisponible pour le moment."
+  "demoUnavailable": "Démo indisponible pour le moment.",
+  "musicLyricsLocked": "Paroles verrouillées",
+  "musicLyricsMemberPending": "Paroles réservées à un futur abonnement. Pas encore disponibles."
 }

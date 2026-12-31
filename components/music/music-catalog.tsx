@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
-import { Heart, ListPlus, Play, Pause } from 'lucide-react'
+import { Heart, ListPlus, Play, Pause, LockKeyhole } from 'lucide-react'
 import { favoriteKey,trackKey } from '@/lib/music/player-engine'
 import { useI18n } from '@/components/i18n-provider'
 import { languages, type Locale } from '@/lib/i18n'
@@ -9,13 +9,13 @@ import { artistIds, catalog, publicPlayback, localizedTrackTitle, trackTitleLoca
 import { useMusic } from './music-player'
 import { MusicBrandIntro } from './music-brand-intro'
 import { MusicDiscoveryCards } from './music-discovery'
-import { MusicLyrics } from './music-lyrics'
-import type { ArchivalLyric, ArchivalArtistLyrics } from '@/lib/music/archival-lyrics'
+import { MusicLyrics,usePrivateLyricsAccess } from './music-lyrics'
 
-function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track: Track; number: number; archive?: ArchivalLyric[] }) {
+function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
   const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, prepareOwnerFull, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
-  const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || track.lyrics?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
+  const canReadLyrics=!!usePrivateLyricsAccess()
+  const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
   const [chosenAt,setChosenAt]=useState<Locale|null>(null)
   // A global language change wins for display; retain the chosen recording.
@@ -44,7 +44,7 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
       <button type="button" className="music-icon-button music-row-play" disabled={!canPlay} title={t(canPlay?(selected&&playing?'musicPause':'musicPlay'):'musicAwaitingAudio')} aria-label={t(canPlay?(selected&&playing?'musicPause':'musicPlay'):'musicAwaitingAudio')} onClick={()=>selected&&playing?toggle():play(current)}>{selected&&playing?<Pause size={20} fill="currentColor"/>:<Play size={20} fill="currentColor"/>}</button>
       <button type="button" className="music-icon-button" disabled={!asset} aria-label={t('musicAddQueue')} title={t('musicAddQueue')} onClick={()=>enqueue(current)}><ListPlus size={19}/></button>
       <button type="button" className="music-icon-button" aria-pressed={favorite} aria-label={t(favorite?'musicRemoveFavorite':'musicFavorite')} title={t(favorite?'musicRemoveFavorite':'musicFavorite')} onClick={()=>toggleFavorite(current)}><Heart size={19} fill={favorite?'currentColor':'none'}/></button>
-      <button type="button" aria-controls={lyricId} aria-expanded={lyricsOpen} className="music-text-button" onClick={() => setLyricsOpen(v => !v)}>{t('musicLyrics')}</button>
+      <button type="button" aria-controls={lyricId} aria-expanded={lyricsOpen} className="music-text-button" onClick={() => setLyricsOpen(v => !v)}>{!canReadLyrics&&<LockKeyhole size={14} aria-hidden="true"/>}{canReadLyrics?t('musicLyrics'):t('musicLyricsLocked')}</button>
       </div>
     </div>
     {fullAvailable&&<button type="button" className="music-text-button" data-owner-full-button disabled={fullLoading} onClick={()=>prepareOwnerFull(current)}>{t(fullLoading?'musicBuffering':'musicOwnerPrepare')}</button>}
@@ -54,12 +54,12 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
       {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => {setChoice(v.code);setChosenAt(locale)}}>{v.code.toUpperCase()}</button>)}
     </div>}
     <div id={lyricId} hidden={!lyricsOpen}>
-      {lyricsOpen && <MusicLyrics track={track} preferred={language} archive={archive}/>}
+      {lyricsOpen && <MusicLyrics artist={artist} track={track} preferred={language}/>}
     </div>
   </li>
 }
 
-export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?: ArchivalArtistLyrics }) {
+export function MusicCatalog({ artist }: { artist?: ArtistId }) {
   const { t, locale } = useI18n()
   const { favorites }=useMusic()
   const [favoritesOnly,setFavoritesOnly]=useState(false)
@@ -98,7 +98,7 @@ export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?:
       </div>
       <div className="music-track-filter"><button type="button" className="music-text-button" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(!favoritesOnly)}><Heart size={17} fill={favoritesOnly?'currentColor':'none'}/> {t('musicFavorites')}</button></div>
       <ol className="music-track-list">
-        {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1} archive={archive?.[track.id]}/>:null)}
+        {item.tracks.map((track,i)=>!favoritesOnly||favorites.includes(artist+'/'+track.id)?<TrackRow key={track.id} artist={artist} track={track} number={i+1}/>:null)}
       </ol>
       {favoritesOnly&&!item.tracks.some(track=>favorites.includes(artist+'/'+track.id))&&<p className="music-fine-print">{t('musicFavoritesEmpty')}</p>}
       <p className="music-fine-print">{t('musicFeaturedNote')}</p>

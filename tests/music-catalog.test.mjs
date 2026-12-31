@@ -15,7 +15,6 @@ const media = loadTs('lib/music/media-manifest.ts', id => {
   throw Error(id)
 })
 const exports = loadTs('lib/music/catalog.ts', id => {
-  if (id === './digital-signal-lyrics.json') return JSON.parse(read('lib/music/digital-signal-lyrics.json'))
   if (id === './media-manifest') return media
   throw Error(id)
 })
@@ -49,12 +48,12 @@ test('three artist identities and exactly one free featured track each',()=>{
   assert.equal(catalog.joziel.tracks.slice(0,11).filter(t=>t.mediaState==='ready').length,10)
   assert.equal(isArtistId('fake'), false)
 })
-test('selected versions and lyrics do not invent missing localization',()=>{
+test('selected versions preserve localization and no full lyrics are in the public catalog',()=>{
   const track=catalog.aria.tracks[0]
   assert.equal(Object.keys(track.versions).length,9)
   assert.ok(!track.versions.ko)
-  assert.ok(track.lyrics.en && track.lyrics.es)
-  assert.equal(track.lyrics.ko,undefined)
+  for(const artist of artistIds)for(const song of catalog[artist].tracks)assert.equal(song.lyrics,undefined)
+  assert.equal(fs.existsSync(new URL('../lib/music/digital-signal-lyrics.json',import.meta.url)),false)
 })
 test('audio policy fails closed: verified separate <=60s previews only',()=>{
   const base={id:'test',title:'Test',access:'album',rights:'verified-preview'}
