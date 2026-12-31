@@ -12,7 +12,7 @@ import { MusicLyrics,usePrivateLyricsAccess } from './music-lyrics'
 
 function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
-  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError, ownerFullFailure } = useMusic()
+  const { play, selection, playing, select, changeVersion, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError, ownerFullFailure } = useMusic()
   const canReadLyrics=!!usePrivateLyricsAccess()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
@@ -23,7 +23,14 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const lyricId = useId()
   const asset = publicPlayback(track,language)
-  const selected = selection?.artist === artist && selection.track.id === track.id && selection.locale === language
+  const selectedTrack=selection?.artist===artist&&selection.track.id===track.id
+  const selected = selectedTrack && selection.locale === language
+  const hasAudio=(next:Locale)=>!!publicPlayback(track,next)||canOwnerFull({artist,track,locale:next})
+  const chooseLanguage=(next:Locale,fromLyrics=false)=>{
+    setChoice(next);setChosenAt(locale)
+    // Explicit version choice may change this same track only; another track is untouched.
+    if(fromLyrics&&selectedTrack&&selection.locale!==next)changeVersion({artist,track,locale:next})
+  }
   const title = localizedTrackTitle(track, trackTitleLocale(locale,choice,chosenAt))
   const current = {artist,track,locale:language}
   const favorite = favorites.includes(favoriteKey({artist,trackId:track.id,locale:language}))
@@ -50,10 +57,10 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
     {ownerFullError===fullId&&<p role="status" className="music-fine-print">{t('musicPlaybackError')} {ownerFullFailure&&<small>{ownerFullFailure}</small>} <button type="button" className="music-text-button" onClick={()=>play(current)}>{t('retry')}</button></p>}
     {versions.length > 0 && <div className="music-versions">
       <span>{t('musicVersions')}</span>
-      {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => {setChoice(v.code);setChosenAt(locale)}}>{v.code.toUpperCase()}</button>)}
+      {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => chooseLanguage(v.code,true)}>{v.code.toUpperCase()}</button>)}
     </div>}
     <div id={lyricId} hidden={!lyricsOpen}>
-      {lyricsOpen && <MusicLyrics artist={artist} track={track} preferred={language}/>}
+      {lyricsOpen && <MusicLyrics artist={artist} track={track} preferred={language} onLanguageChange={next=>chooseLanguage(next,true)} hasAudio={hasAudio}/>}
     </div>
   </li>
 }

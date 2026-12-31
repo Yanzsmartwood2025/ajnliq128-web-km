@@ -121,12 +121,13 @@ test('exact UI timing function follows seek/time intervals only when selected ha
  assert.equal(exports.canSyncKaraoke(record,false,linkedHash,'en'),false)
  assert.equal(exports.canSyncKaraoke({...record,masterSha256:null},true,linkedHash,'en'),false)
 })
-test('owner lyric component ES/EN explicit source selection, no mixing, logout hides data before stale request completes',async()=>{
+test('owner lyric component loads sole documented ES and S EN text, no mixing, logout hides stale data',async()=>{
  const {default:ts}=await import('typescript'),{default:vm}=await import('node:vm')
  const code=ts.transpileModule(await readFile(new URL('../components/music/owner-karaoke.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText
  const state=[],refs=[],memos=[],effects=[],pending=[],calls=[]
  let cursor=0,rendered
  const en={clipId:id,language:'en',sourceTitle:'English fixture take',sourceDuration:123,match:'S'}
+ let records=[en]
  const es={clipId:alt,language:'es',sourceTitle:'Spanish fixture take',sourceDuration:124,match:'A'}
  const ownerUser={uid:'owner',email:owner,emailVerified:true,getIdToken:async()=>token}
  const auth={currentUser:ownerUser}
@@ -134,7 +135,7 @@ test('owner lyric component ES/EN explicit source selection, no mixing, logout h
  const actualRecord=selected=>({...selected,artist:'aria',track:'synthetic-soul',sourceText:selected.language==='es'?'QA Spanish source only':'QA English source only',masterSha256:null,words:[]})
  class Client{
   allowed(){return auth.currentUser?.uid==='owner'&&!this.dead}
-  async list(){calls.push('list');return [en,es]}
+  async list(){calls.push('list');return [...records,es]}
   async record(a,t,selected){calls.push(selected.language);if(delayed)return new Promise(resolve=>resolveDelay=()=>resolve(actualRecord(selected)));return actualRecord(selected)}
   cancel(){} destroy(){this.dead=true}
  }
@@ -159,14 +160,23 @@ test('owner lyric component ES/EN explicit source selection, no mixing, logout h
  const text=()=>flatten(rendered).filter(v=>typeof v==='string').join(' ')
  const button=label=>flatten(rendered).find(x=>typeof x==='object'&&x.type==='button'&&flatten(x.props.children).join(' ').includes(label))
  await settle();assert.deepEqual(calls,['list','es'])
- assert.match(text(),/QA Spanish source only/);assert.doesNotMatch(text(),/QA English source only/);assert.match(text(),/Karaoke pendiente de verificación/)
- // A unique documented Spanish source opens automatically; an unverified
- // English candidate still requires a separate explicit choice.
- button('EN').props.onClick();await settle();assert.doesNotMatch(text(),/QA Spanish source only|QA English source only/)
- assert.deepEqual(calls,['list','es']);button('English fixture take').props.onClick();await settle()
- assert.match(text(),/QA English source only/);assert.doesNotMatch(text(),/QA Spanish source only/);assert.deepEqual(calls,['list','es','en'])
+ assert.match(text(),/QA Spanish source only/);assert.doesNotMatch(text(),/QA English source only/);assert.match(text(),/Sincronización pendiente/);assert.doesNotMatch(text(),/fuente|Suno|fixture take/)
+ // Exact catalog and language with one S archive source also opens text.
+ // The unlinked master must still not render timed words.
+ button('EN').props.onClick();await settle()
+ assert.match(text(),/QA English source only/);assert.doesNotMatch(text(),/QA Spanish source only|fuente|Suno|fixture take/);assert.match(text(),/Sincronización pendiente/);assert.deepEqual(calls,['list','es','en'])
  delayed=true;button('ES').props.onClick();await settle()
  auth.currentUser={uid:'other'};await settle();assert.match(text(),/public fixture/);resolveDelay();await settle();assert.doesNotMatch(text(),/QA Spanish source only|QA English source only/)
+ // A second same-language candidate requires an explicit neutral version choice.
+ state.length=refs.length=memos.length=effects.length=pending.length=calls.length=0
+ auth.currentUser=ownerUser;delayed=false;records=[en,{...en,clipId:'00000000-0000-4000-8000-000000000003'}]
+ props.preferred='en';props.playback.locale='en';await settle()
+ assert.deepEqual(calls,['list']);assert.match(text(),/Versión 1/);assert.match(text(),/Versión 2/);assert.doesNotMatch(text(),/fixture take|QA English source only/)
+ button('Versión 2').props.onClick();await settle();assert.match(text(),/QA English source only/);assert.deepEqual(calls,['list','en'])
+ // Only documented standalone arrangement labels disappear. Sung words, inline brackets and repetitions survive.
+ const raw='[Coro 1: respuestas femeninas suaves en palabras escogidas]\nQA line\nQA line\n[Verso 2: bajo y guitarra limpia, vuelta del tarareo]\n[Oh, QA]\nQA [echo]\n[Bridge: drums]\nQA ending'
+ assert.equal(exports.cleanLyricPresentation(raw),'QA line\nQA line\n[Oh, QA]\nQA [echo]\nQA ending')
+ assert.equal(exports.cleanLyricPresentation('[Unknown bracketed QA]\nQA'), '[Unknown bracketed QA]\nQA')
 })
 test('catalog ES/EN selection remains playback selection; private lyrics receive exact row and selected locale',async()=>{
  const source=await readFile(new URL('../components/music/music-catalog.tsx',import.meta.url),'utf8')
@@ -191,6 +201,7 @@ test('all track lyric panels lock anonymous and nonowners; owner UI is selector 
   'react/jsx-runtime':{jsx,jsxs:jsx},
   '@/components/i18n-provider':{useI18n:()=>({locale,t:()=>locale==='es'?'Letra reservada para futura membresía. Aún no disponible.':'Lyrics reserved for future membership. Not available yet.'})},
   '@/lib/auth-context':{useAuth:()=>({user:session})},
+  '@/lib/music/catalog':{catalog:Object.fromEntries(['aria','joziel','nayla'].map(x=>[x,{album:{cover:'/assets/fixture.png'},portrait:'/assets/fixture.png'}]))},
   '@/lib/firebase':{auth},
   '@/lib/music/owner-full-client':{isOwnerEmail:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
   './owner-karaoke':{OwnerKaraoke:ownerSelector}

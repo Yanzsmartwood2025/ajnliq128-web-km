@@ -6,15 +6,15 @@ import { timeLabel, publicPlayback } from '@/lib/music/catalog'
 import type { PlayerSnapshot, MusicTransport } from '@/lib/music/player-engine'
 import { canonicalSelection, trackDetails, type Selection } from '@/lib/music/player-catalog'
 import type {OwnerTransferFailure} from '@/lib/music/owner-full-client'
-import type { MessageKey } from '@/lib/i18n'
+import type { Locale,MessageKey } from '@/lib/i18n'
 import { MusicLyrics } from './music-lyrics'
 
 export type PlayerView = 'player'|'queue'|null
-type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerPreparing?:boolean;ownerFailure?:OwnerTransferFailure|null;ownerAvailable?:boolean;onToggle:()=>void;ownerFull?:boolean;ownerMasterSha256?:string|null}
+type Props={snapshot:PlayerSnapshot; selection:Selection|null; view:PlayerView; setView:(view:PlayerView)=>void; transport:MusicTransport|null; favorite:boolean; onFavorite:()=>void;ownerPreparing?:boolean;ownerFailure?:OwnerTransferFailure|null;ownerAvailable?:boolean;onToggle:()=>void;ownerFull?:boolean;ownerMasterSha256?:string|null;onLyricLanguageChange?:(language:Locale)=>void;hasLyricAudio?:(language:Locale)=>boolean}
 function IconButton({label,children,onClick,disabled=false,pressed,className=''}:{label:string;children:React.ReactNode;onClick:()=>void;disabled?:boolean;pressed?:boolean;className?:string}){
   return <button type="button" className={'music-icon-button '+className} aria-label={label} title={label} disabled={disabled} aria-pressed={pressed} onClick={onClick}>{children}</button>
 }
-export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false,ownerMasterSha256=null,ownerPreparing=false,ownerAvailable=false,ownerFailure=null,onToggle}:Props){
+export function MusicNowPlaying({snapshot,selection,view,setView,transport,favorite,onFavorite,ownerFull=false,ownerMasterSha256=null,ownerPreparing=false,ownerAvailable=false,ownerFailure=null,onToggle,onLyricLanguageChange,hasLyricAudio}:Props){
   const { t, locale }=useI18n()
   const dialog=useRef<HTMLDialogElement>(null)
   const opener=useRef<HTMLElement|null>(null)
@@ -105,7 +105,7 @@ export function MusicNowPlaying({snapshot,selection,view,setView,transport,favor
         {ownerFull&&!snapshot.loaded&&!snapshot.pending&&<p className="music-muted-copy" role="status">{t('musicOwnerReady')}</p>}
         {(snapshot.pending||ownerPreparing)&&<p className="music-muted-copy" role="status">{t('musicBuffering')}</p>}
         {ownerFailure?<p className="music-player-error" role="alert">{t('musicPlaybackError')} <small>{ownerFailure}</small> <button type="button" className="music-text-button" onClick={onToggle}>{t('retry')}</button></p>:snapshot.error&&snapshot.error!=='unavailable'&&<p className="music-player-error" role="alert">{t('musicPlaybackError')}</p>}
-        {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id+'/'+selection.locale} artist={selection.artist} track={selection.track} preferred={selection.locale} enabled={view==='player'} playback={{loaded:snapshot.loaded&&ownerFull,position:snapshot.position,masterSha256:ownerFull?ownerMasterSha256:null,locale:selection.locale}}/></section>}
+        {selection && <section className="music-now-lyrics"><h3>{t('musicLyrics')}</h3><MusicLyrics key={selection.artist+'/'+selection.track.id+'/'+selection.locale} artist={selection.artist} track={selection.track} preferred={selection.locale} enabled={view==='player'} onLanguageChange={onLyricLanguageChange} hasAudio={hasLyricAudio} playback={{loaded:snapshot.loaded&&ownerFull,position:snapshot.position,masterSha256:ownerFull?ownerMasterSha256:null,locale:selection.locale}}/></section>}
         <p className="music-background-note">{t('musicBackgroundNote')}</p>
       </>}
     </dialog>

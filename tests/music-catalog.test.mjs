@@ -174,7 +174,7 @@ test('Spanish/English display labels for every artist; preserve canonical IDs an
 })
 
 
-test('per-track ES/EN choice changes display label without mutating the active recording; global language remains reactive',()=>{
+test('per-track ES/EN choice updates display, changes only the explicitly selected recording, and preserves global labels',()=>{
  const {trackTitleLocale,localizedTrackTitle}=exports
  for(const artist of artistIds){const track=catalog[artist].tracks[0],active={artist,trackId:track.id,locale:'en'},before=JSON.stringify(active)
    assert.equal(localizedTrackTitle(track,trackTitleLocale('en','es','en')),localizedTrackTitle(track,'es'))
@@ -184,7 +184,13 @@ test('per-track ES/EN choice changes display label without mutating the active r
    assert.equal(JSON.stringify(active),before)
  }
  const row=read('components/music/music-catalog.tsx')
- assert.match(row,/setChoice\(v.code\);setChosenAt\(locale\)/)
+ assert.match(row,/setChoice\(next\);setChosenAt\(locale\)/)
+ assert.match(row,/if\(fromLyrics&&selectedTrack&&selection.locale!==next\)changeVersion/)
+ assert.match(row,/onLanguageChange=\{next=>chooseLanguage\(next,true\)\}/)
+ const player=read('components/music/music-player.tsx')
+ assert.match(player,/current.artist!==ref.artist\|\|current.trackId!==ref.trackId\|\|current.locale===ref.locale/)
+ assert.match(player,/if\(wasActive&&available&&/)
+ assert.match(player,/player.stop\(\);player.select\(ref\)/)
  assert.match(row,/useEffect\(\(\)=>setChosenAt\(null\),\[locale\]\)/)
  assert.match(row,/disabled=\{!asset&&!fullAvailable\}/)
  assert.match(row,/musicAwaitingAudio/)

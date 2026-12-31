@@ -197,7 +197,19 @@
 .music-now-lyrics > h3 { font-size:1rem;font-weight:660;margin:0 0 .7rem; }
 .music-lyrics-versions { margin-left:0; }
 .music-lyrics-unavailable { margin:12px 0 0; padding:12px 14px; border:1px solid #ffffff20;border-radius:11px;font-size:.83rem;color:#bdb8c4; }
-.music-now-lyrics .music-lyrics { padding:15px; font-size:.89rem; }
+/* One readable lyric canvas: local catalog artwork only, soft dimmed backdrop. */
+[data-private-karaoke] { position:relative; isolation:isolate; overflow:hidden; border-radius:18px; padding:clamp(14px,3.5vw,28px); margin:10px 0; background:#151322; color:#fff; }
+[data-private-karaoke]::before { content:""; position:absolute; z-index:-2; inset:-24px; background-image:var(--lyric-art,none); background-position:center 25%; background-size:cover; filter:blur(22px); opacity:.42; pointer-events:none; }
+[data-private-karaoke]::after { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(155deg,rgba(36,31,52,.88),rgba(11,10,18,.95) 65%); pointer-events:none; }
+[data-private-karaoke] .music-versions { position:relative; }
+[data-private-karaoke] .music-versions button { min-height:44px; }
+[data-private-karaoke] .music-versions button[aria-pressed=true] { color:white; background:#ffffff20; border-color:#ffffffb5; }
+[data-private-karaoke] .music-lyrics-unavailable { border:0; background:none; padding:0; margin:8px 0; }
+@media(prefers-reduced-transparency:reduce){[data-private-karaoke]::before{display:none}[data-private-karaoke]::after{background:#151322}}
+@media(forced-colors:active){[data-private-karaoke]::before,[data-private-karaoke]::after{display:none}[data-private-karaoke]{border:1px solid CanvasText;background:Canvas;color:CanvasText}}
+[data-private-karaoke] .music-lyrics { border:0; border-radius:0; background:none; padding:14px 4px; margin:4px 0; max-height:none; overflow:visible; font-size:clamp(1.03rem,2.8vw,1.25rem); line-height:1.75; font-weight:550; }
+.music-now-lyrics [data-private-karaoke] .music-lyrics { padding:12px 4px; font-size:clamp(1.12rem,3.5vw,1.55rem); line-height:1.75; }
+.music-lyrics-status { display:block; margin-top:8px; font-size:.72rem; line-height:1.3; color:#bdb8c4; }
 @media(max-width:760px) {
   .music-welcome-grid { grid-template-columns:1fr; gap:12px; margin-bottom:1.7rem; }
   .music-artists,.music-release-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }

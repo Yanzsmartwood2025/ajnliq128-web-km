@@ -11,9 +11,9 @@ import { createMediaSessionBridge } from '@/lib/music/media-session'
 import { MusicNowPlaying,type PlayerView } from './music-now-playing'
 
 type OwnerCatalogStatus='inactive'|'loading'|'ready'|'error'
-type Context = {ownerCatalogError:'auth'|'verification'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null;ownerFullFailure:OwnerTransferFailure|null }
+type Context = {ownerCatalogError:'auth'|'verification'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; changeVersion:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null;ownerFullFailure:OwnerTransferFailure|null }
 const noop=()=>{}
-const MusicContext = createContext<Context>({ownerCatalogError:null,ownerCatalogStatus:'inactive',retryOwnerCatalog:noop,ownerDuration:()=>null, selection:null,playing:false,favorites:[],select:noop,play:noop,toggle:noop,enqueue:noop,toggleFavorite:noop,showQueue:noop,canOwnerFull:()=>false,prepareOwnerFull:noop,ownerFullActive:null,ownerFullLoading:null,ownerFullError:null,ownerFullFailure:null })
+const MusicContext = createContext<Context>({ownerCatalogError:null,ownerCatalogStatus:'inactive',retryOwnerCatalog:noop,ownerDuration:()=>null, selection:null,playing:false,favorites:[],select:noop,changeVersion:noop,play:noop,toggle:noop,enqueue:noop,toggleFavorite:noop,showQueue:noop,canOwnerFull:()=>false,prepareOwnerFull:noop,ownerFullActive:null,ownerFullLoading:null,ownerFullError:null,ownerFullFailure:null })
 export const useMusic = () => useContext(MusicContext)
 
 export function MusicPlayerProvider({ children }: { children: ReactNode }) {
@@ -92,6 +92,18 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     cancelOwnerLoad()
     transport.current?.play(ref,playbackContext(ref))
   },[cancelOwnerLoad,playbackContext])
+  // A deliberate language switch applies to this exact currently selected song,
+  // never an unrelated song. Missing audio stops the old locale instead of
+  // leaving its recording under the new lyrics.
+  const changeVersion=useCallback((next:Selection)=>{
+    const ref=selectionRef(next),player=transport.current,state=player?.getSnapshot(),current=state?.current?.ref
+    if(!player||!current||!canonicalSelection(ref)||current.artist!==ref.artist||current.trackId!==ref.trackId||current.locale===ref.locale)return
+    const wasActive=!!(state.playing||state.pending||pendingOwner.current)
+    const available=!!publicPlayback(next.track,ref.locale)||!!owner.current?.has(ref)
+    cancelOwnerLoad()
+    if(wasActive&&available&&(!ownerExpected.current||catalogStatus.current==='ready')){player.play(ref,playbackContext(ref));return}
+    player.stop();player.select(ref)
+  },[cancelOwnerLoad,playbackContext])
   const toggle=useCallback(()=>{
     if(pendingOwner.current)return
     const player=transport.current,state=player?.getSnapshot()
@@ -160,7 +172,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     })
   },[selection,current,locale,snapshot.loaded,snapshot.playing,snapshot.duration,snapshot.position,ownerFullActive])
   const active=snapshot.playing||snapshot.pending
-  const value=useMemo(()=>({ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,playing:active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure}),[ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure])
+  const value=useMemo(()=>({ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,playing:active,favorites,select,changeVersion,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure}),[ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,active,favorites,select,changeVersion,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure])
   return <MusicContext.Provider value={value}>
     {children}
     <audio ref={audio} preload="none" controlsList="nodownload" onContextMenu={event=>event.preventDefault()} draggable={false} className="music-native-audio" aria-label={t('musicPlayer')} aria-hidden="true" tabIndex={-1} data-music-transport
@@ -170,6 +182,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       onWaiting={()=>transport.current?.event('waiting')} onSeeking={()=>transport.current?.event('seeking')} onSeeked={()=>transport.current?.event('seeked')}/>
     <MusicNowPlaying snapshot={snapshot} selection={selection} view={view} setView={setView} transport={transport.current}
       onToggle={toggle}
+      hasLyricAudio={language=>!!selection&&(!!publicPlayback(selection.track,language)||canOwnerFull({...selection,locale:language}))}
+      onLyricLanguageChange={language=>{if(selection)changeVersion({...selection,locale:language})}}
       ownerPreparing={!!ownerFullLoading}
       ownerFailure={selection&&ownerFullError===trackKey(selectionRef(selection))?ownerFullFailure:null}
       ownerAvailable={!!selection&&canOwnerFull(selection)}
