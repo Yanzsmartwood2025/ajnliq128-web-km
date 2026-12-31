@@ -12,9 +12,9 @@ export function resolvePublicTrack(ref:TrackRef){
   const selection=canonicalSelection(ref)
   return selection?publicPlayback(selection.track,selection.locale):null
 }
-export function artistContext(ref:TrackRef):TrackRef[]{
+export function artistContext(ref:TrackRef,include:(item:TrackRef)=>boolean=item=>!!resolvePublicTrack(item)):TrackRef[]{
   if(!isArtistId(ref.artist)||!isLocale(ref.locale))return []
-  return catalog[ref.artist].tracks.map(track=>({artist:ref.artist,trackId:track.id,locale:ref.locale})).filter(item=>!!resolvePublicTrack(item))
+  return catalog[ref.artist].tracks.map(track=>({artist:ref.artist,trackId:track.id,locale:ref.locale})).filter(include)
 }
 export function trackDetails(selection:Selection,language:Locale){
   const artist=catalog[selection.artist],album=artist.album

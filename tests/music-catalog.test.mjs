@@ -28,6 +28,7 @@ test('three artist identities and exactly one free featured track each',()=>{
   }
   assert.equal(catalog.aria.tracks[0].title,'Digital Signal')
   assert.equal(catalog.aria.tracks.length,12)
+  assert.equal(catalog.aria.tracks[4].id,'binary-heartbeat')
   assert.equal(catalog.nayla.tracks.length,8)
   assert.equal(catalog.nayla.album.coverPendingApproval,true)
   assert.equal(catalog.nayla.album.title,'Beyond My Eyes')
@@ -41,10 +42,10 @@ test('three artist identities and exactly one free featured track each',()=>{
   assert.equal(catalog.joziel.album.title,'HOSTS')
   assert.equal(catalog.joziel.album.coverPendingApproval,true)
   assert.equal(catalog.joziel.tracks.length,12)
-  assert.equal(catalog.joziel.tracks.map(x=>x.title).join('|'),"My Tempo|Static Veins|Smiling Glitch|Sister's Kiss|Birthright Error|House of Mirrors|Front Row Seat|Flesh Cage|The Empty Room|Perfection's Price|Porcelain|The Feast (Epilogue)")
+  assert.equal(catalog.joziel.tracks.map(x=>x.title).join('|'),"My Tempo|Static Veins|Smiling Glitch|Sister's Kiss|Birthright Error|House of Mirrors|Flesh Cage|The Empty Room|Perfection's Price|Porcelain|Front Row Seat|Joziel's Diary")
   assert.equal(catalog.joziel.tracks[11].mediaState,'review-required')
-  assert.equal(catalog.joziel.tracks[8].id,'the-empty-room')
-  assert.equal(catalog.joziel.tracks[8].mediaState,'review-required')
+  assert.equal(catalog.joziel.tracks[7].id,'the-empty-room')
+  assert.equal(catalog.joziel.tracks[7].mediaState,'review-required')
   assert.equal(catalog.joziel.tracks.slice(0,11).filter(t=>t.mediaState==='ready').length,10)
   assert.equal(isArtistId('fake'), false)
 })
@@ -85,7 +86,7 @@ test('media manifest covers exact catalog; pending sources cannot expose any pub
   for(const [key,record] of Object.entries(media.mediaManifest.tracks)){
     if(record.state==='ready'){assert.ok(Object.keys(record.versions).length);for(const v of Object.values(record.versions)){assert.equal(v.kind,'preview');assert.ok(v.durationSeconds<=60)}}else assert.equal(Object.keys(record.versions).length,0,key)
   }
-  assert.equal(media.resolveMedia('joziel','the-feast-epilogue','album').rights,'pending')
+  assert.equal(media.resolveMedia('joziel','joziels-diary','album').rights,'pending')
   assert.equal(media.resolveMedia('aria','../secret','free').rights,'pending')
 })
 
@@ -108,7 +109,7 @@ test('default song version prefers playable audio, retaining explicit locale whe
   assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'es',['es','en']),'es')
   assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'en',['es','en']),'en')
   assert.equal(defaultMusicLocale(catalog.nayla.tracks[0],'fr',['es','en']),'es')
-  const pending=catalog.joziel.tracks[8]
+  const pending=catalog.joziel.tracks.find(x=>x.id==='the-empty-room')
   assert.equal(defaultMusicLocale(pending,'es',['en','es']),'es')
   assert.match(read('components/music/music-catalog.tsx'),/choice \?\? defaultMusicLocale/)
 })
@@ -185,6 +186,20 @@ test('per-track ES/EN choice changes display label without mutating the active r
  const row=read('components/music/music-catalog.tsx')
  assert.match(row,/setChoice\(v.code\);setChosenAt\(locale\)/)
  assert.match(row,/useEffect\(\(\)=>setChosenAt\(null\),\[locale\]\)/)
- assert.match(row,/disabled=\{!asset\}/)
+ assert.match(row,/disabled=\{!asset&&!fullAvailable\}/)
  assert.match(row,/musicAwaitingAudio/)
+})
+
+test('HOSTS unlocks exactly the canonical Diary ID for separately authorized private lookup, not a public preview',()=>{
+  const expected=['my-tempo','static-veins','smiling-glitch','sisters-kiss','birthright-error','house-of-mirrors','flesh-cage','the-empty-room','perfections-price','porcelain','front-row-seat','joziels-diary']
+  assert.equal(catalog.joziel.tracks.map(x=>x.id).join(','),expected.join(','))
+  const diary=catalog.joziel.tracks[11],empty=catalog.joziel.tracks[7]
+  assert.equal(exports.localizedTrackTitle(diary,'es'),'El diario de Joziel')
+  assert.equal(exports.localizedTrackTitle(diary,'en'),"Joziel's Diary")
+  for(const t of [diary,empty])for(const l of ['es','en'])assert.equal(publicPlayback(t,l),null)
+  assert.equal(Object.hasOwn(media.mediaManifest.tracks,'joziel/the-feast-epilogue'),false)
+  assert.deepEqual(Object.keys(media.mediaManifest.tracks['joziel/joziels-diary'].versions),[])
+  // Both strict server handlers use the canonical catalog as an additional allowlist.
+  assert.match(read('lib/music/owner-full-handlers.ts'),/catalog\[artist\]\.tracks\.some\(t=>t\.id===track\)/)
+  assert.match(read('lib/music/owner-karaoke-handlers.ts'),/catalog\[artist\]\.tracks\.some/)
 })

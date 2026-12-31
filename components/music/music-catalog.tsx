@@ -13,7 +13,7 @@ import { MusicLyrics,usePrivateLyricsAccess } from './music-lyrics'
 
 function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
-  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, prepareOwnerFull, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
+  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
   const canReadLyrics=!!usePrivateLyricsAccess()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
@@ -42,12 +42,12 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
       {knownDuration !== undefined && <span className="music-duration">{timeLabel(knownDuration)}</span>}
       <div className="music-row-controls">
       <button type="button" className="music-icon-button music-row-play" disabled={!canPlay} title={t(canPlay?(selected&&playing?'musicPause':'musicPlay'):'musicAwaitingAudio')} aria-label={t(canPlay?(selected&&playing?'musicPause':'musicPlay'):'musicAwaitingAudio')} onClick={()=>selected&&playing?toggle():play(current)}>{selected&&playing?<Pause size={20} fill="currentColor"/>:<Play size={20} fill="currentColor"/>}</button>
-      <button type="button" className="music-icon-button" disabled={!asset} aria-label={t('musicAddQueue')} title={t('musicAddQueue')} onClick={()=>enqueue(current)}><ListPlus size={19}/></button>
+      <button type="button" className="music-icon-button" disabled={!asset&&!fullAvailable} aria-label={t('musicAddQueue')} title={t('musicAddQueue')} onClick={()=>enqueue(current)}><ListPlus size={19}/></button>
       <button type="button" className="music-icon-button" aria-pressed={favorite} aria-label={t(favorite?'musicRemoveFavorite':'musicFavorite')} title={t(favorite?'musicRemoveFavorite':'musicFavorite')} onClick={()=>toggleFavorite(current)}><Heart size={19} fill={favorite?'currentColor':'none'}/></button>
       <button type="button" aria-controls={lyricId} aria-expanded={lyricsOpen} className="music-text-button" onClick={() => setLyricsOpen(v => !v)}>{!canReadLyrics&&<LockKeyhole size={14} aria-hidden="true"/>}{canReadLyrics?t('musicLyrics'):t('musicLyricsLocked')}</button>
       </div>
     </div>
-    {fullAvailable&&<button type="button" className="music-text-button" data-owner-full-button disabled={fullLoading} onClick={()=>prepareOwnerFull(current)}>{t(fullLoading?'musicBuffering':'musicOwnerPrepare')}</button>}
+    {fullAvailable&&<button type="button" className="music-text-button" data-owner-full-button disabled={fullLoading} onClick={()=>play(current)}>{t(fullLoading?'musicBuffering':'musicOwnerPrepare')}</button>}
     {ownerFullError===fullId&&<p role="status" className="music-fine-print">{t('musicPlaybackError')}</p>}
     {versions.length > 0 && <div className="music-versions">
       <span>{t('musicVersions')}</span>

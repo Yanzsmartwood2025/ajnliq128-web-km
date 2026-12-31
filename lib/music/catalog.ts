@@ -52,10 +52,10 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
       ...[
         ['static-veins', 'Static Veins'], ['smiling-glitch', 'Smiling Glitch'],
         ['sisters-kiss', "Sister's Kiss"], ['birthright-error', 'Birthright Error'],
-        ['house-of-mirrors', 'House of Mirrors'], ['front-row-seat', 'Front Row Seat'],
-        ['flesh-cage', 'Flesh Cage'], ['the-empty-room', 'The Empty Room'],
-        ['perfections-price', "Perfection's Price"], ['porcelain', 'Porcelain'],
-        ['the-feast-epilogue', 'The Feast (Epilogue)'],
+        ['house-of-mirrors', 'House of Mirrors'], ['flesh-cage', 'Flesh Cage'],
+        ['the-empty-room', 'The Empty Room'], ['perfections-price', "Perfection's Price"],
+        ['porcelain', 'Porcelain'], ['front-row-seat', 'Front Row Seat'],
+        ['joziels-diary', "Joziel's Diary"],
       ].map(([id,title]) => pending(id,title)),
     ],
   },
@@ -91,7 +91,7 @@ const spanishDisplayTitles: Partial<Record<ArtistId, Record<string,string>>> = {
     'house-of-mirrors': 'Casa de espejos', 'front-row-seat': 'Asiento en primera fila',
     'flesh-cage': 'Jaula de Carne', 'the-empty-room': 'La Habitación Vacía',
     'perfections-price': 'El precio de la perfección', 'porcelain': 'Porcelana',
-    'the-feast-epilogue': 'El festín (Epílogo)',
+    'joziels-diary': 'El diario de Joziel',
   },
 }
 /** A per-row ES/EN version choice labels that row until the global UI language changes. */

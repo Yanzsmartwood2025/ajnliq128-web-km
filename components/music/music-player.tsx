@@ -44,10 +44,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   },[])
   const ownerDuration=useCallback((next:Selection)=>ownerCatalogStatus==='ready'?owner.current?.entry(selectionRef(next))?.durationSeconds??null:null,[ownerCatalogStatus])
   const canOwnerFull=useCallback((next:Selection)=>ownerDuration(next)!==null,[ownerDuration])
+  const playbackContext=useCallback((ref:TrackRef)=>{
+    const client=owner.current
+    return catalogStatus.current==='ready'&&client?.allowed()&&client.has(ref)?artistContext(ref,item=>client.has(item)):artistContext(ref)
+  },[])
   const prepareOwnerFull=useCallback((next:Selection)=>{
     const ref=selectionRef(next),id=trackKey(ref),client=owner.current,player=transport.current
     if(!canonicalSelection(ref)||!client?.has(ref)||!player)return
-    if(client.resolve(ref)){player.play(ref,artistContext(ref));return}
+    if(client.resolve(ref)){player.play(ref,playbackContext(ref));return}
     if(pendingOwner.current===id)return
     cancelOwnerLoad()
     const sameCurrent=player.getSnapshot().current&&trackKey(player.getSnapshot().current!.ref)===id
@@ -56,13 +60,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     void client.prepare(ref).then(ok=>{
       if(owner.current!==client||pendingOwner.current!==id||!client.allowed())return
       pendingOwner.current=null;setOwnerFullLoading(null)
-      if(!ok||!(sameCurrent?player.refreshOwnerCurrent():player.prepareOwner(ref,artistContext(ref)))){client.release();setOwnerFullError(id);return}
+      if(!ok||!(sameCurrent?player.refreshOwnerCurrent():player.prepareOwner(ref,playbackContext(ref)))){client.release();setOwnerFullError(id);return}
       setOwnerFullActive(id)
       // The user explicitly requested playback; browsers permitting deferred media
       // gestures start now. If denied, the verified buffer remains ready for Play.
       player.resume()
     })
-  },[cancelOwnerLoad])
+  },[cancelOwnerLoad,playbackContext])
   deferResume.current=(ref)=>{
     if(!ownerExpected.current)return false
     if(catalogStatus.current!=='ready')return true
@@ -84,10 +88,15 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if(ownerExpected.current&&catalogStatus.current!=='ready')return
     if(pendingOwner.current===trackKey(ref))return
     cancelOwnerLoad()
-    if(owner.current?.has(ref)&&!resolvePublicTrack(ref)){prepareOwnerFull(next);return}
-    transport.current?.play(ref,artistContext(ref))
-  },[cancelOwnerLoad,prepareOwnerFull])
-  const toggle=useCallback(()=>{if(!pendingOwner.current)transport.current?.toggle()},[])
+    transport.current?.play(ref,playbackContext(ref))
+  },[cancelOwnerLoad,playbackContext])
+  const toggle=useCallback(()=>{
+    if(pendingOwner.current)return
+    const player=transport.current,state=player?.getSnapshot()
+    if(!player||!state?.current)return
+    if(state.playing||state.pending)player.pause()
+    else player.play(state.current.ref,playbackContext(state.current.ref))
+  },[playbackContext])
   const enqueue=useCallback((next:Selection)=>{const ref=selectionRef(next);if(!canonicalSelection(ref))return;if(transport.current?.enqueue(ref))setView('queue')},[])
   const toggleFavorite=useCallback((next:Selection)=>{
     const ref=selectionRef(next);if(!canonicalSelection(ref))return
@@ -102,7 +111,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       if(pendingOwner.current&&pendingOwner.current!==id)cancelOwnerLoad()
       if(owner.current?.activeId&&owner.current.activeId!==id){owner.current.release();setOwnerFullActive(null)}
       setSnapshot(state)
-    },undefined,ref=>deferResume.current(ref))
+    },undefined,ref=>deferResume.current(ref),ref=>catalogStatus.current==='ready'&&!!owner.current?.has(ref))
     transport.current=player
     try{
       const pref=loadMusicPreferences(window.localStorage)
@@ -160,6 +169,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     <MusicNowPlaying snapshot={snapshot} selection={selection} view={view} setView={setView} transport={transport.current}
       onToggle={toggle}
       ownerPreparing={!!ownerFullLoading}
+      ownerAvailable={!!selection&&canOwnerFull(selection)}
       ownerFull={!!selection&&ownerFullActive===trackKey(selectionRef(selection))}
       ownerMasterSha256={owner.current?.activeMasterSha256??null}
       favorite={!!selection&&favorites.includes(favoriteKey(selectionRef(selection)))} onFavorite={()=>{if(selection)toggleFavorite(selection)}}/>

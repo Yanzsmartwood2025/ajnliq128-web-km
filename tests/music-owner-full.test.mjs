@@ -165,3 +165,20 @@ test('401 retries with refreshed token and fails closed on account switch before
  const stopped=new OwnerFullClient(user,()=>current,()=>OWNER_ORIGIN,async()=>{current={...user,uid:'different'};return new Response(null,{status:401})})
  refresh.length=0;assert.equal(await stopped.loadCatalog(),false);assert.deepEqual(refresh,[false]);assert.equal(stopped.entry(ref),null)
 })
+test('owner-only metadata admits exact full tracks into ordered queue without assigning any preview for them; logout removes eligibility',async()=>{
+ const audio={src:'',get currentSrc(){return this.src},currentTime:0,duration:240,paused:true,ended:false,volume:1,muted:false,playbackRate:1,getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){},pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()}}
+ const mk=trackId=>({artist:'joziel',trackId,locale:'en'}),a=mk('front-row-seat'),b=mk('joziels-diary'),missing=mk('the-empty-room')
+ let ownerSession=true,active=null
+ const starts=[]
+ const eligible=r=>ownerSession&&[a.trackId,b.trackId].includes(r.trackId)
+ const resolve=r=>ownerSession&&active===r.trackId?{kind:'owner',url:'blob:https://ajnliq128.com/'+r.trackId,durationSeconds:240,verified:true}:r.trackId===a.trackId?{kind:'preview',url:'/sample',durationSeconds:60,verified:true}:null
+ const p=new engine.MusicTransport(audio,resolve,()=>{},undefined,r=>{if(eligible(r)&&active!==r.trackId){starts.push(r.trackId);return true}return false},eligible)
+ assert.equal(p.play(a,[a,missing,b]),true);assert.equal(audio.src,'');assert.deepEqual(Array.from(p.getSnapshot().queue,x=>x.ref.trackId),[b.trackId])
+ active=a.trackId;p.refreshOwnerCurrent();p.resume();assert.match(audio.src,/front-row-seat$/)
+ p.event('ended');assert.equal(p.getSnapshot().current.ref.trackId,b.trackId);assert.equal(audio.src,'');assert.deepEqual(starts,[a.trackId,b.trackId])
+ active=b.trackId;p.refreshOwnerCurrent();p.resume();assert.match(audio.src,/joziels-diary$/);assert.equal(p.getSnapshot().queue.length,0)
+ p.previous();assert.equal(p.getSnapshot().current.ref.trackId,a.trackId);assert.equal(audio.src,'')
+ active=a.trackId;p.refreshOwnerCurrent();p.resume();ownerSession=false;active=null;p.stop()
+ assert.equal(p.enqueue(b),false);assert.equal(p.next(),false);assert.equal(audio.src,'')
+ assert.equal(p.play(b,[a,b]),false);assert.equal(audio.src,'');p.destroy()
+})

@@ -32,7 +32,7 @@ export class MusicTransport {
   private destroyed=false
   private finishing=false
   private preShuffleOrder:number[]=[]
-  constructor(private audio: AudioPort, private resolve:Resolver, private onChange:(state:PlayerSnapshot)=>void, private random=()=>Math.random(),private deferResume?:(ref:TrackRef)=>boolean){}
+  constructor(private audio: AudioPort, private resolve:Resolver, private onChange:(state:PlayerSnapshot)=>void, private random=()=>Math.random(),private deferResume?:(ref:TrackRef)=>boolean,private canPrepare?:(ref:TrackRef)=>boolean){}
   getSnapshot=()=>this.state
   private change(patch:Partial<PlayerSnapshot>){if(this.destroyed)return; this.state={...this.state,...patch};this.onChange(this.state)}
   private entry(ref:TrackRef):QueueItem{return {id:++this.nextId,ref:{...ref}}}
@@ -44,6 +44,7 @@ export class MusicTransport {
       return asset
     }catch{return null}
   }
+  private available(ref:TrackRef){return !!this.asset(ref)||!!this.canPrepare?.(ref)}
   private currentAsset(){return this.asset(this.state.current?.ref??null)}
   private unload(){
     this.seq++
@@ -79,7 +80,7 @@ export class MusicTransport {
     if(this.state.current&&same(this.state.current.ref,ref))return
     if(this.state.playing||this.state.pending)return
     this.unload();const asset=this.asset(ref)
-    this.change({current:this.entry(ref),position:0,duration:asset?.durationSeconds??0,loaded:false,playing:false,pending:false,error:asset?null:'unavailable'})
+    this.change({current:this.entry(ref),position:0,duration:asset?.durationSeconds??0,loaded:false,playing:false,pending:false,error:asset||this.canPrepare?.(ref)?null:'unavailable'})
   }
   prepareOwner(ref:TrackRef,context:TrackRef[]=[]){
     const asset=this.asset(ref)
@@ -88,7 +89,7 @@ export class MusicTransport {
     return true
   }
   play(ref:TrackRef, context:TrackRef[]=[]){
-    if(!this.asset(ref)){if(!this.state.playing&&!this.state.pending)this.select(ref);return false}
+    if(!this.available(ref)){if(!this.state.playing&&!this.state.pending)this.select(ref);return false}
     if(this.state.current&&same(this.state.current.ref,ref)){
       if(!this.state.queue.length&&context.length>1&&this.state.history.length===0){
         this.buildContext(ref,context)
@@ -100,7 +101,7 @@ export class MusicTransport {
     return this.resume()
   }
   private buildContext(ref:TrackRef,context:TrackRef[]){
-    const unique=context.filter((r,i,all)=>i<MAX_QUEUE&&!!this.asset(r)&&all.findIndex(x=>same(x,r))===i)
+    const unique=context.filter((r,i,all)=>i<MAX_QUEUE&&this.available(r)&&all.findIndex(x=>same(x,r))===i)
     if(!unique.some(r=>same(r,ref)))unique.unshift(ref)
     const rows=unique.map(r=>this.entry(r)),index=rows.findIndex(r=>same(r.ref,ref))
     const future=rows.slice(index+1)
@@ -140,7 +141,7 @@ export class MusicTransport {
   toggle(){return this.state.playing||this.state.pending?(this.pause(),true):this.resume()}
   stop(){this.unload();this.change({loaded:false,playing:false,pending:false,position:0,duration:this.currentAsset()?.durationSeconds??0,error:null})}
   enqueue(ref:TrackRef){
-    if(!this.asset(ref)||this.state.queue.length>=MAX_QUEUE)return false
+    if(!this.available(ref)||this.state.queue.length>=MAX_QUEUE)return false
     const item=this.entry(ref);this.preShuffleOrder.push(item.id)
     this.change({queue:[...this.state.queue,item]})
     return true
@@ -153,7 +154,7 @@ export class MusicTransport {
   }
   clearQueue(){this.preShuffleOrder=[];this.change({queue:[]})}
   playQueued(id:number){
-    const i=this.state.queue.findIndex(item=>item.id===id&&!!this.asset(item.ref));if(i<0)return false
+    const i=this.state.queue.findIndex(item=>item.id===id&&this.available(item.ref));if(i<0)return false
     const current=this.state.current, chosen=this.state.queue[i]
     this.unload()
     // Keep other explicitly queued entries; choosing one does not silently delete the rest.
@@ -169,12 +170,12 @@ export class MusicTransport {
     this.change({shuffle:enabled,queue:enabled?this.shuffled(this.state.queue):[...this.state.queue].sort((a,b)=>rank(a.id)-rank(b.id))})
   }
   private nextEntry(manual:boolean){
-    const q=this.state.queue.filter(item=>!!this.asset(item.ref))
+    const q=this.state.queue.filter(item=>this.available(item.ref))
     let next=q[0],future=q.slice(1),history=this.state.history
     const current=this.state.current
     if(next&&current)history=[...history,current].slice(-MAX_QUEUE)
     else if(!next&&this.state.repeat==='all'){
-      let cycle=[...history,...(current?[current]:[])].filter(item=>!!this.asset(item.ref))
+      let cycle=[...history,...(current?[current]:[])].filter(item=>this.available(item.ref))
       if(this.state.shuffle&&cycle.length>1){cycle=this.shuffled(cycle);if(current&&cycle[0]?.id===current.id){cycle.push(cycle.shift()!)}}
       next=cycle[0];future=cycle.slice(1);history=[]
     }
@@ -187,7 +188,7 @@ export class MusicTransport {
   previous(){
     if(!this.state.current)return false
     if(this.state.position>3){this.seek(0);return true}
-    const history=this.state.history.filter(item=>!!this.asset(item.ref))
+    const history=this.state.history.filter(item=>this.available(item.ref))
     const previous=history[history.length-1]
     if(!previous){this.seek(0);return !!this.currentAsset()}
     const future=[this.state.current,...this.state.queue]
