@@ -271,5 +271,9 @@
   "musicArchivalLyrics": "元の制作資料 · 非公開レビュー中。録音版は未確認です。",
   "musicCandidateLyrics": "歌詞候補 · 非公開レビュー中。録音版は未確認です。",
   "musicApprovedLyrics": "承認済み楽曲の歌詞 · 非公開ライブラリ、同期なし。",
-  "musicNavBrand": "eORLiq128 · 音楽"
+  "musicNavBrand": "eORLiq128 · 音楽",
+  "demoTitle": "Demo",
+  "demoPrivate": "非公開テスト",
+  "demoSignIn": "許可されたアカウントでログインして、このデモを開いてください。",
+  "demoUnavailable": "現在デモは利用できません。"
 }

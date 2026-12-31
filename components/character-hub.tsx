@@ -5,6 +5,7 @@ import { ProgramLauncher } from './program-launcher'
 import { CharacterAssetPreloader } from './character-asset-preloader'
 import { CharacterMenu } from './character-menu'
 import { SocialDock } from './social-dock'
+import { AriaDemoCard, useOwnerDemoAccess } from './owner-demo'
 import { slugifyProgram } from '@/lib/module-flags'
 import {
   CHARACTER_BACKGROUNDS,
@@ -35,6 +36,7 @@ export function CharacterHub({
   onShowComplete?: () => void
 }) {
   const isAria = character === 'aria'
+  const ownerDemo=useOwnerDemoAccess(isAria&&!showMode)
   const programs = CHARACTER_PROGRAMS[character]
   const backgrounds = CHARACTER_BACKGROUNDS[character]
   const fallbackPhoto = getCharacterFallbackPhoto(character)
@@ -339,6 +341,7 @@ export function CharacterHub({
             />
           )
         })}
+        {ownerDemo && isAria && !showMode && <AriaDemoCard index={programs.length} onActivate={centerProgram} />}
       </div>
 
       {!showMode && <SocialDock character={character} />}

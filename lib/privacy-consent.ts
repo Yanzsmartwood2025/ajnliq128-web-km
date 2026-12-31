@@ -81,6 +81,6 @@ export function shouldAvoidRuntimeCache(url: URL, authorized: boolean) {
   const path = url.pathname
   if (authorized || hasSensitiveUrl(url)) return true
   if (/^\/(?:api|_vercel|cdn-cgi\/rum|login|registro|auth|burbuja)(?:\/|$)/i.test(path) ||
-      /^\/(?:aria\/(?:aria|session)|joziel\/lumenfall|juegos\/(?:fuego|tunkay)\/aria-sala)(?:\/|$)/i.test(path)) return true
+      /^\/(?:aria\/(?:aria|session|demo)|nayla\/demo|joziel\/lumenfall|juegos\/(?:fuego|tunkay)\/aria-sala)(?:\/|$)/i.test(path)) return true
   return /(?:^|\.)(?:cloudflareinsights\.com|vercel-scripts\.com|youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com|doubleclick\.net)$/.test(host)
 }

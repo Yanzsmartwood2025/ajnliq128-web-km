@@ -1,0 +1,15 @@
+{
+  "aria": {
+    "version": "V17",
+    "path": "/v1/aria/v17.html",
+    "bytes": 2629134,
+    "sha256": "5020208b7ba57d24bd34bc4aa3cea12ecbfd040a9c81e817323d90533542c2d4"
+  },
+  "nayla": {
+    "version": "V10",
+    "path": "/v1/nayla/v10.html",
+    "bytes": 832697,
+    "sha256": "99b75984ce39abdd43ec6ea3008d650b62a9a85f6a0db025b840a565d70dfd18",
+    "artifactLabel": "V9 + traffic (immutable storage revision V10)"
+  }
+}

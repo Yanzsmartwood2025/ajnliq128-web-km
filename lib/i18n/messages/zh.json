@@ -271,5 +271,9 @@
   "musicArchivalLyrics": "原始创作文件 · 私人审核中；录音版本尚未确认。",
   "musicCandidateLyrics": "候选歌词 · 私人审核中；录音版本尚未确认。",
   "musicApprovedLyrics": "已批准歌曲的歌词 · 私人曲库，未同步。",
-  "musicNavBrand": "eORLiq128 · 音乐"
+  "musicNavBrand": "eORLiq128 · 音乐",
+  "demoTitle": "Demo",
+  "demoPrivate": "私密测试",
+  "demoSignIn": "请使用授权账户登录以打开此演示。",
+  "demoUnavailable": "演示暂时不可用。"
 }

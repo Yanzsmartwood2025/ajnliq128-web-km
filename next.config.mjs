@@ -21,6 +21,7 @@ const nextConfig = {
   serverExternalPackages: ['firebase-admin'],
   async headers() {
     return [
+      ...["/aria/demo", "/nayla/demo", "/api/owner-demo/:path*"].map(source => ({ source, headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] })),
       { source: "/api/music/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
     ]
   },

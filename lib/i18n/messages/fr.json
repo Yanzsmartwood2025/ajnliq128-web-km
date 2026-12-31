@@ -271,5 +271,9 @@
   "musicArchivalLyrics": "Document de travail original · révision privée ; version enregistrée à confirmer.",
   "musicCandidateLyrics": "Paroles candidates · révision privée ; prise enregistrée non confirmée.",
   "musicApprovedLyrics": "Paroles du titre approuvé · bibliothèque privée, non synchronisées.",
-  "musicNavBrand": "eORLiq128 · Musique"
+  "musicNavBrand": "eORLiq128 · Musique",
+  "demoTitle": "Demo",
+  "demoPrivate": "Test privé",
+  "demoSignIn": "Connectez-vous avec le compte autorisé pour ouvrir cette démo.",
+  "demoUnavailable": "Démo indisponible pour le moment."
 }

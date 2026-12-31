@@ -271,5 +271,9 @@
   "musicArchivalLyrics": "원본 작업 문서 · 비공개 검토 중. 녹음 버전은 아직 확인되지 않았습니다.",
   "musicCandidateLyrics": "가사 후보 · 비공개 검토 중. 녹음 버전 미확인.",
   "musicApprovedLyrics": "승인된 곡의 가사 · 비공개 라이브러리, 미동기화.",
-  "musicNavBrand": "eORLiq128 · 음악"
+  "musicNavBrand": "eORLiq128 · 음악",
+  "demoTitle": "Demo",
+  "demoPrivate": "비공개 테스트",
+  "demoSignIn": "허가된 계정으로 로그인하여 이 데모를 열어 주세요.",
+  "demoUnavailable": "현재 데모를 이용할 수 없습니다."
 }
