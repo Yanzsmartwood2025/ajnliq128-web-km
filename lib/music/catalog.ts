@@ -10,6 +10,7 @@ export type Track = {
   id: string
   title: string
   englishTitle?: string
+  localizedTitles?: Partial<Record<Locale,string>>
   cover?: string
   access: 'free' | 'album'
   mediaState?: MediaState
@@ -29,7 +30,7 @@ const pending = (id: string, title: string, access: Track['access'] = 'album', e
 const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
   aria: {
     id: 'aria', name: 'arIA', portrait: '/assets/characters/aria/carousel/08-silver-cyber-grid-seated.jpg',
-    album: { id: 'code-of-light', title: 'Code of Light', sku: 'album:aria/code-of-light', cover: '/assets/music/art/code-of-light-flama.webp' },
+    album: { id: 'code-of-light', title: 'Code of Light', localizedTitles: { es: 'Código de Luz', en: 'Code of Light' }, sku: 'album:aria/code-of-light', cover: '/assets/music/art/code-of-light-flama.webp' },
     tracks: [
       {
         ...pending('digital-signal', 'Digital Signal', 'free'),
@@ -76,11 +77,42 @@ const editorialCatalog: Record<ArtistId, ArtistCatalog> = {
     ],
   },
 }
+/** Spanish display labels for English-titled songs. These are NOT alternate
+ * recording IDs, audio releases, lyrics or changes to the editorial order. */
+const spanishDisplayTitles: Partial<Record<ArtistId, Record<string,string>>> = {
+  aria: {
+    'digital-signal': 'Señal digital', 'echoes-in-the-wire': 'Ecos en el cable',
+    'neural-bloom': 'Floración neuronal', 'firewall-dreams': 'Sueños del cortafuegos',
+    'binary-heartbeat': 'Latido Binario', 'code-of-light': 'Código de Luz',
+    'latency': 'Latencia', 'synthetic-soul': 'Alma sintética', 'signal-lost': 'Señal perdida',
+    'recompile-me': 'Recompílame', 'quantum-whisper': 'Susurro cuántico',
+    'connect-and-look-inside': 'Conecta y mira dentro',
+  },
+  joziel: {
+    'my-tempo': 'Mi Ritmo', 'static-veins': 'Venas estáticas', 'smiling-glitch': 'Error sonriente',
+    'sisters-kiss': 'Beso de Hermana', 'birthright-error': 'Error de nacimiento',
+    'house-of-mirrors': 'Casa de espejos', 'front-row-seat': 'Asiento en primera fila',
+    'flesh-cage': 'Jaula de Carne', 'the-empty-room': 'La Habitación Vacía',
+    'perfections-price': 'El precio de la perfección', 'porcelain': 'Porcelana',
+    'the-feast-epilogue': 'El festín (Epílogo)',
+  },
+}
+/** A per-row ES/EN version choice labels that row until the global UI language changes. */
+export function trackTitleLocale(ui: Locale, choice: Locale|null, chosenAt:Locale|null):Locale {
+  return chosenAt===ui&&(choice==='es'||choice==='en')?choice:ui
+}
+export function localizedTrackTitle(track: Track, locale: Locale): string {
+  return track.localizedTitles?.[locale] ?? (locale==='en'&&track.englishTitle ? track.englishTitle : track.title)
+}
+
 export const catalog = Object.fromEntries(artistIds.map(artist => {
   const item = editorialCatalog[artist]
   return [artist, {
     ...item,
-    tracks: item.tracks.map(track => ({ ...track, ...resolveMedia(artist, track.id, track.access) })),
+    tracks: item.tracks.map(track => {
+      const translated=spanishDisplayTitles[artist]?.[track.id]
+      return { ...track, ...(translated ? {localizedTitles:{es:translated,en:track.title}} : {}), ...resolveMedia(artist, track.id, track.access) }
+    }),
   }]
 })) as Record<ArtistId, ArtistCatalog>
 

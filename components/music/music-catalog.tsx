@@ -1,11 +1,11 @@
 'use client'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import Link from 'next/link'
 import { Heart, ListPlus, Play, Pause } from 'lucide-react'
 import { favoriteKey,trackKey } from '@/lib/music/player-engine'
 import { useI18n } from '@/components/i18n-provider'
 import { languages, type Locale } from '@/lib/i18n'
-import { artistIds, catalog, publicPlayback, defaultMusicLocale, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
+import { artistIds, catalog, publicPlayback, localizedTrackTitle, trackTitleLocale, defaultMusicLocale, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
 import { useMusic } from './music-player'
 import { MusicBrandIntro } from './music-brand-intro'
 import { MusicDiscoveryCards } from './music-discovery'
@@ -17,12 +17,15 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
   const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, prepareOwnerFull, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || track.lyrics?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
+  const [chosenAt,setChosenAt]=useState<Locale|null>(null)
+  // A global language change wins for display; retain the chosen recording.
+  useEffect(()=>setChosenAt(null),[locale])
   const language = choice ?? defaultMusicLocale(track, locale, versions.map(v => v.code))
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const lyricId = useId()
   const asset = publicPlayback(track,language)
   const selected = selection?.artist === artist && selection.track.id === track.id && selection.locale === language
-  const title = locale === 'en' && track.englishTitle ? track.englishTitle : track.title
+  const title = localizedTrackTitle(track, trackTitleLocale(locale,choice,chosenAt))
   const current = {artist,track,locale:language}
   const favorite = favorites.includes(favoriteKey({artist,trackId:track.id,locale:language}))
   const fullId=trackKey({artist,trackId:track.id,locale:language})
@@ -48,7 +51,7 @@ function TrackRow({ artist, track, number, archive }: { artist: ArtistId; track:
     {ownerFullError===fullId&&<p role="status" className="music-fine-print">{t('musicPlaybackError')}</p>}
     {versions.length > 0 && <div className="music-versions">
       <span>{t('musicVersions')}</span>
-      {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => setChoice(v.code)}>{v.code.toUpperCase()}</button>)}
+      {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => {setChoice(v.code);setChosenAt(locale)}}>{v.code.toUpperCase()}</button>)}
     </div>}
     <div id={lyricId} hidden={!lyricsOpen}>
       {lyricsOpen && <MusicLyrics track={track} preferred={language} archive={archive}/>}
@@ -75,7 +78,7 @@ export function MusicCatalog({ artist, archive }: { artist?: ArtistId; archive?:
   const albumTitle = item.album?.localizedTitles?.[locale] ?? item.album?.title
   const albumCover = item.album?.localizedCovers?.[locale] ?? item.album?.cover
   const featured = item.tracks[0]
-  const featuredTitle = locale==='en' && featured.englishTitle ? featured.englishTitle : featured.title
+  const featuredTitle = localizedTrackTitle(featured,locale)
   return <main className="music-main" data-artist={artist}>
     <section className="music-artist-hero">
       <img className="music-portrait" src={item.portrait} alt="" width={320} height={320} />

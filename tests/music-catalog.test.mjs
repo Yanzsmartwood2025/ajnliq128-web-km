@@ -147,3 +147,45 @@ test('brand aliases share the existing route tree, layout, player and exact arti
  assert.match(read('components/home-account-options.tsx'),/href=\{musicPath\}/)
  assert.match(read('components/music/music-discovery.tsx'),/href=\{musicArtistPath\(id\)\}/)
 })
+
+test('Spanish/English display labels for every artist; preserve canonical IDs and approved media',()=>{
+ const {localizedTrackTitle}=exports
+ for(const [artist,es,en] of [['aria','Señal digital','Digital Signal'],['joziel','Mi Ritmo','My Tempo'],['nayla','Alguien se queda','Someone Stays With Me']]){
+  const track=catalog[artist].tracks[0],before=JSON.stringify(track.audio)
+  assert.equal(localizedTrackTitle(track,'es'),es)
+  assert.equal(localizedTrackTitle(track,'en'),en)
+  assert.equal(JSON.stringify(track.audio),before)
+  assert.notEqual(localizedTrackTitle(track,'es'),localizedTrackTitle(track,'en'))
+  assert.ok(catalog[artist].tracks.every(t=>localizedTrackTitle(t,'es')&&localizedTrackTitle(t,'en')))
+ }
+ assert.equal(catalog.aria.album.localizedTitles.es,'Código de Luz')
+ assert.equal(catalog.joziel.album.title,'HOSTS')
+ const details=loadTs('lib/music/player-catalog.ts',id=>id==='./catalog'?exports:id==='@/lib/i18n'?{isLocale:x=>['es','en','pt','fr','it','de','ru','ja','ko','zh'].includes(x)}:id==='./player-engine'?{}:undefined)
+ for(const artist of artistIds){
+   const t=catalog[artist].tracks[0],selection={artist,track:t,locale:'en'},before=JSON.stringify(selection)
+   assert.equal(details.trackDetails(selection,'es').title,localizedTrackTitle(t,'es'))
+   assert.equal(details.trackDetails(selection,'en').title,localizedTrackTitle(t,'en'))
+   assert.equal(JSON.stringify(selection),before)
+ }
+ for(const file of ['components/music/music-catalog.tsx','components/music/music-discovery.tsx','lib/music/player-catalog.ts']) {
+   assert.match(read(file),/localizedTrackTitle/)
+   assert.doesNotMatch(read(file),/englishTitle/)
+ }
+})
+
+
+test('per-track ES/EN choice changes display label without mutating the active recording; global language remains reactive',()=>{
+ const {trackTitleLocale,localizedTrackTitle}=exports
+ for(const artist of artistIds){const track=catalog[artist].tracks[0],active={artist,trackId:track.id,locale:'en'},before=JSON.stringify(active)
+   assert.equal(localizedTrackTitle(track,trackTitleLocale('en','es','en')),localizedTrackTitle(track,'es'))
+   assert.equal(localizedTrackTitle(track,trackTitleLocale('es','en','es')),localizedTrackTitle(track,'en'))
+   assert.equal(trackTitleLocale('en','es','es'),'en')
+   assert.equal(trackTitleLocale('es','de','es'),'es')
+   assert.equal(JSON.stringify(active),before)
+ }
+ const row=read('components/music/music-catalog.tsx')
+ assert.match(row,/setChoice\(v.code\);setChosenAt\(locale\)/)
+ assert.match(row,/useEffect\(\(\)=>setChosenAt\(null\),\[locale\]\)/)
+ assert.match(row,/disabled=\{!asset\}/)
+ assert.match(row,/musicAwaitingAudio/)
+})

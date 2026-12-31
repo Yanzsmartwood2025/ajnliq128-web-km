@@ -1,4 +1,4 @@
-import { catalog, isArtistId, publicPlayback, type ArtistId, type Track } from './catalog'
+import { catalog, isArtistId, publicPlayback, localizedTrackTitle, type ArtistId, type Track } from './catalog'
 import { isLocale, type Locale } from '@/lib/i18n'
 import { type TrackRef } from './player-engine'
 export type Selection={artist:ArtistId;track:Track;locale:Locale}
@@ -19,7 +19,7 @@ export function artistContext(ref:TrackRef):TrackRef[]{
 export function trackDetails(selection:Selection,language:Locale){
   const artist=catalog[selection.artist],album=artist.album
   return {
-    title:language==='en'&&selection.track.englishTitle?selection.track.englishTitle:selection.track.title,
+    title:localizedTrackTitle(selection.track,language),
     artist:artist.name,
     album:album?.localizedTitles?.[language]??album?.title??artist.name,
     cover:selection.track.cover??album?.localizedCovers?.[language]??album?.cover??artist.portrait
