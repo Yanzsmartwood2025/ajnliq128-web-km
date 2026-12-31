@@ -6,9 +6,9 @@
     "sha256": "6be153286f5e33497cbf97554dc30604fb88badadfef02607974a19f01b5ec76"
   },
   "nayla": {
-    "version": "V22",
-    "path": "/v1/nayla/v22.html",
-    "bytes": 3400444,
-    "sha256": "6b068d01dd7b49700507b533e0e7d51a22c07bc06f6042b4fdd99810816ce3e1"
+    "version": "V23",
+    "path": "/v1/nayla/v23.html",
+    "bytes": 3919442,
+    "sha256": "3b2651cf145dc0c069be0a34ec6f2b13abe6bdc7bca4f857da64389a39eac084"
   }
 }
