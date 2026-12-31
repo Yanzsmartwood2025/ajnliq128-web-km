@@ -1,6 +1,6 @@
 // Proposed dedicated Cloudflare Worker; NOT deployed. Bind private DEMO_BUCKET
 // and independent DEMO_READER_SECRET. Public R2 access must stay disabled.
-const partSizes=Object.freeze({"/v1/nayla/v18-parts/shell/0.bin":1000000,"/v1/nayla/v18-parts/shell/1.bin":1000000,"/v1/nayla/v18-parts/shell/2.bin":1000000,"/v1/nayla/v18-parts/shell/3.bin":382242,"/v1/nayla/v18-parts/pajama/0.bin":1000000,"/v1/nayla/v18-parts/pajama/1.bin":1000000,"/v1/nayla/v18-parts/pajama/2.bin":1000000,"/v1/nayla/v18-parts/pajama/3.bin":1000000,"/v1/nayla/v18-parts/pajama/4.bin":471240,"/v1/aria/v25-parts/shell/0.bin":1000000,"/v1/aria/v25-parts/shell/1.bin":1000000,"/v1/aria/v25-parts/shell/2.bin":1000000,"/v1/aria/v25-parts/shell/3.bin":971998,"/v1/aria/first-portal-v25.ajncin":998034,"/v1/aria/v28-parts/shell/0.bin":1000000,"/v1/aria/v28-parts/shell/1.bin":1000000,"/v1/aria/v28-parts/shell/2.bin":1000000,"/v1/aria/v28-parts/shell/3.bin":991631,"/v1/nayla/v20-parts/shell/0.bin":1000000,"/v1/nayla/v20-parts/shell/1.bin":1000000,"/v1/nayla/v20-parts/shell/2.bin":1000000,"/v1/nayla/v20-parts/shell/3.bin":397198})
+const partSizes=Object.freeze({"/v1/nayla/v18-parts/shell/0.bin":1000000,"/v1/nayla/v18-parts/shell/1.bin":1000000,"/v1/nayla/v18-parts/shell/2.bin":1000000,"/v1/nayla/v18-parts/shell/3.bin":382242,"/v1/nayla/v18-parts/pajama/0.bin":1000000,"/v1/nayla/v18-parts/pajama/1.bin":1000000,"/v1/nayla/v18-parts/pajama/2.bin":1000000,"/v1/nayla/v18-parts/pajama/3.bin":1000000,"/v1/nayla/v18-parts/pajama/4.bin":471240,"/v1/aria/v25-parts/shell/0.bin":1000000,"/v1/aria/v25-parts/shell/1.bin":1000000,"/v1/aria/v25-parts/shell/2.bin":1000000,"/v1/aria/v25-parts/shell/3.bin":971998,"/v1/aria/first-portal-v25.ajncin":998034,"/v1/aria/v28-parts/shell/0.bin":1000000,"/v1/aria/v28-parts/shell/1.bin":1000000,"/v1/aria/v28-parts/shell/2.bin":1000000,"/v1/aria/v28-parts/shell/3.bin":991631,"/v1/nayla/v20-parts/shell/0.bin":1000000,"/v1/nayla/v20-parts/shell/1.bin":1000000,"/v1/nayla/v20-parts/shell/2.bin":1000000,"/v1/nayla/v20-parts/shell/3.bin":397198,"/v1/nayla/v21-parts/shell/0.bin":1000000,"/v1/nayla/v21-parts/shell/1.bin":1000000,"/v1/nayla/v21-parts/shell/2.bin":1000000,"/v1/nayla/v21-parts/shell/3.bin":399706})
 const pathPattern=/^\/v1\/(aria|nayla)\/v[1-9][0-9]{0,3}\.html$/
 // Standalone module for existing Worker upload. Test pins these literal values to
 // lib/owner-demo/model-spec.mjs. No user-provided object key or arbitrary range.
@@ -39,7 +39,7 @@ export default {
     }
     // Modular V18 does not request whole shell/pajama objects. Existing old
     // Aria and Nayla/V13 routes retain their original allowlist and behavior.
-    if(url.pathname==='/v1/nayla/v18.html'||url.pathname==='/v1/aria/v25.html'||url.pathname==='/v1/aria/v27.html'||url.pathname==='/v1/aria/v28.html'||url.pathname==='/v1/nayla/v19.html'||url.pathname==='/v1/nayla/v20.html'||url.pathname===OUTFIT_MODEL_PATH)return reject(404)
+    if(url.pathname==='/v1/nayla/v18.html'||url.pathname==='/v1/aria/v25.html'||url.pathname==='/v1/aria/v27.html'||url.pathname==='/v1/aria/v28.html'||url.pathname==='/v1/nayla/v19.html'||url.pathname==='/v1/nayla/v20.html'||url.pathname==='/v1/nayla/v21.html'||url.pathname===OUTFIT_MODEL_PATH)return reject(404)
     const size=modelSize(url.pathname)
     if(size!==null){
       const chunk=exactChunk(request.headers.get('Range'),size)
