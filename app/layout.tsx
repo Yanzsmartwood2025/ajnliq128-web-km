@@ -12,6 +12,7 @@ import { PrivacyProvider } from '@/components/privacy-consent'
 import { I18nProvider } from '@/components/i18n-provider'
 import { BackgroundProvider } from '@/components/BackgroundManager'
 import { PwaUpdater } from '@/components/PwaUpdater'
+import { PublicDomainNavigation } from '@/components/PublicDomainNavigation'
 import { Toaster } from '@/components/ui/toast'
 import { AuthProvider } from '@/lib/auth-context'
 
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <BackgroundProvider renderBackground={false}>
             <Toaster>{children}</Toaster>
             <PwaUpdater />
+            <PublicDomainNavigation />
           </BackgroundProvider>
           </AmbientSoundProvider>
           </PrivacyProvider>
