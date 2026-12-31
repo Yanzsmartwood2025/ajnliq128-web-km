@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { MusicEntryLink } from './music/music-entry-link'
 import { musicPath } from '@/lib/music/routes'
 import { useEffect, useId, useRef, useState } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
@@ -73,7 +73,7 @@ export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn,
           </div>
           {!entryMode && <LanguageSelector />}
           <AmbientSoundButton className="home-account-action" entryMode={entryMode} />
-          {!entryMode && <Link className="home-account-action" href={musicPath} prefetch={false} onClick={() => close(false)}>{t('musicNavBrand')}</Link>}
+          {!entryMode && <MusicEntryLink className="home-account-action" href={musicPath} onBeforeNavigate={() => close(false)}>{t('musicNavBrand')}</MusicEntryLink>}
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (
             <>

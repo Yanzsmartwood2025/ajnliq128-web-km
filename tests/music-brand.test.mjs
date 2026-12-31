@@ -40,15 +40,22 @@ test('approved clips remain exact, keep dimensions, soundtrack and 8-second dura
     assert.ok(data.streams.some(s=>s.codec_type==='audio'))
   }
 })
-test('intro never autoplays, only chooses a source on tap, stops/unloads and yields to player',()=>{
-  const ui=read('components/music/music-brand-intro.tsx')
+test('entry intro plays from explicit outside links only; no inline replay or media mutation',()=>{
+  const ui=read('components/music/music-entry-link.tsx')
   assert.match(ui,/preload="none"/)
   assert.doesNotMatch(ui,/<source\b|autoPlay=|<video[^>]+\bsrc=/)
-  assert.match(ui,/el\.src = introSource/)
-  assert.match(ui,/const attempt = el\.play\(\)/)
+  assert.match(ui,/el\.src=introSource/)
+  assert.match(ui,/el\.play\(\)/)
   assert.match(ui,/el\.removeAttribute\('src'\)/)
-  assert.match(ui,/if \(playing && active\) stop\(\)/)
-  assert.match(ui,/onEnded=\{\(\) => stop\(true\)\}/)
+  assert.match(ui,/event\.metaKey\|\|event\.ctrlKey/)
+  assert.match(ui,/12500/)
+  assert.match(ui,/onEnded=\{finish\}/)
+  assert.match(ui,/onCancel=\{/)
+  assert.match(ui,/router\.push\(href\)/)
+  assert.match(ui,/introMuted\(/)
+  assert.match(read('components/fuego-portal-chooser.tsx'),/<MusicEntryLink href=\{musicPath\} className=\{styles.card\} fuegoMusic>/)
+  assert.doesNotMatch(read('components/music/music-catalog.tsx'),/MusicBrandIntro|musicIntroPlay/)
+  assert.doesNotMatch(read('components/music/music-shell.tsx'),/MusicEntryLink/)
 })
 test('distinct artist and album modules; lyrics exact authored source only',()=>{
   const cards=read('components/music/music-discovery.tsx')
@@ -78,4 +85,47 @@ test('private archive is never loaded unless local development expressly enables
   assert.ok(!fs.existsSync(new URL('../public/docs/projects/lyrics/'+file,import.meta.url)))
  }
  assert.doesNotMatch(read('app/musica/[artist]/page.tsx'),/privateLyrics|readPrivateArchivalLyrics|archive=/)
+})
+
+test('entry runtime: one exact orientation, native gesture, finish once, skip/fault/watchdog and internal bypass',async()=>{
+ const source=read('components/music/music-entry-link.tsx')
+ const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}})
+ function fixture({portrait=false,path='/',muted=false,competing=false,reject=false,modalFailure=false}={}){
+  const refs=[],pushes=[],sources=[],timers=new Map(),clean=[],events=[]
+  let sequence=0
+  const vid={paused:true,ended:false,muted:false,volume:1,src:'',hasAttribute:k=>k==='src'&&Boolean(vid.src),
+    removeAttribute(k){if(k==='src')vid.src=''},load(){events.push('unload')},pause(){vid.paused=true;events.push('pause')},
+    play(){vid.paused=false;sources.push(vid.src);events.push('play');return reject?Promise.reject(new Error('fixture')):Promise.resolve()}}
+  const modal={open:false,showModal(){if(modalFailure)throw Error('fixture');modal.open=true;events.push('show')},close(){modal.open=false;events.push('close')}}
+  const skip={focus:()=>events.push('focus')}
+  const jsx=(type,props)=>({type,props})
+  const modules={
+   'next/link':{default:'link',__esModule:true},'next/navigation':{useRouter:()=>({push:p=>pushes.push(p)})},
+   react:{useId:()=>':entry',useRef:x=>{const r={current:x};refs.push(r);return r},useCallback:f=>f,useEffect:f=>clean.push(f())},
+   'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'lucide-react':{X:'x'},
+   '@/components/i18n-provider':{useI18n:()=>({t:k=>k})},'@/lib/ambient-audio':{readAmbientSilence:()=>false},
+   '@/lib/music/brand':brand,'@/lib/music/player-engine':{loadMusicPreferences:()=>({muted,volume:.7})},
+   './music-entry-link.module.css':{default:{entry:'entry',video:'video',skip:'skip',srOnly:'srOnly'},__esModule:true}
+  }
+  const win={location:{pathname:path},matchMedia:()=>({matches:portrait}),localStorage:{},
+    setTimeout(fn,ms){const k=++sequence;timers.set(k,{fn,ms});return k},clearTimeout:k=>timers.delete(k)}
+  const exports={};vm.runInNewContext(outputText,{exports,window:win,require:n=>modules[n],document:{querySelectorAll:()=>[vid,...(competing?[{paused:false,ended:false,muted:false,volume:1}]:[])]}})
+  const rendered=exports.MusicEntryLink({href:'/eorliq128',fuegoMusic:true,children:'Music',onBeforeNavigate:()=>events.push('before')})
+  const [link,dialog]=rendered.props.children
+  refs[0].current=modal;refs[1].current=vid;refs[2].current=skip
+  const video=dialog.props.children[1],button=dialog.props.children[2]
+  function tap(extra={}){const e={button:0,preventDefault:()=>events.push('prevent'),...extra};link.props.onClick(e)}
+  return {vid,modal,link,dialog,video,button,pushes,sources,timers,events,tap,cleanup:()=>clean.forEach(fn=>fn())}
+ }
+ let f=fixture({portrait:true});f.tap({ctrlKey:true});assert.deepEqual(f.events,[])
+ f.tap();assert.equal(f.modal.open,true);assert.deepEqual(f.sources,[brand.introSource(true)]);assert.equal(f.vid.muted,false);assert.equal(f.vid.volume,.7);assert.equal(f.timers.size,1);f.tap();assert.equal(f.sources.length,1)
+ f.video.props.onEnded();assert.deepEqual(f.pushes,['/eorliq128']);assert.equal(f.vid.src,'');assert.equal(f.timers.size,0);f.button.props.onClick();assert.equal(f.pushes.length,1)
+ f=fixture({competing:true});f.tap();assert.equal(f.vid.muted,true);assert.deepEqual(f.sources,[brand.introSource(false)]);f.button.props.onClick();assert.equal(f.pushes.length,1)
+ f=fixture({muted:true});f.tap();assert.equal(f.vid.muted,true);let prevented=false,stopped=false;f.dialog.props.onCancel({preventDefault:()=>prevented=true,stopPropagation:()=>stopped=true});assert.ok(prevented&&stopped);assert.equal(f.pushes.length,1)
+ f=fixture();f.tap();f.video.props.onError();assert.equal(f.pushes.length,1)
+ f=fixture();f.tap();const watchdog=[...f.timers.values()][0];assert.equal(watchdog.ms,12500);watchdog.fn();assert.equal(f.pushes.length,1)
+ f=fixture({reject:true});f.tap();await Promise.resolve();assert.equal(f.pushes.length,1)
+ f=fixture({modalFailure:true});f.tap();assert.equal(f.pushes.length,1);assert.equal(f.sources.length,0)
+ f=fixture({path:'/eorliq128/joziel'});f.tap();assert.equal(f.pushes.length,1);assert.equal(f.sources.length,0)
+ f=fixture();f.tap();f.cleanup();assert.equal(f.vid.src,'');assert.equal(f.pushes.length,0)
 })

@@ -108,6 +108,10 @@ export class MusicTransport {
     this.preShuffleOrder=future.map(x=>x.id)
     this.change({current:rows[index],history:rows.slice(0,index),queue:this.state.shuffle?this.shuffled(future):future,playing:false,pending:false,loaded:false,position:0,duration:this.asset(ref)?.durationSeconds??0,error:null})
   }
+  setOwnerExpectedDuration(ref:TrackRef,duration:number){
+    if(!this.state.current||!same(this.state.current.ref,ref)||this.state.loaded||!this.canPrepare?.(ref)||!Number.isFinite(duration)||duration<=60||duration>1800)return false
+    this.change({duration,position:0,error:null});return true
+  }
   refreshOwnerCurrent(){
     const asset=this.currentAsset()
     if(asset?.kind!=='owner')return false

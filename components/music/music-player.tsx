@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useI18n } from '@/components/i18n-provider'
 import { useAuth } from '@/lib/auth-context'
 import { auth } from '@/lib/firebase'
-import { OwnerFullClient,isOwnerEmail,OWNER_APP_ORIGIN } from '@/lib/music/owner-full-client'
+import { OwnerFullClient,isOwnerEmail,OWNER_APP_ORIGIN,type OwnerTransferFailure } from '@/lib/music/owner-full-client'
 import { publicPlayback } from '@/lib/music/catalog'
 import { artistContext, canonicalSelection, resolvePublicTrack, selectionRef, trackDetails, type Selection } from '@/lib/music/player-catalog'
 import { MusicTransport, initialPlayerSnapshot, favoriteKey, trackKey, loadMusicPreferences, saveMusicPreferences, type PlayerSnapshot,type TrackRef } from '@/lib/music/player-engine'
@@ -11,9 +11,9 @@ import { createMediaSessionBridge } from '@/lib/music/media-session'
 import { MusicNowPlaying,type PlayerView } from './music-now-playing'
 
 type OwnerCatalogStatus='inactive'|'loading'|'ready'|'error'
-type Context = {ownerCatalogError:'auth'|'verification'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null }
+type Context = {ownerCatalogError:'auth'|'verification'|'unavailable'|'origin'|null;ownerCatalogStatus:OwnerCatalogStatus;retryOwnerCatalog:()=>void;ownerDuration:(next:Selection)=>number|null; selection: Selection|null; playing:boolean; favorites:string[]; select:(next:Selection)=>void; play:(next:Selection)=>void; toggle:()=>void; enqueue:(next:Selection)=>void; toggleFavorite:(next:Selection)=>void; showQueue:()=>void; canOwnerFull:(next:Selection)=>boolean; prepareOwnerFull:(next:Selection)=>void; ownerFullActive:string|null; ownerFullLoading:string|null; ownerFullError:string|null;ownerFullFailure:OwnerTransferFailure|null }
 const noop=()=>{}
-const MusicContext = createContext<Context>({ownerCatalogError:null,ownerCatalogStatus:'inactive',retryOwnerCatalog:noop,ownerDuration:()=>null, selection:null,playing:false,favorites:[],select:noop,play:noop,toggle:noop,enqueue:noop,toggleFavorite:noop,showQueue:noop,canOwnerFull:()=>false,prepareOwnerFull:noop,ownerFullActive:null,ownerFullLoading:null,ownerFullError:null })
+const MusicContext = createContext<Context>({ownerCatalogError:null,ownerCatalogStatus:'inactive',retryOwnerCatalog:noop,ownerDuration:()=>null, selection:null,playing:false,favorites:[],select:noop,play:noop,toggle:noop,enqueue:noop,toggleFavorite:noop,showQueue:noop,canOwnerFull:()=>false,prepareOwnerFull:noop,ownerFullActive:null,ownerFullLoading:null,ownerFullError:null,ownerFullFailure:null })
 export const useMusic = () => useContext(MusicContext)
 
 export function MusicPlayerProvider({ children }: { children: ReactNode }) {
@@ -37,6 +37,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const updateCatalogStatus=useCallback((status:OwnerCatalogStatus)=>{catalogStatus.current=status;setOwnerCatalogStatus(status)},[])
   const [ownerFullActive,setOwnerFullActive]=useState<string|null>(null)
   const [ownerFullLoading,setOwnerFullLoading]=useState<string|null>(null)
+  const [ownerFullFailure,setOwnerFullFailure]=useState<OwnerTransferFailure|null>(null)
   const [ownerFullError,setOwnerFullError]=useState<string|null>(null)
   const cancelOwnerLoad=useCallback(()=>{
     if(!pendingOwner.current)return
@@ -56,11 +57,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     cancelOwnerLoad()
     const sameCurrent=player.getSnapshot().current&&trackKey(player.getSnapshot().current!.ref)===id
     player.stop();client.release();setOwnerFullActive(null);player.select(ref)
-    pendingOwner.current=id;setOwnerFullLoading(id);setOwnerFullError(null)
+    pendingOwner.current=id;setOwnerFullLoading(id);setOwnerFullError(null);setOwnerFullFailure(null)
+    const entry=client.entry(ref);if(entry)player.setOwnerExpectedDuration(ref,entry.durationSeconds)
     void client.prepare(ref).then(ok=>{
       if(owner.current!==client||pendingOwner.current!==id||!client.allowed())return
       pendingOwner.current=null;setOwnerFullLoading(null)
-      if(!ok||!(sameCurrent?player.refreshOwnerCurrent():player.prepareOwner(ref,playbackContext(ref)))){client.release();setOwnerFullError(id);return}
+      if(!ok||!(sameCurrent?player.refreshOwnerCurrent():player.prepareOwner(ref,playbackContext(ref)))){client.release();setOwnerFullError(id);setOwnerFullFailure(client.prepareFailure??'M-DEVICE');return}
       setOwnerFullActive(id)
       // The user explicitly requested playback; browsers permitting deferred media
       // gestures start now. If denied, the verified buffer remains ready for Play.
@@ -131,7 +133,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     }
   },[cancelOwnerLoad])
   useEffect(()=>{
-    setOwnerCatalogError(null);updateCatalogStatus('inactive');setOwnerFullLoading(null);setOwnerFullActive(null);setOwnerFullError(null)
+    setOwnerCatalogError(null);updateCatalogStatus('inactive');setOwnerFullLoading(null);setOwnerFullActive(null);setOwnerFullError(null);setOwnerFullFailure(null)
     if(!user||!isOwnerEmail(user))return
     if(window.location.origin!==OWNER_APP_ORIGIN){setOwnerCatalogError('origin');updateCatalogStatus('error');return}
     const client=new OwnerFullClient(user,()=>auth?.currentUser,()=>window.location.origin)
@@ -158,7 +160,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     })
   },[selection,current,locale,snapshot.loaded,snapshot.playing,snapshot.duration,snapshot.position,ownerFullActive])
   const active=snapshot.playing||snapshot.pending
-  const value=useMemo(()=>({ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,playing:active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError}),[ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError])
+  const value=useMemo(()=>({ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,playing:active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure}),[ownerCatalogError,ownerCatalogStatus,retryOwnerCatalog,ownerDuration,selection,active,favorites,select,play,toggle,enqueue,toggleFavorite,showQueue,canOwnerFull,prepareOwnerFull,ownerFullActive,ownerFullLoading,ownerFullError,ownerFullFailure])
   return <MusicContext.Provider value={value}>
     {children}
     <audio ref={audio} preload="none" controlsList="nodownload" onContextMenu={event=>event.preventDefault()} draggable={false} className="music-native-audio" aria-label={t('musicPlayer')} aria-hidden="true" tabIndex={-1} data-music-transport
@@ -169,6 +171,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     <MusicNowPlaying snapshot={snapshot} selection={selection} view={view} setView={setView} transport={transport.current}
       onToggle={toggle}
       ownerPreparing={!!ownerFullLoading}
+      ownerFailure={selection&&ownerFullError===trackKey(selectionRef(selection))?ownerFullFailure:null}
       ownerAvailable={!!selection&&canOwnerFull(selection)}
       ownerFull={!!selection&&ownerFullActive===trackKey(selectionRef(selection))}
       ownerMasterSha256={owner.current?.activeMasterSha256??null}

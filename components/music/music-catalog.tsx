@@ -7,13 +7,12 @@ import { useI18n } from '@/components/i18n-provider'
 import { languages, type Locale } from '@/lib/i18n'
 import { artistIds, catalog, publicPlayback, localizedTrackTitle, trackTitleLocale, defaultMusicLocale, timeLabel, type ArtistId, type Track } from '@/lib/music/catalog'
 import { useMusic } from './music-player'
-import { MusicBrandIntro } from './music-brand-intro'
 import { MusicDiscoveryCards } from './music-discovery'
 import { MusicLyrics,usePrivateLyricsAccess } from './music-lyrics'
 
 function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; number: number }) {
   const { t, locale } = useI18n()
-  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError } = useMusic()
+  const { play, selection, playing, select, toggle, enqueue, favorites, toggleFavorite, canOwnerFull, ownerDuration, ownerCatalogStatus, ownerFullActive, ownerFullLoading, ownerFullError, ownerFullFailure } = useMusic()
   const canReadLyrics=!!usePrivateLyricsAccess()
   const versions = languages.filter(l => track.versions?.[l.code] || track.audio?.[l.code] || canOwnerFull({artist,track,locale:l.code}))
   const [choice, setChoice] = useState<Locale | null>(null)
@@ -48,7 +47,7 @@ function TrackRow({ artist, track, number }: { artist: ArtistId; track: Track; n
       </div>
     </div>
     {fullAvailable&&<button type="button" className="music-text-button" data-owner-full-button disabled={fullLoading} onClick={()=>play(current)}>{t(fullLoading?'musicBuffering':'musicOwnerPrepare')}</button>}
-    {ownerFullError===fullId&&<p role="status" className="music-fine-print">{t('musicPlaybackError')}</p>}
+    {ownerFullError===fullId&&<p role="status" className="music-fine-print">{t('musicPlaybackError')} {ownerFullFailure&&<small>{ownerFullFailure}</small>} <button type="button" className="music-text-button" onClick={()=>play(current)}>{t('retry')}</button></p>}
     {versions.length > 0 && <div className="music-versions">
       <span>{t('musicVersions')}</span>
       {versions.map(v => <button key={v.code} type="button" aria-label={v.name} aria-pressed={language === v.code} onClick={() => {setChoice(v.code);setChosenAt(locale)}}>{v.code.toUpperCase()}</button>)}
@@ -68,7 +67,6 @@ export function MusicCatalog({ artist }: { artist?: ArtistId }) {
   if (!artist) return <main className="music-main">
     <div className="music-welcome-grid">
       <div className="music-intro"><p>{t('musicHub')}</p><h1>{t('musicDiscovery')}</h1><p>{t('musicFeaturedNote')}</p><p className="music-catalog-status">{t('musicPreview')}</p></div>
-      <MusicBrandIntro/>
     </div>
     {ownerStatus}<MusicDiscoveryCards/>
     <section className="music-album music-favorites-section"><div className="music-album-header"><h2>{t('musicFavorites')}</h2></div>

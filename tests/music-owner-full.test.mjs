@@ -182,3 +182,23 @@ test('owner-only metadata admits exact full tracks into ordered queue without as
  assert.equal(p.enqueue(b),false);assert.equal(p.next(),false);assert.equal(audio.src,'')
  assert.equal(p.play(b,[a,b]),false);assert.equal(audio.src,'');p.destroy()
 })
+test('HTTP2/CDN absent Content-Length permits only exact bounded and hashed chunks; incorrect present lengths still fail',async()=>{
+ const streamBody=data=>new ReadableStream({start(c){for(let i=0;i<data.length;i+=32768)c.enqueue(data.slice(i,i+32768));c.close()}})
+ const upstream=rig({response:()=>new Response(streamBody(bytes),{headers:{'Content-Type':'audio/mpeg'}})})
+ const part=await upstream.api.part(request(),id,'0');assert.equal(part.status,200);assert.equal((await part.arrayBuffer()).byteLength,FULL_PART_BYTES)
+ for(const mode of ['missing-ok','wrong-present','short','tamper','bad-marker']){
+  let created=0
+  const client=new OwnerFullClient(browserOwner,()=>browserOwner,()=>OWNER_ORIGIN,async path=>{
+   if(path.endsWith('/catalog'))return Response.json({entries:[{id,bytes:bytes.length,durationSeconds:240,sha256}],partBytes:FULL_PART_BYTES})
+   const index=Number(path.split('/').at(-1)),data=bytes.slice(index*FULL_PART_BYTES,(index+1)*FULL_PART_BYTES)
+   if(mode==='tamper'&&index===0)data[0]^=1
+   const headers={'Content-Type':'application/octet-stream','X-AJN-Music-Part':mode==='bad-marker'?'99':String(index)}
+   if(mode==='wrong-present')headers['Content-Length']='1'
+   return new Response(streamBody(mode==='short'?data.slice(0,-1):data),{headers})
+  },()=>{created++;return 'blob:https://ajnliq128.com/synthetic'},()=>{})
+  assert.equal(await client.loadCatalog(),true)
+  const ok=await client.prepare(ref);assert.equal(ok,mode==='missing-ok');assert.equal(created,ok?1:0)
+  assert.equal(client.prepareFailure,({'missing-ok':null,'wrong-present':'M-HEADERS',short:'M-LENGTH',tamper:'M-INTEGRITY','bad-marker':'M-HEADERS'})[mode])
+  client.destroy()
+ }
+})

@@ -7,6 +7,8 @@ const idPattern=/^(?:aria|joziel|nayla)\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:en|es)$/
 const shaPattern=/^[a-f0-9]{64}$/
 type OwnerUser={uid:string;email:string|null;emailVerified:boolean;getIdToken:(forceRefresh?:boolean)=>Promise<string>}
 export type OwnerFullEntry={id:string;bytes:number;durationSeconds:number;sha256:string}
+export type OwnerTransferFailure='M-AUTH'|'M-SERVER'|'M-HEADERS'|'M-LENGTH'|'M-INTEGRITY'|'M-NETWORK'|'M-TIMEOUT'|'M-DEVICE'
+class OwnerTransferError extends Error {constructor(readonly code:OwnerTransferFailure){super(code)}}
 export type OwnerAudioAsset={kind:'owner';url:string;durationSeconds:number;verified:true}
 export const isOwnerEmail=(user:OwnerUser|null|undefined)=>!!user?.uid&&user.email?.trim().toLowerCase()===OWNER_EMAIL
 export const isOwnerCandidate=(user:OwnerUser|null|undefined)=>!!user?.uid&&user.emailVerified===true&&user.email?.trim().toLowerCase()===OWNER_EMAIL
@@ -32,6 +34,7 @@ export class OwnerFullClient {
   private attempt:AbortController|null=null
   private disposed=false
   catalogFailure:'auth'|'unavailable'|null=null
+  prepareFailure:OwnerTransferFailure|null=null
   constructor(private user:OwnerUser,private currentUser:()=>OwnerUser|null|undefined,private origin:()=>string,
     private fetcher:typeof fetch=(input,init)=>fetch(input,init),private makeUrl:(blob:Blob)=>string=blob=>URL.createObjectURL(blob),private revoke:(url:string)=>void=url=>URL.revokeObjectURL(url)){}
   // Request eligibility only. The fresh server token and owner record decide access.
@@ -59,8 +62,9 @@ export class OwnerFullClient {
     }catch{this.catalogFailure??='unavailable';return false}finally{if(this.attempt===run)this.attempt=null}
   }
   async prepare(ref:TrackRef){
+    this.prepareFailure=null
     const id=trackKey(ref),entry=this.catalog.get(id)
-    if(!this.allowed()||!entry)return false
+    if(!this.allowed()||!entry){this.prepareFailure='M-AUTH';return false}
     if(this.media?.id===id)return true
     this.cancel();this.release();const run=new AbortController();this.attempt=run
     try{
@@ -69,21 +73,25 @@ export class OwnerFullClient {
         if(!this.allowed()||run.signal.aborted)throw Error('account changed')
         const expected=Math.min(PART,entry.bytes-i*PART)
         await this.request('/api/music/owner/full/'+id+'/'+i,run.signal,async res=>{
-        if(res.status!==200||Number(res.headers.get('content-length'))!==expected||res.headers.get('x-ajn-music-part')!==String(i)||!/^application\/octet-stream(?:;|$)/i.test(res.headers.get('content-type')||'')||!res.body){await res.body?.cancel();throw Error('invalid owner part')}
+        if(res.status!==200){await res.body?.cancel();throw new OwnerTransferError(res.status===401||res.status===403?'M-AUTH':'M-SERVER')}
+        const declared=res.headers.get('content-length')
+        // HTTP/2/CDN may omit Content-Length. A present value must match
+        // exactly, and the stream's bounded length and final SHA are mandatory.
+        if((declared!==null&&declared!==String(expected))||res.headers.get('x-ajn-music-part')!==String(i)||!/^application\/octet-stream(?:;|$)/i.test(res.headers.get('content-type')||'')||!res.body){await res.body?.cancel();throw new OwnerTransferError('M-HEADERS')}
         // Bound even malformed/chunked bodies; never allocate beyond pinned length.
         const reader=res.body.getReader();let loaded=0
-        try{while(true){const {done,value}=await reader.read();if(done)break;if(!this.allowed()||run.signal.aborted||loaded+value.byteLength>expected){await reader.cancel();throw Error('oversize')};bytes.set(value,i*PART+loaded);loaded+=value.byteLength}}
+        try{while(true){const {done,value}=await reader.read();if(done)break;if(!this.allowed()||run.signal.aborted||loaded+value.byteLength>expected){await reader.cancel();throw new OwnerTransferError('M-LENGTH')};bytes.set(value,i*PART+loaded);loaded+=value.byteLength}}
         finally{reader.releaseLock()}
-        if(loaded!==expected)throw Error('short owner part')
+        if(loaded!==expected)throw new OwnerTransferError('M-LENGTH')
         })
       }
-      if(await digest(bytes.buffer)!==entry.sha256||!this.allowed()||run.signal.aborted)throw Error('owner integrity')
+      if(await digest(bytes.buffer)!==entry.sha256||!this.allowed()||run.signal.aborted)throw new OwnerTransferError('M-INTEGRITY')
       const url=this.makeUrl(new Blob([bytes.buffer],{type:'audio/mpeg'}))
-      if(!url.startsWith('blob:')){this.revoke(url);return false}
+      if(!url.startsWith('blob:')){this.revoke(url);throw new OwnerTransferError('M-DEVICE')}
       if(this.disposed||run.signal.aborted){this.revoke(url);return false}
       this.media={id,asset:{kind:'owner',url,durationSeconds:entry.durationSeconds,verified:true}}
       return true
-    }catch{return false}finally{if(this.attempt===run)this.attempt=null}
+    }catch(error){this.prepareFailure=error instanceof OwnerTransferError?error.code:'M-NETWORK';return false}finally{if(this.attempt===run)this.attempt=null}
   }
   private async request<T>(path:string,signal:AbortSignal,consume:(response:Response)=>Promise<T>){
     if(!this.allowed()||signal.aborted)throw Error('account changed')
@@ -103,8 +111,8 @@ export class OwnerFullClient {
         if(attempt===0&&(response.status===401||response.status===403)){await response.body?.cancel();continue}
         return await consume(response)
       }
-      throw Error('invalid owner response')
-    }finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
+      throw new OwnerTransferError('M-SERVER')
+    }catch(error){if(ctrl.signal.aborted&&!signal.aborted)throw new OwnerTransferError('M-TIMEOUT');throw error}finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
   }
   cancel(){this.attempt?.abort();this.attempt=null}
   release(){if(this.media){this.revoke(this.media.asset.url);this.media=null}}

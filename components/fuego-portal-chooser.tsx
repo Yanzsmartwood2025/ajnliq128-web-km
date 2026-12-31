@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useRef } from 'react'
 import { Gamepad2, X } from 'lucide-react'
 import { musicBrandMark } from '@/lib/music/brand'
+import { MusicEntryLink } from './music/music-entry-link'
 import { musicPath } from '@/lib/music/routes'
 import { useI18n } from './i18n-provider'
 import styles from './fuego-portal-chooser.module.css'
@@ -31,10 +32,10 @@ export function FuegoPortalChooser({onClose,onGames}:{onClose:()=>void;onGames:(
         <button ref={close} className={styles.close} type="button" aria-label={t('close')} onClick={onClose}><X size={22}/></button>
       </header>
       <nav className={styles.cards} aria-labelledby={title}>
-        <Link href={musicPath} prefetch={false} className={styles.card} data-fuego-music>
+        <MusicEntryLink href={musicPath} className={styles.card} fuegoMusic>
           <img src={musicBrandMark} alt="" width={108} height={118}/>
           <span>{t('musicNavBrand')}</span>
-        </Link>
+        </MusicEntryLink>
         <Link href="/juegos/fuego" prefetch={false} className={styles.card} data-fuego-games
           onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.button===0)onGames()}}>
           <Gamepad2 size={76} strokeWidth={1.35} aria-hidden="true"/>

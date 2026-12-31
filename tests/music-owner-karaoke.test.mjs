@@ -147,7 +147,7 @@ test('owner lyric component ES/EN explicit source selection, no mixing, logout h
   },
   'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},
   '@/components/i18n-provider':{useI18n:()=>({locale:'es'})},
-  '@/lib/firebase':{auth}, '@/lib/i18n':{languages:[]},
+  '@/lib/firebase':{auth}, '@/lib/i18n':{languages:[{code:'es',name:'Español'},{code:'en',name:'English'}]},
   '@/lib/music/owner-full-client':{isOwnerEmail:u=>u?.uid==='owner',OWNER_APP_ORIGIN:'https://ajnliq128.com'},
   '@/lib/music/owner-karaoke-client':{OwnerKaraokeClient:Client,activeKaraokeWord:()=>-1,canSyncKaraoke:()=>false},
  }
@@ -158,12 +158,14 @@ test('owner lyric component ES/EN explicit source selection, no mixing, logout h
  const flatten=n=>n==null?[]:Array.isArray(n)?n.flatMap(flatten):typeof n==='object'?[n,...flatten(n.props?.children)]:[n]
  const text=()=>flatten(rendered).filter(v=>typeof v==='string').join(' ')
  const button=label=>flatten(rendered).find(x=>typeof x==='object'&&x.type==='button'&&flatten(x.props.children).join(' ').includes(label))
- await settle();assert.deepEqual(calls,['list']);assert.doesNotMatch(text(),/QA Spanish source only|QA English source only/)
- button('Spanish fixture take').props.onClick();await settle()
- assert.match(text(),/QA Spanish source only/);assert.doesNotMatch(text(),/QA English source only/);assert.match(text(),/Karaoke pendiente de verificación/);assert.deepEqual(calls,['list','es'])
- button('Cambiar toma').props.onClick();await settle();button('English fixture take').props.onClick();await settle()
+ await settle();assert.deepEqual(calls,['list','es'])
+ assert.match(text(),/QA Spanish source only/);assert.doesNotMatch(text(),/QA English source only/);assert.match(text(),/Karaoke pendiente de verificación/)
+ // A unique documented Spanish source opens automatically; an unverified
+ // English candidate still requires a separate explicit choice.
+ button('EN').props.onClick();await settle();assert.doesNotMatch(text(),/QA Spanish source only|QA English source only/)
+ assert.deepEqual(calls,['list','es']);button('English fixture take').props.onClick();await settle()
  assert.match(text(),/QA English source only/);assert.doesNotMatch(text(),/QA Spanish source only/);assert.deepEqual(calls,['list','es','en'])
- button('Cambiar toma').props.onClick();await settle();delayed=true;button('Spanish fixture take').props.onClick()
+ delayed=true;button('ES').props.onClick();await settle()
  auth.currentUser={uid:'other'};await settle();assert.match(text(),/public fixture/);resolveDelay();await settle();assert.doesNotMatch(text(),/QA Spanish source only|QA English source only/)
 })
 test('catalog ES/EN selection remains playback selection; private lyrics receive exact row and selected locale',async()=>{
@@ -228,4 +230,12 @@ test('lyric client stale verification hint only attempts server request; denial 
   assert.deepEqual(refresh,verified?[false]:[false,true]);assert.equal(calls.length,verified?1:2)
   assert.equal(client.failure,verified?null:'auth')
  }
+})
+test('missing upstream gzip Content-Length still requires exact bounded raw and compressed hashes',async()=>{
+ const f=await fixture()
+ // Fixture service normally pins a header; test equivalent transport through
+ // strict source handler with an independent streamed response lacking it.
+ const handler=makeOwnerKaraokeHandlers({verifyToken:async()=>({uid:'owner',email:owner,email_verified:true}),getUser:async uid=>({uid,email:owner,emailVerified:true,disabled:false}),knownTrack:()=>true,config:()=>f.config,fetcher:async()=>new Response(new ReadableStream({start(c){c.enqueue(f.source.packed);c.close()}}),{headers:{'Content-Type':'application/gzip'}})})
+ const result=await handler.record(req(),'aria','synthetic-soul','en',id);assert.equal(result.status,200)
+ assert.equal((await result.json()).sourceText,f.source.source.lyrics)
 })
