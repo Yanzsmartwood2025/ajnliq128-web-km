@@ -1,9 +1,9 @@
 {
   "aria": {
-    "version": "V18",
-    "path": "/v1/aria/v18.html",
-    "bytes": 2641707,
-    "sha256": "7f0052b7fe5cd8abfebe0ceeb7e22f0c5e9d447cbfd3b458da403824a96b53a9"
+    "version": "V19",
+    "path": "/v1/aria/v19.html",
+    "bytes": 3165686,
+    "sha256": "723a29728d557f5dcb64ac5d62f79c5a862ab52cc04d45f917f079a49a1e8bdc"
   },
   "nayla": {
     "version": "V11",
