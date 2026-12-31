@@ -6,13 +6,16 @@ const pathPattern=/^\/v1\/(aria|nayla)\/v[1-9][0-9]{0,3}\.html$/
 export const MODEL_PATH='/v1/nayla/v13.glb'
 export const MODEL_BYTES=4_025_404
 export const MODEL_CHUNK_BYTES=2_000_000
+export const OUTFIT_MODEL_PATH='/v1/nayla/v17-pajama.glb'
+export const OUTFIT_MODEL_BYTES=4_471_240
+const modelSize=path=>path===MODEL_PATH?MODEL_BYTES:path===OUTFIT_MODEL_PATH?OUTFIT_MODEL_BYTES:null
 const headers={'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Cloudflare-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; sandbox"}
 const reject=status=>new Response(null,{status,headers})
 function equal(a,b){if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
-function exactChunk(range){
+function exactChunk(range,size){
   if(typeof range!=='string')return null
-  for(let offset=0;offset<MODEL_BYTES;offset+=MODEL_CHUNK_BYTES){
-    const length=Math.min(MODEL_CHUNK_BYTES,MODEL_BYTES-offset)
+  for(let offset=0;offset<size;offset+=MODEL_CHUNK_BYTES){
+    const length=Math.min(MODEL_CHUNK_BYTES,size-offset)
     const end=offset+length-1
     if(range==='bytes='+offset+'-'+end)return {offset,length,end}
   }
@@ -26,17 +29,18 @@ export default {
     if(!equal(request.headers.get('Authorization')||'','Bearer '+secret))return reject(401)
     const url=new URL(request.url)
     if(url.search)return reject(404)
-    if(url.pathname===MODEL_PATH){
-      const chunk=exactChunk(request.headers.get('Range'))
+    const size=modelSize(url.pathname)
+    if(size!==null){
+      const chunk=exactChunk(request.headers.get('Range'),size)
       if(!chunk)return reject(416)
       try{
-        const value=await env.DEMO_BUCKET.get(MODEL_PATH.slice(1),{range:{offset:chunk.offset,length:chunk.length}})
+        const value=await env.DEMO_BUCKET.get(url.pathname.slice(1),{range:{offset:chunk.offset,length:chunk.length}})
         // R2 size is the entire immutable object size; range describes returned bytes.
-        if(!value||!value.body||value.size!==MODEL_BYTES||value.range?.offset!==chunk.offset||value.range?.length!==chunk.length){
+        if(!value||!value.body||value.size!==size||value.range?.offset!==chunk.offset||value.range?.length!==chunk.length){
           await value?.body?.cancel();return reject(404)
         }
         return new Response(value.body,{status:206,headers:{...headers,'Cache-Control':headers['Cache-Control']+', no-transform','Content-Type':'application/octet-stream',
-          'Vary':'Authorization','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer','Content-Length':String(chunk.length),'Content-Range':'bytes '+chunk.offset+'-'+chunk.end+'/'+MODEL_BYTES}})
+          'Vary':'Authorization','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer','Content-Length':String(chunk.length),'Content-Range':'bytes '+chunk.offset+'-'+chunk.end+'/'+size}})
       }catch{return reject(502)}
     }
     // The reviewed HTML transport remains unchanged.

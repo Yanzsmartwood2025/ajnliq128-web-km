@@ -1,3 +1,5 @@
+import './owner-demo-resilience.test.mjs'
+import './owner-demo-outfits.test.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'

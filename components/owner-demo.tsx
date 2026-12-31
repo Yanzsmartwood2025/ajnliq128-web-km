@@ -9,7 +9,8 @@ import { useAmbientNavigation } from './ambient-sound'
 import styles from './owner-demo.module.css'
 import { isolateDemoDocument } from '@/lib/owner-demo/document.mjs'
 import { MODEL_HEADER, NAYLA_MODEL } from '@/lib/owner-demo/model-spec.mjs'
-import { createModelChannel, fetchNaylaModel, freshModelNonce } from '@/lib/owner-demo/client-model.mjs'
+import { OUTFIT_ID } from '@/lib/owner-demo/outfit-spec.mjs'
+import { createOutfitChannel,fetchNaylaOutfit,createModelChannel, createFrameLoadGuard, fetchNaylaModel, freshModelNonce, modelDeadline, abortableModelStep } from '@/lib/owner-demo/client-model.mjs'
 
 export type DemoArtist = 'aria' | 'nayla'
 const photo: Record<DemoArtist,string> = {
@@ -51,43 +52,61 @@ export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HT
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;status:'loading'|'ready'|'denied'|'error'}
-function OwnerDemoFrame({result,title,onError}:{result:Result;title:string;onError:()=>void}) {
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;outfits?:boolean;status:'loading'|'ready'|'denied'|'error'}
+function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string}) {
   const frame=useRef<HTMLIFrameElement>(null)
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
   const once=useRef({requested:false,delivered:false})
+  const outfitOnce=useRef({requested:0,delivered:0})
+  const retryCallback=useRef(onRetry);retryCallback.current=onRetry
   const errorCallback=useRef(onError);errorCallback.current=onError
+  const [listenerReady,setListenerReady]=useState(!result.modelNonce)
+  const [progress,setProgress]=useState({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
+  const guard=useRef(createFrameLoadGuard(()=>channel.current?.dispose()))
   useEffect(()=>{
     if(!result.modelNonce)return
     const current=result.user
     const isCurrent=()=>auth?.currentUser===current
-    const connection=createModelChannel({nonce:result.modelNonce,getWindow:()=>frame.current?.contentWindow??null,
-      isCurrent,state:once.current,onError:()=>errorCallback.current(),
-      load:(signal:AbortSignal)=>fetchNaylaModel({getToken:()=>current.getIdToken(),signal,isCurrent})})
+    const common={nonce:result.modelNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent}
+    const connection=result.outfits
+      ?createOutfitChannel({...common,state:outfitOnce.current,onRetry:()=>retryCallback.current()!==false,
+        load:(phase:number,signal:AbortSignal,onProgress:(p:{loaded:number;total:number;stage:string})=>void)=>fetchNaylaOutfit({phase,getToken:()=>current.getIdToken(),signal,isCurrent,onProgress})})
+      :createModelChannel({...common,state:once.current,onError:()=>errorCallback.current(),
+        onDelivered:()=>setProgress({loaded:NAYLA_MODEL.bytes,total:NAYLA_MODEL.bytes,stage:'delivered'}),
+        load:(signal:AbortSignal)=>fetchNaylaModel({getToken:()=>current.getIdToken(),signal,isCurrent,onProgress:setProgress})})
     channel.current=connection
     const listener=(event:MessageEvent)=>{void connection.receive(event)}
     window.addEventListener('message',listener)
+    // Mount srcdoc only after listener installed. No lost initial child request.
+    setListenerReady(true)
     return ()=>{window.removeEventListener('message',listener);connection.dispose();channel.current=null}
-  },[result.user,result.modelNonce])
-  return <iframe ref={frame} title={title} className={styles.frame} srcDoc={result.html}
-    onLoad={()=>{if(once.current.requested)channel.current?.dispose()}}
-    sandbox="allow-scripts" allow="fullscreen" allowFullScreen referrerPolicy="no-referrer" />
+  },[result.user,result.modelNonce,result.outfits])
+  const percent=Math.min(100,Math.floor(progress.loaded*100/progress.total))
+  return <>{result.modelNonce&&!result.outfits&&<div className={styles.header} role="status" aria-live="polite">
+    <span>{progress.stage==='waiting'?waitingLabel:progress.stage==='delivered'?transferLabel:loadingLabel+' · '+percent+'%'}</span>
+    <button className={styles.action} type="button" onClick={onRetry}>{retryLabel}</button>
+  </div>}
+  {listenerReady&&<iframe ref={frame} title={title} className={styles.frame} srcDoc={result.html}
+    onLoad={()=>{guard.current()}}
+    sandbox="allow-scripts" allow="fullscreen" allowFullScreen referrerPolicy="no-referrer" />}</>
 }
 export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
-  const {t}=useI18n()
+  const {t,locale}=useI18n()
   const {user,loading}=useAuth()
   const [result,setResult]=useState<Result|null>(null)
   const [retry,setRetry]=useState(0)
+  const retryLimit=useRef({user,artist,count:0,stamp:0})
+  const manualRetry=()=>{const r=retryLimit.current,now=Date.now();if(r.user!==user||r.artist!==artist)retryLimit.current={user,artist,count:0,stamp:0};const v=retryLimit.current;if(v.count>=2||now-v.stamp<3000)return false;v.count++;v.stamp=now;setRetry(value=>value+1);return true}
   useEffect(()=>{
     setResult(null)
     if(!user||loading)return
-    const current=user;const controller=new AbortController()
+    const current=user;const controller=new AbortController();const deadline=artist==='nayla'?modelDeadline(controller.signal,30_000):{signal:controller.signal,dispose:()=>{}}
     setResult({user:current,artist,status:'loading'})
     void(async()=>{
       try{
-        const token=await current.getIdToken()
+        const token=await abortableModelStep(current.getIdToken(),deadline.signal)
         if(controller.signal.aborted)return
-        const response=await fetch('/api/owner-demo/'+artist,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',signal:controller.signal,redirect:'error'})
+        const response=await fetch('/api/owner-demo/'+artist,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',signal:deadline.signal,redirect:'error'})
         if(!response.ok){
           if(!controller.signal.aborted)setResult({user:current,artist,status:[401,403].includes(response.status)?'denied':'error'})
           return
@@ -95,13 +114,14 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         if(!response.headers.get('content-type')?.startsWith('text/plain'))throw Error('Unexpected response')
         const raw=await response.text()
         const modelHeader=response.headers.get(MODEL_HEADER)
-        if(modelHeader!==null&&(artist!=='nayla'||modelHeader!==NAYLA_MODEL.id))throw Error('Unexpected model')
-        const modelNonce=modelHeader===NAYLA_MODEL.id?freshModelNonce():undefined
-        const html=isolateDemoDocument(raw,modelNonce)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,status:'ready'})
-      }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}
+        if(modelHeader!==null&&(artist!=='nayla'||![NAYLA_MODEL.id,OUTFIT_ID].includes(modelHeader)))throw Error('Unexpected model')
+        const outfits=modelHeader===OUTFIT_ID
+        const modelNonce=(outfits||modelHeader===NAYLA_MODEL.id)?freshModelNonce():undefined
+        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined)
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,outfits,status:'ready'})
+      }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
-    return ()=>controller.abort()
+    return ()=>{controller.abort();deadline.dispose()}
   },[user,loading,artist,retry])
   const current=result?.user===user&&result?.artist===artist?result:null
   return <main className={styles.page}>
@@ -114,6 +134,7 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
     !user||current?.status==='denied'?<p className={styles.status} role="status">{t('demoSignIn')}</p>:
     current?.status==='ready'&&current.html?
       <OwnerDemoFrame key={current.modelNonce??artist+'-'+retry} result={current} title={t('demoTitle')+' · '+(artist==='aria'?'Aria':'Nayla')}
+        retryLabel={t('retry')} loadingLabel={t('loading')} waitingLabel={locale==='es'?'3D · esperando inicio':'3D · waiting to start'} transferLabel={locale==='es'?'Modelo enviado · si no aparece, reintenta':'Model sent · retry if it does not appear'} onRetry={current.outfits?manualRetry:()=>setRetry(value=>value+1)}
         onError={()=>setResult({user:current.user,artist,status:'error'})} />:
       <div className={styles.status} role="status"><p>{t('demoUnavailable')}</p><button className={styles.action} type="button" onClick={()=>setRetry(value=>value+1)}>{t('retry')}</button></div>}
   </main>
