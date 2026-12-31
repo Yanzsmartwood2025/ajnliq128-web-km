@@ -1,9 +1,23 @@
 // Proposed dedicated Cloudflare Worker; NOT deployed. Bind private DEMO_BUCKET
 // and independent DEMO_READER_SECRET. Public R2 access must stay disabled.
 const pathPattern=/^\/v1\/(aria|nayla)\/v[1-9][0-9]{0,3}\.html$/
+// Standalone module for existing Worker upload. Test pins these literal values to
+// lib/owner-demo/model-spec.mjs. No user-provided object key or arbitrary range.
+export const MODEL_PATH='/v1/nayla/v13.glb'
+export const MODEL_BYTES=4_025_404
+export const MODEL_CHUNK_BYTES=2_000_000
 const headers={'Cache-Control':'private, no-store, max-age=0','CDN-Cache-Control':'no-store','Cloudflare-CDN-Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"default-src 'none'; sandbox"}
 const reject=status=>new Response(null,{status,headers})
 function equal(a,b){if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0}
+function exactChunk(range){
+  if(typeof range!=='string')return null
+  for(let offset=0;offset<MODEL_BYTES;offset+=MODEL_CHUNK_BYTES){
+    const length=Math.min(MODEL_CHUNK_BYTES,MODEL_BYTES-offset)
+    const end=offset+length-1
+    if(range==='bytes='+offset+'-'+end)return {offset,length,end}
+  }
+  return null
+}
 export default {
   async fetch(request,env){
     if(request.method!=='GET')return reject(405)
@@ -11,7 +25,22 @@ export default {
     if(typeof secret!=='string'||! /^[a-f0-9]{64}$/.test(secret)||!env.DEMO_BUCKET)return reject(503)
     if(!equal(request.headers.get('Authorization')||'','Bearer '+secret))return reject(401)
     const url=new URL(request.url)
-    if(url.search||!pathPattern.test(url.pathname))return reject(404)
+    if(url.search)return reject(404)
+    if(url.pathname===MODEL_PATH){
+      const chunk=exactChunk(request.headers.get('Range'))
+      if(!chunk)return reject(416)
+      try{
+        const value=await env.DEMO_BUCKET.get(MODEL_PATH.slice(1),{range:{offset:chunk.offset,length:chunk.length}})
+        // R2 size is the entire immutable object size; range describes returned bytes.
+        if(!value||!value.body||value.size!==MODEL_BYTES||value.range?.offset!==chunk.offset||value.range?.length!==chunk.length){
+          await value?.body?.cancel();return reject(404)
+        }
+        return new Response(value.body,{status:206,headers:{...headers,'Cache-Control':headers['Cache-Control']+', no-transform','Content-Type':'application/octet-stream',
+          'Vary':'Authorization','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer','Content-Length':String(chunk.length),'Content-Range':'bytes '+chunk.offset+'-'+chunk.end+'/'+MODEL_BYTES}})
+      }catch{return reject(502)}
+    }
+    // The reviewed HTML transport remains unchanged.
+    if(!pathPattern.test(url.pathname))return reject(404)
     const value=await env.DEMO_BUCKET.get(url.pathname.slice(1))
     if(!value||!Number.isSafeInteger(value.size)||value.size<=0||value.size>4_000_000)return reject(404)
     return new Response(value.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Length':String(value.size)}})
