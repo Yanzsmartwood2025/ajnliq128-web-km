@@ -10,6 +10,8 @@ import { useAmbientNavigation } from './ambient-sound'
 import styles from './owner-demo.module.css'
 import { createGameSaveChannel,freshGameSaveNonce } from '@/lib/owner-demo/client-game-save.mjs'
 import { isolateDemoDocument } from '@/lib/owner-demo/document.mjs'
+import { AriaPrologue } from './aria-prologue'
+import { ARIA_PROLOGUE, PROLOGUE_HEADER } from '@/lib/owner-demo/prologue-spec.mjs'
 import { ARIA_CINEMATIC, CINEMATIC_HEADER } from '@/lib/owner-demo/cinematic-spec.mjs'
 import { createCinematicChannel, fetchCinematicPack, freshCinematicNonce } from '@/lib/owner-demo/client-cinematic.mjs'
 import { MODEL_HEADER, NAYLA_MODEL } from '@/lib/owner-demo/model-spec.mjs'
@@ -54,7 +56,7 @@ export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HT
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;saveNonce?:string;outfits?:boolean;status:'loading'|'ready'|'denied'|'error'}
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;status:'loading'|'ready'|'denied'|'error'}
 function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string}) {
   const frame=useRef<HTMLIFrameElement>(null)
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
@@ -120,6 +122,8 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
   const {user,loading}=useAuth()
   const [result,setResult]=useState<Result|null>(null)
   const [retry,setRetry]=useState(0)
+  const [prologueDone,setPrologueDone]=useState<typeof user|null>(null)
+  useEffect(()=>{setPrologueDone(null)},[user,artist])
   const retryLimit=useRef({user,artist,count:0,stamp:0})
   const manualRetry=()=>{const r=retryLimit.current,now=Date.now();if(r.user!==user||r.artist!==artist)retryLimit.current={user,artist,count:0,stamp:0};const v=retryLimit.current;if(v.count>=2||now-v.stamp<3000)return false;v.count++;v.stamp=now;setRetry(value=>value+1);return true}
   useEffect(()=>{
@@ -143,12 +147,13 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         const cinematicHeader=response.headers.get(CINEMATIC_HEADER)
         if(cinematicHeader!==null&&(artist!=='aria'||cinematicHeader!==ARIA_CINEMATIC.id))throw Error('Unexpected cinematic')
         const cinematicNonce=cinematicHeader===ARIA_CINEMATIC.id?freshCinematicNonce():undefined
+        const prologue=artist==='aria'&&response.headers.get(PROLOGUE_HEADER)===ARIA_PROLOGUE.id
         // This header may be enabled ONLY for a pinned, reviewed shell with the child adapter.
         const saveHeader=response.headers.get('X-AJN-Game-Save')
         if(saveHeader!==null&&saveHeader!=='v1')throw Error('Unexpected save protocol')
         const saveNonce=saveHeader==='v1'?freshGameSaveNonce():undefined
         const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,outfits,status:'ready'})
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,outfits,prologue,status:'ready'})
       }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
     return ()=>{controller.abort();deadline.dispose()}
@@ -163,6 +168,9 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
     {loading||!!user&&(!current||current.status==='loading')?<p className={styles.status} role="status">{t('loading')}</p>:
     !user||current?.status==='denied'?<div className={styles.status} role="status"><p>{t('demoSignIn')}</p>{user?<button className={styles.action} type="button" onClick={()=>setRetry(value=>value+1)}>{t('retry')}</button>:<Link href="/?login=true&amp;skipIntro=1" className={styles.action}>{t('signIn')}</Link>}</div>:
     current?.status==='ready'&&current.html?
+      current.artist==='aria'&&current.prologue&&prologueDone!==current.user?
+        <AriaPrologue key={current.user.uid} locale={locale} getToken={(force:boolean)=>current.user.getIdToken(force)}
+          isCurrent={()=>auth?.currentUser===current.user} onContinue={()=>setPrologueDone(current.user)} />:
       <OwnerDemoFrame key={current.saveNonce??current.cinematicNonce??current.modelNonce??artist+'-'+retry} result={current} title={t('demoTitle')+' · '+(artist==='aria'?'Aria':'Nayla')}
         retryLabel={t('retry')} loadingLabel={t('loading')} waitingLabel={locale==='es'?'3D · esperando inicio':'3D · waiting to start'} transferLabel={locale==='es'?'Modelo enviado · si no aparece, reintenta':'Model sent · retry if it does not appear'} onRetry={current.outfits?manualRetry:()=>setRetry(value=>value+1)}
         onError={()=>setResult({user:current.user,artist,status:'error'})} />:

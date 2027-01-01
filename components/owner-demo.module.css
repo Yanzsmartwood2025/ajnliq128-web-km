@@ -16,3 +16,23 @@
 .page:has(.frame:fullscreen) .header {display:none}
 .frame:fullscreen {width:100vw;height:100dvh;min-height:0;max-width:none;max-height:none;border:0;margin:0}
 .frame:-webkit-full-screen {width:100vw;height:100dvh;min-height:0;max-width:none;max-height:none;border:0;margin:0}
+
+/* Private pre-game prologue. It never mounts the game's iframe until handoff. */
+.page:has(.prologue){height:100dvh;min-height:0;overflow:hidden}
+.page:has(.prologue) .header{flex-shrink:0}
+.prologue {position:relative;isolation:isolate;flex:1 1 0;min-height:0;display:grid;place-items:center;background:#030609;color:#f7fbff;overflow:hidden;box-sizing:border-box}
+.prologueVideo {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;max-height:100%;background:#000}
+.prologuePanel {padding:1.25rem;text-align:center;max-width:min(90vw,38rem)}
+.prologuePanel>span {font-size:.82rem;letter-spacing:.18em;color:#b5d7e9}
+.prologuePanel h2 {font-size:clamp(1.25rem,4vw,2rem);margin:.85rem 0 .4rem}
+.prologuePanel p {color:#d4e3eb;margin:.35rem 0}
+.prologueSignal {color:#d6f9ff}
+.prologueControls {position:absolute;right:max(.75rem,env(safe-area-inset-right));bottom:max(.75rem,env(safe-area-inset-bottom));display:flex;gap:.5rem;align-items:center;z-index:2}
+.prologueControls .action {box-sizing:border-box;min-height:44px;background:#080d17d9;color:#fff;box-shadow:0 2px 10px #0008;font-weight:600;white-space:nowrap}
+@media(max-width:400px){.prologueControls {right:.5rem;bottom:.5rem;gap:.35rem}.prologueControls .action{font-size:.88rem;padding:.35rem .6rem}}
+
+.prologueProgress {display:grid;gap:.4rem;justify-items:center;margin:1rem auto;color:#d9f2ff;font-variant-numeric:tabular-nums;font-size:.9rem;width:min(19rem,75vw)}
+.prologueMeter {appearance:none;width:100%;height:.4rem;border:0;border-radius:2rem;background:#1b3345;color:#b7e8ff;overflow:hidden}
+.prologueMeter::-webkit-progress-bar {background:#1b3345;border-radius:2rem}
+.prologueMeter::-webkit-progress-value {background:#b7e8ff;border-radius:2rem}
+.prologueMeter::-moz-progress-bar {background:#b7e8ff;border-radius:2rem}

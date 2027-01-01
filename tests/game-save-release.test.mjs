@@ -1,3 +1,4 @@
+import {ARIA_PROLOGUE} from '../lib/owner-demo/prologue-spec.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -27,22 +28,22 @@ function make(entries,corrupt=false){
  const h=makeOwnerDemoHandlers({verifyToken:async()=>id,getUser:async()=>user,readerSecret:()=>secret,entries,fetcher:(u,o)=>worker.fetch(new Request(u,o),env)})
  return {h,env,reads:()=>reads}
 }
-test('exact thirty-six new parts and unchanged 14 live paths, unpublished versions fail closed before R2',async()=>{
- const specs=[SHELL_PARTS,PAJAMA_PARTS,ARIA_SHELL_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS]
+test('exact 53 owner-only pinned paths, additive prologue V4, unpublished versions fail closed before R2',async()=>{
+ const specs=[SHELL_PARTS,PAJAMA_PARTS,ARIA_SHELL_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS,ARIA_PROLOGUE]
  assert.deepEqual(PART_SPECS,specs)
  const known=specs.flatMap(s=>s.parts).concat({path:ARIA_CINEMATIC.path,bytes:ARIA_CINEMATIC.bytes})
- assert.equal(known.length,50)
+ assert.equal(known.length,53)
  let reads=[]
  const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async key=>{reads.push(key);const item=known.find(x=>x.path.slice(1)===key);return item?{size:item.bytes,body:new Blob([new Uint8Array(item.bytes)]).stream()}:null}}}
  for(const p of known){
   const unauthorized=await worker.fetch(req(p.path,''),env);assert.equal(unauthorized.status,401);assert.equal((await unauthorized.arrayBuffer()).byteLength,0)
   const r=await worker.fetch(req(p.path,secret),env);assert.equal(r.status,200);assert.equal(r.headers.get('content-length'),String(p.bytes));await r.body.cancel()
  }
- assert.equal(reads.length,50)
+ assert.equal(reads.length,53)
  for(const v of ['aria/v27','nayla/v19'])for(const path of [`/v1/${v}.html`,...Array.from({length:4},(_,i)=>`/v1/${v}-parts/shell/${i}.bin`)]){
   const r=await worker.fetch(req(path,secret),env);assert.equal(r.status,404);assert.equal((await r.arrayBuffer()).byteLength,0)
  }
- assert.equal((await worker.fetch(req('/v1/aria/v28-parts/shell/9.bin',secret),env)).status,404);assert.equal(reads.length,50)
+ assert.equal((await worker.fetch(req('/v1/aria/v28-parts/shell/9.bin',secret),env)).status,404);assert.equal(reads.length,53)
  const x=make(unpublished)
  for(const g of ['aria','nayla']){
   assert.equal(enabledGameSave(g,unpublished[g]),false)
