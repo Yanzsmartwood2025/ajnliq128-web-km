@@ -8,6 +8,7 @@ import { artistIds, catalog } from '@/lib/music/catalog'
 import { MusicPlayerProvider } from './music-player'
 import { musicBrand, musicBrandMark } from '@/lib/music/brand'
 import { canonicalMusicPath, musicArtistPath, musicPath } from '@/lib/music/routes'
+import { PortalFullscreenButton } from '@/components/portal-fullscreen-button'
 
 export function MusicShell({ children }: { children: ReactNode }) {
   const { t } = useI18n()
@@ -21,7 +22,7 @@ export function MusicShell({ children }: { children: ReactNode }) {
           <span>{musicBrand}</span>
         </Link>
       </div>
-      <LanguageSelector />
+      <div className="music-header-options"><LanguageSelector /><PortalFullscreenButton compact className="music-home-link" /></div>
     </header>
     <nav className="music-nav" aria-label={t('musicAllArtists')}>
       <Link href={musicPath} prefetch={false} aria-current={path === musicPath ? 'page' : undefined}>{t('musicAllArtists')}</Link>

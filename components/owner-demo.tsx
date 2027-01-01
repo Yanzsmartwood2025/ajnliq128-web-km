@@ -10,6 +10,8 @@ import { useI18n } from './i18n-provider'
 import { useAmbientNavigation } from './ambient-sound'
 import styles from './owner-demo.module.css'
 import { createGameSaveChannel,freshGameSaveNonce } from '@/lib/owner-demo/client-game-save.mjs'
+import { createNaylaFullscreenChannel } from '@/lib/owner-demo/client-nayla-fullscreen.mjs'
+import { NAYLA_FULLSCREEN_HEADER,NAYLA_FULLSCREEN_ID } from '@/lib/owner-demo/nayla-fullscreen-spec.mjs'
 import { isolateDemoDocument } from '@/lib/owner-demo/document.mjs'
 import { AriaPrologue } from './aria-prologue'
 import { AriaOpening,requestPageFullscreen } from './aria-entry-opening'
@@ -17,6 +19,9 @@ import { fetchAriaPrologue } from '@/lib/owner-demo/client-prologue.mjs'
 import { ARIA_PROLOGUE, PROLOGUE_HEADER } from '@/lib/owner-demo/prologue-spec.mjs'
 import { ARIA_CINEMATIC, CINEMATIC_HEADER } from '@/lib/owner-demo/cinematic-spec.mjs'
 import { createCinematicChannel, fetchCinematicPack, freshCinematicNonce } from '@/lib/owner-demo/client-cinematic.mjs'
+import { OwnerFullClient } from '@/lib/music/owner-full-client'
+import { createAriaMasterChannel } from '@/lib/owner-demo/aria-master-channel.mjs'
+import { ARIA_MASTER_HEADER } from '@/lib/owner-demo/game-save-spec.mjs'
 import { MODEL_HEADER, NAYLA_MODEL } from '@/lib/owner-demo/model-spec.mjs'
 import { OUTFIT_ID } from '@/lib/owner-demo/outfit-spec.mjs'
 import { createOutfitChannel,fetchNaylaOutfit,createModelChannel, createFrameLoadGuard, fetchNaylaModel, freshModelNonce, modelDeadline, abortableModelStep } from '@/lib/owner-demo/client-model.mjs'
@@ -66,9 +71,13 @@ export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HT
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;combatNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;entryNonce?:string;entrySfx?:string;status:'loading'|'ready'|'denied'|'error'}
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;combatNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;entryNonce?:string;naylaFullscreenNonce?:string;entrySfx?:string;officialMaster?:boolean;status:'loading'|'ready'|'denied'|'error'}
 function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel,onStory,concealed=false}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string;onStory?:(locale:string,sound:boolean,resume:()=>void)=>void;concealed?:boolean}) {
   const frame=useRef<HTMLIFrameElement>(null)
+  const masterChannel=useRef<ReturnType<typeof createAriaMasterChannel>|null>(null)
+  const naylaFullscreenChannel=useRef<ReturnType<typeof createNaylaFullscreenChannel>|null>(null)
+  const [masterBlocked,setMasterBlocked]=useState(false)
+  const {t}=useI18n()
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
   const once=useRef({requested:false,delivered:false})
   const outfitOnce=useRef({requested:0,delivered:0})
@@ -77,9 +86,10 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
   const [listenerReady,setListenerReady]=useState(!result.modelNonce&&!result.cinematicNonce)
   const [saveReady,setSaveReady]=useState(!result.saveNonce)
   const [entryReady,setEntryReady]=useState(!result.entryNonce)
+  const [naylaFullscreenReady,setNaylaFullscreenReady]=useState(!result.naylaFullscreenNonce)
   const storyCallback=useRef(onStory);storyCallback.current=onStory
   const [progress,setProgress]=useState<{loaded:number;total:number;stage:string}>({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
-  const guard=useRef(createFrameLoadGuard(()=>channel.current?.dispose()))
+  const guard=useRef(createFrameLoadGuard(()=>{channel.current?.dispose();masterChannel.current?.dispose();masterChannel.current=null;naylaFullscreenChannel.current?.dispose();naylaFullscreenChannel.current=null;setMasterBlocked(false)}))
   useEffect(()=>{
     if(!result.modelNonce)return
     const current=result.user
@@ -104,12 +114,20 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     const connection=createCinematicChannel({nonce:result.cinematicNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,
       load:(signal:AbortSignal)=>fetchCinematicPack({getToken:()=>current.getIdToken(),signal,isCurrent})})
     const combat=result.combatNonce?createCinematicChannel({nonce:result.combatNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,spec:ARIA_COMBAT_MEDIA,requestType:'AJN_ARIA_COMBAT_MEDIA_REQUEST_V1',dataType:'AJN_ARIA_COMBAT_MEDIA_DATA_V1',load:(signal:AbortSignal)=>fetchCinematicPack({getToken:()=>current.getIdToken(),signal,isCurrent,spec:ARIA_COMBAT_MEDIA})}):null
-    const listener=(event:MessageEvent)=>{void connection.receive(event);void combat?.receive(event)}
+    const masterClient=result.artist==='aria'&&result.officialMaster?new OwnerFullClient(current,()=>auth?.currentUser,()=>window.location.origin):null
+    const masterAudio=masterClient?new Audio():null
+    if(masterAudio)masterAudio.preload='none'
+    const master=masterClient&&masterAudio?createAriaMasterChannel({nonce:result.cinematicNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,client:masterClient,audio:masterAudio,visible:()=>!document.hidden,notify:state=>{if(isCurrent())setMasterBlocked(state.state==='blocked')}}):null
+    masterChannel.current=master;setMasterBlocked(false)
+    const listener=(event:MessageEvent)=>{void connection.receive(event);void combat?.receive(event);void master?.receive(event)}
+    const visibility=()=>master?.visibilityChanged(),pagehide=()=>master?.dispose()
     window.addEventListener('message',listener)
+    document.addEventListener('visibilitychange',visibility)
+    window.addEventListener('pagehide',pagehide)
     connection.prefetch();combat?.prefetch()
     setListenerReady(true)
-    return ()=>{window.removeEventListener('message',listener);connection.dispose();combat?.dispose()}
-  },[result.user,result.cinematicNonce,result.combatNonce])
+    return ()=>{window.removeEventListener('message',listener);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pagehide);connection.dispose();combat?.dispose();master?.dispose();masterChannel.current=null}
+  },[result.user,result.artist,result.cinematicNonce,result.combatNonce,result.officialMaster])
   useEffect(()=>{
     if(!result.saveNonce)return
     const current=result.user
@@ -121,6 +139,23 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     setSaveReady(true)
     return ()=>{window.removeEventListener('message',listener);saveChannel.dispose()}
   },[result.user,result.artist,result.saveNonce])
+  useEffect(()=>{
+    if(result.artist!=='nayla'||!result.naylaFullscreenNonce)return
+    const current=result.user,connection=createNaylaFullscreenChannel({
+      nonce:result.naylaFullscreenNonce,getWindow:()=>frame.current?.contentWindow??null,
+      isCurrent:()=>auth?.currentUser===current,origin:()=>window.location.origin,
+      hasActivation:()=>navigator.userActivation?.isActive===true,
+      readActive:()=>!!(document.fullscreenElement||(document as Document&{webkitFullscreenElement?:Element}).webkitFullscreenElement),
+      toggleRoot:()=>requestPageFullscreen(true),
+    })
+    naylaFullscreenChannel.current=connection
+    const receive=(event:MessageEvent)=>{void connection.receive(event)}
+    const sync=()=>connection.sync()
+    window.addEventListener('message',receive)
+    document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync)
+    setNaylaFullscreenReady(true)
+    return()=>{connection.dispose();naylaFullscreenChannel.current=null;window.removeEventListener('message',receive);document.removeEventListener('fullscreenchange',sync);document.removeEventListener('webkitfullscreenchange',sync)}
+  },[result.user,result.artist,result.naylaFullscreenNonce])
   useEffect(()=>{
     if(!result.entryNonce)return
     const nonce=result.entryNonce,current=result.user
@@ -138,9 +173,9 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
         storyCallback.current(locale,data.sound!==false,()=>{if(!pending)return;pending=false;send('AJN_ENTRY_OK')})
       }
       else if(data.type==='AJN_ENTRY_EXIT'&&!pending){window.location.assign('/aria')}
-      else if(data.type==='AJN_ENTRY_FULLSCREEN'&&!fullBusy){
+      else if((data.type==='AJN_ENTRY_FULLSCREEN'||data.type==='AJN_ENTRY_FULLSCREEN_ENTER')&&!fullBusy){
         fullBusy=true
-        void requestPageFullscreen(true).then(ok=>send('AJN_ENTRY_FULL',{active:full(),ok})).finally(()=>{fullBusy=false})
+        void requestPageFullscreen(data.type==='AJN_ENTRY_FULLSCREEN').then(ok=>send('AJN_ENTRY_FULL',{active:full(),ok})).finally(()=>{fullBusy=false})
       }
     }
     window.addEventListener('message',receive)
@@ -153,8 +188,9 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     <span>{progress.stage==='waiting'?waitingLabel:progress.stage==='delivered'?transferLabel:loadingLabel+' · '+percent+'%'}</span>
     <button className={styles.action} type="button" onClick={onRetry}>{retryLabel}</button>
   </div>}
-  {listenerReady&&saveReady&&entryReady&&<iframe ref={frame} title={title} aria-hidden={concealed?'true':undefined} tabIndex={concealed?-1:0} className={styles.frame} srcDoc={result.html}
-    onLoad={()=>{guard.current();if(result.entryNonce&&auth?.currentUser===result.user)frame.current?.contentWindow?.postMessage({type:'AJN_ENTRY_FULL',nonce:result.entryNonce,active:!!document.fullscreenElement,ok:true},'*')}}
+  {masterBlocked&&!concealed&&result.artist==='aria'&&<button type="button" className={styles.masterGesture} onClick={()=>{void masterChannel.current?.playFromGesture()}}>{t('musicPlay')+' · Digital Signal (EN)'}</button>}
+  {listenerReady&&saveReady&&entryReady&&naylaFullscreenReady&&<iframe ref={frame} title={title} aria-hidden={concealed?'true':undefined} tabIndex={concealed?-1:0} className={styles.frame} srcDoc={result.html}
+    onLoad={()=>{guard.current();if(result.entryNonce&&auth?.currentUser===result.user)frame.current?.contentWindow?.postMessage({type:'AJN_ENTRY_FULL',nonce:result.entryNonce,active:!!(document.fullscreenElement||(document as Document&{webkitFullscreenElement?:Element}).webkitFullscreenElement),ok:true},'*')}}
     sandbox="allow-scripts" allow="fullscreen" allowFullScreen referrerPolicy="no-referrer" />}</>
 }
 export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
@@ -196,9 +232,13 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         if(saveHeader!==null&&saveHeader!=='v1')throw Error('Unexpected save protocol')
         const saveNonce=saveHeader==='v1'?freshGameSaveNonce():undefined
         const entryNonce=artist==='aria'&&prologue&&response.headers.get('X-AJN-Aria-Entry')==='v1'?freshGameSaveNonce():undefined
+        const officialMaster=!!entryNonce&&!!cinematicNonce&&response.headers.get(ARIA_MASTER_HEADER)==='original-en'
+        const naylaFullscreenHeader=response.headers.get(NAYLA_FULLSCREEN_HEADER)
+        if(naylaFullscreenHeader!==null&&(artist!=='nayla'||!outfits||!saveNonce||naylaFullscreenHeader!==NAYLA_FULLSCREEN_ID))throw Error('Unexpected Nayla fullscreen capability')
+        const naylaFullscreenNonce=naylaFullscreenHeader===NAYLA_FULLSCREEN_ID?freshGameSaveNonce():undefined
         const entrySfx=entryNonce?raw.match(/"assets\/sfx\/aria-door-digital\.mp3":"(data:audio\/mpeg;base64,[A-Za-z0-9+/=]{1,100000})"/)?.[1]:undefined
-        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce,combatNonce,entryNonce)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,combatNonce,outfits,prologue,entryNonce,entrySfx,status:'ready'})
+        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce,combatNonce,entryNonce,naylaFullscreenNonce)
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,combatNonce,outfits,prologue,entryNonce,naylaFullscreenNonce,entrySfx,officialMaster,status:'ready'})
       }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
     return ()=>{controller.abort();deadline.dispose()}

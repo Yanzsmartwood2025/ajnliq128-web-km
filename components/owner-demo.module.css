@@ -52,3 +52,22 @@
 @keyframes entryForm {from{opacity:0;filter:blur(5px);transform:scale(.96)}to{opacity:1;filter:blur(0);transform:scale(1)}}
 @keyframes entryBit {0%{opacity:0;transform:translateY(-24px)}25%{opacity:.45}100%{opacity:0;transform:translateY(20px)}}
 @media(prefers-reduced-motion:reduce){.entryFlame,.entryWordmark,.entryBrand p{animation:none}.entryBinary{display:none}}
+
+/* Aria only: use the entire landscape gameplay viewport for approved video.
+   Portrait keeps the full frame rather than cutting out the subject. */
+.ariaJourney .prologueVideo{object-fit:cover}
+@media(orientation:portrait){.ariaJourney .prologueVideo{object-fit:contain}}
+
+/* Shown only on a browser autoplay denial in Aria's private fifth cinematic. */
+.masterGesture{position:fixed;z-index:50;top:max(54px,calc(env(safe-area-inset-top) + 44px));left:50%;transform:translateX(-50%);min-height:44px;max-width:85vw;border:1px solid #aee4ed;border-radius:12px;background:#06121af0;color:#fff;font-weight:700;padding:.4rem .75rem;box-shadow:0 2px 12px #0008}
+
+/* Aria video openings: minimal overlays with 44px touch targets; controls
+   remain keyboard-focusable when visually faded. */
+.cinematicSkip{position:absolute;z-index:3;top:max(5px,env(safe-area-inset-top));right:max(5px,env(safe-area-inset-right));min-height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;color:white;font-size:11px}
+.cinematicSkip span{display:inline-block;background:#0007;border-radius:12px;padding:4px 7px;text-shadow:0 1px 3px #000}
+.cinematicControls{position:absolute;z-index:3;bottom:max(7px,env(safe-area-inset-bottom));right:max(7px,env(safe-area-inset-right));display:flex;gap:4px}
+.cinematicIcon{display:grid;place-items:center;width:44px;height:44px;min-width:44px;border:0;border-radius:22px;background:#080b1070;color:#fff}
+.cinematicSkip,.cinematicIcon{transition:opacity .24s ease}
+.cinematicSkip:focus-visible,.cinematicIcon:focus-visible{outline:2px solid #a7edff;outline-offset:1px}
+.prologue[data-playing=true][data-chrome=false] .cinematicIcon:not(:focus-visible),.prologue[data-playing=true][data-chrome=false][data-early=false] .cinematicSkip:not(:focus-visible){opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.cinematicSkip,.cinematicIcon{transition:none}}

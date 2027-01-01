@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { LanguageSelector, useI18n } from './i18n-provider'
 import { AmbientSoundButton } from './ambient-sound'
 import { PrivacyPreferencesButton } from './privacy-consent'
+import { PortalFullscreenButton } from './portal-fullscreen-button'
 
 type AccountSummary = { photoURL?: string | null; email?: string | null }
 type Props = {
@@ -73,6 +74,7 @@ export function HomeAccountOptions({ user, loading, entryMode = false, onSignIn,
           </div>
           {!entryMode && <LanguageSelector />}
           <AmbientSoundButton className="home-account-action" entryMode={entryMode} />
+          <PortalFullscreenButton className="home-account-action" />
           {!entryMode && <MusicEntryLink className="home-account-action" href={musicPath} onBeforeNavigate={() => close(false)}>{t('musicNavBrand')}</MusicEntryLink>}
           <PrivacyPreferencesButton className="home-account-action" onOpen={() => close(true)} />
           {!loading && (user ? (

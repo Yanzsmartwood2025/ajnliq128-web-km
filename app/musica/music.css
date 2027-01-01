@@ -6,7 +6,16 @@
 .music-header, .music-nav, .music-main { width: min(100%, 1180px); margin-inline: auto; padding-inline: clamp(14px, 4vw, 48px) }
 .music-header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding-block: 18px; }
 .music-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; color: inherit; font-size: .8rem; letter-spacing: .14em; font-weight: 600; white-space: nowrap; }
-.music-header .ajn-language { max-width: 48%; }
+.music-header-options { display:flex; align-items:center; gap:6px; min-width:0; }
+.music-header-options .ajn-language { flex:none; min-width:0; max-width:none; }
+@media(max-width:430px){
+ .music-header { flex-wrap:wrap; }
+ .music-header-options { margin-inline-start:auto; }
+ .music-header-options .ajn-language { padding:.25rem; }
+ .music-header-options .ajn-language > span { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap; }
+}
+.music-header-options button[data-portal-fullscreen] { cursor:pointer; }
+.music-header-options button[data-portal-fullscreen]:focus-visible { outline:2px solid #fff;outline-offset:2px; }
 .music-nav { display: flex; flex-wrap: wrap; gap: 7px; margin-block: .6rem 1.2rem; }
 .music-nav a { flex: 0 1 auto; border: 1px solid #ffffff2c; padding: 10px 14px; border-radius: 30px; text-decoration: none; color: #d6d4df; font-size: .85rem; background: #ffffff08; }
 .music-nav a[aria-current=page] { color: #fff; background: #ffffff20; border-color: #ffffff6b; }

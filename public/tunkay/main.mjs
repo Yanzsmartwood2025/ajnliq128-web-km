@@ -1,3 +1,4 @@
+import {bindGameFullscreen} from './fullscreen-control.mjs?v=explicit-fullscreen-1'
 import {createContactVoice} from './contact-voice.mjs?v=fuego-duelo-completo-1'
 import {comboVoiceCue,createComboProjectileVoice} from './combo-voice-v3.mjs?v=fuego-duelo-completo-1'
 import {createFuegoStageAudio} from './stage-audio.mjs?v=fuego-puente-claridad-2'
@@ -668,23 +669,6 @@ function updateFighterSounds(fighter,before,index){
   if(fighter.state==='melee-braid'&&fighter.frame>=.12&&(changed||before.frame<.12))playLocalEffect('braidWhip',index,.65)
   if((fighter.state==='run'||fighter.state==='walk'||fighter.state==='backstep')&&Math.floor(fighter.frame*5)!==Math.floor(before.frame*5))sound('steps',.22,index)
 }
-let restoreFullscreen = false
-let fullscreenWasActive = false
-document.addEventListener('fullscreenchange',()=>{
-  const active=Boolean(document.fullscreenElement)
-  if(!active&&fullscreenWasActive)restoreFullscreen=true
-  fullscreenWasActive=active
-})
-document.addEventListener('pointerup',event=>{
-  if(!restoreFullscreen||paused||!event.target.closest('#arena,#joystick,[data-action]'))return
-  restoreFullscreen=false
-  void fullscreen()
-})
-async function fullscreen() {
-  try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
-  } catch { /* The layout still works when browser controls stay visible. */ }
-}
 const announcerAudioPath=id=>'./audio/announcer/'+id+'.mp3?v=clear-cues-1'
 const fighterVoiceIds=new Set(['joziel','aria','nayla','lore','beat'])
 const selectionVoice=new Audio()
@@ -1140,7 +1124,6 @@ function openRoster(modeLive=false) {
   syncMenuMusic()
 }
 $('play').onclick=()=>{
-  void fullscreen()
   openRoster()
   if(showcasePreset){
     selectedFighter='joziel'
@@ -1261,7 +1244,7 @@ function startRound(previousWear = null) {
   syncActivity()
   stageAudio.startRound(match.arena,match.round===1)
 }
-$('full').onclick=fullscreen
+bindGameFullscreen(window,$('full'))
 const combatAudioRetry=$('combat-audio-retry'),audioTest=$('fight-audio-test'),audioTestStatus=$('fight-audio-test-status')
 let audioResumePending=null
 function showCombatAudioState(){
@@ -1361,7 +1344,6 @@ function confirmFight(exhibition,tour=null,demo=false){
   paused=false
   startRound()
   canvas.focus({preventScroll:true})
-  if(!tour&&!demo)void fullscreen()
 }
 function startRosterFaceOff(exhibition){
   if(faceOff.active()||versusMenu.hidden||!selectingArena()||!selectedRival||!rosterArena)return
@@ -1373,7 +1355,6 @@ function startRosterFaceOff(exhibition){
   stageAudio.preload(rosterArena)
   selectionVoice.pause()
   void primeArenaAudio()
-  void fullscreen()
   warmBattleArt(rosterArena,[pair.left,pair.right],{})
   faceOff.begin(pair,reducedSelectionMotion.matches,()=>confirmFight(exhibition))
 }
@@ -2098,7 +2079,6 @@ tournament=mountTournament({
   audioContext:()=>audio,
   prime(){
     primeArenaAudio()
-    void fullscreen()
     controlHost.dataset.tournament='on'
     $('intro').hidden=true
     versusMenu.hidden=true

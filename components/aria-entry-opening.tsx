@@ -1,23 +1,17 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import styles from './owner-demo.module.css'
+import {portalFullscreenElement,togglePortalFullscreen} from '@/lib/portal-fullscreen'
+import {PortalFullscreenButton} from './portal-fullscreen-button'
 
 export function requestPageFullscreen(toggle=false){
-  const doc=document as Document&{webkitFullscreenElement?:Element;webkitExitFullscreen?:()=>void}
-  const root=doc.documentElement as HTMLElement&{webkitRequestFullscreen?:()=>void}
-  if(doc.fullscreenElement||doc.webkitFullscreenElement){
-    if(!toggle)return Promise.resolve(true)
-    return Promise.resolve().then(()=>doc.exitFullscreen?doc.exitFullscreen():doc.webkitExitFullscreen?.()).then(()=>true,()=>false)
-  }
-  try{
-    const fn=root.requestFullscreen||root.webkitRequestFullscreen
-    if(!fn)return Promise.resolve(false)
-    return Promise.resolve(fn===root.requestFullscreen?fn.call(root,{navigationUI:'hide'}):fn.call(root)).then(()=>true,()=>false)
-  }catch{return Promise.resolve(false)}
+  // Same native document-root helper as the public portal; ensure is idempotent.
+  return !toggle&&portalFullscreenElement(document)?Promise.resolve(true):togglePortalFullscreen(document)
 }
+
 type Props={locale:string;source:string;loading:boolean;sfx:string;onContinue:()=>void}
 const BRAND='AJN Liquid 128' // proper name; never translate
-const COPY={es:['Omitir','Pantalla completa','PRODUCCIONES'],en:['Skip','Fullscreen','PRODUCTIONS'],pt:['Pular','Tela cheia','PRODUÇÕES'],fr:['Passer','Plein écran','PRODUCTIONS'],it:['Salta','Schermo intero','PRODUZIONI'],de:['Überspringen','Vollbild','PRODUKTIONEN'],ru:['Пропустить','Полноэкранный режим','ПРОДАКШН'],ja:['スキップ','全画面','プロダクション'],ko:['건너뛰기','전체 화면','프로덕션'],zh:['跳过','全屏','影视制作']} as const
+const COPY={es:['Saltar','Pantalla completa','PRODUCCIONES'],en:['Skip','Fullscreen','PRODUCTIONS'],pt:['Pular','Tela cheia','PRODUÇÕES'],fr:['Passer','Plein écran','PRODUCTIONS'],it:['Salta','Schermo intero','PRODUZIONI'],de:['Überspringen','Vollbild','PRODUKTIONEN'],ru:['Пропустить','Полноэкранный режим','ПРОДАКШН'],ja:['スキップ','全画面','プロダクション'],ko:['건너뛰기','전체 화면','프로덕션'],zh:['跳过','全屏','影视制作']} as const
 // Trailer shows two exact motion sections of the already authorized V4 video.
 // No public media URL, extra storage, generated imagery, or repeated download.
 const segments=[[7,10],[17,20]] as const
@@ -65,9 +59,9 @@ export function AriaOpening({locale,source,loading,sfx,onContinue}:Props){
       <img className={styles.entryWordmark} src="/assets/home/ajnliq128.png" alt={BRAND}/>
       <p>{text[2]}</p>
    </div>}
-   <div className={styles.prologueControls}>
-     <button type="button" className={styles.action} onClick={()=>void requestPageFullscreen()}>{text[1]}</button>
-     <button type="button" className={styles.action} onClick={finish}>{text[0]}</button>
+   <button type="button" className={styles.cinematicSkip} aria-label={text[0]} onClick={finish}><span>{text[0]}</span></button>
+   <div className={styles.cinematicControls}>
+     <PortalFullscreenButton compact className={styles.cinematicIcon}/>
    </div>
  </section>
 }

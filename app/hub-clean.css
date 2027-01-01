@@ -92,6 +92,9 @@
 
 }
 
+/* Keep menu rows readable on short screens; scroll instead of crushing account text. */
+.hub-menu-crystal > * { flex-shrink:0; }
+
 .hub-menu-brand {
   display: flex;
   align-items: center;

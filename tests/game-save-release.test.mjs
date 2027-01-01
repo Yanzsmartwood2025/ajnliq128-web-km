@@ -4,8 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {GAME_SAVE_PINS,GAME_SAVE_HEADER,enabledGameSave,ARIA_V28_SAVE_PIN,ARIA_V29_SAVE_PIN,ARIA_V30_SAVE_PIN,NAYLA_V20_SAVE_PIN,NAYLA_V21_SAVE_PIN,NAYLA_V22_SAVE_PIN,NAYLA_V23_SAVE_PIN,NAYLA_V24_SAVE_PIN,NAYLA_V25_SAVE_PIN,NAYLA_V26_SAVE_PIN,NAYLA_V27_SAVE_PIN} from '../lib/owner-demo/game-save-spec.mjs'
-import {ARIA_SHELL_PARTS,SHELL_PARTS,PAJAMA_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS,ARIA_V29_SHELL_PARTS,ARIA_V30_SHELL_PARTS,PART_SPECS} from '../lib/owner-demo/part-spec.mjs'
+import {GAME_SAVE_PINS,GAME_SAVE_HEADER,enabledGameSave,ARIA_V28_SAVE_PIN,ARIA_V29_SAVE_PIN,ARIA_V30_SAVE_PIN,ARIA_V31_SAVE_PIN,NAYLA_V20_SAVE_PIN,NAYLA_V21_SAVE_PIN,NAYLA_V22_SAVE_PIN,NAYLA_V23_SAVE_PIN,NAYLA_V24_SAVE_PIN,NAYLA_V25_SAVE_PIN,NAYLA_V26_SAVE_PIN,NAYLA_V27_SAVE_PIN,NAYLA_V29_SAVE_PIN} from '../lib/owner-demo/game-save-spec.mjs'
+import {ARIA_SHELL_PARTS,SHELL_PARTS,PAJAMA_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS,ARIA_V29_SHELL_PARTS,ARIA_V30_SHELL_PARTS,ARIA_V31_SHELL_PARTS,NAYLA_V29_SHELL_PARTS,PART_SPECS} from '../lib/owner-demo/part-spec.mjs'
 import {selectPinnedParts} from '../lib/owner-demo/part-reader.mjs'
 import {ARIA_CINEMATIC,CINEMATIC_HEADER} from '../lib/owner-demo/cinematic-spec.mjs'
 import {MODEL_HEADER} from '../lib/owner-demo/model-spec.mjs'
@@ -29,22 +29,22 @@ function make(entries,corrupt=false){
  const h=makeOwnerDemoHandlers({verifyToken:async()=>id,getUser:async()=>user,readerSecret:()=>secret,entries,fetcher:(u,o)=>worker.fetch(new Request(u,o),env)})
  return {h,env,reads:()=>reads}
 }
-test('exact 62 owner-only pinned paths, additive prologue V4, unpublished versions fail closed before R2',async()=>{
- const specs=[SHELL_PARTS,PAJAMA_PARTS,ARIA_SHELL_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS,ARIA_PROLOGUE,ARIA_V29_SHELL_PARTS,ARIA_V30_SHELL_PARTS]
+test('exact 70 owner-only pinned paths, additive prologue V4, unpublished versions fail closed before R2',async()=>{
+ const specs=[SHELL_PARTS,PAJAMA_PARTS,ARIA_SHELL_PARTS,ARIA_V28_SHELL_PARTS,NAYLA_V20_SHELL_PARTS,NAYLA_V21_SHELL_PARTS,NAYLA_V22_SHELL_PARTS,NAYLA_V23_SHELL_PARTS,NAYLA_V24_SHELL_PARTS,NAYLA_V25_SHELL_PARTS,NAYLA_V26_SHELL_PARTS,NAYLA_V27_SHELL_PARTS,ARIA_PROLOGUE,ARIA_V29_SHELL_PARTS,ARIA_V30_SHELL_PARTS,ARIA_V31_SHELL_PARTS,NAYLA_V29_SHELL_PARTS]
  assert.deepEqual(PART_SPECS,specs)
  const known=specs.flatMap(s=>s.parts).concat({path:ARIA_CINEMATIC.path,bytes:ARIA_CINEMATIC.bytes},{path:ARIA_COMBAT_MEDIA.path,bytes:ARIA_COMBAT_MEDIA.bytes})
- assert.equal(known.length,62)
+ assert.equal(known.length,70)
  let reads=[]
  const env={DEMO_READER_SECRET:secret,DEMO_BUCKET:{get:async key=>{reads.push(key);const item=known.find(x=>x.path.slice(1)===key);return item?{size:item.bytes,body:new Blob([new Uint8Array(item.bytes)]).stream()}:null}}}
  for(const p of known){
   const unauthorized=await worker.fetch(req(p.path,''),env);assert.equal(unauthorized.status,401);assert.equal((await unauthorized.arrayBuffer()).byteLength,0)
   const r=await worker.fetch(req(p.path,secret),env);assert.equal(r.status,200);assert.equal(r.headers.get('content-length'),String(p.bytes));await r.body.cancel()
  }
- assert.equal(reads.length,62)
- for(const v of ['aria/v27','nayla/v19'])for(const path of [`/v1/${v}.html`,...Array.from({length:4},(_,i)=>`/v1/${v}-parts/shell/${i}.bin`)]){
+ assert.equal(reads.length,70)
+ for(const v of ['aria/v27','nayla/v19','nayla/v28'])for(const path of [`/v1/${v}.html`,...Array.from({length:4},(_,i)=>`/v1/${v}-parts/shell/${i}.bin`)]){
   const r=await worker.fetch(req(path,secret),env);assert.equal(r.status,404);assert.equal((await r.arrayBuffer()).byteLength,0)
  }
- assert.equal((await worker.fetch(req('/v1/aria/v28-parts/shell/9.bin',secret),env)).status,404);assert.equal(reads.length,62)
+ assert.equal((await worker.fetch(req('/v1/aria/v28-parts/shell/9.bin',secret),env)).status,404);assert.equal(reads.length,70)
  const x=make(unpublished)
  for(const g of ['aria','nayla']){
   assert.equal(enabledGameSave(g,unpublished[g]),false)
@@ -52,8 +52,8 @@ test('exact 62 owner-only pinned paths, additive prologue V4, unpublished versio
  }
  assert.equal(x.reads(),0)
 })
-test('exact Aria V28/V29/V30 and Nayla V20/V21/V22/V23/V24/V25/V26/V27 release pins only; arbitrary part geometries denied',()=>{
- for(const [g,spec,p] of [['aria',ARIA_V28_SHELL_PARTS,ARIA_V28_SAVE_PIN],['aria',ARIA_V29_SHELL_PARTS,ARIA_V29_SAVE_PIN],['aria',ARIA_V30_SHELL_PARTS,ARIA_V30_SAVE_PIN],['nayla',NAYLA_V20_SHELL_PARTS,NAYLA_V20_SAVE_PIN],['nayla',NAYLA_V21_SHELL_PARTS,NAYLA_V21_SAVE_PIN],['nayla',NAYLA_V22_SHELL_PARTS,NAYLA_V22_SAVE_PIN],['nayla',NAYLA_V23_SHELL_PARTS,NAYLA_V23_SAVE_PIN],['nayla',NAYLA_V24_SHELL_PARTS,NAYLA_V24_SAVE_PIN],['nayla',NAYLA_V25_SHELL_PARTS,NAYLA_V25_SAVE_PIN],['nayla',NAYLA_V26_SHELL_PARTS,NAYLA_V26_SAVE_PIN],['nayla',NAYLA_V27_SHELL_PARTS,NAYLA_V27_SAVE_PIN]]){
+test('exact Aria V28/V29/V30/V31 and Nayla V20/V21/V22/V23/V24/V25/V26/V27/V29 release pins only; arbitrary part geometries denied',()=>{
+ for(const [g,spec,p] of [['aria',ARIA_V28_SHELL_PARTS,ARIA_V28_SAVE_PIN],['aria',ARIA_V29_SHELL_PARTS,ARIA_V29_SAVE_PIN],['aria',ARIA_V30_SHELL_PARTS,ARIA_V30_SAVE_PIN],['aria',ARIA_V31_SHELL_PARTS,ARIA_V31_SAVE_PIN],['nayla',NAYLA_V20_SHELL_PARTS,NAYLA_V20_SAVE_PIN],['nayla',NAYLA_V21_SHELL_PARTS,NAYLA_V21_SAVE_PIN],['nayla',NAYLA_V22_SHELL_PARTS,NAYLA_V22_SAVE_PIN],['nayla',NAYLA_V23_SHELL_PARTS,NAYLA_V23_SAVE_PIN],['nayla',NAYLA_V24_SHELL_PARTS,NAYLA_V24_SAVE_PIN],['nayla',NAYLA_V25_SHELL_PARTS,NAYLA_V25_SAVE_PIN],['nayla',NAYLA_V26_SHELL_PARTS,NAYLA_V26_SAVE_PIN],['nayla',NAYLA_V27_SHELL_PARTS,NAYLA_V27_SAVE_PIN],['nayla',NAYLA_V29_SHELL_PARTS,NAYLA_V29_SAVE_PIN]]){
   assert.equal(spec.sha256,p.sha256);assert.equal(spec.bytes,p.bytes);assert.ok(spec.bytes<4_000_000);assert.ok(enabledGameSave(g,p))
   assert.equal(enabledGameSave(g,{...p,sha256:'0'.repeat(64)}),false);assert.equal(selectPinnedParts(spec,0,spec.bytes).length,4)
   assert.equal(selectPinnedParts(spec,0,1_000_000),null);assert.equal(selectPinnedParts({...spec},0,spec.bytes),null)

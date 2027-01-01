@@ -3,6 +3,8 @@ import {useEffect,useRef,useState} from 'react'
 import {fetchAriaPrologue,PROLOGUE_IDLE_MS,PROLOGUE_TIMEOUT_MS} from '@/lib/owner-demo/client-prologue.mjs'
 import {ARIA_PROLOGUE} from '@/lib/owner-demo/prologue-spec.mjs'
 import styles from './owner-demo.module.css'
+import {Play,Pause,Volume2,VolumeX} from 'lucide-react'
+import {PortalFullscreenButton} from './portal-fullscreen-button'
 
 type Props={getToken:(force:boolean)=>Promise<string>;isCurrent:()=>boolean;onContinue:()=>void;locale:string;muted?:boolean;load?:typeof fetchAriaPrologue}
 type Phase='loading'|'available'|'failed'
@@ -128,9 +130,16 @@ const prologueLabels = {
     "skip": "跳过序章"
   }
 } as const
+const smallControls={es:['Saltar','Silenciar','Activar sonido'],en:['Skip','Mute','Unmute'],pt:['Pular','Silenciar','Ativar som'],fr:['Passer','Couper le son','Rétablir le son'],it:['Salta','Silenzia','Attiva audio'],de:['Überspringen','Stummschalten','Ton einschalten'],ru:['Пропустить','Выключить звук','Включить звук'],ja:['スキップ','ミュート','ミュート解除'],ko:['건너뛰기','음소거','음소거 해제'],zh:['跳过','静音','取消静音']} as const
 const prologueBrand={first:'AR',last:'IA',title:' · CODE OF LIGHT'} as const
 export function AriaPrologue({getToken,isCurrent,onContinue,locale,muted=false,load=fetchAriaPrologue}:Props){
  const l=prologueLabels[locale as keyof typeof prologueLabels]??prologueLabels.en, [phase,setPhase]=useState<Phase>('loading'),[source,setSource]=useState(''),[paused,setPaused]=useState(true),[loaded,setLoaded]=useState(0)
+ const [chrome,setChrome]=useState(true),[early,setEarly]=useState(true),[silent,setSilent]=useState(muted)
+ const revealTimer=useRef<ReturnType<typeof setTimeout>|null>(null)
+ const controls=smallControls[locale as keyof typeof smallControls]??smallControls.en
+ const clearReveal=()=>{if(revealTimer.current)clearTimeout(revealTimer.current);revealTimer.current=null}
+ const reveal=()=>{clearReveal();setChrome(true);if(!paused&&phase==='available')revealTimer.current=setTimeout(()=>setChrome(false),2200)}
+ useEffect(()=>()=>clearReveal(),[])
  const video=useRef<HTMLVideoElement>(null),callbacks=useRef({getToken,isCurrent,onContinue,load}),finished=useRef(false),attempted=useRef(''),control=useRef<AbortController|null>(null)
  callbacks.current={getToken,isCurrent,onContinue,load}
  const finish=()=>{if(finished.current)return;finished.current=true;control.current?.abort();if(video.current){video.current.pause();video.current.removeAttribute('src');video.current.load()}callbacks.current.onContinue()}
@@ -170,9 +179,10 @@ export function AriaPrologue({getToken,isCurrent,onContinue,locale,muted=false,l
  useEffect(()=>{if(phase!=='available'||!source)return;const timer=setTimeout(()=>{if(video.current&&video.current.readyState<2)fail()},5000);return ()=>clearTimeout(timer)},[phase,source])
  const mb=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2})
  const progressText=mb.format(loaded/1_000_000)+' / '+mb.format(ARIA_PROLOGUE.bytes/1_000_000)+' MB · '+Math.floor(loaded/ARIA_PROLOGUE.bytes*100)+'%'
- return <section className={styles.prologue} aria-label={l.title} data-phase={phase}>
-   {phase==='available'&&source?<video ref={video} className={styles.prologueVideo} src={source} muted={muted} playsInline preload="auto"
-      disablePictureInPicture controlsList="nodownload noremoteplayback" onEnded={finish} onError={fail} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} />:
+ return <section className={styles.prologue} aria-label={l.title} data-phase={phase} data-playing={phase==='available'&&!paused} data-chrome={chrome} data-early={early}
+    onPointerDown={reveal} onKeyDown={reveal} onFocusCapture={reveal}>
+   {phase==='available'&&source?<video ref={video} className={styles.prologueVideo} src={source} muted={silent} playsInline preload="auto"
+      disablePictureInPicture controlsList="nodownload noremoteplayback" onEnded={finish} onError={fail} onTimeUpdate={()=>{if(video.current&&video.current.currentTime>=10&&early)setEarly(false)}} onPlay={()=>{clearReveal();setPaused(false);setChrome(false)}} onPause={()=>{clearReveal();setPaused(true);setChrome(true)}} />:
     <div className={styles.prologuePanel} role="status" aria-live="polite">
       <span>{prologueBrand.first}<span className={styles.prologueSignal}>{prologueBrand.last}</span>{prologueBrand.title}</span>
       <h2>{phase==='failed'?l.unavailable:l.preparing}</h2>
@@ -182,9 +192,13 @@ export function AriaPrologue({getToken,isCurrent,onContinue,locale,muted=false,l
       </div>}
       <p>{phase==='failed'?l.continueMsg:l.skipMsg}</p>
     </div>}
-   <div className={styles.prologueControls}>
-    {phase==='available'&&<button type="button" className={styles.action} onClick={()=>paused?tryPlay():video.current?.pause()}>{paused?l.play:l.pause}</button>}
-    <button type="button" className={styles.action} onClick={finish}>{phase==='failed'?l.continue:l.skip}</button>
+   <button type="button" className={styles.cinematicSkip} aria-label={phase==='failed'?l.continue:l.skip} onClick={finish}><span>{phase==='failed'?l.continue:controls[0]}</span></button>
+   <div className={styles.cinematicControls}>
+    {phase==='available'&&<>
+      <button type="button" className={styles.cinematicIcon} aria-label={paused?l.play:l.pause} title={paused?l.play:l.pause} onClick={event=>{if(event.detail)event.currentTarget.blur();paused?tryPlay():video.current?.pause()}}>{paused?<Play size={18} aria-hidden="true"/>:<Pause size={18} aria-hidden="true"/>}</button>
+      <button type="button" className={styles.cinematicIcon} aria-label={silent?controls[2]:controls[1]} title={silent?controls[2]:controls[1]} aria-pressed={silent} onClick={()=>setSilent(value=>!value)}>{silent?<VolumeX size={18} aria-hidden="true"/>:<Volume2 size={18} aria-hidden="true"/>}</button>
+    </>}
+    <PortalFullscreenButton compact className={styles.cinematicIcon}/>
    </div>
  </section>
 }

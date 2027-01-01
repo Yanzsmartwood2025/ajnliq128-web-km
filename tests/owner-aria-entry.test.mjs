@@ -23,7 +23,7 @@ test('strict shell authorization and all capabilities exact only',async()=>{
  if(!have)return
  const r=await makeOwnerDemoHandlers(opts).artifact(request(),'aria');assert.equal(r.status,200);assert.equal(sha(Buffer.from(await r.arrayBuffer())),ARIA_V30_SAVE_PIN.sha256)
  for(const [key,value] of Object.entries({'X-AJN-Game-Save':'v1','X-AJN-Aria-Cinematic':'aria-first-portal-v25','X-AJN-Aria-Combat-Media':'aria-combat-media-v2','X-AJN-Aria-Prologue':'aria-prologue-v4-480p','X-AJN-Aria-Entry':'v1'}))assert.equal(r.headers.get(key),value)
- assert.equal(reads,4);assert.match(r.headers.get('cache-control'),/no-store/)
+ assert.equal(reads,4);assert.equal(r.headers.get('X-AJN-Aria-Master'),null);assert.match(r.headers.get('cache-control'),/no-store/)
 })
 test('partial or arbitrary storage requests forbidden; opaque document nonce unique',async()=>{
  assert.equal(selectPinnedParts(ARIA_V30_SHELL_PARTS,0,1000000),null)

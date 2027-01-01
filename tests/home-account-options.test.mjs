@@ -17,6 +17,7 @@ function render(open,user=null,loading=false,entryMode=false) {
     if(name==='./music/music-entry-link')return {MusicEntryLink:'music-entry-link'}
     if(name==='react')return {useState:()=>[open,value=>states.push(value)],useRef:()=>({current:{focus:()=>actions.push('focus')}}),useEffect:()=>{},useId:()=>'account-test'}
     if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'}
+    if(name==='./portal-fullscreen-button')return {PortalFullscreenButton:'portal-fullscreen-button'}
     if(name==='./ambient-sound')return {AmbientSoundButton:'ambient-sound-button'}
     if(name==='./privacy-consent')return {PrivacyPreferencesButton:'privacy-preferences-button'}
     if(name==='./i18n-provider')return {LanguageSelector:'language-selector',useI18n:()=>({t:key=>key})}
@@ -38,6 +39,7 @@ test('central home renders one avatar; language selector is inside options only'
  const opened=render(true)
  assert.equal(opened.nodes.filter(n=>n.type==='language-selector').length,1)
  assert.equal(opened.nodes.filter(n=>n.type==='ambient-sound-button').length,1)
+ assert.equal(opened.nodes.filter(n=>n.type==='portal-fullscreen-button').length,1)
  assert.equal(opened.nodes.find(n=>n.props['data-account-trigger']!==undefined).props['aria-expanded'],true)
  assert.ok(opened.nodes.some(n=>n.props.role==='dialog'))
  const login=opened.nodes.find(n=>n.props.children==='signIn');login.props.onClick()

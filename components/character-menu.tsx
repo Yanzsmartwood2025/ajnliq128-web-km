@@ -10,6 +10,7 @@ import { CharacterSceneSettingsDialog } from './character-scene-settings'
 import { LanguageSelector, useI18n } from './i18n-provider'
 import { AmbientSoundButton } from './ambient-sound'
 import { PrivacyPreferencesButton } from './privacy-consent'
+import { PortalFullscreenButton } from './portal-fullscreen-button'
 
 export function CharacterMenu({
   character,
@@ -130,6 +131,7 @@ export function CharacterMenu({
 
             <LanguageSelector />
             <AmbientSoundButton />
+            <PortalFullscreenButton />
             <PrivacyPreferencesButton onOpen={closeMenu} />
             {sceneSettings && onSceneSettingsChange && <button type="button" onClick={openSceneSettings}>{t('channelSettings')}</button>}
             <Link href={'/musica/' + character} prefetch={false} onClick={() => setOpen(false)}>{t('musicNavBrand')}</Link>
