@@ -17,7 +17,7 @@ const identity={uid:'local-testing-only',email:OWNER_EMAIL,email_verified:true}
 const owner={uid:identity.uid,email:OWNER_EMAIL,emailVerified:true,disabled:false}
 const secret='a'.repeat(64),token='abcdefgh.ijklmnop.qrstuvwx'
 const request=(path=spec.endpoint,headers={Authorization:'Bearer '+token})=>new Request('https://ajnliq128.com'+path,{headers})
-const response=(body=pack,type='application/octet-stream',length=body.length)=>new Response(body,{headers:{'Content-Length':String(length),'Content-Type':type}})
+const response=(body=pack,type='application/octet-stream',length=body.length)=>new Response(body,{headers:{'Content-Length':String(length),'Content-Type':type,'Cache-Control':'private,no-store'}})
 const make=(extra={})=>makeOwnerDemoHandlers({verifyToken:async()=>identity,getUser:async()=>owner,readerSecret:()=>secret,entries:{aria:entry},fetcher:async()=>response(),...extra})
 test('exact immutable pack and exact V25 shell',{skip:!havePack||!haveShell},()=>{
  assert.equal(pack.length,spec.bytes);assert.equal(sha(pack),spec.sha256)

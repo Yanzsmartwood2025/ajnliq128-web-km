@@ -1,4 +1,5 @@
 'use client'
+import {ARIA_COMBAT_MEDIA,COMBAT_MEDIA_HEADER} from '@/lib/owner-demo/combat-media-spec.mjs'
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -56,7 +57,7 @@ export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HT
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;status:'loading'|'ready'|'denied'|'error'}
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;combatNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;status:'loading'|'ready'|'denied'|'error'}
 function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string}) {
   const frame=useRef<HTMLIFrameElement>(null)
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
@@ -91,12 +92,13 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     const current=result.user,isCurrent=()=>auth?.currentUser===current
     const connection=createCinematicChannel({nonce:result.cinematicNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,
       load:(signal:AbortSignal)=>fetchCinematicPack({getToken:()=>current.getIdToken(),signal,isCurrent})})
-    const listener=(event:MessageEvent)=>{void connection.receive(event)}
+    const combat=result.combatNonce?createCinematicChannel({nonce:result.combatNonce,getWindow:()=>frame.current?.contentWindow??null,isCurrent,spec:ARIA_COMBAT_MEDIA,requestType:'AJN_ARIA_COMBAT_MEDIA_REQUEST_V1',dataType:'AJN_ARIA_COMBAT_MEDIA_DATA_V1',load:(signal:AbortSignal)=>fetchCinematicPack({getToken:()=>current.getIdToken(),signal,isCurrent,spec:ARIA_COMBAT_MEDIA})}):null
+    const listener=(event:MessageEvent)=>{void connection.receive(event);void combat?.receive(event)}
     window.addEventListener('message',listener)
-    connection.prefetch()
+    connection.prefetch();combat?.prefetch()
     setListenerReady(true)
-    return ()=>{window.removeEventListener('message',listener);connection.dispose()}
-  },[result.user,result.cinematicNonce])
+    return ()=>{window.removeEventListener('message',listener);connection.dispose();combat?.dispose()}
+  },[result.user,result.cinematicNonce,result.combatNonce])
   useEffect(()=>{
     if(!result.saveNonce)return
     const current=result.user
@@ -147,13 +149,16 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         const cinematicHeader=response.headers.get(CINEMATIC_HEADER)
         if(cinematicHeader!==null&&(artist!=='aria'||cinematicHeader!==ARIA_CINEMATIC.id))throw Error('Unexpected cinematic')
         const cinematicNonce=cinematicHeader===ARIA_CINEMATIC.id?freshCinematicNonce():undefined
+        const combatHeader=response.headers.get(COMBAT_MEDIA_HEADER)
+        if(combatHeader!==null&&(!cinematicNonce||combatHeader!==ARIA_COMBAT_MEDIA.id))throw Error('Unexpected combat media')
+        const combatNonce=combatHeader===ARIA_COMBAT_MEDIA.id?freshCinematicNonce():undefined
         const prologue=artist==='aria'&&response.headers.get(PROLOGUE_HEADER)===ARIA_PROLOGUE.id
         // This header may be enabled ONLY for a pinned, reviewed shell with the child adapter.
         const saveHeader=response.headers.get('X-AJN-Game-Save')
         if(saveHeader!==null&&saveHeader!=='v1')throw Error('Unexpected save protocol')
         const saveNonce=saveHeader==='v1'?freshGameSaveNonce():undefined
-        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,outfits,prologue,status:'ready'})
+        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce,combatNonce)
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,combatNonce,outfits,prologue,status:'ready'})
       }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
     return ()=>{controller.abort();deadline.dispose()}
