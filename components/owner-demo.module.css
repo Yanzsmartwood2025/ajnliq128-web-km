@@ -17,6 +17,12 @@
 .frame:fullscreen {width:100vw;height:100dvh;min-height:0;max-width:none;max-height:none;border:0;margin:0}
 .frame:-webkit-full-screen {width:100vw;height:100dvh;min-height:0;max-width:none;max-height:none;border:0;margin:0}
 
+/* Root fullscreen persists through SPA routes. Once the game iframe is
+   mounted, use the available screen; retain its own explicit exit control. */
+:root:fullscreen .page:has(.frame) {height:100dvh;min-height:0;overflow:hidden}
+:root:fullscreen .page:has(.frame)>header.header {display:none}
+:root:fullscreen .page:has(.frame)>.frame {height:100%;min-height:0;flex:1}
+
 /* Private pre-game prologue. It never mounts the game's iframe until handoff. */
 .page:has(.prologue){height:100dvh;min-height:0;overflow:hidden}
 .page:has(.prologue) .header{flex-shrink:0}

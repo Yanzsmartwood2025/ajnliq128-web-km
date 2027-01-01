@@ -1,13 +1,15 @@
 'use client'
 import {ARIA_COMBAT_MEDIA,COMBAT_MEDIA_HEADER} from '@/lib/owner-demo/combat-media-spec.mjs'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/lib/auth-context'
 import { auth } from '@/lib/firebase'
 import { fetchOwnerDemo } from '@/lib/owner-demo/client-authorized-fetch.mjs'
 import { useI18n } from './i18n-provider'
 import { useAmbientNavigation } from './ambient-sound'
+import { beginDemoFullscreen } from '@/lib/portal-fullscreen'
+import { canonicalProtectedDestination } from '@/lib/public-domain'
 import styles from './owner-demo.module.css'
 import { createGameSaveChannel,freshGameSaveNonce } from '@/lib/owner-demo/client-game-save.mjs'
 import { createNaylaFullscreenChannel } from '@/lib/owner-demo/client-nayla-fullscreen.mjs'
@@ -53,18 +55,22 @@ export function useOwnerDemoAccess(enabled=true) {
   return enabled&&!loading&&!!user&&granted?.user===user&&granted.allowed
 }
 
+/** Only a genuine, unmodified card gesture starts fullscreen. Same-origin
+ * Next navigation keeps the document; a canonical alias hop cannot. */
+export function ownerDemoCardEntry(event:MouseEvent<HTMLAnchorElement>,artist:DemoArtist){
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+  const destination=canonicalProtectedDestination(new URL('/'+artist+'/demo',window.location.href),window.top===window.self)
+  if(destination){event.preventDefault();window.location.assign(destination.href);return}
+  void beginDemoFullscreen(document)
+}
 export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HTMLElement)=>void}) {
   const {t}=useI18n()
   const suspend=useAmbientNavigation()
-  return <Link href="https://ajnliq128.com/aria/demo" prefetch={false} data-index={index} data-program-slug="owner-demo"
+  return <Link href="/aria/demo" prefetch={false} data-index={index} data-program-slug="owner-demo"
     className="program-card program-card-button" aria-label={t('openProgram',{name:t('demoTitle')})}
     onClick={event=>{
       suspend();onActivate?.(event.currentTarget)
-      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
-      if(['ajn-aria.ajnliq128.com','ajnliq128.vercel.app','www.ajnliq128.com'].includes(window.location.hostname)){
-        event.preventDefault();window.location.assign('https://ajnliq128.com/aria/demo');return
-      }
-      void requestPageFullscreen()
+      ownerDemoCardEntry(event,'aria')
     }}>
     <span className="program-card-photo" aria-hidden="true"><img src={demoPhoto('aria')} alt="" loading="lazy" decoding="async" /></span>
     <span className={styles.cardLabel}>{t('demoTitle')}</span>

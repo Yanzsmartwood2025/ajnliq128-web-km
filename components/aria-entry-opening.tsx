@@ -1,12 +1,12 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import styles from './owner-demo.module.css'
-import {portalFullscreenElement,togglePortalFullscreen} from '@/lib/portal-fullscreen'
+import {ensureDemoFullscreenOnce,togglePortalFullscreen} from '@/lib/portal-fullscreen'
 import {PortalFullscreenButton} from './portal-fullscreen-button'
 
 export function requestPageFullscreen(toggle=false){
   // Same native document-root helper as the public portal; ensure is idempotent.
-  return !toggle&&portalFullscreenElement(document)?Promise.resolve(true):togglePortalFullscreen(document)
+  return toggle?togglePortalFullscreen(document):ensureDemoFullscreenOnce(document)
 }
 
 type Props={locale:string;source:string;loading:boolean;sfx:string;onContinue:()=>void}

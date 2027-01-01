@@ -10,7 +10,7 @@ import { SocialDock } from '@/components/social-dock'
 import { EditorRedirectButton } from '@/components/EditorRedirectButton'
 import { NAYLA_PROGRAMS } from '@/lib/nayla-programs'
 import styles from './nayla.module.css'
-import { demoPhoto, useOwnerDemoAccess } from '@/components/owner-demo'
+import { demoPhoto, ownerDemoCardEntry, useOwnerDemoAccess } from '@/components/owner-demo'
 
 export default function NaylaPage() {
   const { t } = useI18n()
@@ -83,7 +83,7 @@ export default function NaylaPage() {
             {ownerDemo && <li className={styles.card}>
               <article aria-labelledby="nayla-owner-demo">
                 <h3 className="sr-only" id="nayla-owner-demo">{t('demoTitle')}</h3>
-                <Link href="/nayla/demo" prefetch={false} className={styles.posterLink} aria-label={t('openProgram',{name:t('demoTitle')})}>
+                <Link href="/nayla/demo" prefetch={false} onClick={event=>ownerDemoCardEntry(event,'nayla')} className={styles.posterLink} aria-label={t('openProgram',{name:t('demoTitle')})}>
                   <div className={styles.poster} data-program="owner-demo">
                     <img src={demoPhoto('nayla')} alt="" loading="lazy" decoding="async" width={720} height={1280} />
                     <span className={styles.demoLabel}>{t('demoTitle')}</span>
