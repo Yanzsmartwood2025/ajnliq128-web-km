@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {ARIA_COMBAT_MEDIA,COMBAT_MEDIA_HEADER} from '../lib/owner-demo/combat-media-spec.mjs'
-import {ARIA_V29_SAVE_PIN,ARIA_V28_SAVE_PIN,NAYLA_V27_SAVE_PIN,enabledGameSave} from '../lib/owner-demo/game-save-spec.mjs'
+import {ARIA_V30_SAVE_PIN,ARIA_V29_SAVE_PIN,ARIA_V28_SAVE_PIN,NAYLA_V27_SAVE_PIN,enabledGameSave} from '../lib/owner-demo/game-save-spec.mjs'
 import {ARIA_V29_SHELL_PARTS,PART_SPECS} from '../lib/owner-demo/part-spec.mjs'
 import {ARIA_PROLOGUE,PROLOGUE_HEADER,enabledAriaPrologue} from '../lib/owner-demo/prologue-spec.mjs'
 import {ARIA_CINEMATIC,CINEMATIC_HEADER} from '../lib/owner-demo/cinematic-spec.mjs'
@@ -22,10 +22,10 @@ function fixture({pin=ARIA_V29_SAVE_PIN,wrong=false,tamper=false}={}){
  const h=makeOwnerDemoHandlers({verifyToken:async()=>wrong?{...id,email:'other@example.invalid'}:id,getUser:async()=>({uid:'test',email:OWNER_EMAIL,emailVerified:true,disabled:false}),readerSecret:()=>secret,entries:{aria:pin,nayla:NAYLA_V27_SAVE_PIN},fetcher:(u,o)=>worker.fetch(new Request(u,o),env)})
  return {h,env,reads:()=>reads}
 }
-test('union manifest pins Aria only; Nayla V27 preserved, V4 prologue supported only exact V28/V29',()=>{
- assert.deepEqual(manifest.nayla,NAYLA_V27_SAVE_PIN);assert.deepEqual(manifest.aria,ARIA_V29_SAVE_PIN)
- assert.equal(enabledAriaPrologue(ARIA_V28_SAVE_PIN),true);assert.equal(enabledAriaPrologue(ARIA_V29_SAVE_PIN),true);assert.equal(enabledAriaPrologue({...ARIA_V29_SAVE_PIN,sha256:'0'.repeat(64)}),false)
- assert.equal(enabledGameSave('aria',ARIA_V29_SAVE_PIN),true);assert.equal(PART_SPECS.flatMap(s=>s.parts).length,56)
+test('union manifest pins Aria only; Nayla V27 preserved, V4 prologue supported only exact V28/V29/V30',()=>{
+ assert.deepEqual(manifest.nayla,NAYLA_V27_SAVE_PIN);assert.deepEqual(manifest.aria,ARIA_V30_SAVE_PIN)
+ assert.equal(enabledAriaPrologue(ARIA_V28_SAVE_PIN),true);assert.equal(enabledAriaPrologue(ARIA_V29_SAVE_PIN),true);assert.equal(enabledAriaPrologue(ARIA_V30_SAVE_PIN),true);assert.equal(enabledAriaPrologue({...ARIA_V29_SAVE_PIN,sha256:'0'.repeat(64)}),false)
+ assert.equal(enabledGameSave('aria',ARIA_V29_SAVE_PIN),true);assert.equal(PART_SPECS.flatMap(s=>s.parts).length,60)
 })
 test('exact V29 owner shell, both independent feature headers, media raw bytes, no cache',{skip:!available},async()=>{
  const x=fixture();assert.equal(hash(bytes),ARIA_COMBAT_MEDIA.sha256)
@@ -37,10 +37,10 @@ test('exact V29 owner shell, both independent feature headers, media raw bytes, 
 test('anonymous/non-owner, unknown/old route, query/range, old/invalid shell deny before storage',async()=>{
  for(const [opt,request,status] of [[{},req(undefined,''),401],[{wrong:true},req(),403],[{},req('/api/owner-demo/aria/combat/v1'),404],[{},req(ARIA_COMBAT_MEDIA.endpoint+'?x=1'),404],[{},req(undefined,token,{Range:'bytes=0-1'}),404],[{pin:ARIA_V28_SAVE_PIN},req(),404],[{pin:{...ARIA_V29_SAVE_PIN,sha256:'0'.repeat(64)}},req(),404]]){const x=fixture(opt);const res=await x.h.combatMedia(request);assert.equal(res.status,status);assert.equal((await res.arrayBuffer()).byteLength,0);assert.equal(x.reads(),0)}
 })
-test('tampered V2 rejected, no/fake secret denies all 58 paths without reads',{skip:!available},async()=>{
+test('tampered V2 rejected, no/fake secret denies all 62 paths without reads',{skip:!available},async()=>{
  const x=fixture({tamper:true});const r=await x.h.combatMedia(req());assert.equal(r.status,502);assert.equal((await r.arrayBuffer()).byteLength,0)
  const before=x.reads(),paths=PART_SPECS.flatMap(s=>s.parts.map(p=>p.path)).concat(ARIA_CINEMATIC.path,ARIA_COMBAT_MEDIA.path)
- assert.equal(paths.length,58);for(const path of paths)for(const bearer of ['', 'fake']){const a=await worker.fetch(req(path,bearer),x.env);assert.equal(a.status,401);assert.equal((await a.arrayBuffer()).byteLength,0)}
+ assert.equal(paths.length,62);for(const path of paths)for(const bearer of ['', 'fake']){const a=await worker.fetch(req(path,bearer),x.env);assert.equal(a.status,401);assert.equal((await a.arrayBuffer()).byteLength,0)}
  assert.equal(x.reads(),before)
 })
 test('opaque media handshake source/nonce, old cinematic distinct, no CSP expansion',{skip:!available},async()=>{

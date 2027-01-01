@@ -4,7 +4,7 @@ import {fetchAriaPrologue,PROLOGUE_IDLE_MS,PROLOGUE_TIMEOUT_MS} from '@/lib/owne
 import {ARIA_PROLOGUE} from '@/lib/owner-demo/prologue-spec.mjs'
 import styles from './owner-demo.module.css'
 
-type Props={getToken:(force:boolean)=>Promise<string>;isCurrent:()=>boolean;onContinue:()=>void;locale:string;load?:typeof fetchAriaPrologue}
+type Props={getToken:(force:boolean)=>Promise<string>;isCurrent:()=>boolean;onContinue:()=>void;locale:string;muted?:boolean;load?:typeof fetchAriaPrologue}
 type Phase='loading'|'available'|'failed'
 const prologueLabels = {
   "es": {
@@ -129,7 +129,7 @@ const prologueLabels = {
   }
 } as const
 const prologueBrand={first:'AR',last:'IA',title:' · CODE OF LIGHT'} as const
-export function AriaPrologue({getToken,isCurrent,onContinue,locale,load=fetchAriaPrologue}:Props){
+export function AriaPrologue({getToken,isCurrent,onContinue,locale,muted=false,load=fetchAriaPrologue}:Props){
  const l=prologueLabels[locale as keyof typeof prologueLabels]??prologueLabels.en, [phase,setPhase]=useState<Phase>('loading'),[source,setSource]=useState(''),[paused,setPaused]=useState(true),[loaded,setLoaded]=useState(0)
  const video=useRef<HTMLVideoElement>(null),callbacks=useRef({getToken,isCurrent,onContinue,load}),finished=useRef(false),attempted=useRef(''),control=useRef<AbortController|null>(null)
  callbacks.current={getToken,isCurrent,onContinue,load}
@@ -171,7 +171,7 @@ export function AriaPrologue({getToken,isCurrent,onContinue,locale,load=fetchAri
  const mb=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2})
  const progressText=mb.format(loaded/1_000_000)+' / '+mb.format(ARIA_PROLOGUE.bytes/1_000_000)+' MB · '+Math.floor(loaded/ARIA_PROLOGUE.bytes*100)+'%'
  return <section className={styles.prologue} aria-label={l.title} data-phase={phase}>
-   {phase==='available'&&source?<video ref={video} className={styles.prologueVideo} src={source} playsInline preload="auto"
+   {phase==='available'&&source?<video ref={video} className={styles.prologueVideo} src={source} muted={muted} playsInline preload="auto"
       disablePictureInPicture controlsList="nodownload noremoteplayback" onEnded={finish} onError={fail} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} />:
     <div className={styles.prologuePanel} role="status" aria-live="polite">
       <span>{prologueBrand.first}<span className={styles.prologueSignal}>{prologueBrand.last}</span>{prologueBrand.title}</span>

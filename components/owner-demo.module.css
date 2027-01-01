@@ -36,3 +36,19 @@
 .prologueMeter::-webkit-progress-bar {background:#1b3345;border-radius:2rem}
 .prologueMeter::-webkit-progress-value {background:#b7e8ff;border-radius:2rem}
 .prologueMeter::-moz-progress-bar {background:#b7e8ff;border-radius:2rem}
+
+/* Only the authorized Aria entry journey, not public portals or Nayla. */
+.ariaJourney {position:relative;height:100dvh;min-height:0;overflow:hidden}
+.ariaJourney .frame {height:100%;min-height:0;flex:1}
+.ariaJourney .entryOpening,.ariaJourney .prologue {position:absolute;inset:0;z-index:3;min-height:0}
+.ariaJourney .frame[aria-hidden="true"] {visibility:hidden;pointer-events:none}
+.entryOpening {display:grid;place-items:center;overflow:hidden;background:#000;color:#fff}
+.entryBrand {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(.4rem,2vh,1rem);height:100%;width:100%;isolation:isolate}
+.entryFlame {height:min(43vh,240px);width:auto;max-width:45vw;object-fit:contain;animation:entryForm 1.4s ease-out both;filter:drop-shadow(0 0 10px #d9f7ff77)}
+.entryWordmark {width:min(55vw,450px);max-height:18vh;object-fit:contain;animation:entryForm 1.2s .5s ease-out both}
+.entryBrand p {letter-spacing:.28em;font-size:clamp(.7rem,2vw,1rem);animation:entryForm 1s 1s ease-out both}
+.entryBinary {position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.entryBinary span {position:absolute;left:calc(12% + (var(--i) * 3.2%));top:calc(15% + var(--i) * 2.8%);font:600 12px monospace;color:#ccf7ff;animation:entryBit 1.9s ease-in both;animation-delay:calc(var(--i) * 32ms)}
+@keyframes entryForm {from{opacity:0;filter:blur(5px);transform:scale(.96)}to{opacity:1;filter:blur(0);transform:scale(1)}}
+@keyframes entryBit {0%{opacity:0;transform:translateY(-24px)}25%{opacity:.45}100%{opacity:0;transform:translateY(20px)}}
+@media(prefers-reduced-motion:reduce){.entryFlame,.entryWordmark,.entryBrand p{animation:none}.entryBinary{display:none}}

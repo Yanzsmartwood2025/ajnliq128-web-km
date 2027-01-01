@@ -12,6 +12,8 @@ import styles from './owner-demo.module.css'
 import { createGameSaveChannel,freshGameSaveNonce } from '@/lib/owner-demo/client-game-save.mjs'
 import { isolateDemoDocument } from '@/lib/owner-demo/document.mjs'
 import { AriaPrologue } from './aria-prologue'
+import { AriaOpening,requestPageFullscreen } from './aria-entry-opening'
+import { fetchAriaPrologue } from '@/lib/owner-demo/client-prologue.mjs'
 import { ARIA_PROLOGUE, PROLOGUE_HEADER } from '@/lib/owner-demo/prologue-spec.mjs'
 import { ARIA_CINEMATIC, CINEMATIC_HEADER } from '@/lib/owner-demo/cinematic-spec.mjs'
 import { createCinematicChannel, fetchCinematicPack, freshCinematicNonce } from '@/lib/owner-demo/client-cinematic.mjs'
@@ -49,16 +51,23 @@ export function useOwnerDemoAccess(enabled=true) {
 export function AriaDemoCard({index,onActivate}:{index:number;onActivate?:(el:HTMLElement)=>void}) {
   const {t}=useI18n()
   const suspend=useAmbientNavigation()
-  return <Link href="/aria/demo" prefetch={false} data-index={index} data-program-slug="owner-demo"
+  return <Link href="https://ajnliq128.com/aria/demo" prefetch={false} data-index={index} data-program-slug="owner-demo"
     className="program-card program-card-button" aria-label={t('openProgram',{name:t('demoTitle')})}
-    onClick={event=>{suspend();onActivate?.(event.currentTarget)}}>
+    onClick={event=>{
+      suspend();onActivate?.(event.currentTarget)
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+      if(['ajn-aria.ajnliq128.com','ajnliq128.vercel.app','www.ajnliq128.com'].includes(window.location.hostname)){
+        event.preventDefault();window.location.assign('https://ajnliq128.com/aria/demo');return
+      }
+      void requestPageFullscreen()
+    }}>
     <span className="program-card-photo" aria-hidden="true"><img src={demoPhoto('aria')} alt="" loading="lazy" decoding="async" /></span>
     <span className={styles.cardLabel}>{t('demoTitle')}</span>
   </Link>
 }
 
-type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;combatNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;status:'loading'|'ready'|'denied'|'error'}
-function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string}) {
+type Result={user:NonNullable<ReturnType<typeof useAuth>['user']>;artist:DemoArtist;html?:string;modelNonce?:string;cinematicNonce?:string;combatNonce?:string;saveNonce?:string;outfits?:boolean;prologue?:boolean;entryNonce?:string;entrySfx?:string;status:'loading'|'ready'|'denied'|'error'}
+function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,transferLabel,waitingLabel,onStory,concealed=false}:{result:Result;title:string;onError:()=>void;onRetry:()=>boolean|void;retryLabel:string;loadingLabel:string;transferLabel:string;waitingLabel:string;onStory?:(locale:string,sound:boolean,resume:()=>void)=>void;concealed?:boolean}) {
   const frame=useRef<HTMLIFrameElement>(null)
   const channel=useRef<ReturnType<typeof createModelChannel>|null>(null)
   const once=useRef({requested:false,delivered:false})
@@ -67,6 +76,8 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
   const errorCallback=useRef(onError);errorCallback.current=onError
   const [listenerReady,setListenerReady]=useState(!result.modelNonce&&!result.cinematicNonce)
   const [saveReady,setSaveReady]=useState(!result.saveNonce)
+  const [entryReady,setEntryReady]=useState(!result.entryNonce)
+  const storyCallback=useRef(onStory);storyCallback.current=onStory
   const [progress,setProgress]=useState<{loaded:number;total:number;stage:string}>({loaded:0,total:NAYLA_MODEL.bytes,stage:'waiting'})
   const guard=useRef(createFrameLoadGuard(()=>channel.current?.dispose()))
   useEffect(()=>{
@@ -110,13 +121,40 @@ function OwnerDemoFrame({result,title,onError,onRetry,retryLabel,loadingLabel,tr
     setSaveReady(true)
     return ()=>{window.removeEventListener('message',listener);saveChannel.dispose()}
   },[result.user,result.artist,result.saveNonce])
+  useEffect(()=>{
+    if(!result.entryNonce)return
+    const nonce=result.entryNonce,current=result.user
+    let pending=false,alive=true,fullBusy=false
+    const valid=()=>alive&&auth?.currentUser===current
+    const send=(type:string,extra={})=>{if(valid())frame.current?.contentWindow?.postMessage({type,nonce,...extra},'*')}
+    const full=()=>!!(document.fullscreenElement||(document as Document&{webkitFullscreenElement?:Element}).webkitFullscreenElement)
+    const sync=()=>send('AJN_ENTRY_FULL',{active:full(),ok:true})
+    const receive=(event:MessageEvent)=>{
+      if(!valid()||event.origin!=='null'||event.source!==frame.current?.contentWindow||event.data?.nonce!==nonce)return
+      const data=event.data
+      if(data.type==='AJN_ENTRY_STORY'&&!pending&&storyCallback.current){
+        pending=true;send('AJN_ENTRY_ACK')
+        const locale=typeof data.locale==='string'&&/^(es|en|pt|fr|it|de|ru|ja|ko|zh)$/.test(data.locale)?data.locale:'es'
+        storyCallback.current(locale,data.sound!==false,()=>{if(!pending)return;pending=false;send('AJN_ENTRY_OK')})
+      }
+      else if(data.type==='AJN_ENTRY_EXIT'&&!pending){window.location.assign('/aria')}
+      else if(data.type==='AJN_ENTRY_FULLSCREEN'&&!fullBusy){
+        fullBusy=true
+        void requestPageFullscreen(true).then(ok=>send('AJN_ENTRY_FULL',{active:full(),ok})).finally(()=>{fullBusy=false})
+      }
+    }
+    window.addEventListener('message',receive)
+    document.addEventListener('fullscreenchange',sync);document.addEventListener('webkitfullscreenchange',sync)
+    setEntryReady(true)
+    return()=>{alive=false;window.removeEventListener('message',receive);document.removeEventListener('fullscreenchange',sync);document.removeEventListener('webkitfullscreenchange',sync)}
+  },[result.user,result.entryNonce])
   const percent=Math.min(100,Math.floor(progress.loaded*100/progress.total))
   return <>{result.modelNonce&&!result.outfits&&<div className={styles.header} role="status" aria-live="polite">
     <span>{progress.stage==='waiting'?waitingLabel:progress.stage==='delivered'?transferLabel:loadingLabel+' · '+percent+'%'}</span>
     <button className={styles.action} type="button" onClick={onRetry}>{retryLabel}</button>
   </div>}
-  {listenerReady&&saveReady&&<iframe ref={frame} title={title} className={styles.frame} srcDoc={result.html}
-    onLoad={()=>{guard.current()}}
+  {listenerReady&&saveReady&&entryReady&&<iframe ref={frame} title={title} aria-hidden={concealed?'true':undefined} tabIndex={concealed?-1:0} className={styles.frame} srcDoc={result.html}
+    onLoad={()=>{guard.current();if(result.entryNonce&&auth?.currentUser===result.user)frame.current?.contentWindow?.postMessage({type:'AJN_ENTRY_FULL',nonce:result.entryNonce,active:!!document.fullscreenElement,ok:true},'*')}}
     sandbox="allow-scripts" allow="fullscreen" allowFullScreen referrerPolicy="no-referrer" />}</>
 }
 export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
@@ -157,13 +195,17 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         const saveHeader=response.headers.get('X-AJN-Game-Save')
         if(saveHeader!==null&&saveHeader!=='v1')throw Error('Unexpected save protocol')
         const saveNonce=saveHeader==='v1'?freshGameSaveNonce():undefined
-        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce,combatNonce)
-        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,combatNonce,outfits,prologue,status:'ready'})
+        const entryNonce=artist==='aria'&&prologue&&response.headers.get('X-AJN-Aria-Entry')==='v1'?freshGameSaveNonce():undefined
+        const entrySfx=entryNonce?raw.match(/"assets\/sfx\/aria-door-digital\.mp3":"(data:audio\/mpeg;base64,[A-Za-z0-9+/=]{1,100000})"/)?.[1]:undefined
+        const html=isolateDemoDocument(raw,modelNonce,outfits?window.location.origin:undefined,cinematicNonce,saveNonce,combatNonce,entryNonce)
+        if(!controller.signal.aborted)setResult({user:current,artist,html,modelNonce,cinematicNonce,saveNonce,combatNonce,outfits,prologue,entryNonce,entrySfx,status:'ready'})
       }catch{if(!controller.signal.aborted)setResult({user:current,artist,status:'error'})}finally{deadline.dispose()}
     })()
     return ()=>{controller.abort();deadline.dispose()}
   },[user,loading,artist,retry])
   const current=result?.user===user&&result?.artist===artist?result:null
+  if(current?.status==='ready'&&current.html&&current.artist==='aria'&&current.entryNonce&&current.prologue)
+     return <AriaJourney key={current.entryNonce} result={current} locale={locale} title={t('demoTitle')+' · Aria'} retryLabel={t('retry')} loadingLabel={t('loading')} onRetry={()=>setRetry(value=>value+1)} onError={()=>setResult({user:current.user,artist,status:'error'})}/>
   return <main className={styles.page}>
     <header className={styles.header}>
       <Link href={'/'+artist} prefetch={false} className={styles.action}>{t('back')}</Link>
@@ -181,4 +223,39 @@ export function OwnerDemoPlayer({artist}:{artist:DemoArtist}) {
         onError={()=>setResult({user:current.user,artist,status:'error'})} />:
       <div className={styles.status} role="status"><p>{t('demoUnavailable')}</p><button className={styles.action} type="button" onClick={()=>setRetry(value=>value+1)}>{t('retry')}</button></div>}
   </main>
+}
+
+/** One authorized in-memory V4 download, reused for the teaser and full story.
+ * The original game iframe mounts only after the opening and remains mounted
+ * beneath the story overlay. Only an actual New Game selection requests story;
+ * Continue retains the existing private checkpoint. */
+function AriaJourney({result,locale,title,retryLabel,loadingLabel,onRetry,onError}:{result:Result;locale:string;title:string;retryLabel:string;loadingLabel:string;onRetry:()=>void;onError:()=>void}){
+ const [opening,setOpening]=useState(true),[source,setSource]=useState(''),[loading,setLoading]=useState(true)
+ const [story,setStory]=useState<{locale:string;sound:boolean;resume:()=>void}|null>(null)
+ const bytes=useRef<Uint8Array<ArrayBuffer>|null>(null),pending=useRef<Promise<Uint8Array<ArrayBuffer>>|null>(null)
+ const current=result.user
+ const isCurrent=()=>auth?.currentUser===current
+ useEffect(()=>{
+   const controller=new AbortController();let live=true,url=''
+   const timeout=setTimeout(()=>controller.abort(),110_000)
+   const promise=fetchAriaPrologue({getToken:(force:boolean)=>current.getIdToken(force),signal:controller.signal,isCurrent});pending.current=promise
+   void promise.then(value=>{
+      if(!live||controller.signal.aborted||!isCurrent())return
+      bytes.current=value;url=URL.createObjectURL(new Blob([value as BlobPart],{type:'video/mp4'}));setSource(url)
+   }).catch(()=>{}).finally(()=>{clearTimeout(timeout);if(live)setLoading(false)})
+   return()=>{live=false;clearTimeout(timeout);controller.abort();bytes.current=null;pending.current=null;if(url)URL.revokeObjectURL(url)}
+ },[current])
+ const load:typeof fetchAriaPrologue=async(opts)=>{
+    if(!opts.isCurrent()||opts.signal.aborted)throw Error('Session changed')
+    if(bytes.current){opts.onProgress?.(bytes.current.length,bytes.current.length);return bytes.current}
+    if(pending.current){const value=await pending.current;if(!opts.isCurrent()||opts.signal.aborted)throw Error('Session changed');opts.onProgress?.(value.length,value.length);return value}
+    return fetchAriaPrologue(opts)
+ }
+ return <main className={styles.page+' '+styles.ariaJourney}>
+   {opening?<AriaOpening locale={locale} source={source} loading={loading} sfx={result.entrySfx??''} onContinue={()=>setOpening(false)}/>:
+     <OwnerDemoFrame result={result} title={title} retryLabel={retryLabel} loadingLabel={loadingLabel} waitingLabel={loadingLabel} transferLabel={loadingLabel} onRetry={onRetry} onError={onError} concealed={!!story}
+       onStory={(language,sound,resume)=>setStory({locale:language,sound,resume})}/>}
+   {story&&<AriaPrologue locale={story.locale} muted={!story.sound} getToken={(force:boolean)=>current.getIdToken(force)} isCurrent={isCurrent} load={load}
+      onContinue={()=>{story.resume();setStory(null)}}/>}
+ </main>
 }
